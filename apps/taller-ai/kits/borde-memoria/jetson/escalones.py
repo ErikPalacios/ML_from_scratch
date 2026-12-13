@@ -92,7 +92,7 @@ def meminfo():
 def linea_tegrastats():
     """Una línea de tegrastats (espera hasta 3 s), o un texto que dice por qué no hay."""
     try:
-        p = subprocess.Popen(["tegrastats", "--interval", "1000"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        p = subprocess.Popen((como_root([]) if puede_sudo() else []) + ["tegrastats", "--interval", "1000"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              universal_newlines=True, start_new_session=True)
     except OSError:
         return "(sin tegrastats: no es una Jetson)"

@@ -36,10 +36,16 @@ import sys
 import time
 
 VERSION = "registrar.py v1"
-COLUMNAS = ["t_s", "ram_mb", "ram_total_mb", "swap_mb", "swap_total_mb", "swap_cache_mb",
-            "cpu1_pct", "cpu2_pct", "cpu3_pct", "cpu4_pct", "cpu1_mhz", "cpu2_mhz", "cpu3_mhz", "cpu4_mhz",
-            "emc_pct", "gr3d_pct", "gr3d_mhz", "temp_cpu", "temp_gpu", "temp_pll", "temp_ao", "temp_thermal", "temp_pmic",
-            "pin_mw", "pin_avg_mw", "pgpu_mw", "pcpu_mw"]
+# Lo que sale de la línea de tegrastats (parsear()):
+TEGRA = ["ram_mb", "ram_total_mb", "swap_mb", "swap_total_mb", "swap_cache_mb",
+         "cpu1_pct", "cpu2_pct", "cpu3_pct", "cpu4_pct", "cpu1_mhz", "cpu2_mhz", "cpu3_mhz", "cpu4_mhz",
+         "emc_pct", "gr3d_pct", "gr3d_mhz", "temp_cpu", "temp_gpu", "temp_pll", "temp_ao", "temp_thermal", "temp_pmic",
+         "pin_mw", "pin_avg_mw", "pgpu_mw", "pcpu_mw"]
+# y, al final de cada fila, los TOPES de frecuencia que deja el kernel en ese momento (de /sys, no de tegrastats): la
+# frecuencia actual (cpuN_mhz, gr3d_mhz) baja sola cuando no hay trabajo (DVFS: escalado dinámico de voltaje y frecuencia);
+# el tope solo baja cuando la Jetson se frena por calor (throttling). Así se distinguen.
+TOPES = ["cpu_max_mhz", "gpu_max_mhz"]
+COLUMNAS = ["t_s"] + TEGRA + TOPES
 FSYNC_CADA = 10
 # Los rieles del INA3221: en la Nano B01 tegrastats los llama POM_5V_IN, POM_5V_GPU y POM_5V_CPU; la guía de L4T llama al de
 # entrada VDD_IN. Se aceptan los dos nombres.
@@ -49,13 +55,15 @@ RIEL_CPU = ("POM_5V_CPU", "VDD_CPU")
 TEMPS = {"CPU": "temp_cpu", "GPU": "temp_gpu", "PLL": "temp_pll", "AO": "temp_ao", "thermal": "temp_thermal", "PMIC": "temp_pmic"}
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CPU_MAX = "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq"
-GPU_MAX = ("/sys/devices/gpu.0/devfreq/57000000.gpu/max_freq", "/sys/devices/57000000.gpu/devfreq/57000000.gpu/max_freq")
-FAN = "/sys/devices/pwm-fan/target_pwm"
+# (/sys/class/devfreq/57000000.gpu es la que usan jetson_clocks y jtop; las otras dos, la de nvpmodel y la de la guía de L4T.)
+GPU_MAX = ("/sys/class/devfreq/57000000.gpu/max_freq", "/sys/devices/gpu.0/devfreq/57000000.gpu/max_freq",
+           "/sys/devices/57000000.gpu/devfreq/57000000.gpu/max_freq")
+FAN = os.path.join(os.environ.get("DOJO_FAN", "/sys/devices/pwm-fan"), "target_pwm")   # DOJO_FAN: solo para probar en el contenedor
 
 
 def parsear(linea):
     """Una línea de tegrastats → {columna: número o None} (sin t_s). Lo que no viene queda en None; nunca truena."""
-    d = dict((k, None) for k in COLUMNAS[1:])
+    d = dict((k, None) for k in TEGRA)
     m = re.search(r"RAM (\d+)/(\d+)MB", linea)
     if m:
         d["ram_mb"], d["ram_total_mb"] = int(m.group(1)), int(m.group(2))
@@ -97,6 +105,17 @@ def fila_csv(t, d):
             return ""
         return ("%g" % v) if isinstance(v, float) else str(v)
     return ",".join(["{:.1f}".format(t)] + [txt(d[k]) for k in COLUMNAS[1:]])
+
+
+def topes():
+    """Los topes de frecuencia de ahora, en MHz (None si no se pueden leer: no es una Jetson)."""
+    c, g = leer(CPU_MAX), next((leer(r) for r in GPU_MAX if leer(r)), "")
+    return {"cpu_max_mhz": round(int(c) / 1000.0, 1) if c.isdigit() else None,
+            "gpu_max_mhz": round(int(g) / 1e6, 1) if g.isdigit() else None}
+
+
+def hay(programa):
+    return any(os.access(os.path.join(d, programa), os.X_OK) for d in os.environ.get("PATH", "").split(os.pathsep) if d)
 
 
 def leer(ruta):
@@ -148,10 +167,12 @@ class Parte(object):
         self.csv.write(",".join(COLUMNAS) + "\n")
         self.bajar(True)
 
-    def escribir(self, t, linea):
+    def escribir(self, t, linea, tope=None):
         self.crudo.write("t={:.1f} {}\n".format(t, linea))
         if "RAM " in linea:                          # una línea sin RAM (un aviso de tegrastats) va solo al crudo
-            self.csv.write(fila_csv(t, parsear(linea)) + "\n")
+            d = parsear(linea)
+            d.update(tope or dict((k, None) for k in TOPES))
+            self.csv.write(fila_csv(t, d) + "\n")
             self.filas += 1
         self.bajar(self.filas % FSYNC_CADA == 0)
 
@@ -185,7 +206,11 @@ def main():
     base = os.path.expanduser(a.salida or os.path.join(AQUI, "capturas", "registrar-" + a.etiqueta))
     os.makedirs(os.path.dirname(os.path.abspath(base)), exist_ok=True)
 
-    cmd = (["sudo", "-n"] if a.sudo else []) + ["tegrastats", "--interval", str(intervalo)]
+    # sudo: sin root, tegrastats no lee debugfs y escribe «GR3D_FREQ 86%» sin la frecuencia (y sin ella no se ve el throttling).
+    # stdbuf -oL: un programa que escribe a un tubo (pipe) suele juntar su salida en bloques de 4 KB (búfer de stdio) y las líneas
+    # llegarían en ráfagas de ≈ 13; stdbuf le pide que suelte cada línea. Cada fila lleva la hora en que llegó su línea.
+    # [por verificar en la Jetson: que tegrastats respete stdbuf; si llegan en ráfagas, los t_s del CSV salen en escalones]
+    cmd = (["sudo", "-n"] if a.sudo and os.geteuid() != 0 else []) + (["stdbuf", "-oL"] if hay("stdbuf") else []) + ["tegrastats", "--interval", str(intervalo)]
     try:
         # start_new_session: Ctrl+C en la terminal le llega solo a este proceso, no a tegrastats; así lo detenemos nosotros,
         # después de escribir la última fila.
@@ -219,7 +244,7 @@ def main():
                 parte.cerrar("rotacion")
                 n += 1
                 parte, inicio_parte = Parte(base, n, meta(a.etiqueta, intervalo)), ahora
-            parte.escribir(ahora - inicio, linea)
+            parte.escribir(ahora - inicio, linea, topes())
             if a.segundos > 0 and ahora - inicio >= a.segundos:
                 motivo = "segundos"
                 break

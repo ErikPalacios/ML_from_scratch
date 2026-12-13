@@ -2,8 +2,8 @@
 # El swap de la Jetson: verlo, y cambiarlo de forma reversible para la prueba de presion.py. Corre en la Jetson, en
 # ~/dojo/memoria/. Lo que cambia pide sudo (haz «sudo -v» antes, o corre por «ssh -t» para que te pida la contraseña).
 #   bash ~/dojo/memoria/swap.sh ver              # swap prendido, zram, swappiness, free -m, /etc/fstab → capturas/swap-ver.txt
-#   bash ~/dojo/memoria/swap.sh zram-off         # apaga zram (systemctl stop, NO disable: al reiniciar vuelve solo)
-#   bash ~/dojo/memoria/swap.sh archivo          # un archivo de swap de SWAP_ARCHIVO_MB en la microSD (NO va a /etc/fstab)
+#   bash ~/dojo/memoria/swap.sh zram-off         # apaga zram (swapoff y reset de cada /dev/zramN; al reiniciar vuelve solo)
+#   bash ~/dojo/memoria/swap.sh archivo          # un archivo de swap de SWAP_ARCHIVO_MB en la microSD (NO va a /etc/fstab); ≈ 2–4 min
 #   bash ~/dojo/memoria/swap.sh quitar-archivo   # lo apaga y lo borra
 #   bash ~/dojo/memoria/swap.sh zram-on          # zram de vuelta (como de fábrica)
 #   bash swap.sh <orden> --simular               # solo dice qué haría, sin sudo y sin tocar nada
@@ -12,12 +12,14 @@
 # - swap: espacio para sacar de la RAM las páginas que nadie usa en ese momento. Cuando un programa las vuelve a tocar, el kernel
 #   las trae de regreso (eso tarda: es lo que mide presion.py).
 # - zram: un swap que vive EN la RAM, comprimido. JetPack lo prende de fábrica con el servicio nvzramconfig (≈ la mitad de la
-#   RAM, en varios /dev/zramN). Mover una página a zram es comprimirla (CPU, microsegundos) y no escribe en la microSD.
+#   RAM, un /dev/zramN por núcleo, con prioridad 5 y el compresor lzo: /etc/systemd/nvzramconfig.sh). Mover una página a zram
+#   es comprimirla (CPU, microsegundos) y no escribe en la microSD.
 # - un archivo de swap en la microSD: más lugar, pero cada página que sale se escribe en la tarjeta (lento, y la desgasta).
 # - swappiness (/proc/sys/vm/swappiness): qué tanto prefiere el kernel mandar a swap en lugar de soltar page cache.
 # Seguridad (la estación no deja nada escrito en /etc): el archivo de swap NO se escribe en /etc/fstab (se va solo al
-# reiniciar) y zram se apaga con «systemctl stop», que no cambia el arranque. Para volver a como estaba: quitar-archivo y
-# zram-on, o reiniciar.
+# reiniciar) y zram se apaga a mano (swapoff + reset), sin «systemctl disable»: el arranque no cambia. Para volver a como
+# estaba: quitar-archivo y zram-on, o reiniciar.
+# Ojo: «systemctl stop nvzramconfig» NO apaga zram: el servicio es Type=simple, corre su script al arrancar y no tiene ExecStop.
 set -uo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 CASO="$AQUI/caso.env"; [ -f "$CASO" ] || CASO="$AQUI/../caso.env"
@@ -25,6 +27,7 @@ leer() { grep -m1 "^$1=" "$CASO" 2>/dev/null | cut -d= -f2 | cut -d'#' -f1 | tr 
 MB="$(leer SWAP_ARCHIVO_MB)"; MB="${MB:-2048}"
 ARCHIVO="$(leer SWAP_ARCHIVO)"; ARCHIVO="${ARCHIVO:-/var/dojo-swapfile}"
 SERVICIO="$(leer ZRAM_SERVICIO)"; SERVICIO="${SERVICIO:-nvzramconfig}"
+PRIO="$(leer ZRAM_PRIORIDAD)"; PRIO="${PRIO:-5}"
 ORDEN="${1:-}"; SIMULAR=0
 [ "${2:-}" = "--simular" ] && SIMULAR=1
 raiz() {   # un comando con permisos de root: con sudo si no eres root; con --simular, solo se dice
@@ -68,7 +71,9 @@ case "$ORDEN" in
       echo "✗ en $(dirname "$ARCHIVO") quedan $LIBRE_MB MB y el archivo pide $MB (y 1 GB de holgura): no lo hago"; exit 1
     fi
     echo "== un archivo de swap de $MB MB en la microSD: $ARCHIVO (no va a /etc/fstab: al reiniciar ya no está prendido)"
-    raiz fallocate -l "${MB}M" "$ARCHIVO" || raiz dd if=/dev/zero of="$ARCHIVO" bs=1M count="$MB" status=none
+    # dd y no fallocate: el man de swapon (Ubuntu 18.04) dice que un archivo de fallocate en ext4 puede tener «huecos» (holes)
+    # y swapon lo rechaza; con dd cada bloque se escribe de verdad (por eso tarda: ≈ 10–20 MB/s en la microSD).
+    raiz dd if=/dev/zero of="$ARCHIVO" bs=1M count="$MB" status=none
     raiz chmod 600 "$ARCHIVO"
     raiz mkswap "$ARCHIVO"
     raiz swapon -p 0 "$ARCHIVO"     # prioridad 0: más baja que la de zram; si los dos están prendidos, se llena zram primero
@@ -83,16 +88,31 @@ case "$ORDEN" in
     echo "✓ sin $ARCHIVO"
     ;;
   zram-off)
-    raiz systemctl stop "$SERVICIO"
-    if [ "$SIMULAR" = 0 ]; then
-      for z in $(awk '/\/dev\/zram/ {print $1}' /proc/swaps); do raiz swapoff "$z"; done   # por si el servicio no los apagó
-      cat /proc/swaps
-    fi
+    # 1) swapoff: regresa a la RAM lo que haya en zram (necesita RAM libre para descomprimirlo); 2) reset: suelta la memoria
+    # del dispositivo (la doc de zram del kernel; un dispositivo prendido no se puede resetear).
+    if [ "$SIMULAR" = 1 ]; then ZS="/dev/zram0 /dev/zram1 /dev/zram2 /dev/zram3"; else ZS="$(awk '/^\/dev\/zram/ {print $1}' /proc/swaps)"; fi
+    [ -n "$ZS" ] || { echo "✓ zram ya estaba apagado"; exit 0; }
+    for z in $ZS; do
+      raiz swapoff "$z"
+      raiz sh -c "echo 1 > /sys/block/$(basename "$z")/reset"
+    done
+    [ "$SIMULAR" = 1 ] || cat /proc/swaps
     echo "✓ zram apagado hasta zram-on o el siguiente arranque"
     ;;
   zram-on)
-    raiz systemctl start "$SERVICIO"
-    [ "$SIMULAR" = 1 ] || cat /proc/swaps
+    # Después de un reset, disksize vale 0 y el script de fábrica lo vuelve a armar (systemctl start corre nvzramconfig.sh otra
+    # vez). Si un dispositivo no se reseteó (disksize > 0), basta con swapon -p 5: rearmarlo daría «Device or resource busy».
+    if [ "$SIMULAR" = 1 ]; then
+      raiz systemctl start "$SERVICIO"
+    else
+      HAY=0
+      for d in /sys/block/zram*; do
+        [ -e "$d/disksize" ] || continue
+        if [ "$(cat "$d/disksize")" != 0 ]; then HAY=1; grep -q "^/dev/$(basename "$d") " /proc/swaps || raiz swapon -p "$PRIO" "/dev/$(basename "$d")"; fi
+      done
+      [ "$HAY" = 1 ] || raiz systemctl start "$SERVICIO"
+      sleep 2; cat /proc/swaps
+    fi
     echo "✓ zram como de fábrica"
     ;;
   *)

@@ -11,7 +11,7 @@
 #
 # Qué hace, en orden:
 #   1. guarda cómo estaba: nvpmodel -q, el ventilador (target_pwm) y, con --clocks, jetson_clocks --store;
-#   2. enfría: ventilador al máximo hasta que la temperatura más alta (CPU, GPU, PLL, AO) baje de TEMP_INICIO_MAX, o hasta
+#   2. enfría: ventilador al máximo hasta que la temperatura más alta (CPU-therm o GPU-therm) baje de TEMP_INICIO_MAX, o hasta
 #      ENFRIAR_S segundos (si no baja, no corre: las corridas tienen que empezar igual para compararse);
 #   3. pone el modo (sudo nvpmodel -m N), --clocks (sudo jetson_clocks) y el ventilador (255 = al máximo, 0 = parado);
 #   4. arranca registrar.py, espera REPOSO_S en reposo (la temperatura de inicio) y corre camara.py con la cámara;
@@ -74,12 +74,12 @@ raiz() {   # un comando con permisos de root, anotado en ### cambios; con --simu
 }
 escribir() { raiz sh -c "echo $1 > $2"; }          # echo N > archivo de /sys, con permisos de root
 leer_sys() { cat "$1" 2>/dev/null || echo "no existe"; }
-temp_max() {   # la más alta de las zonas CPU, GPU, PLL y AO, en milésimas de °C (PMIC no: en la Nano da un valor fijo)
+temp_max() {   # la más alta de CPU-therm y GPU-therm, en milésimas de °C (PMIC-Die no: en la Nano da un valor fijo de 100 °C)
   local m=0 t v z
   for z in "$THERMAL"/thermal_zone*; do
     [ -r "$z/temp" ] || continue
     t="$(cat "$z/type" 2>/dev/null)"
-    case "$t" in CPU*|GPU*|PLL*|AO*) ;; *) continue ;; esac
+    case "$t" in CPU*|GPU*) ;; *) continue ;; esac   # los frenos (97 / 97.5 °C) son de CPU-therm y GPU-therm; AO y PLL no frenan
     v="$(cat "$z/temp" 2>/dev/null)"; [ -n "$v" ] && [ "$v" -gt "$m" ] && m="$v"
   done
   echo "$m"
@@ -118,13 +118,13 @@ restaurar() {
   echo "== restaurando: modo 0, jetson_clocks --restore, el ventilador como estaba"
   if [ "$CLOCKS" = 1 ] && { [ -f "$CLOCKS_CONF" ] || [ "$SIMULAR" = 1 ]; }; then raiz jetson_clocks --restore "$CLOCKS_CONF"; fi
   raiz nvpmodel -m 0 > /dev/null
-  [ "$TC_ANTES" != "no existe" ] && escribir "$TC_ANTES" "$FAN/temp_control"
   [ "$PWM_ANTES" != "no existe" ] && escribir "$PWM_ANTES" "$FAN/target_pwm"
+  [ "$TC_ANTES" != "no existe" ] && escribir "$TC_ANTES" "$FAN/temp_control"   # 1 = automático otra vez (≈ 51 °C lo prende)
   [ -n "$VIVO" ] && kill "$VIVO" 2> /dev/null
   seccion vigilancia "temp_max_vista $(grados "$TMAX")" "abortada $ABORTADA" "etapa $ETAPA"
   if [ "$SIMULAR" = 0 ]; then
     seccion alarmas
-    (raiz dmesg 2> /dev/null || true) | tail -n +"$((DMESG_N + 1))" | grep -iE "soctherm|throttl|OC ALARM|over.?current|under.?voltage" >> "$TMP/captura" \
+    (raiz dmesg 2> /dev/null || true) | tail -n +"$((DMESG_N + 1))" | grep -iE "soctherm|throttl|OC ALARM|over.?current|under.?voltage|refresh" >> "$TMP/captura" \
       || echo "(ninguna)" >> "$TMP/captura"
   else
     seccion alarmas "(simulado)"
@@ -151,8 +151,12 @@ trap 'ABORTADA="Ctrl+C o kill (etapa $ETAPA)"; exit 130' INT TERM
 
 # 2 · enfriar, con el ventilador al máximo
 ETAPA="enfriar"
-if [ "$CLOCKS" = 1 ] && [ ! -f "$CLOCKS_CONF" ]; then raiz jetson_clocks --store "$CLOCKS_CONF"; fi
-[ "$PWM_ANTES" != "no existe" ] && escribir 255 "$FAN/target_pwm"
+# --store pregunta «Can I overwrite it? Y/N» si el archivo ya existe (y en un script se quedaría esperando): se borra antes.
+if [ "$CLOCKS" = 1 ]; then raiz rm -f "$CLOCKS_CONF"; raiz jetson_clocks --store "$CLOCKS_CONF"; fi
+if [ "$PWM_ANTES" != "no existe" ]; then
+  [ "$TC_ANTES" != "no existe" ] && escribir 0 "$FAN/temp_control"   # manual: con temp_control=1 el kernel lo cambia solo
+  escribir 255 "$FAN/target_pwm"
+fi
 ESPERO=0; T="$(temp_max)"
 while [ "$SIMULAR" = 0 ] && [ "$T" -ge $((TEMP_INICIO_MAX * 1000)) ] && [ "$ESPERO" -lt "$ENFRIAR_S" ] && [ "$ESPERAR" = 1 ]; do
   echo "  enfriando: $(grados "$T") °C (espero a < $TEMP_INICIO_MAX °C)"; sleep 10; ESPERO=$((ESPERO + 10)); T="$(temp_max)"
@@ -165,7 +169,7 @@ fi
 # 3 · el modo, los relojes y el ventilador de esta corrida
 ETAPA="configurar"
 raiz nvpmodel -m "$MODO"
-[ "$CLOCKS" = 1 ] && raiz jetson_clocks       # frecuencias fijas al máximo del modo (y el ventilador al máximo: se corrige abajo)
+[ "$CLOCKS" = 1 ] && raiz jetson_clocks       # frecuencias fijas al máximo del modo (desde L4T 32.4 ya no toca el ventilador sin --fan)
 if [ "$PWM_ANTES" != "no existe" ]; then
   [ "$TC_ANTES" != "no existe" ] && escribir 0 "$FAN/temp_control"   # control manual: que el kernel no lo cambie solo
   escribir "$([ "$VEN" = si ] && echo 255 || echo 0)" "$FAN/target_pwm"
@@ -185,7 +189,7 @@ fi
 
 # 4 · registrar, reposo y la cámara
 ETAPA="reposo"
-python3 "$AQUI/registrar.py" --salida "$REG" --etiqueta "sostenido-$ETQ" --segundos 0 2> "$TMP/registrar.err" & RPID=$!
+python3 "$AQUI/registrar.py" --salida "$REG" --etiqueta "sostenido-$ETQ" --segundos 0 $([ "$SIMULAR" = 0 ] && echo --sudo) 2> "$TMP/registrar.err" & RPID=$!
 sleep "$REPOSO_S"
 T="$(temp_max)"; TMAX="$T"
 seccion reposo "temp_inicio $(grados "$T")"
