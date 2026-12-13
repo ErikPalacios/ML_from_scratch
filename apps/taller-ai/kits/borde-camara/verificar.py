@@ -213,7 +213,7 @@ def check_camara() -> str:
 def check_capturas() -> str:
     c = caso()
     e2p = ESTACION2 / "decision.json"
-    exige(e2p.exists(), "falta entrada/estacion2/decision.json: cópiala de la estación 2 (~/dojo-b2/borde-tensorrt/decision.json)")
+    exige(e2p.exists(), "falta entrada/estacion2/decision.json: cópiala de la estación 2 (~/dojo-b2/decision.json)")
     e2 = json.loads(e2p.read_text())
     exige(e2.get("esquema") == "borde/decision v1" and e2.get("engine_sha256"), "entrada/estacion2/decision.json no es la de la estación 2 (esquema borde/decision v1)")
     gsha = sha256_de(VIDEO / "guion.csv") if (VIDEO / "guion.csv").exists() else None

@@ -218,7 +218,7 @@ e["mapa"] = {
     "entra": [
         "la Jetson Nano de las estaciones 1 y 2: JetPack 4.6.x (GStreamer 1.14.5, OpenCV 4.1.1, TensorRT 8.2.1, Python 3.6.9), sin escritorio, en MAXN, con <code>ssh jetson-dojo</code>, y el engine FP16 en <code>~/dojo/motores/</code>",
         "la cámara CSI IMX219 del JetBot en el conector CAM0 (sensor-id 0), conectada con la Jetson apagada",
-        "en tu Mac: <code>decision.json</code> de la estación 2 (<code>~/dojo-b2/borde-tensorrt/</code>), la carpeta de la estación 4 de «Tu GPU en casa» (<code>~/dojo-a4/</code>: sus fotos de prueba y su venv), Python 3.10 o más, <code>ffmpeg</code> y Docker",
+        "en tu Mac: <code>decision.json</code> de la estación 2 (<code>~/dojo-b2/</code>), la carpeta de la estación 4 de «Tu GPU en casa» (<code>~/dojo-a4/</code>: sus fotos de prueba y su venv), Python 3.10 o más, <code>ffmpeg</code> y Docker",
     ],
     "sale": [
         "en la Jetson: <code>~/dojo/camara/capturas/</code> con la prueba de la cámara y cuatro corridas (cámara y video, con el preprocesado en la CPU y en el VIC)",
@@ -442,7 +442,7 @@ G.append(dict(n=1, id="scripts", titulo="Los scripts: dónde corre cada uno, y l
              L("p1 contenedor"), "En tu Mac, en el contenedor. La primera vez arma la imagen (≈ 1–2 min). «GStreamer: NO» es del OpenCV 3.2 de Ubuntu, no del de JetPack: por eso aquí se prueba con <code>--lector tubo</code>."),
         cmd("for f in preprocess motor; do printf \"%s: \" \"$f\"; shasum -a 256 jetson/$f.py | cut -c1-16; grep -i \"^${f}_SHA256\" caso.env | cut -d= -f2 | cut -c1-16; done", L("p1 huellas"), "La huella del archivo y la que dice <code>caso.env</code>: iguales."),
         cmd(f"{V} scripts", L("p1 verificar")),
-        jet("m1 llevar", "cp ~/dojo-b2/borde-tensorrt/decision.json entrada/estacion2/\nbash mac/llevar.sh",
+        jet("m1 llevar", "cp ~/dojo-b2/decision.json entrada/estacion2/\nbash mac/llevar.sh",
             "En tu Mac, con la Jetson prendida. Segundos. Lo que deberías ver: «== la decisión de la estación 2: ~/dojo/motores/resnet50-fp16.engine (sha256 …)» (ya sin «MUESTRA»), «== sin video …» (viaja en el paso 5), lo que viaja y «✓ en jetson-dojo:~/dojo/camara/ · el engine está allá con la misma huella».", donde="mac-jetson"),
         jet("j1 preparar", "ssh jetson-dojo 'bash ~/dojo/camara/preparar.sh'",
             "En la Jetson. ≈ 10 s. Lo que deberías ver: una línea ✓ por elemento de GStreamer (<code>nvarguscamerasrc</code>, <code>nvvidconv</code>, <code>nvv4l2decoder</code>, <code>nvv4l2h264enc</code>, <code>nvjpegenc</code>, <code>fpsdisplaysink</code>, <code>appsink</code>…), la de cv2 con GStreamer, numpy 1.13.3 y Pillow 8.4.0, TensorRT 8.2.1, el engine de <code>decision.json</code>, labels, «nvargus-daemon activo» y, al final, «✓ lista para la estación 3». Si una línea dice ✗, trae su arreglo."),

@@ -22,10 +22,10 @@ Después abre Claude Code en esta carpeta y pega el prompt de la ronda en la que
 
 ## Con tu Jetson, en orden
 
-Hace falta la estación 2 de esta rama (el engine FP16 en `~/dojo/motores/` y su `decision.json` en `~/dojo-b2/borde-tensorrt/`), la estación 4 de «Tu GPU en casa» en `~/dojo-a4/` (sus fotos y su venv) y la cámara conectada a CAM0 con la Jetson apagada.
+Hace falta la estación 2 de esta rama (el engine FP16 en `~/dojo/motores/` y su `decision.json` en `~/dojo-b2/`), la estación 4 de «Tu GPU en casa» en `~/dojo-a4/` (sus fotos y su venv) y la cámara conectada a CAM0 con la Jetson apagada.
 
 ```bash
-cp ~/dojo-b2/borde-tensorrt/decision.json entrada/estacion2/              # Mac: qué engine eligió la estación 2
+cp ~/dojo-b2/decision.json entrada/estacion2/              # Mac: qué engine eligió la estación 2
 ~/dojo-a4/.venv/bin/python mac/hacer-video.py ~/dojo-a4 entrada/video     # Mac: 60 s de banda, 40 productos (≈ 10 s, ≈ 4 MB)
 bash mac/llevar.sh                                                         # Mac: scripts, decisión, video y guion (≈ 5 MB)
 ssh jetson-dojo 'bash ~/dojo/camara/preparar.sh'                           # Jetson: ¿está todo? (solo revisa)

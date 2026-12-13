@@ -13,7 +13,7 @@
     "entra": [
       "la Jetson Nano de las estaciones 1 y 2: JetPack 4.6.x (GStreamer 1.14.5, OpenCV 4.1.1, TensorRT 8.2.1, Python 3.6.9), sin escritorio, en MAXN, con <code>ssh jetson-dojo</code>, y el engine FP16 en <code>~/dojo/motores/</code>",
       "la cámara CSI IMX219 del JetBot en el conector CAM0 (sensor-id 0), conectada con la Jetson apagada",
-      "en tu Mac: <code>decision.json</code> de la estación 2 (<code>~/dojo-b2/borde-tensorrt/</code>), la carpeta de la estación 4 de «Tu GPU en casa» (<code>~/dojo-a4/</code>: sus fotos de prueba y su venv), Python 3.10 o más, <code>ffmpeg</code> y Docker"
+      "en tu Mac: <code>decision.json</code> de la estación 2 (<code>~/dojo-b2/</code>), la carpeta de la estación 4 de «Tu GPU en casa» (<code>~/dojo-a4/</code>: sus fotos de prueba y su venv), Python 3.10 o más, <code>ffmpeg</code> y Docker"
     ],
     "sale": [
       "en la Jetson: <code>~/dojo/camara/capturas/</code> con la prueba de la cámara y cuatro corridas (cámara y video, con el preprocesado en la CPU y en el VIC)",
@@ -480,7 +480,7 @@
           "salida": "✓ scripts      5 scripts para Python 3.6 · 8 de bash con saltos de Linux · preprocess.py y motor.py iguales a los de las estaciones 4 y 2 · guardas de la cadena, del BGR y de la cámara\n\n1/1 en verde"
         },
         {
-          "code": "cp ~/dojo-b2/borde-tensorrt/decision.json entrada/estacion2/\nbash mac/llevar.sh",
+          "code": "cp ~/dojo-b2/decision.json entrada/estacion2/\nbash mac/llevar.sh",
           "nota": "En tu Mac, con la Jetson prendida. Segundos. Lo que deberías ver: «== la decisión de la estación 2: ~/dojo/motores/resnet50-fp16.engine (sha256 …)» (ya sin «MUESTRA»), «== sin video …» (viaja en el paso 5), lo que viaja y «✓ en jetson-dojo:~/dojo/camara/ · el engine está allá con la misma huella».",
           "donde": "mac-jetson",
           "salida": null

@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
 done
 HOST="$(leer HOST_SSH)"
 DEC="$KIT/entrada/estacion2/decision.json"
-[ -f "$DEC" ] || { echo "✗ falta $DEC: cópiala de la estación 2 (~/dojo-b2/borde-tensorrt/decision.json)"; exit 1; }
+[ -f "$DEC" ] || { echo "✗ falta $DEC: cópiala de la estación 2 (~/dojo-b2/decision.json)"; exit 1; }
 for v in PREPROCESS MOTOR; do
   f="$KIT/jetson/$(echo "$v" | tr 'A-Z' 'a-z').py"
   [ "$(sha256 "$f")" = "$(leer ${v}_SHA256)" ] || { echo "✗ jetson/$(basename "$f") no es el de la estación 2 (sha256 distinto): no se manda"; exit 1; }

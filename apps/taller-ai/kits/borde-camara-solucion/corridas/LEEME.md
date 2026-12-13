@@ -12,7 +12,7 @@ Aquí va `jetson.log` cuando el dueño corra la hoja de la fase B3 (`docs/plan-d
 
 Las secciones que lee `contenido.py` (en este orden, el del Guiado; `m…` = en la Mac con la Jetson, `j…` = en la Jetson por SSH). El comando exacto de cada una está en la página y en la hoja de corrida de «Fase B3: lo que quedó»:
 
-- `m1 llevar`: `cp ~/dojo-b2/borde-tensorrt/decision.json entrada/estacion2/` y `bash mac/llevar.sh`
+- `m1 llevar`: `cp ~/dojo-b2/decision.json entrada/estacion2/` y `bash mac/llevar.sh`
 - `j1 preparar`: `ssh jetson-dojo 'bash ~/dojo/camara/preparar.sh'`
 - `j1 info`: `ssh jetson-dojo 'python3 ~/dojo/camara/camara.py --info'` (¿el cv2 de JetPack trae GStreamer?)
 - `j2 probar-camara`: `ssh jetson-dojo 'bash ~/dojo/camara/probar-camara.sh'`
