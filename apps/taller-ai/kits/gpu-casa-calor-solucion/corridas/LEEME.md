@@ -34,3 +34,5 @@ Después:
 1. `python3 contenido.py <carpeta de probar.sh>`.
 2. Revisar los supuestos de `caso.env` (`TEMP_MAX_C=85` contra las temperaturas de freno de `pl.txt`; `DURACION_MIN`, `REPOSO_S`, `ENFRIAR_MIN`) y los tiempos de `CLAUDE.md`, el README y la página.
 3. Si el registro real trae un bit de freno que no está en `mundo/comun.py` (sale «otro 0x…»), buscarlo en la documentación de NVIDIA antes de nombrarlo.
+
+La hoja de corrida del dueño (los comandos en orden, en qué máquina, cuánto tardan y qué pegar) está en `docs/plan-dojo-gpu-casa-y-borde.md`, sección «Fase A7: lo que quedó».
