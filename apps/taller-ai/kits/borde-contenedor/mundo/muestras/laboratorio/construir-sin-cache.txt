@@ -1,4 +1,4 @@
-# construir | construir.sh v1 | 2026-12-13T05:41:51-06:00 | host 192
+# construir | construir.sh v1 | 2026-12-13T05:41:51-06:00 | host tu-mac
 
 ### mac
 uname_m arm64
@@ -8,7 +8,7 @@ docker_servidor 29.2.0 linux/arm64
 buildx v0.31.1-desktop.1
 constructor docker · linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386
 ### comando
-docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --no-cache --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --no-cache --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f ~/dojo-b5/contexto/Dockerfile ~/dojo-b5/contexto
 ### buildx
 #0 building with "desktop-linux" instance using docker driver
 
@@ -80,7 +80,28 @@ docker buildx build --platform linux/arm64 --provenance=false --sbom=false --loa
 #6 8.540 debconf: delaying package configuration, since apt-utils is not installed
 #6 8.551 Fetched 5956 kB in 2s (2851 kB/s)
 #6 8.563 Selecting previously unselected package openssl.
-#6 8.563 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 29274 files and directories currently installed.)
+#6 8.563 (Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 29274 files and directories currently installed.)
 #6 8.576 Preparing to unpack .../0-openssl_1.1.1-1ubuntu2.1~18.04.23_arm64.deb ...
 #6 8.577 Unpacking openssl (1.1.1-1ubuntu2.1~18.04.23) ...
 #6 8.618 Selecting previously unselected package ca-certificates.

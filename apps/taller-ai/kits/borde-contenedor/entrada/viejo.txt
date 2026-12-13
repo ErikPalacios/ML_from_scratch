@@ -1,4 +1,4 @@
-# viejo | viejo.sh v1 | 2026-12-13T05:42:18-06:00 | host 192
+# viejo | viejo.sh v1 | 2026-12-13T05:42:18-06:00 | host tu-mac
 
 ### mac
 uname_m arm64 · docker 29.2.0

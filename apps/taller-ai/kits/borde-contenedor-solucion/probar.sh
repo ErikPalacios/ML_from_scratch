@@ -43,7 +43,22 @@ paso "p1 verificar" python3 verificar.py scripts
 paso "p2 construir" sh -c "sed -n '/^### comando/,/^### codigo/p' entrada/construir.txt | cut -c1-200; sed -n '/^### segundos/,\$p' entrada/construir.txt"
 paso "p2 actualizacion" sh -c "grep -E '^#[0-9]+ (\[|CACHED|DONE)' entrada/construir-actualizacion.txt | cut -c1-110; sed -n '/^### segundos/,/^### imagen/p' entrada/construir-actualizacion.txt"
 paso "p2 amd64" sh -c "grep -n 'WARN\|InvalidBaseImagePlatform' entrada/construir-amd64.txt | head -2 | cut -c1-220; sed -n '/^### imagen/,/^### fin/p' entrada/construir-amd64.txt"
-paso "p2 mac" sh -c "sed -n '/^### alto/,/^### fin/p' entrada/mac-arranque.txt | cut -c1-200; echo; sed -n '/^### output/,/^### fin/p' entrada/mac-runtime.txt"
+paso "p2 mac" sh -c "sed -n '/^### alto/,/^### fin/p' entrada/mac-arranque.txt | cut -c1-200; echo; sed -n '/^### comando/,/^### fin/p' entrada/mac-runtime.txt"
+
+py "pc peso" <<'EOF'
+# Lo que pesa meter CUDA, cuDNN y TensorRT dentro de la imagen, antes de construirla: las dos imágenes de NVIDIA para JetPack
+# 4.6.1 (bytes comprimidos de su manifiesto en nvcr.io, leídos el 2026-12-13), y lo que viaja de la tuya (REAL, de tu Mac).
+import json, re, sys; sys.path[:0] = ["."]
+from mundo.comun import IMAGEN_JSON, captura, caso
+c = caso()
+BASE_GZ, TRT_GZ = 245_507_591, 1_700_369_644       # l4t-base:r32.7.1 y l4t-tensorrt:r8.2.1-runtime (CUDA, cuDNN y TensorRT dentro)
+mas = TRT_GZ - BASE_GZ
+print(f"l4t-base {BASE_GZ / 1e6:,.1f} MB · l4t-tensorrt {TRT_GZ / 1e6:,.1f} MB → {mas / 1e6:,.1f} MB más por banda")
+print(f"a {c['RED_MB_S']} MB/s: ≈ {mas / 1e6 / c['RED_MB_S']:.0f} s más por banda; 10 bandas: {10 * mas / 1e9:.1f} GB más")
+tuya = json.loads(IMAGEN_JSON.read_text())["save"]["gz_bytes"]
+base = int(re.search(r"^bytes (\d+)$", captura("respaldo").read_text(), re.M)[1])
+print(f"la tuya (docker save | gzip -1): {tuya / 1e6:.1f} MB = la base {base / 1e6:.1f} (tu copia, gzip -1) + lo tuyo ≈ {(tuya - base) / 1e6:.1f}")
+EOF
 
 # paso 3 · qué va dentro de la imagen
 py "p3 imagen.json" <<'EOF'
@@ -85,7 +100,7 @@ c, d = caso(), json.loads(IMAGEN_JSON.read_text())
 gz = d["save"]["gz_bytes"] / 1e6
 print(f"docker save | gzip -1: {gz:.1f} MB en {d['save']['s_save_gzip']} s en la Mac; a {c['RED_MB_S']} MB/s son ≈ {math.ceil(gz / c['RED_MB_S'])} s")
 print(f"de eso, la base: ≈ {d['base']['bytes'] / 1e6:,.0f} MB descomprimida; si la Jetson ya la tiene, el registro no la manda")
-codigo = [x for x in d["capas"] if "arranque.py" in x["creada_por"]][-1]["bytes"]
+codigo = [x for x in d["capas"] if x["creada_por"].startswith("COPY") and "arranque.py" in x["creada_por"]][-1]["bytes"]
 print(f"una actualización de solo código: la capa de arranque.py, {codigo / 1e3:.1f} KB sin comprimir ≈ {codigo / 1e6 / c['RED_MB_S'] * 1000:.0f} ms")
 print(f"10 bandas por save | ssh: 10 × {gz:.0f} MB = {10 * gz:,.0f} MB; por el registro, la actualización: 10 × {codigo / 1e3:.0f} KB")
 EOF

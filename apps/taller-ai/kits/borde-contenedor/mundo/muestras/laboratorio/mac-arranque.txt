@@ -1,4 +1,4 @@
-# mac-arranque | inspeccionar.sh v1 | 2026-12-13T05:42:02-06:00 | host 192
+# mac-arranque | inspeccionar.sh v1 | 2026-12-13T05:42:02-06:00 | host tu-mac
 
 ### mac
 uname_m arm64

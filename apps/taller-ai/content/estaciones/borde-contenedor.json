@@ -1,0 +1,1351 @@
+{
+  "id": "contenedor",
+  "patron": "edge",
+  "rama": "borde",
+  "etapa": "contenedor",
+  "num": 5,
+  "titulo": "Un contenedor ARM64: la banda en una imagen para la Jetson",
+  "nav": "Un contenedor ARM64",
+  "pregunta": "La banda ya corre en la Jetson, instalada a mano. ¿Cómo la vuelves una imagen que construyes en tu Mac, llega igual a diez Jetson, recibe CUDA y TensorRT de cada Jetson al arrancar, construye su engine una sola vez y corre con un límite de memoria, sin perder FPS?",
+  "version": "2026-12-13",
+  "mapa": {
+    "resumen": "Hasta aquí la banda vive en la Jetson como archivos sueltos: la estación 3 copió <code>camara.py</code> y sus piezas a <code>~/dojo/camara/</code>, y la estación 4 midió cuánta memoria y energía le cuesta. Para diez bandas eso no escala: cada Jetson se arma a mano y nadie sabe qué versión corre. Aquí la empacas en una <b>imagen de Docker</b>: una receta (<code>imagen/Dockerfile</code>) que tu Mac construye para <code>linux/arm64</code> (la arquitectura de la Jetson) y que cada Jetson corre igual. La imagen lleva Python, el modelo ONNX, la cámara y <code>arranque.py</code>; <b>no</b> lleva CUDA ni TensorRT (el runtime de NVIDIA los presta desde la Jetson) ni el engine (se construye en la Jetson la primera vez y se guarda en un volumen). La llevas a la Jetson de dos formas (por SSH, o con un registro en tu Mac), pruebas en un Docker 20.10 dentro de tu Mac lo que hará el Docker viejo de la Jetson, mides el primer arranque contra los demás y lo que el contenedor le cuesta a la banda. En tu Mac escribes tres programas: <code>imagen.py</code>, <code>arranques.py</code> y <code>contenedor.py</code> (que escribe <code>decision.json</code>). <b>Dónde corre:</b> construir, revisar y el registro, en tu Mac, <b>de verdad</b>: el kit trae lo que salió en la Mac donde se escribió. Los arranques y el sobrecosto, en la Jetson por SSH; mientras no traigas lo tuyo, el kit trae <b>muestras</b> del laboratorio con la forma exacta de una captura real: sus números no son de ninguna Jetson.",
+    "entra": [
+      "la Jetson Nano 4 GB de las estaciones 1 a 4: JetPack 4.6.1 (L4T R32.7.1, Python 3.6.9, TensorRT 8.2.1) con Docker y el runtime de NVIDIA de fábrica, <code>ssh jetson-dojo</code>, la estación 3 en <code>~/dojo/camara/</code> y la cámara en CAM0",
+      "en tu Mac: Docker Desktop, el modelo de la estación 4 de «Tu GPU en casa» en <code>~/dojo-a4/modelo/</code> (el ONNX y su contrato) y la <code>decision.json</code> de la estación 4 de esta rama (<code>~/dojo-b4/</code>)",
+      "una Mac con chip de Apple (arm64, como la Jetson): construye sin emular. Con una Mac Intel también se puede, más lento"
+    ],
+    "sale": [
+      "en tu Mac: la imagen <code>dojo/banda:&lt;huella&gt;</code> para <code>linux/arm64</code>, tu copia de la imagen base (<code>~/dojo-b5/respaldo/</code>) y tu registro en el puerto 5005",
+      "en la Jetson: la imagen, el volumen <code>dojo-motores</code> con su engine y su llave, <code>/etc/docker/daemon.json</code> con tu registro (sin perder el runtime de NVIDIA) y <code>~/dojo/contenedor/capturas/</code>",
+      "<code>pipeline/imagen.py</code> → <code>imagen-revisada.json</code> e <code>imagen.md</code>: qué va dentro, qué no, y lo que viaja la primera vez contra una actualización",
+      "<code>pipeline/arranques.py</code> → <code>arranques.json</code> y <code>arranques.md</code>: el primer arranque (construye) contra el segundo (reusa), y sin runtime",
+      "<code>pipeline/contenedor.py</code> → <code>contenedor.json</code>, <code>contenedor.md</code> y <code>decision.json</code>: el sobrecosto, el límite de memoria y el <code>docker run</code> que se llevan las estaciones 6 y 7"
+    ],
+    "escala": [
+      {
+        "que": "La imagen",
+        "ref": "una sola receta para las diez Jetson de la bodega, construida lejos de ellas",
+        "taller": "construida en tu Mac para linux/arm64: 854 MB descomprimida en 39 capas, 701 de ellos de la base de NVIDIA (REAL, de la Mac de prueba)"
+      },
+      {
+        "que": "El viaje",
+        "ref": "diez bandas en una red de ≈ 10 MB/s, con actualizaciones de código cada tanto",
+        "taller": "la primera vez 348.6 MB comprimidos; una actualización de solo código, una capa de 57.3 KB (REAL)"
+      },
+      {
+        "que": "El arranque",
+        "ref": "una Jetson nueva que se prende por primera vez, y las mismas que se reinician cada día",
+        "taller": "con las muestras: el primero construye el engine en 446.53 s; el segundo lo reusa en 4.71 s (≤ 30)"
+      },
+      {
+        "que": "El costo",
+        "ref": "la banda a la misma velocidad dentro que fuera (≤ 5 % menos) y con un límite de memoria",
+        "taller": "con las muestras: 18.80 FPS fuera, 18.69 dentro (0.6 %); <code>--memory 1152m</code>"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de construir, las cuentas de servilleta: lo que pesaría meter CUDA y TensorRT en la imagen, lo que viaja a la Jetson la primera vez y en cada actualización, lo que cuesta poner las capas en mal orden, cuánto tarda el primer arranque contra los demás y con qué límite de memoria corre la banda. Cada una en la bodega (con los números del caso) y en tu equipo (con lo REAL de la Mac de prueba o con las muestras de la Jetson, y dice cuál).",
+    "cuentas": [
+      {
+        "id": "peso",
+        "pregunta": "¿Cuánto más pesaría la imagen si trajera CUDA, cuDNN y TensorRT dentro?",
+        "formula": "lo que pesa la imagen de NVIDIA con TensorRT dentro − lo que pesa la base sin ellos; por la red de la bodega, y por diez bandas",
+        "ref": {
+          "cuenta": "l4t-tensorrt:r8.2.1-runtime (1,700.4 MB comprimidos) contra l4t-base:r32.7.1 (245.5 MB), las dos para JetPack 4.6.1",
+          "valor": "1,454.9 MB más por banda; ≈ 145 s más a 10 MB/s; 14.5 GB más por diez bandas"
+        },
+        "taller": {
+          "cuenta": "la tuya, sin CUDA ni TensorRT dentro (REAL, docker save | gzip -1)",
+          "valor": "348.6 MB: la base y ≈ 105.5 MB tuyos"
+        },
+        "decide": "En JetPack 4 no hace falta pagar esos MB: el runtime de NVIDIA monta CUDA, cuDNN y TensorRT desde la Jetson en cada arranque. Meterlos además choca con los de la Jetson (versiones distintas en la misma ruta).",
+        "conceptos": [
+          "csv-montaje",
+          "capas"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que pesa meter CUDA, cuDNN y TensorRT dentro de la imagen, antes de construirla: las dos imágenes de NVIDIA para JetPack\n# 4.6.1 (bytes comprimidos de su manifiesto en nvcr.io, leídos el 2026-12-13), y lo que viaja de la tuya (REAL, de tu Mac).\nimport json, re, sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import IMAGEN_JSON, captura, caso\nc = caso()\nBASE_GZ, TRT_GZ = 245_507_591, 1_700_369_644       # l4t-base:r32.7.1 y l4t-tensorrt:r8.2.1-runtime (CUDA, cuDNN y TensorRT dentro)\nmas = TRT_GZ - BASE_GZ\nprint(f\"l4t-base {BASE_GZ / 1e6:,.1f} MB · l4t-tensorrt {TRT_GZ / 1e6:,.1f} MB → {mas / 1e6:,.1f} MB más por banda\")\nprint(f\"a {c['RED_MB_S']} MB/s: ≈ {mas / 1e6 / c['RED_MB_S']:.0f} s más por banda; 10 bandas: {10 * mas / 1e9:.1f} GB más\")\ntuya = json.loads(IMAGEN_JSON.read_text())[\"save\"][\"gz_bytes\"]\nbase = int(re.search(r\"^bytes (\\d+)$\", captura(\"respaldo\").read_text(), re.M)[1])\nprint(f\"la tuya (docker save | gzip -1): {tuya / 1e6:.1f} MB = la base {base / 1e6:.1f} (tu copia, gzip -1) + lo tuyo ≈ {(tuya - base) / 1e6:.1f}\")\nEOF",
+          "nota": "En tu Mac. Los bytes de las dos imágenes de NVIDIA están escritos en el bloque: son los de su manifiesto en <code>nvcr.io</code>, leídos el 2026-12-13. Los tuyos salen de tu <code>imagen.json</code> y tu <code>respaldo.txt</code> (REALES).",
+          "donde": "mac",
+          "salida": "l4t-base 245.5 MB · l4t-tensorrt 1,700.4 MB → 1,454.9 MB más por banda\na 10 MB/s: ≈ 145 s más por banda; 10 bandas: 14.5 GB más\nla tuya (docker save | gzip -1): 348.6 MB = la base 243.1 (tu copia, gzip -1) + lo tuyo ≈ 105.5"
+        }
+      },
+      {
+        "id": "viaje",
+        "pregunta": "¿Cuánto viaja a la Jetson la primera vez, y cuánto en una actualización de solo código?",
+        "formula": "la primera vez, todas las capas comprimidas ÷ la velocidad de la red; después, solo las capas que cambiaron",
+        "ref": {
+          "cuenta": "diez bandas a ≈ 10 MB/s (RED_MB_S, un supuesto)",
+          "valor": "la primera vez minutos por banda; una actualización de código, segundos"
+        },
+        "taller": {
+          "cuenta": "tu imagen (REAL): 348.6 MB con docker save | gzip -1; la capa del código, 57.3 KB",
+          "valor": "≈ 35 s la primera vez; la actualización, milisegundos"
+        },
+        "decide": "Con un registro, cada Jetson baja solo las capas que no tiene. Por eso lo que cambia seguido (el código) va en la última capa, y lo pesado y estable (la base, apt, pip, el modelo) abajo.",
+        "conceptos": [
+          "save-load",
+          "registro",
+          "capas"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que viaja a la Jetson, a la red del caso (RED_MB_S), antes de medirlo.\nimport json, math, sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import IMAGEN_JSON, caso\nc, d = caso(), json.loads(IMAGEN_JSON.read_text())\ngz = d[\"save\"][\"gz_bytes\"] / 1e6\nprint(f\"docker save | gzip -1: {gz:.1f} MB en {d['save']['s_save_gzip']} s en la Mac; a {c['RED_MB_S']} MB/s son ≈ {math.ceil(gz / c['RED_MB_S'])} s\")\nprint(f\"de eso, la base: ≈ {d['base']['bytes'] / 1e6:,.0f} MB descomprimida; si la Jetson ya la tiene, el registro no la manda\")\ncodigo = [x for x in d[\"capas\"] if x[\"creada_por\"].startswith(\"COPY\") and \"arranque.py\" in x[\"creada_por\"]][-1][\"bytes\"]\nprint(f\"una actualización de solo código: la capa de arranque.py, {codigo / 1e3:.1f} KB sin comprimir ≈ {codigo / 1e6 / c['RED_MB_S'] * 1000:.0f} ms\")\nprint(f\"10 bandas por save | ssh: 10 × {gz:.0f} MB = {10 * gz:,.0f} MB; por el registro, la actualización: 10 × {codigo / 1e3:.0f} KB\")\nEOF",
+          "nota": "En tu Mac, con tu <code>entrada/imagen.json</code> (REAL) y la red del caso.",
+          "donde": "mac",
+          "salida": "docker save | gzip -1: 348.6 MB en 5.0 s en la Mac; a 10 MB/s son ≈ 35 s\nde eso, la base: ≈ 701 MB descomprimida; si la Jetson ya la tiene, el registro no la manda\nuna actualización de solo código: la capa de arranque.py, 57.3 KB sin comprimir ≈ 6 ms\n10 bandas por save | ssh: 10 × 349 MB = 3,486 MB; por el registro, la actualización: 10 × 57 KB"
+        }
+      },
+      {
+        "id": "orden",
+        "pregunta": "¿Y si el código fuera antes que el modelo en el Dockerfile?",
+        "formula": "cuando una capa cambia, todas las de arriba se vuelven a construir y a mandar: lo que va después de lo que cambia viaja otra vez",
+        "ref": {
+          "cuenta": "el modelo pesa 94.089 MB sin comprimir; diez bandas, una actualización por semana",
+          "valor": "≈ 9 s más por banda en cada actualización, para mandar lo mismo otra vez"
+        },
+        "taller": {
+          "cuenta": "lo probaste en tu Mac (REAL): el código antes del modelo y un cambio de una línea en el código",
+          "valor": "el push vuelve a mandar la capa del modelo: 87,430,959 bytes comprimidos"
+        },
+        "decide": "Orden de las capas: de lo que menos cambia a lo que más. El Dockerfile del kit pone apt, pip y el modelo antes que la cámara y el código.",
+        "conceptos": [
+          "capas"
+        ],
+        "confirma": "el paso 4 (el experimento del orden de capas, REAL en la Mac)"
+      },
+      {
+        "id": "arranque",
+        "pregunta": "¿Cuánto tarda el primer arranque de una Jetson nueva, y cuánto los demás?",
+        "formula": "primer arranque = construir el engine + cargarlo + arrancar la cámara; los demás = cargarlo + arrancar (el engine ya está en el volumen)",
+        "ref": {
+          "cuenta": "en la Nano, construir el engine FP16 tarda minutos (la estación 2 lo compiló ahí)",
+          "valor": "una vez por Jetson (y por versión de TensorRT); los demás, ≤ 30 s (ARRANQUE_REUSO_MAX_S)"
+        },
+        "taller": {
+          "cuenta": "con las muestras: construir 441.82 s + cargar 3.14 s",
+          "valor": "el primero 446.53 s; el segundo 4.71 s (94.8× más rápido)"
+        },
+        "decide": "Si el engine no sobrevive al contenedor (sin volumen), cada reinicio cuesta minutos de banda parada. Con el volumen y la llave, se paga una vez.",
+        "conceptos": [
+          "volumen",
+          "llave"
+        ],
+        "confirma": "el paso 7 (<code>comparar()</code> con los tres arranques)"
+      },
+      {
+        "id": "limite",
+        "pregunta": "¿Con qué límite de memoria corre la banda en su contenedor?",
+        "formula": "lo más que usó el contenedor (el pico de su cgroup) + el margen, redondeado hacia arriba a pasos de 64 MB; y que quepa en lo libre de la estación 4 más lo que la banda ya usa",
+        "ref": {
+          "cuenta": "el margen de la bodega: 300 MB (MARGEN_MB); la estación 4 dejó su memoria libre medida",
+          "valor": "un límite que no mata a la banda y deja memoria para el sistema y la GPU"
+        },
+        "taller": {
+          "cuenta": "con la muestra: pico 812 MB + 300",
+          "valor": "1152 MB; tope 3,027.2 MB → cabe"
+        },
+        "decide": "Es el límite de la banda corriendo con su engine ya hecho. Construir el engine pide mucho más (2324 MiB): el primer arranque va sin límite (paso 8).",
+        "conceptos": [
+          "cgroup"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El límite de memoria, a mano, antes de escribir limite(): el pico del cgroup + el margen, en pasos de 64 MB.\nimport json, math, re, sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import ESTACION4, caso, captura\nc = caso()\npico = float(re.search(r\"^cgroup_pico_mb (\\S+)\", captura(\"sobrecosto\").read_text().split(\"### dentro-memoria\", 1)[1], re.M)[1])\nlibre = json.loads((ESTACION4 / \"decision.json\").read_text())[\"libre_mb\"]\nlim = math.ceil((pico + c[\"MARGEN_MB\"]) / c[\"MEMORIA_PASO_MB\"]) * c[\"MEMORIA_PASO_MB\"]\nprint(f\"pico {pico:.0f} + margen {c['MARGEN_MB']} = {pico + c['MARGEN_MB']:.0f} → {lim} MB (pasos de {c['MEMORIA_PASO_MB']})\")\nprint(f\"tope: lo libre de la estación 4 ({libre}) + lo que la banda ya usa ({pico:.0f}) = {libre + pico:,.1f} MB → {'cabe' if lim <= libre + pico else 'NO cabe'}\")\nEOF",
+          "nota": "En tu Mac, con la MUESTRA de <code>sobrecosto.txt</code> y la <code>decision.json</code> de la estación 4.",
+          "donde": "mac",
+          "salida": "pico 812 + margen 300 = 1112 → 1152 MB (pasos de 64)\ntope: lo libre de la estación 4 (2215.2) + lo que la banda ya usa (812) = 3,027.2 MB → cabe"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "imagen-contenedor",
+      "termino": "Imagen y contenedor",
+      "en": "image vs container",
+      "def": "Una imagen es un paquete de archivos de solo lectura: el sistema, las bibliotecas y tu programa. Un contenedor es un proceso de Linux que ve esa imagen como su disco, con una capa de escritura que se va con él.",
+      "analogia": "La imagen es el molde de un pastel; el contenedor, el pastel que sale de él. Del mismo molde salen muchos iguales, y si uno se cae el molde sigue intacto.",
+      "importa": "No es una máquina virtual: el contenedor comparte el kernel de la Jetson y usa su CPU y su GPU directo. Por eso el sobrecosto en FPS debería ser casi cero (el paso 8 lo mide).",
+      "trampa": "Guardar algo importante dentro del contenedor (un engine, un registro): se pierde con <code>docker rm</code>. Lo que debe durar va en un volumen."
+    },
+    {
+      "id": "capas",
+      "termino": "Capas y caché",
+      "en": "image layers, build cache",
+      "def": "Cada instrucción del Dockerfile que cambia archivos deja una capa, identificada por el sha256 de su contenido. Si una capa no cambió, Docker la reusa al construir y no la vuelve a mandar.",
+      "analogia": "Como una pila de hojas de acetato: cada una agrega algo encima. Si cambias la de en medio, hay que volver a poner todas las de arriba.",
+      "importa": "Por eso el orden importa: el modelo (94.089 MB) va antes que el código (57.3 KB). Un cambio de código reconstruye y manda una sola capa; al revés, manda el modelo otra vez (paso 4).",
+      "trampa": "Creer que la caché sigue al archivo: sigue a la instrucción y a todo lo de abajo. Un <code>COPY . .</code> al principio invalida todo con cualquier cambio."
+    },
+    {
+      "id": "dockerfile",
+      "termino": "Dockerfile y .dockerignore",
+      "en": "Dockerfile, build context, .dockerignore",
+      "def": "El Dockerfile es la receta de la imagen: FROM (de qué imagen parte), RUN (corre un comando), COPY (copia archivos del contexto), ENTRYPOINT (qué corre al arrancar). .dockerignore dice qué no entra al contexto.",
+      "analogia": "Como una receta escrita: cualquiera que la siga con los mismos ingredientes saca el mismo platillo.",
+      "importa": "El contexto es la carpeta que se manda al constructor (<code>~/dojo-b5/contexto/</code>, la arma <code>mac/contexto.sh</code>). El <code>.dockerignore</code> del kit no deja pasar ningún <code>.engine</code> ni bibliotecas de CUDA, aunque alguien las copie ahí.",
+      "trampa": "Confiar en que «no lo copié»: lo que está en el contexto y no está en <code>.dockerignore</code> puede entrar con un COPY amplio."
+    },
+    {
+      "id": "arquitectura",
+      "termino": "ARM64 (aarch64) contra amd64 (x86_64)",
+      "en": "CPU architecture, linux/arm64 vs linux/amd64",
+      "def": "Un programa compilado es para una arquitectura de CPU. La Jetson es ARM de 64 bits (arm64, aarch64); casi todas las PC y servidores son amd64 (x86_64). Una imagen trae binarios de una sola.",
+      "analogia": "Como un DVD de una región: entra en el reproductor de otra región, pero no se reproduce.",
+      "importa": "Una imagen amd64 se carga en la Jetson sin quejarse y truena al arrancar con «exec format error» (deducción: no se pudo ver en la Mac, que emula amd64). Por eso todo se construye con <code>--platform linux/arm64</code> y <code>revisar()</code> lo revisa.",
+      "trampa": "Pensar que «Docker corre igual en todos lados»: corre igual en la misma arquitectura."
+    },
+    {
+      "id": "buildx",
+      "termino": "buildx y la emulación",
+      "en": "docker buildx, --platform, QEMU emulation",
+      "def": "buildx es el constructor de Docker que puede construir para otra arquitectura con --platform. Si la Mac no es de esa arquitectura, emula la otra CPU con QEMU: funciona, pero mucho más lento.",
+      "analogia": "Como un traductor simultáneo: entiendes todo, pero cada frase tarda más.",
+      "importa": "Una Mac con chip M es arm64 como la Jetson: construye sin emular (26.72 s desde cero en la Mac de prueba, REAL). Con <code>--provenance=false --sbom=false</code> no agrega manifiestos de atestación que el Docker 20.10 de la Jetson no entiende.",
+      "trampa": "Leer «código 0» como «sirve»: pedirle amd64 con una base que solo existe para arm64 termina en 0, con un aviso (InvalidBaseImagePlatform) y binarios de ARM dentro."
+    },
+    {
+      "id": "digest",
+      "termino": "Tag contra digest",
+      "en": "image tag vs content digest (sha256)",
+      "def": "Un tag (r32.7.1) es un nombre que el dueño del registro puede mover a otra imagen. Un digest (sha256:…) es la huella del contenido: si alguien cambia un byte, el digest ya no coincide.",
+      "analogia": "El tag es «el pastel de chocolate de la vitrina»; el digest, la foto de ese pastel exacto.",
+      "importa": "El Dockerfile pide la base por digest (<code>…:r32.7.1@sha256:a374d81695f1…</code>): diez Jetson construidas en meses distintos tienen exactamente la misma base.",
+      "trampa": "Confiar en el tag porque «es una versión»: un tag es una etiqueta, no una garantía."
+    },
+    {
+      "id": "registro",
+      "termino": "Registro de imágenes, insecure-registries y daemon.json",
+      "en": "container registry, insecure-registries, /etc/docker/daemon.json",
+      "def": "Un registro guarda imágenes por capas y las sirve: docker push sube, docker pull baja solo lo que falta. Docker habla con él por HTTPS; para usar uno sin TLS hay que declararlo en daemon.json.",
+      "analogia": "Como una bodega central: cada tienda pide lo que le falta del catálogo, no el catálogo entero.",
+      "importa": "Tu registro es <code>registry:3</code> en el puerto 5005 de tu Mac, solo en tu red. En la Jetson, <code>daemon_json.py</code> agrega tu registro a lo que ya tiene <code>/etc/docker/daemon.json</code> (ahí vive el runtime de NVIDIA) y <code>sudo pkill -SIGHUP dockerd</code> lo recarga sin parar los contenedores.",
+      "trampa": "Sobrescribir <code>daemon.json</code> con solo el registro: se pierde <code>runtimes.nvidia</code> y ningún contenedor recibe la GPU."
+    },
+    {
+      "id": "save-load",
+      "termino": "docker save y docker load",
+      "en": "docker save / docker load (image tarball)",
+      "def": "docker save escribe una imagen con todas sus capas en un archivo .tar; docker load la lee y la deja lista en otro Docker. Sin registro y sin red entre las dos: por SSH o en una USB.",
+      "analogia": "Como mandar el pastel entero por paquetería en lugar de mandar la receta.",
+      "importa": "La primera Jetson no tiene nada: <code>mac/mandar.sh</code> hace <code>docker save | gzip -1 | ssh | docker load</code> y compara el ID de la imagen allá con el de tu Mac. Manda todo cada vez (348.6 MB): para las actualizaciones conviene el registro.",
+      "trampa": "Usar <code>save</code> para cada cambio de código: manda la base y el modelo otra vez, aunque la Jetson ya los tenga."
+    },
+    {
+      "id": "runtime-oci",
+      "termino": "El runtime de NVIDIA y su hook",
+      "en": "container runtime (runc), nvidia-container-runtime, OCI prestart hook",
+      "def": "El runtime es el programa que crea el contenedor (runc, el de siempre). nvidia-container-runtime es runc más un hook: un paso que corre justo antes de arrancar y monta en el contenedor cosas de la Jetson.",
+      "analogia": "Como el valet que, antes de entregarte el coche, le pone las placas del estado donde vas a manejar.",
+      "importa": "Con <code>--runtime nvidia</code>, ese hook monta CUDA, cuDNN, TensorRT y los <code>/dev</code> de la GPU desde la Jetson. Sin él, el contenedor no ve la GPU y <code>arranque.py</code> se detiene con el código 3 (lo ves en tu Mac, REAL).",
+      "trampa": "Instalar otro Docker o cambiar el <code>default-runtime</code> en la Jetson «para que sea automático»: se arregla en el <code>docker run</code>, no tocando el Docker de fábrica."
+    },
+    {
+      "id": "csv-montaje",
+      "termino": "Los .csv de montaje (JetPack 4 contra JetPack 5+)",
+      "en": "nvidia-container-runtime mount lists (host-files-for-container.d/*.csv)",
+      "def": "En JetPack 4, el hook lee los .csv de /etc/nvidia-container-runtime/host-files-for-container.d/: cada línea es tipo y ruta (lib, sym, dir, dev) de la Jetson que se monta en el contenedor.",
+      "analogia": "Como la lista de equipaje que el hotel ya tiene en el cuarto: no la cargas en la maleta.",
+      "importa": "Por eso tu imagen no trae CUDA ni TensorRT y pesa la mitad. Desde JetPack 5 (r34.1) <code>l4t-base</code> ya no trae CUDA, cuDNN ni TensorRT del host: ahí van dentro de la imagen. Esta estación es JetPack 4.6.1.",
+      "trampa": "Si una ruta de los .csv no existe en la Jetson, el contenedor no arranca (<code>stat failed</code>); y meter CUDA en la imagen choca con la que el hook monta encima."
+    },
+    {
+      "id": "nvidia-visible",
+      "termino": "--runtime nvidia y NVIDIA_VISIBLE_DEVICES",
+      "en": "--runtime nvidia, NVIDIA_VISIBLE_DEVICES",
+      "def": "--runtime nvidia le dice a Docker que use el runtime de NVIDIA. NVIDIA_VISIBLE_DEVICES es una variable de la imagen: si no está, el hook no monta nada. l4t-base trae =all.",
+      "analogia": "El runtime es el permiso de entrada; la variable, tu nombre en la lista. Sin las dos, no pasas.",
+      "importa": "<code>correr.sh</code> pone <code>--runtime nvidia</code> y el Dockerfile no toca <code>NVIDIA_VISIBLE_DEVICES</code>; <code>revisar()</code> confirma que la imagen la trae en <code>all</code>. En una PC con NVIDIA se usa <code>--gpus</code>; en la Jetson con JetPack 4, <code>--runtime nvidia</code>.",
+      "trampa": "Copiar el <code>--gpus all</code> de una receta de PC: en la Jetson con JetPack 4 no es así."
+    },
+    {
+      "id": "volumen",
+      "termino": "Volumen",
+      "en": "named volume (docker volume)",
+      "def": "Un volumen es una carpeta que Docker guarda fuera de los contenedores, con nombre propio. Se monta en el contenedor (-v nombre:/ruta) y sobrevive cuando el contenedor se borra o se reemplaza.",
+      "analogia": "Como el locker de un gimnasio: te cambias de ropa cada día, y lo que dejaste en el locker sigue ahí.",
+      "importa": "El engine vive en el volumen <code>dojo-motores</code>, montado en <code>/motores</code>: el primer arranque lo construye ahí y los demás lo reusan, aunque la imagen se actualice. Sin <code>-v</code>, cada arranque construye otra vez (minutos).",
+      "trampa": "Meter el engine en la imagen para «ahorrarse» el primer arranque: es de una Jetson y una versión de TensorRT, y pesa en cada envío."
+    },
+    {
+      "id": "llave",
+      "termino": "La llave de caché del engine",
+      "en": "cache key (content hash)",
+      "def": "Una llave de caché es una huella de todo lo que cambia el resultado. Si la llave es la misma, lo guardado sirve; si algo cambió, la llave cambia y se reconstruye.",
+      "analogia": "Como la etiqueta de un frasco de conserva: dice qué fruta, qué día y qué receta. Si cambia algo, es otro frasco.",
+      "importa": "<code>arranque.py</code> arma la llave con el sha256 del ONNX, la versión de TensorRT, la compute capability, la tarjeta, la precisión, el workspace y el tamaño de la entrada. Con la muestra: <code>259eac7f49e3</code>. Un modelo nuevo o un TensorRT nuevo → otra llave → otro engine.",
+      "trampa": "Dejar fuera de la llave algo que cambia el engine: Docker esconde <code>/proc/device-tree</code> (deducción), y sin <code>DOJO_TARJETA</code> la tarjeta saldría distinta y reconstruiría siempre."
+    },
+    {
+      "id": "atomica",
+      "termino": "Escritura atómica",
+      "en": "atomic write (temp file, fsync, rename)",
+      "def": "Escribir atómico es escribir a un archivo temporal, forzar que llegue al disco (fsync) y luego renombrarlo al nombre bueno. El nombre bueno solo aparece cuando el archivo está completo.",
+      "analogia": "Como servir un plato hasta que está terminado: nadie se come uno a medias.",
+      "importa": "Construir el engine tarda minutos. Si se va la luz a la mitad, queda un <code>.tmp-…</code> que el siguiente arranque borra, en lugar de un engine roto con el nombre bueno que alguien intente cargar.",
+      "trampa": "Escribir directo al nombre final «porque casi nunca se corta»: en una banda sin UPS, se corta."
+    },
+    {
+      "id": "cgroup",
+      "termino": "cgroup y --memory",
+      "en": "control group (cgroup v1), docker run --memory",
+      "def": "Un cgroup es la forma en que Linux cuenta y limita lo que usa un grupo de procesos. --memory pone un tope a la memoria del cgroup del contenedor: si lo pasa, el kernel lo mata (OOMKilled, código 137).",
+      "analogia": "Como el tope de una tarjeta de crédito: puedes gastar hasta ahí; si lo pasas, te la cortan en ese momento.",
+      "importa": "Con la muestra, el cgroup de la banda llegó a 812 MB y la GPU tenía 216 MB aparte (nvmap). Que la memoria de la GPU no se cobre a <code>--memory</code> es una deducción, por medir: <code>sobrecosto.sh</code> captura las dos.",
+      "trampa": "Poner un límite «redondo» sin medir: muy bajo y la banda muere a los segundos (una de las fallas); sin límite, un proceso con fuga se come la memoria de la Jetson."
+    },
+    {
+      "id": "healthcheck",
+      "termino": "HEALTHCHECK",
+      "en": "Docker HEALTHCHECK (healthy / unhealthy)",
+      "def": "HEALTHCHECK es un comando que Docker corre cada tanto dentro del contenedor para saber si sigue sano. Tres fallas seguidas y el contenedor queda «unhealthy».",
+      "analogia": "Como el guardia que pasa lista cada media hora: no arregla nada, pero avisa si alguien no contesta.",
+      "importa": "El de la imagen revisa que <code>arranque.py</code> dejó la marca de lista y que <code>camara.py</code> corre, cada 30 s, con 15 minutos de gracia al arrancar (construir el engine tarda). Docker 20.10 no conoce <code>--start-interval</code>: no lo usa.",
+      "trampa": "Creer que Docker reinicia solo un contenedor «unhealthy»: solo lo marca. Quién lo reinicia se decide en la estación 6."
+    },
+    {
+      "id": "copia-base",
+      "termino": "Imagen base fuera de soporte y tu copia",
+      "en": "end-of-life base image, offline backup (docker save)",
+      "def": "La imagen base es aquella de la que parte la tuya (FROM). Si su fabricante la retira del registro, nadie puede volver a construir tu imagen. Una copia propia con docker save lo evita.",
+      "analogia": "Como guardar el negativo de una foto: si la tienda cierra, todavía puedes imprimirla.",
+      "importa": "JetPack 4 ya no tiene soporte y <code>l4t-base r32.7.1</code> es la última de R32. <code>mac/respaldar-base.sh</code> guarda tu copia (243.1 MB, REAL). Después de <code>docker load</code> la base no trae su digest del registro: se construye con <code>--build-arg BASE=…:r32.7.1</code> (por tag) y se compara el ID.",
+      "trampa": "Construir desde la copia con el <code>FROM …@sha256</code> de siempre: Docker intenta bajarla de <code>nvcr.io</code> y falla sin internet (lo ves en el paso 5, REAL)."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene cuatro partes. <b>La imagen</b> (<code>imagen/</code>): el <code>Dockerfile</code>, su <code>.dockerignore</code>, <code>arranque.py</code> (lo primero que corre en el contenedor: revisa la GPU y el contrato, construye o reusa el engine y arranca la cámara) y las copias de la cámara de las estaciones 2 a 4. <b>Para tu Mac</b> (<code>mac/</code>): armar el contexto, construir, inspeccionar, respaldar la base, el registro, el Docker 20.10 de prueba, y la ida y vuelta con la Jetson. <b>Para la Jetson</b> (<code>jetson/</code>, Python 3.6 y bash, en <code>~/dojo/contenedor/</code>): <code>preparar.sh</code> (solo revisa), <code>daemon_json.py</code>, <code>jalar.sh</code>, <code>correr.sh</code>, <code>arranques.sh</code>, <code>sobrecosto.sh</code> y <code>muestrear.py</code>. <b>Lo que escribes</b> (<code>pipeline/</code>) y las capturas de <code>entrada/</code>: las de la Mac son <b>REALES</b> (de la Mac donde se escribió el kit); las de la Jetson, <b>muestras</b> del laboratorio con la forma exacta de las reales, más 4 variantes que salen mal a propósito.",
+    "trae": [
+      {
+        "que": "imagen/Dockerfile, .dockerignore y arranque.py",
+        "detalle": "La base por digest, apt (<code>python3-numpy</code>, <code>python3-pip</code>), pip (<code>Pillow</code>), el modelo, la cámara y el código en ese orden, <code>VOLUME /motores</code>, <code>STOPSIGNAL SIGINT</code>, <code>HEALTHCHECK</code> y <code>ENTRYPOINT</code>. <code>arranque.py</code> escribe secciones <code>### gpu</code>, <code>### contrato</code>, <code>### engine</code>, <code>### arranque</code>; si falta algo, <code>### alto</code> con un código (3 GPU, 4 TensorRT, 5 contrato, 6 memoria, 7 engine)."
+      },
+      {
+        "que": "mac/contexto.sh, construir.sh, inspeccionar.sh",
+        "detalle": "El contexto en <code>~/dojo-b5/contexto/</code> con su <code>HUELLA</code> (los 12 primeros del sha256 de todo el contexto: la etiqueta de la imagen), <code>docker buildx build --platform linux/arm64 --load</code>, y lo que hay dentro, su tamaño por capa, lo que pesa el viaje y dos arranques en la Mac (sin GPU y con <code>--runtime nvidia</code>)."
+      },
+      {
+        "que": "mac/respaldar-base.sh, registro.sh, mandar.sh y viejo.sh",
+        "detalle": "Tu copia de la base, tu registro (<code>registry:3</code> en el puerto 5005, sin TLS, solo en tu red), el envío sin registro, y un Docker 20.10.21 dentro de un contenedor de tu Mac con el <code>daemon.json</code> de fábrica de JetPack, para probar lo que hará la Jetson."
+      },
+      {
+        "que": "jetson/preparar.sh, daemon_json.py, jalar.sh, correr.sh, arranques.sh, sobrecosto.sh y muestrear.py",
+        "detalle": "Revisar sin cambiar nada, agregar tu registro a <code>daemon.json</code> sin perder el runtime de NVIDIA (con respaldo y <code>--deshacer</code>), el <code>docker pull</code>, el <code>docker run</code> completo de la banda, los tres arranques, fuera contra dentro, y la memoria cada segundo (MemAvailable, nvmap y el cgroup)."
+      },
+      {
+        "que": "caso.env, verificar.py y romper.py",
+        "detalle": "Los números del caso, cada uno con su fuente o <code>[supuesto]</code>: la base y su digest, la plataforma, la red (10 MB/s), el reuso (≤ 30 s), el sobrecosto (≤ 5 %), la memoria de prueba (1536 MB), el margen (300). Los 8 checks y las 7 fallas."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/imagen.py",
+        "hace": "Pasos 3 y 4: <code>revisar()</code> (arquitectura, base por digest, nada de engine ni de CUDA, <code>NVIDIA_VISIBLE_DEVICES</code>, el volumen, el tamaño) y <code>viaje()</code> (lo que manda la primera vez contra una actualización de solo código)."
+      },
+      {
+        "archivo": "pipeline/arranques.py",
+        "hace": "Paso 7: <code>leer()</code> una captura de <code>correr.sh</code> y <code>comparar()</code> el primer arranque, el segundo, el de sin runtime y el de la Mac."
+      },
+      {
+        "archivo": "pipeline/contenedor.py",
+        "hace": "Paso 8: <code>sobrecosto()</code> (FPS fuera contra dentro, la memoria y si hubo OOM) y <code>limite()</code>; escribe <code>decision.json</code>."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3) y Docker Desktop (se probó con 29.2.0); con chip de Apple construye sin emular",
+      "Las estaciones 1 a 4 de esta rama hechas (la estación 3 en <code>~/dojo/camara/</code> de la Jetson; la decisión de la 4 en <code>~/dojo-b4/</code>) y la estación 4 de «Tu GPU en casa» (su modelo en <code>~/dojo-a4/modelo/</code>)",
+      "La Jetson con JetPack 4.6.1 tal como la dejó la imagen de NVIDIA (Docker y el runtime de NVIDIA vienen de fábrica), tu usuario en el grupo <code>docker</code>, la cámara en CAM0 y ≈ 2 GB libres en la microSD. Para la Jetson: ≈ 45 min, de ellos ≈ 15 de arranques"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Un servidor que construye imágenes (CI)",
+        "local": "Tu Mac con chip de Apple y docker buildx",
+        "diferencia": "Es arm64 como la Jetson: construye nativo, sin emular. Las capturas de la Mac que trae el kit son REALES (de la Mac donde se escribió)."
+      },
+      {
+        "nube": "El registro de la empresa (con TLS y usuarios)",
+        "local": "<code>registry:3</code> en el puerto 5005 de tu Mac, sin TLS",
+        "diferencia": "Hace lo mismo (capas, push, pull, solo lo que falta), pero sin cifrado ni usuarios: solo sirve en tu red local, y la Jetson tiene que aceptarlo como «inseguro»."
+      },
+      {
+        "nube": "El Docker de la Jetson, para probar antes",
+        "local": "<code>docker:20.10.21-dind</code> dentro de un contenedor de tu Mac (mac/viejo.sh)",
+        "diferencia": "Es la misma versión de Docker que trae Ubuntu 18.04 actualizado, con el <code>daemon.json</code> de fábrica de JetPack, pero sin GPU ni runtime de NVIDIA instalado: prueba el load, el pull, el SIGHUP y la base restaurada, no la GPU."
+      },
+      {
+        "nube": "La Jetson del laboratorio",
+        "local": "Las MUESTRAS en entrada/, hasta que traigas tus capturas",
+        "diferencia": "Tienen la forma exacta de las reales, pero sus números son del laboratorio: los arranques, el sobrecosto y la memoria lo dicen («MUESTRAS»)."
+      }
+    ],
+    "arranque": "unzip borde-contenedor.zip && cd borde-contenedor\npython3 verificar.py mundo scripts mac capturas",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las muestras completas, los scripts sanos y las capturas REALES de la Mac en su lugar.",
+      "conceptos": [
+        "imagen-contenedor"
+      ],
+      "explica": "Lo que construye y revisa la imagen corre en tu Mac; lo que la arranca, en la Jetson, con los scripts del kit. Tu código no usa paquetes: solo Python. <code>verificar.py mundo scripts mac capturas</code> revisa Python, las muestras, las copias de la cámara, los <code>.csv</code> de JetPack, que el Dockerfile pida la base por digest y sin engine ni CUDA, que los scripts de la Jetson sean de Python 3.6, las capturas REALES de la Mac y las muestras de la Jetson. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -path ./imagen/camara -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/arranque-1.txt\n./entrada/arranque-2.txt\n./entrada/arranque-sin-runtime.txt\n./entrada/construir-actualizacion.txt\n./entrada/construir-amd64.txt\n./entrada/construir-sin-cache.txt\n./entrada/construir.txt\n./entrada/estacion4/decision.json\n./entrada/imagen.json\n./entrada/jalar.txt\n./entrada/mac-arranque.txt\n./entrada/mac-runtime.txt\n./entrada/mandar-dind.txt\n./entrada/mandar.txt\n./entrada/preparar.txt\n./entrada/registro-actualizacion.txt\n./entrada/registro.txt\n./entrada/respaldo.txt\n./entrada/sobrecosto-dentro.txt\n./entrada/sobrecosto.txt\n./entrada/viejo.txt\n./imagen/.dockerignore\n./imagen/Dockerfile\n./imagen/arranque.py\n./jetson/arranques.sh\n./jetson/correr.sh\n./jetson/daemon_json.py\n./jetson/jalar.sh\n./jetson/muestrear.py\n./jetson/preparar.sh\n./jetson/sobrecosto.sh\n./mac/construir.sh\n./mac/contexto.sh\n./mac/inspeccionar.sh\n./mac/llevar.sh\n./mac/mandar.sh\n./mac/registro.sh\n./mac/respaldar-base.sh\n./mac/traer.sh\n./mac/viejo.sh\n./mundo/comun.py\n./mundo/csv-jetpack461/LEEME.md\n./mundo/csv-jetpack461/cuda.csv\n./mundo/csv-jetpack461/cudnn.csv\n./mundo/csv-jetpack461/l4t.csv\n./mundo/csv-jetpack461/tensorrt.csv\n./mundo/csv-jetpack461/visionworks.csv\n./mundo/daemon-json-jetpack461.json\n./mundo/reiniciar.py\n./pipeline/arranques.py\n./pipeline/contenedor.py\n./pipeline/imagen.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts mac capturas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo       Python 3.14.3 · 21 muestras (12 REALES de la Mac) y 4 variantes · las 6 copias byte por byte · 5 .csv de JetPack 4.6.1 · la decisión de la estación 4\n✓ scripts     3 scripts para Python 3.6 · 14 de bash con saltos de Linux · base por digest, sin engine ni CUDA dentro · el volumen y el runtime en correr.sh · daemon.json fusionado con respaldo\n✓ mac         construir (arm64), el «### alto» 3 de la Mac, --runtime nvidia → 125, la copia de la base, el registro y el Docker 20.10 (load, run, pull con y sin insecure-registries, SIGHUP) · 0 de 6 capturas son tuyas, las demás las REALES del kit\n✓ capturas    7 capturas con MUESTRAS (7 MUESTRA) · runtime nvidia y daemon.json sano · la misma imagen y el mismo ONNX\n\n4/4 en verde"
+        },
+        {
+          "code": "python3 verificar.py imagen arranques contenedor listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ imagen      revisar() todavía es el esqueleto (paso 3: revisar)\n✗ arranques   leer() todavía es el esqueleto (paso 6: leer)\n✗ contenedor  sobrecosto() todavía es el esqueleto (paso 7: sobrecosto)\n✗ listo       falta decision.json: python3 pipeline/contenedor.py\n\n0/4 en verde · falta: imagen, arranques, contenedor, listo\n[código 1]"
+        },
+        {
+          "code": "grep -E '^[A-Z_]+=' caso.env",
+          "nota": "Los números del caso; cada uno trae su fuente en <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "BASE_IMAGEN=nvcr.io/nvidia/l4t-base:r32.7.1\nBASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nPLATAFORMA=linux/arm64\nIMAGEN=dojo/banda\nIMAGEN_MAX_MB=1400\nTRT_VERSION_ESPERADA=8.2\nOPSET_MAX=13\nPRECISION=fp16\nENTRADA=input\nLADO=224\nWORKSPACE_MIB=1024\nRESERVA_CONSTRUIR_MIB=1300\nPRE_BANDA=vic\nORDEN_BANDA=Milk\nSEGUNDOS_BANDA=60\nARRANQUE_REUSO_MAX_S=30\nSOBRECOSTO_FPS_MAX_PCT=5\nMEMORIA_PRUEBA_MB=1536\nMARGEN_MB=300\nMEMORIA_PASO_MB=64\nRED_MB_S=10\nREGISTRO_PUERTO=5005\nREGISTRO_IMAGEN=registry:3\nDOCKER_VIEJO=docker:20.10.21-dind\nCONTENEDOR=banda\nVOLUMEN=dojo-motores\nHOST_SSH=jetson-dojo"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts mac capturas</code> en verde.",
+      "ojo": "Esta estación usa dos estaciones de antes: la 4 de esta rama (su <code>decision.json</code>: el límite de memoria parte de lo que dejó libre) y la 4 de «Tu GPU en casa» (el modelo ONNX que va en la imagen, en <code>~/dojo-a4/modelo/</code>). Y Docker Desktop prendido en tu Mac."
+    },
+    {
+      "n": 1,
+      "id": "receta",
+      "titulo": "La receta: el Dockerfile, y lo que el runtime de NVIDIA trae de la Jetson",
+      "objetivo": "Leer el Dockerfile instrucción por instrucción, saber qué NO va dentro y por qué (los .csv de montaje), y que los scripts de la Jetson sean de Python 3.6.",
+      "conceptos": [
+        "imagen-contenedor",
+        "dockerfile",
+        "digest",
+        "csv-montaje"
+      ],
+      "explica": "Una <b>imagen</b> es un paquete de archivos de solo lectura; un <b>contenedor</b> es un proceso que la ve como su disco. La imagen se describe con una receta, el <b>Dockerfile</b>: parte de una imagen base (<code>FROM</code>), instala con <code>apt</code> y <code>pip</code> (<code>RUN</code>), copia el modelo, la cámara y el código (<code>COPY</code>) y dice qué correr al arrancar (<code>ENTRYPOINT</code>). La base es <code>l4t-base r32.7.1</code> de NVIDIA (Ubuntu 18.04 de ARM con lo mínimo de L4T, la versión de Linux de la Jetson), pedida por <b>digest</b>: la huella de su contenido, no su nombre. Lo que no está: CUDA, cuDNN y TensorRT. En JetPack 4, el runtime de NVIDIA los monta desde la Jetson en cada arranque, según unos <code>.csv</code> que dicen qué archivos de la Jetson se prestan al contenedor; el kit trae los de JetPack 4.6.1 en <code>mundo/csv-jetpack461/</code> (su <code>LEEME.md</code> dice cuáles son reales y cuáles reconstruidos). Tampoco el engine: se construye en la Jetson. Las copias de la cámara (<code>imagen/camara/</code>) son byte por byte las de las estaciones 2 a 4: sus sha256 están en <code>caso.env</code>.",
+      "codigo": [
+        {
+          "lang": "text",
+          "path": "imagen/Dockerfile",
+          "code": "# La imagen de la banda (estación 5 de «IA en el borde»). Se construye en tu Mac con mac/construir.sh:\n#   docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load -t dojo/banda:<huella> -f Dockerfile <contexto>\n# El contexto lo arma mac/contexto.sh en ~/dojo-b5/contexto/ (este archivo, arranque.py, camara/, modelo/, caso.env,\n# contrato.json y HUELLA). No se toca salvo que un arreglo lo pida.\n#\n# Lo que va dentro: el código (las copias byte por byte de las estaciones 2, 3 y 4), el contrato del modelo (el ONNX, que sirve en\n# cualquier Jetson) y lo que el código pide del sistema (numpy, Pillow). Lo que NO va dentro: CUDA, cuDNN, TensorRT ni las\n# bibliotecas de Tegra (en JetPack 4 las monta el runtime de NVIDIA desde la Jetson al arrancar: --runtime nvidia) y el engine\n# (solo sirve en la versión de TensorRT y el tipo de GPU donde se construyó: nace en el primer arranque, en el volumen /motores).\n\n# La base, fijada por su digest: el tag (r32.7.1) es para leer; el digest manda. Si NVIDIA cambiara lo que hay detrás del tag,\n# o lo borrara, esta línea no cambia de significado (y la copia propia de mac/respaldar-base.sh la restaura).\nARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nFROM ${BASE}\n\nENV LANG=C.UTF-8 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1\n\n# Capa 1 · lo del sistema, lo que menos cambia. numpy 1.13.3 de apt (el de Ubuntu 18.04, el mismo de JetPack: el 1.19.5 de pip da\n# «Illegal instruction» en la Nano, estación 2) y pip; sin las recomendaciones y sin las listas de apt (no sirven en la imagen).\nRUN apt-get update \\\n && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip \\\n && rm -rf /var/lib/apt/lists/*\n\n# Capa 2 · pip 21.3.1 (el último para Python 3.6) y Pillow 8.4.0 (el último con ruedas para 3.6): las versiones de la estación 2.\nRUN python3 -m pip install --no-cache-dir pip==21.3.1 \\\n && python3 -m pip install --no-cache-dir Pillow==8.4.0\n\n# Capa 3 · el contrato del modelo (≈ 94 MB): cambia cuando cambia el modelo de fábrica (la estación 7 trae los nuevos al volumen).\nCOPY modelo/ /opt/dojo/modelo/\n\n# Capa 4 · el código de la estación 3 (y sus copias de la 2 y la 4): lo que más cambia, al final, para que una actualización\n# de solo código mande kilobytes y no todo lo de arriba.\nCOPY camara/ /opt/dojo/camara/\nCOPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n\n# El engine vive aquí, fuera de la imagen: un volumen (docker run -v dojo-motores:/motores) que sobrevive a cambiar de imagen.\nVOLUME /motores\nWORKDIR /opt/dojo\n# docker stop manda esta señal: camara.py la recibe como Ctrl+C, suelta la cámara y escribe su captura.\nSTOPSIGNAL SIGINT\n# Sano = el engine ya cargó (arranque.py dejó /tmp/banda.lista) y camara.py sigue vivo. Construir el engine tarda minutos:\n# --start-period le da 15 min antes de contar fallas.\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3 \\\n  CMD test -f /tmp/banda.lista && pgrep -f camara.py > /dev/null || exit 1\nENTRYPOINT [\"python3\", \"/opt/dojo/arranque.py\"]\n\n# Las etiquetas al final (no cambian ninguna capa): de dónde salió la imagen, su base y su modelo.\nARG HUELLA=sin-huella\nARG ONNX_SHA256=desconocido\nARG BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nLABEL org.opencontainers.image.title=\"dojo/banda\" \\\n      org.opencontainers.image.description=\"La banda de empaque (IA en el borde): la pipeline de la estación 3 para la Jetson Nano, JetPack 4.6.1\" \\\n      org.opencontainers.image.source=\"https://dojo.trueml.app/borde/contenedor/\" \\\n      org.opencontainers.image.version=\"${HUELLA}\" \\\n      org.opencontainers.image.base.name=\"nvcr.io/nvidia/l4t-base:r32.7.1\" \\\n      org.opencontainers.image.base.digest=\"${BASE_DIGEST}\" \\\n      dojo.onnx.sha256=\"${ONNX_SHA256}\" \\\n      dojo.huella=\"${HUELLA}\"",
+          "nota": "Viene en el kit. Los comentarios de cada instrucción están en el archivo; aquí van completos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -v '^#' imagen/Dockerfile | grep -v '^$'",
+          "nota": "Solo las instrucciones. El modelo va antes que la cámara y el código: lo que menos cambia, abajo (paso 4).",
+          "donde": "mac",
+          "salida": "ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nFROM ${BASE}\nENV LANG=C.UTF-8 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1\nRUN apt-get update \\\n && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip \\\n && rm -rf /var/lib/apt/lists/*\nRUN python3 -m pip install --no-cache-dir pip==21.3.1 \\\n && python3 -m pip install --no-cache-dir Pillow==8.4.0\nCOPY modelo/ /opt/dojo/modelo/\nCOPY camara/ /opt/dojo/camara/\nCOPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\nVOLUME /motores\nWORKDIR /opt/dojo\nSTOPSIGNAL SIGINT\nHEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3 \\\n  CMD test -f /tmp/banda.lista && pgrep -f camara.py > /dev/null || exit 1\nENTRYPOINT [\"python3\", \"/opt/dojo/arranque.py\"]\nARG HUELLA=sin-huella\nARG ONNX_SHA256=desconocido\nARG BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nLABEL org.opencontainers.image.title=\"dojo/banda\" \\\n      org.opencontainers.image.description=\"La banda de empaque (IA en el borde): la pipeline de la estación 3 para la Jetson Nano, JetPack 4.6.1\" \\\n      org.opencontainers.image.source=\"https://dojo.trueml.app/borde/contenedor/\" \\\n      org.opencontainers.image.version=\"${HUELLA}\" \\\n      org.opencontainers.image.base.name=\"nvcr.io/nvidia/l4t-base:r32.7.1\" \\\n      org.opencontainers.image.base.digest=\"${BASE_DIGEST}\" \\\n      dojo.onnx.sha256=\"${ONNX_SHA256}\" \\\n      dojo.huella=\"${HUELLA}\""
+        },
+        {
+          "code": "grep -v '^#' imagen/.dockerignore",
+          "nota": "Lo que nunca entra al contexto, aunque alguien lo copie ahí: engines y bibliotecas de CUDA, TensorRT y cuDNN.",
+          "donde": "mac",
+          "salida": "**/*.engine\n**/libcudart*\n**/libnvinfer*\n**/libcudnn*\n**/__pycache__\n**/*.pyc\n**/*.tar\n**/*.tar.gz\n**/.DS_Store"
+        },
+        {
+          "code": "for f in mundo/csv-jetpack461/*.csv; do printf \"%-18s %3s líneas · \" \"$(basename $f)\" \"$(grep -c . $f)\"; cut -d, -f1 \"$f\" | sort | uniq -c | tr -s \" \" | tr \"\\n\" \" \"; echo; done; grep -n \"^dir\\|nvinfer.so.8\\$\\|libcudart\" mundo/csv-jetpack461/*.csv | head -8",
+          "nota": "Los <code>.csv</code> de JetPack 4.6.1: cuántas líneas de cada tipo (<code>lib</code> un archivo, <code>sym</code> un enlace, <code>dir</code> una carpeta entera, <code>dev</code> un dispositivo) y las carpetas enteras que se montan: <code>/usr/local/cuda-10.2</code> y los paquetes de Python de TensorRT.",
+          "donde": "mac",
+          "salida": "cuda.csv             6 líneas ·  1 dir  2 lib  3 sym \ncudnn.csv           14 líneas ·  7 lib  7 sym \nl4t.csv            217 líneas ·  27 dev  3 dir  171 lib  16 sym \ntensorrt.csv        30 líneas ·  5 dir  17 lib  8 sym \nvisionworks.csv      4 líneas ·  3 lib  1 sym \nmundo/csv-jetpack461/cuda.csv:1:dir, /usr/local/cuda-10.2\nmundo/csv-jetpack461/l4t.csv:28:dir, /lib/firmware/tegra19x\nmundo/csv-jetpack461/l4t.csv:29:dir, /lib/firmware/tegra18x\nmundo/csv-jetpack461/l4t.csv:30:dir, /lib/firmware/tegra21x\nmundo/csv-jetpack461/tensorrt.csv:26:dir, /usr/lib/python3.6/dist-packages/tensorrt\nmundo/csv-jetpack461/tensorrt.csv:27:dir, /usr/lib/python3.6/dist-packages/graphsurgeon\nmundo/csv-jetpack461/tensorrt.csv:28:dir, /usr/lib/python3.6/dist-packages/uff\nmundo/csv-jetpack461/tensorrt.csv:29:dir, /usr/lib/python3.6/dist-packages/onnx_graphsurgeon"
+        },
+        {
+          "code": "for f in imagen/camara/*; do printf \"%s  %s\\n\" \"$(shasum -a 256 \"$f\" | cut -c1-16)\" \"$f\"; done; grep \"_SHA256=\" caso.env | cut -c1-40",
+          "nota": "Las copias de la cámara contra los sha256 de <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "f9123c0913d263df  imagen/camara/camara.py\n9b3d4b4791b78373  imagen/camara/captura.py\n548f6903d7e3e577  imagen/camara/caso.env\n15380bd4e12b0302  imagen/camara/gst.py\nfbfc1ddb8f79b32f  imagen/camara/motor.py\n2fa4c527dcaedf58  imagen/camara/preprocess.py\nCAMARA_SHA256=f9123c0913d263dfefe701a927\nGST_SHA256=15380bd4e12b0302d8721e52a506f\nCAPTURA_SHA256=9b3d4b4791b78373be612d8be\nCASO_CAMARA_SHA256=548f6903d7e3e57723dbd\nMOTOR_SHA256=fbfc1ddb8f79b32fdbfb8881ce4\nPREPROCESS_SHA256=2fa4c527dcaedf5877119e"
+        },
+        {
+          "code": "for f in jetson/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done",
+          "nota": "<code>bash -n</code> lee el script sin correrlo: solo revisa la sintaxis.",
+          "donde": "mac",
+          "salida": "jetson/arranques.sh: sintaxis ok\njetson/correr.sh: sintaxis ok\njetson/jalar.sh: sintaxis ok\njetson/preparar.sh: sintaxis ok\njetson/sobrecosto.sh: sintaxis ok\nmac/construir.sh: sintaxis ok\nmac/contexto.sh: sintaxis ok\nmac/inspeccionar.sh: sintaxis ok\nmac/llevar.sh: sintaxis ok\nmac/mandar.sh: sintaxis ok\nmac/registro.sh: sintaxis ok\nmac/respaldar-base.sh: sintaxis ok\nmac/traer.sh: sintaxis ok\nmac/viejo.sh: sintaxis ok"
+        },
+        {
+          "code": "python3 verificar.py scripts",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts     3 scripts para Python 3.6 · 14 de bash con saltos de Linux · base por digest, sin engine ni CUDA dentro · el volumen y el runtime en correr.sh · daemon.json fusionado con respaldo\n\n1/1 en verde"
+        },
+        {
+          "code": "cp ~/dojo-b4/decision.json entrada/estacion4/ && python3 verificar.py mundo scripts",
+          "nota": "En tu Mac. Segundos. Copia la decisión de TU estación 4 (la de muestra se reemplaza). Lo que deberías ver: «✓ mundo … la decisión de la estación 4» y «✓ scripts», 2/2 en verde.",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py scripts</code> en verde: la base por digest, nada de engine ni de CUDA en el Dockerfile, el volumen y el runtime en <code>correr.sh</code>, <code>daemon.json</code> fusionado con respaldo, y los scripts de la Jetson sin nada de Python 3.7 o más.",
+      "ojo": "Si la Jetson no es JetPack 4.6.x, esto cambia: desde JetPack 5, <code>l4t-base</code> ya no recibe CUDA ni TensorRT del host y hay que usar una imagen que los traiga. <code>preparar.sh</code> (paso 6) lee qué <code>.csv</code> tiene tu Jetson.",
+      "en_pagina": {
+        "conceptos": [
+          "imagen-contenedor",
+          "dockerfile",
+          "digest",
+          "csv-montaje"
+        ],
+        "precalculos": [
+          "peso"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "construir",
+      "titulo": "Construir en tu Mac para la Jetson (REAL)",
+      "objetivo": "Armar el contexto, construir la imagen para linux/arm64 (desde cero y con caché) y ver qué pasa si se pide amd64.",
+      "conceptos": [
+        "capas",
+        "arquitectura",
+        "buildx"
+      ],
+      "explica": "<code>mac/contexto.sh</code> junta en <code>~/dojo-b5/contexto/</code> lo que va a la imagen: la receta, <code>arranque.py</code>, las copias de la cámara, <code>caso.env</code> y el modelo de la estación 4 (revisado contra su <code>export.json</code>), y calcula la <b>huella</b>: los 12 primeros del sha256 de todo el contexto, que será la etiqueta (<code>dojo/banda:&lt;huella&gt;</code>). Mismo contenido, misma huella. <code>mac/construir.sh</code> corre <code>docker buildx build --platform linux/arm64</code>: construye para la arquitectura de la Jetson. Tu Mac con chip M ya es arm64, así que no emula. Cada instrucción deja una <b>capa</b>; si no cambió, se reusa de la <b>caché</b> («CACHED»). Las salidas de este paso son REALES, de una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamó <code>dojo-b5-banda</code> (para no chocar con otras); la tuya será <code>dojo/banda</code>.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "echo \"uname -m: $(uname -m) · macOS $(sw_vers -productVersion)\"; docker version --format \"docker {{.Client.Version}} / {{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}\"; docker buildx version; docker buildx inspect | grep -E \"^(Name|Driver|Platforms)\" | cut -c1-110",
+          "nota": "REAL. La Mac de prueba: arm64, y buildx sabe construir para varias plataformas (las que no son arm64, emulando).",
+          "donde": "mac",
+          "salida": "uname -m: arm64 · macOS 26.7.3\ndocker 29.2.0 / 29.2.0 linux/arm64\ngithub.com/docker/buildx v0.31.1-desktop.1 3d153e82f8d99923062781d390607dabe1679613\nName:          desktop-linux\nDriver:        docker\nName:             desktop-linux\nPlatforms:        linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/3"
+        },
+        {
+          "code": "bash mac/contexto.sh",
+          "nota": "REAL: lo corrió una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamaba <code>dojo-b5-banda</code> para no chocar con otras; la tuya se llama <code>dojo/banda</code>. El modelo pesa 94 MB; lo demás, KB.",
+          "donde": "mac",
+          "salida": "== las copias de las estaciones 2, 3 y 4 (imagen/camara/) contra caso.env\n   ✓ camara.py  f9123c0913d263df…\n   ✓ gst.py  15380bd4e12b0302…\n   ✓ captura.py  9b3d4b4791b78373…\n   ✓ caso.env  548f6903d7e3e577…\n   ✓ motor.py  fbfc1ddb8f79b32f…\n   ✓ preprocess.py  2fa4c527dcaedf58…\n== el modelo: ~/dojo-a4/modelo\n   ✓ model.onnx 2d4423c60ed489f4… (94 MB) · opset 13 · es el de export.json\n== el contexto: ~/dojo-b5/contexto ( 90M, 16 archivos)\n   .dockerignore                       287\n   Dockerfile                         3943\n   HUELLA                               13\n   arranque.py                       24694\n   camara/camara.py                  22244\n   camara/captura.py                  4024\n   camara/caso.env                    3151\n   camara/gst.py                      9778\n   camara/motor.py                    8811\n   camara/preprocess.py               3830\n   caso.env                           5114\n   contrato.json                       568\n   modelo/export.json                 1102\n   modelo/labels.json                  131\n   modelo/model.onnx              94056924\n   modelo/preprocesado.json            529\n✓ huella 9948ce17f47b → la imagen será dojo/banda:9948ce17f47b (DOJO_IMAGEN la cambia)"
+        },
+        {
+          "code": "bash mac/contexto.sh",
+          "nota": "En tu Mac, con tu modelo de la estación 4. ≈ 10 s. Lo que deberías ver: seis ✓ de las copias, «✓ model.onnx … opset 13 · es el de export.json», los 16 archivos del contexto y «✓ huella … → la imagen será dojo/banda:…». Tu huella sale distinta si tu modelo es otro.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/construir.sh --sin-cache --salida construir-sin-cache && sed -n \"/^### segundos/,/^### fin/p\" entrada/construir-sin-cache.txt",
+          "nota": "REAL: lo corrió una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamaba <code>dojo-b5-banda</code> para no chocar con otras; la tuya se llama <code>dojo/banda</code>. Desde cero (con la base ya bajada): apt 10.1 s y pip 13.6 s (bajan de internet), 26.72 s en total.",
+          "donde": "mac",
+          "salida": "#1 DONE 0.0s\n#2 DONE 0.0s\n#3 DONE 0.0s\n#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#4 CACHED\n#5 DONE 0.0s\n#6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/list\n#6 DONE 10.1s\n#7 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0\n#7 DONE 13.6s\n#8 [4/7] COPY modelo/ /opt/dojo/modelo/\n#8 DONE 0.2s\n#9 [5/7] COPY camara/ /opt/dojo/camara/\n#9 DONE 0.0s\n#10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n#10 DONE 0.0s\n#11 [7/7] WORKDIR /opt/dojo\n#11 DONE 0.0s\n#12 DONE 2.3s\n→ ./entrada/construir-sin-cache.txt · código 0 · 26.72 s\n✓ dojo-b5-banda:9948ce17f47b (arm64)\n  ### segundos\n26.72\n  ### imagen\netiqueta dojo-b5-banda:9948ce17f47b\nid sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd\narquitectura arm64\nos linux\nbytes 351069636\n  ### fin"
+        },
+        {
+          "code": "bash mac/construir.sh && grep -c CACHED entrada/construir.txt | sed \"s/$/ pasos de la caché/\" && sed -n \"/^### segundos/,/^### fin/p\" entrada/construir.txt",
+          "nota": "REAL. La segunda vez, todo de la caché: 0.42 s.",
+          "donde": "mac",
+          "salida": "#1 DONE 0.0s\n#2 DONE 0.0s\n#3 DONE 0.0s\n#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#4 DONE 0.0s\n#5 DONE 0.0s\n#6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/list\n#6 CACHED\n#7 [5/7] COPY camara/ /opt/dojo/camara/\n#7 CACHED\n#8 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0\n#8 CACHED\n#9 [4/7] COPY modelo/ /opt/dojo/modelo/\n#9 CACHED\n#10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n#10 CACHED\n#11 [7/7] WORKDIR /opt/dojo\n#11 CACHED\n#12 DONE 0.0s\n→ ./entrada/construir.txt · código 0 · 0.42 s\n✓ dojo-b5-banda:9948ce17f47b (arm64)\n6 pasos de la caché\n  ### segundos\n0.42\n  ### imagen\netiqueta dojo-b5-banda:9948ce17f47b\nid sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd\narquitectura arm64\nos linux\nbytes 351069636\n  ### fin"
+        },
+        {
+          "code": "bash mac/construir.sh",
+          "nota": "En tu Mac. 1–3 min la primera vez (baja <code>l4t-base</code>, ≈ 245 MB, y corre apt y pip); después, segundos. Lo que deberías ver: los pasos <code>[1/7]</code> a <code>[7/7]</code>, «→ …/entrada/construir.txt · código 0 · … s» y «✓ dojo/banda:&lt;huella&gt; (arm64)».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### comando/,/^### codigo/p' entrada/construir.txt | cut -c1-200; sed -n '/^### segundos/,$p' entrada/construir.txt",
+          "nota": "La captura REAL que trae el kit: el comando completo de buildx, cada paso, el ID de la imagen y su arquitectura.",
+          "donde": "mac",
+          "salida": "  ### comando\ndocker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f\n  ### buildx\n#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 3.98kB done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#2 DONE 0.0s\n\n#3 [internal] load .dockerignore\n#3 transferring context: 329B done\n#3 DONE 0.0s\n\n#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#4 resolve nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c done\n#4 DONE 0.0s\n\n#5 [internal] load build context\n#5 transferring context: 548B done\n#5 DONE 0.0s\n\n#6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/lists/*\n#6 CACHED\n\n#7 [5/7] COPY camara/ /opt/dojo/camara/\n#7 CACHED\n\n#8 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0\n#8 CACHED\n\n#9 [4/7] COPY modelo/ /opt/dojo/modelo/\n#9 CACHED\n\n#10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n#10 CACHED\n\n#11 [7/7] WORKDIR /opt/dojo\n#11 CACHED\n\n#12 exporting to image\n#12 exporting layers done\n#12 exporting manifest sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd done\n#12 exporting config sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f done\n#12 naming to docker.io/library/dojo-b5-banda:9948ce17f47b done\n#12 unpacking to docker.io/library/dojo-b5-banda:9948ce17f47b done\n#12 DONE 0.0s\n  ### codigo\n  ### segundos\n0.42\n  ### imagen\netiqueta dojo-b5-banda:9948ce17f47b\nid sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd\narquitectura arm64\nos linux\nbytes 351069636\n  ### fin"
+        },
+        {
+          "code": "bash mac/construir.sh --plataforma linux/amd64; sed -n \"/^### codigo/,/^### segundos/p\" entrada/construir-amd64.txt; grep -m1 \"InvalidBaseImagePlatform\" entrada/construir-amd64.txt | cut -c1-220; docker run --rm --platform linux/amd64 --entrypoint uname dojo-b5-banda:9948ce17f47b-amd64 -m | sed \"s/^/uname -m dentro de la «amd64»: /\"",
+          "nota": "REAL. El contraste: pedirle amd64 (una PC). <code>l4t-base</code> solo existe para arm64, así que buildx avisa (InvalidBaseImagePlatform), usa la base arm64, termina con código 0 y etiqueta el resultado como amd64… con binarios de ARM dentro (<code>uname -m</code>: aarch64). No es una imagen que sirva en ningún lado.",
+          "donde": "mac",
+          "salida": "#1 DONE 0.0s\n#2 DONE 0.0s\n#3 DONE 0.0s\n#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#4 DONE 0.0s\n#5 DONE 0.0s\n#6 [4/7] COPY modelo/ /opt/dojo/modelo/\n#6 CACHED\n#7 [5/7] COPY camara/ /opt/dojo/camara/\n#7 CACHED\n#8 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/list\n#8 CACHED\n#9 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n#9 CACHED\n#10 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0\n#10 CACHED\n#11 [7/7] WORKDIR /opt/dojo\n#11 CACHED\n#12 DONE 0.0s\n→ ./entrada/construir-amd64.txt · código 0 · 0.26 s\n✓ dojo-b5-banda:9948ce17f47b-amd64 (amd64)\n  ### codigo\n0\n  ### segundos\n#1 WARN: InvalidBaseImagePlatform: Base image nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c was pulled with platform \"linux/arm64\", expected \"linux/amd64\" for cur\nuname -m dentro de la «amd64»: aarch64"
+        }
+      ],
+      "verifica": "<code>entrada/construir.txt</code> con código 0 y la imagen <code>linux/arm64</code>; la segunda vez, todo «CACHED».",
+      "ojo": "«Código 0» no quiere decir «sirve»: la de amd64 también terminó en 0. Lo que cuenta es la arquitectura que dice la imagen, y <code>revisar()</code> (paso 3) la revisa.",
+      "en_pagina": {
+        "conceptos": [
+          "capas",
+          "arquitectura",
+          "buildx"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "imagen",
+      "titulo": "Qué va dentro de la imagen y qué no",
+      "objetivo": "Inspeccionar la imagen (capas, tamaño, ENTRYPOINT, VOLUME, HEALTHCHECK), arrancarla en la Mac sin GPU, y revisar(): arquitectura, digest, nada de engine ni de CUDA.",
+      "conceptos": [
+        "runtime-oci",
+        "healthcheck",
+        "nvidia-visible"
+      ],
+      "explica": "<code>mac/inspeccionar.sh</code> mira la imagen por dentro y deja <code>entrada/imagen.json</code>: arquitectura, base, cada capa con lo que pesa y qué instrucción la hizo, el <code>ENTRYPOINT</code>, el volumen, el <code>HEALTHCHECK</code>, los archivos del Dojo que lleva y los <b>sospechosos</b> (un <code>.engine</code>, <code>libcudart</code>, <code>libnvinfer</code>, <code>libcudnn</code>). También revisa qué rutas de los <code>.csv</code> ya existen en la imagen: si tu Dockerfile las agregara, chocarían con lo que el runtime monta encima. Luego la <b>arranca dos veces en tu Mac</b>: sin GPU, <code>arranque.py</code> se detiene con <code>### alto</code> y el código 3; con <code>--runtime nvidia</code>, Docker la rechaza antes de arrancar (código 125), porque tu Mac no tiene el <b>runtime</b> de NVIDIA, el programa que crea el contenedor y le monta la GPU. En tu Mac escribes <code>revisar()</code>: que sea <code>linux/arm64</code>, que la base sea la del digest, que no traiga nada que la base no traía, que <code>NVIDIA_VISIBLE_DEVICES</code> sea <code>all</code> y que no pase de 1,400 MB.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/imagen.py",
+          "code": "def capas_propias(img: dict) -> list[dict]:\n    \"\"\"Las capas que agregó TU Dockerfile (las de la base no), de abajo arriba, solo las que pesan.\"\"\"\n    return [c for c in img[\"capas\"] if not c[\"de_la_base\"] and c[\"bytes\"] > 0]\n\n\ndef revisar(img: dict, c: dict) -> dict:\n    \"\"\"La revisión de la imagen. Devuelve {problemas: [texto…], sospechosos_nuevos, choques_nuevos, nvidia_visible, …}.\n\n    - arquitectura arm64 y Linux (la Jetson es aarch64: una imagen amd64 se carga pero truena con «exec format error»)\n    - la base es la del contrato, por digest (BASE_DIGEST de caso.env) y no solo por tag\n    - nada sospechoso que no traiga ya la base: un .engine (es de UNA Jetson y UN TensorRT), libcudart, libnvinfer, libcudnn\n      (los monta el runtime desde la Jetson: dentro de la imagen chocan o pesan de más)\n    - ninguna ruta de los .csv de montaje que tu Dockerfile haya agregado (lo que ya trae la base no cuenta)\n    - NVIDIA_VISIBLE_DEVICES=all (sin ella, el runtime no monta nada aunque uses --runtime nvidia)\n    - arranque.py de ENTRYPOINT, el volumen /motores, HEALTHCHECK, STOPSIGNAL SIGINT\n    - no más de IMAGEN_MAX_MB descomprimida\n    \"\"\"\n    i, b = img[\"imagen\"], img[\"base\"]\n    problemas = []\n    if (i[\"os\"], i[\"arquitectura\"]) != (\"linux\", \"arm64\"):\n        problemas.append(f\"la imagen es {i['os']}/{i['arquitectura']}: la Jetson es linux/arm64 (aarch64). docker load la carga sin quejarse \"\n                         \"y docker run truena con «exec format error» (construye con --platform linux/arm64)\")\n    if b.get(\"digest_label\") != c[\"BASE_DIGEST\"] or not any(d.endswith(c[\"BASE_DIGEST\"]) for d in b.get(\"repo_digests\", [])):\n        problemas.append(f\"la base no es la del contrato por digest ({c['BASE_DIGEST'][:19]}…): FROM por tag puede traer otra imagen mañana\")\n    nuevos = sorted(set(img[\"sospechosos\"]) - set(img.get(\"sospechosos_base\", [])))\n    if nuevos:\n        problemas.append(\"la imagen trae lo que no debe: \" + \", \".join(nuevos) + \" (un engine es de una Jetson y un TensorRT; CUDA, \"\n                         \"cuDNN y TensorRT los monta el runtime de NVIDIA desde la Jetson)\")\n    base = {(x[\"tipo\"], x[\"ruta\"]): x for x in img[\"csv\"].get(\"choques_base\", [])}\n    choques = [x for x in img[\"csv\"][\"choques\"] if (x[\"tipo\"], x[\"ruta\"]) not in base\n               or (x[\"archivos\"] or 0) > (base[(x[\"tipo\"], x[\"ruta\"])][\"archivos\"] or 0)]\n    if choques:\n        problemas.append(\"tu Dockerfile puso archivos donde el runtime de NVIDIA monta los de la Jetson: \"\n                         + \", \".join(x[\"ruta\"] for x in choques))\n    env = dict(e.split(\"=\", 1) for e in i[\"env\"] if \"=\" in e)\n    if env.get(\"NVIDIA_VISIBLE_DEVICES\") != \"all\":\n        problemas.append(f\"NVIDIA_VISIBLE_DEVICES={env.get('NVIDIA_VISIBLE_DEVICES', '(no está)')}: sin «all» el runtime de NVIDIA no monta \"\n                         \"nada (ni GPU, ni CUDA, ni TensorRT) aunque corras con --runtime nvidia\")\n    if not i.get(\"entrypoint\") or \"arranque.py\" not in \" \".join(i[\"entrypoint\"]):\n        problemas.append(f\"el ENTRYPOINT no es arranque.py ({i.get('entrypoint')})\")\n    if \"/motores\" not in i.get(\"volumenes\", []):\n        problemas.append(\"la imagen no declara VOLUME /motores: el engine se perdería con el contenedor\")\n    if not i.get(\"healthcheck\"):\n        problemas.append(\"sin HEALTHCHECK: docker ps no sabría si la banda sigue viva\")\n    if i.get(\"stopsignal\") != \"SIGINT\":\n        problemas.append(f\"STOPSIGNAL {i.get('stopsignal')}: camara.py cierra su captura con SIGINT (Ctrl+C)\")\n    if i[\"bytes\"] > c[\"IMAGEN_MAX_MB\"] * MB:\n        problemas.append(f\"{i['bytes'] / MB:,.0f} MB descomprimida: más de IMAGEN_MAX_MB ({c['IMAGEN_MAX_MB']}): algo sobra\")\n    return {\"problemas\": problemas, \"sospechosos_nuevos\": nuevos, \"choques_nuevos\": [x[\"ruta\"] for x in choques],\n            \"nvidia_visible\": env.get(\"NVIDIA_VISIBLE_DEVICES\"), \"ok\": not problemas}",
+          "nota": "<code>revisar()</code> es tuya; <code>capas_propias()</code> viene hecha. El archivo completo, en el paso 4."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/inspeccionar.sh",
+          "nota": "REAL: lo corrió una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamaba <code>dojo-b5-banda</code> para no chocar con otras; la tuya se llama <code>dojo/banda</code>. ≈ 30 s, casi todo en <code>docker save | gzip -1</code> (para medir lo que viaja).",
+          "donde": "mac",
+          "salida": "· docker image inspect, docker history\n· qué hay dentro (find; sin arrancar arranque.py)\n· docker save --platform linux/arm64 | gzip -1 (lo que viaja a la Jetson)\n✓ imagen.json: dojo-b5-banda:9948ce17f47b linux/arm64 · 854 MB descomprimida en 39 capas (24 de la base) · 348.6 MB comprimida (gzip -1, 5.0 s) · sospechosos 1 · rutas de los .csv que ya existen 4 (las de la base también: ver imagen.json)\n✓ mac-arranque.txt: código 3\n✓ mac-runtime.txt: código 125"
+        },
+        {
+          "code": "bash mac/inspeccionar.sh",
+          "nota": "En tu Mac. ≈ 30 s. Lo que deberías ver: «✓ imagen.json: dojo/banda:… linux/arm64 · … MB descomprimida en … capas (24 de la base) · … MB comprimida», «✓ mac-arranque.txt: código 3» y «✓ mac-runtime.txt: código 125».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Lo que mac/inspeccionar.sh vio de la imagen: lo de arriba, las capas propias y lo sospechoso.\nimport json, sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import IMAGEN_JSON\nd = json.loads(IMAGEN_JSON.read_text())\ni, b = d[\"imagen\"], d[\"base\"]\nprint(f\"{i['etiqueta']} · {i['os']}/{i['arquitectura']} · {i['bytes'] / 1e6:,.0f} MB en {i['capas']} capas · base {b['nombre']} {b['bytes'] / 1e6:,.0f} MB en {b['capas']} capas\")\nprint(\"entrypoint\", i[\"entrypoint\"], \"· volúmenes\", i[\"volumenes\"], \"· stopsignal\", i[\"stopsignal\"])\nprint(\"healthcheck\", i[\"healthcheck\"])\nprint(\"env\", [e for e in i[\"env\"] if not e.startswith(\"PATH\")])\nfor c in d[\"capas\"]:\n    if not c[\"de_la_base\"] and c[\"bytes\"]:\n        print(f\"  {c['bytes'] / 1e6:>8.3f} MB  {c['creada_por'][:90]}\")\nprint(\"sospechosos\", d[\"sospechosos\"], \"· los mismos en la base:\", d[\"sospechosos_base\"])\nprint(\"choques con los .csv:\", [(x[\"tipo\"], x[\"ruta\"], x[\"archivos\"]) for x in d[\"csv\"][\"choques\"]])\nprint(\"en la base:          \", [(x[\"tipo\"], x[\"ruta\"], x[\"archivos\"]) for x in d[\"csv\"][\"choques_base\"]])\nEOF",
+          "nota": "Lo que dice tu <code>imagen.json</code> (REAL). De 854 MB, 701 son de la base. El único sospechoso (<code>libcudart_static.a</code>) y los cuatro choques con los <code>.csv</code> ya vienen en <code>l4t-base</code>: no los agregó tu Dockerfile. <code>NVIDIA_VISIBLE_DEVICES=all</code> también viene de la base.",
+          "donde": "mac",
+          "salida": "dojo-b5-banda:9948ce17f47b · linux/arm64 · 854 MB en 39 capas · base nvcr.io/nvidia/l4t-base:r32.7.1 701 MB en 24 capas\nentrypoint ['python3', '/opt/dojo/arranque.py'] · volúmenes ['/motores'] · stopsignal SIGINT\nhealthcheck {'Test': ['CMD-SHELL', 'test -f /tmp/banda.lista && pgrep -f camara.py > /dev/null || exit 1'], 'Interval': 30000000000, 'Timeout': 5000000000, 'StartPeriod': 900000000000, 'Retries': 3}\nenv ['LD_LIBRARY_PATH=/usr/local/cuda-10.2/targets/aarch64-linux/lib:', 'NVIDIA_VISIBLE_DEVICES=all', 'NVIDIA_DRIVER_CAPABILITIES=all', 'LANG=C.UTF-8', 'PYTHONIOENCODING=utf-8', 'PYTHONDONTWRITEBYTECODE=1']\n    33.800 MB  RUN /bin/sh -c apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-i\n    25.711 MB  RUN /bin/sh -c python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip instal\n    94.089 MB  COPY modelo/ /opt/dojo/modelo/ # buildkit\n     0.078 MB  COPY camara/ /opt/dojo/camara/ # buildkit\n     0.057 MB  COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/ # buildkit\n     0.004 MB  WORKDIR /opt/dojo\nsospechosos ['/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart_static.a'] · los mismos en la base: ['/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart_static.a']\nchoques con los .csv: [('dir', '/usr/local/cuda-10.2', 1357), ('sym', '/usr/local/cuda', None), ('lib', '/usr/lib/aarch64-linux-gnu/libv4l2.so.0', None), ('sym', '/usr/share/glvnd/egl_vendor.d/10_nvidia.json', None)]\nen la base:           [('dir', '/usr/local/cuda-10.2', 1357), ('sym', '/usr/local/cuda', None), ('lib', '/usr/lib/aarch64-linux-gnu/libv4l2.so.0', None), ('sym', '/usr/share/glvnd/egl_vendor.d/10_nvidia.json', None)]"
+        },
+        {
+          "code": "sed -n '/^### alto/,/^### fin/p' entrada/mac-arranque.txt | cut -c1-200; echo; sed -n '/^### comando/,/^### fin/p' entrada/mac-runtime.txt",
+          "nota": "Los dos arranques en la Mac (REALES): sin GPU de NVIDIA, <code>arranque.py</code> para con el código 3 y dice qué revisar; con <code>--runtime nvidia</code>, Docker ni lo intenta (125).",
+          "donde": "mac",
+          "salida": "  ### alto\ncodigo 3\nmotivo no hay GPU de NVIDIA en este contenedor: faltan los dispositivos de la GPU (/dev/nvhost-ctrl-gpu, /dev/nvhost-gpu, /dev/nvhost-as-gpu, /dev/nvmap); libcudart con una GPU (no se pudo cargar); Te\nsignifica corriste sin --runtime nvidia, o no estás en una Jetson. La imagen NO trae CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson al arrancar (los .csv de /etc/nvidia-container-ru\narreglos:\n  - en la Jetson: docker run --runtime nvidia … (o bash ~/dojo/contenedor/correr.sh, que ya lo pone)\n  - ¿NVIDIA_VISIBLE_DEVICES? docker image inspect <imagen> --format '{{.Config.Env}}'   (debe decir =all; el Dockerfile no la pisa)\n  - ¿el runtime existe? docker info | grep -i runtimes   (debe decir nvidia)\n  - ¿están los .csv? ls /etc/nvidia-container-runtime/host-files-for-container.d/   (l4t.csv, cuda.csv, cudnn.csv, tensorrt.csv, visionworks.csv)\ns_arranque 0.00\n  ### docker\ncodigo 3\nsegundos 0.26\n  ### fin\n\n  ### comando\ndocker run --rm --runtime nvidia dojo-b5-banda:9948ce17f47b    # la Mac no tiene el runtime nvidia: Docker lo rechaza antes de arrancar\ndocker: Error response from daemon: unknown or invalid runtime name: nvidia\n\nRun 'docker run --help' for more information\n  ### docker\ncodigo 125\nsegundos 0.05\n  ### fin"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tu revisar() con la imagen REAL y con las dos variantes que salen mal a propósito.\nimport json, sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom imagen import revisar\nfrom mundo.comun import IMAGEN_JSON, VARIANTES, caso\nfor nombre, p in ((\"la REAL\", IMAGEN_JSON), (\"amd64\", VARIANTES / \"imagen-amd64.json\"), (\"con engine\", VARIANTES / \"imagen-engine.json\")):\n    r = revisar(json.loads(p.read_text()), caso())\n    print(f\"{nombre}: ok {r['ok']} · nuevos {r['sospechosos_nuevos']} · NVIDIA_VISIBLE_DEVICES {r['nvidia_visible']}\")\n    for x in r[\"problemas\"]:\n        print(\"   ✗\", x[:150])\nEOF",
+          "nota": "Tu <code>revisar()</code> con la imagen REAL y con dos variantes que salen mal a propósito: la de amd64 y una con el engine dentro.",
+          "donde": "mac",
+          "salida": "la REAL: ok True · nuevos [] · NVIDIA_VISIBLE_DEVICES all\namd64: ok False · nuevos [] · NVIDIA_VISIBLE_DEVICES all\n   ✗ la imagen es linux/amd64: la Jetson es linux/arm64 (aarch64). docker load la carga sin quejarse y docker run truena con «exec format error» (construye\ncon engine: ok False · nuevos ['/opt/dojo/modelo/resnet50-fp16.engine'] · NVIDIA_VISIBLE_DEVICES all\n   ✗ la imagen trae lo que no debe: /opt/dojo/modelo/resnet50-fp16.engine (un engine es de una Jetson y un TensorRT; CUDA, cuDNN y TensorRT los monta el ru"
+        }
+      ],
+      "verifica": "Tu <code>revisar()</code>: la REAL sin problemas; la de amd64 y la del engine, atrapadas. <code>verificar.py imagen</code> todavía no: falta <code>viaje()</code> (paso 4).",
+      "ojo": "Un sospechoso no siempre es tuyo: compara contra lo que ya trae la base (<code>de_la_base</code> en cada capa). Lo que importa es lo que agregó tu Dockerfile.",
+      "en_pagina": {
+        "conceptos": [
+          "runtime-oci",
+          "healthcheck"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "viaje",
+      "titulo": "El viaje: tu copia de la base, tu registro y lo que manda cada actualización",
+      "objetivo": "Guardar tu copia de la base, subir la imagen a tu registro, ver que una actualización de código manda una sola capa (y qué pasa con las capas al revés); viaje() y imagen.md.",
+      "conceptos": [
+        "save-load",
+        "registro",
+        "capas"
+      ],
+      "explica": "Primero, tu <b>copia de la base</b>: <code>mac/respaldar-base.sh</code> guarda <code>l4t-base r32.7.1</code> con <code>docker save | gzip -1</code> en <code>~/dojo-b5/respaldo/</code>, por si NVIDIA la quita algún día (el paso 5 la usa). Luego, dos formas de llevar la imagen. <b>Sin registro</b>: <code>docker save</code> la escribe entera a un archivo, que viaja por SSH (o en una USB) y <code>docker load</code> la carga allá; manda todo cada vez. <b>Con registro</b>: tu Mac corre un registro de imágenes (<code>registry:3</code>, puerto 5005, sin TLS, solo en tu red); <code>docker push</code> sube las capas y cada Jetson baja con <code>docker pull</code> solo las que no tiene. Una <b>actualización de solo código</b> cambia la última capa: el push sube esa, y las demás ya están («Layer already exists»). Y si las capas estuvieran al revés (el código antes del modelo), el mismo cambio volvería a mandar el modelo: lo pruebas. En tu Mac escribes <code>viaje()</code>: lo que pesa la primera vez, la capa del código y cuánto tardan a la red del caso.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/imagen.py",
+          "code": "\"\"\"¿Qué va dentro de la imagen y qué no? Lee entrada/imagen.json (lo que mac/inspeccionar.sh vio de tu imagen, en tu Mac) y\nescribe imagen-revisada.json e imagen.md: arquitectura, base por digest, nada que el runtime de NVIDIA monta desde la Jetson,\nningún engine, el tamaño por capa y lo que viaja a la Jetson la primera vez contra una actualización de solo código.\n\n    python3 pipeline/imagen.py\n\"\"\"\nfrom __future__ import annotations\n\nimport math\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import IMAGEN_JSON, IMAGEN_REVISADA, caso, escribir_json, escribir_texto, leer_json, sha256_de  # noqa: E402\n\nMB = 1e6\n\n\ndef capas_propias(img: dict) -> list[dict]:\n    \"\"\"Las capas que agregó TU Dockerfile (las de la base no), de abajo arriba, solo las que pesan.\"\"\"\n    return [c for c in img[\"capas\"] if not c[\"de_la_base\"] and c[\"bytes\"] > 0]\n\n\ndef revisar(img: dict, c: dict) -> dict:\n    \"\"\"La revisión de la imagen. Devuelve {problemas: [texto…], sospechosos_nuevos, choques_nuevos, nvidia_visible, …}.\n\n    - arquitectura arm64 y Linux (la Jetson es aarch64: una imagen amd64 se carga pero truena con «exec format error»)\n    - la base es la del contrato, por digest (BASE_DIGEST de caso.env) y no solo por tag\n    - nada sospechoso que no traiga ya la base: un .engine (es de UNA Jetson y UN TensorRT), libcudart, libnvinfer, libcudnn\n      (los monta el runtime desde la Jetson: dentro de la imagen chocan o pesan de más)\n    - ninguna ruta de los .csv de montaje que tu Dockerfile haya agregado (lo que ya trae la base no cuenta)\n    - NVIDIA_VISIBLE_DEVICES=all (sin ella, el runtime no monta nada aunque uses --runtime nvidia)\n    - arranque.py de ENTRYPOINT, el volumen /motores, HEALTHCHECK, STOPSIGNAL SIGINT\n    - no más de IMAGEN_MAX_MB descomprimida\n    \"\"\"\n    i, b = img[\"imagen\"], img[\"base\"]\n    problemas = []\n    if (i[\"os\"], i[\"arquitectura\"]) != (\"linux\", \"arm64\"):\n        problemas.append(f\"la imagen es {i['os']}/{i['arquitectura']}: la Jetson es linux/arm64 (aarch64). docker load la carga sin quejarse \"\n                         \"y docker run truena con «exec format error» (construye con --platform linux/arm64)\")\n    if b.get(\"digest_label\") != c[\"BASE_DIGEST\"] or not any(d.endswith(c[\"BASE_DIGEST\"]) for d in b.get(\"repo_digests\", [])):\n        problemas.append(f\"la base no es la del contrato por digest ({c['BASE_DIGEST'][:19]}…): FROM por tag puede traer otra imagen mañana\")\n    nuevos = sorted(set(img[\"sospechosos\"]) - set(img.get(\"sospechosos_base\", [])))\n    if nuevos:\n        problemas.append(\"la imagen trae lo que no debe: \" + \", \".join(nuevos) + \" (un engine es de una Jetson y un TensorRT; CUDA, \"\n                         \"cuDNN y TensorRT los monta el runtime de NVIDIA desde la Jetson)\")\n    base = {(x[\"tipo\"], x[\"ruta\"]): x for x in img[\"csv\"].get(\"choques_base\", [])}\n    choques = [x for x in img[\"csv\"][\"choques\"] if (x[\"tipo\"], x[\"ruta\"]) not in base\n               or (x[\"archivos\"] or 0) > (base[(x[\"tipo\"], x[\"ruta\"])][\"archivos\"] or 0)]\n    if choques:\n        problemas.append(\"tu Dockerfile puso archivos donde el runtime de NVIDIA monta los de la Jetson: \"\n                         + \", \".join(x[\"ruta\"] for x in choques))\n    env = dict(e.split(\"=\", 1) for e in i[\"env\"] if \"=\" in e)\n    if env.get(\"NVIDIA_VISIBLE_DEVICES\") != \"all\":\n        problemas.append(f\"NVIDIA_VISIBLE_DEVICES={env.get('NVIDIA_VISIBLE_DEVICES', '(no está)')}: sin «all» el runtime de NVIDIA no monta \"\n                         \"nada (ni GPU, ni CUDA, ni TensorRT) aunque corras con --runtime nvidia\")\n    if not i.get(\"entrypoint\") or \"arranque.py\" not in \" \".join(i[\"entrypoint\"]):\n        problemas.append(f\"el ENTRYPOINT no es arranque.py ({i.get('entrypoint')})\")\n    if \"/motores\" not in i.get(\"volumenes\", []):\n        problemas.append(\"la imagen no declara VOLUME /motores: el engine se perdería con el contenedor\")\n    if not i.get(\"healthcheck\"):\n        problemas.append(\"sin HEALTHCHECK: docker ps no sabría si la banda sigue viva\")\n    if i.get(\"stopsignal\") != \"SIGINT\":\n        problemas.append(f\"STOPSIGNAL {i.get('stopsignal')}: camara.py cierra su captura con SIGINT (Ctrl+C)\")\n    if i[\"bytes\"] > c[\"IMAGEN_MAX_MB\"] * MB:\n        problemas.append(f\"{i['bytes'] / MB:,.0f} MB descomprimida: más de IMAGEN_MAX_MB ({c['IMAGEN_MAX_MB']}): algo sobra\")\n    return {\"problemas\": problemas, \"sospechosos_nuevos\": nuevos, \"choques_nuevos\": [x[\"ruta\"] for x in choques],\n            \"nvidia_visible\": env.get(\"NVIDIA_VISIBLE_DEVICES\"), \"ok\": not problemas}\n\n\ndef viaje(img: dict, c: dict) -> dict:\n    \"\"\"Lo que viaja a la Jetson. La primera vez: todo (docker save | gzip -1, gz_bytes), a RED_MB_S. Una actualización de solo\n    código: la capa de arranque.py y caso.env (el registro y docker pull solo mandan las capas cuyo contenido cambió: las demás\n    dicen «Layer already exists» / «Already exists»). Devuelve {gz_mb, s_primera, capa_modelo_mb, actualizacion_codigo_kb,\n    s_actualizacion, modelo_antes_que_codigo}.\"\"\"\n    propias = capas_propias(img)\n    i_modelo = max(range(len(propias)), key=lambda k: propias[k][\"bytes\"])        # la capa más pesada de las tuyas: el ONNX\n    i_codigo = max(k for k, x in enumerate(propias) if \"arranque.py\" in x[\"creada_por\"])\n    gz = img[\"save\"][\"gz_bytes\"]\n    red = c[\"RED_MB_S\"]\n    kb = propias[i_codigo][\"bytes\"] / 1e3\n    return {\"gz_mb\": round(gz / MB, 1), \"s_primera\": math.ceil(gz / MB / red), \"capa_modelo_mb\": round(propias[i_modelo][\"bytes\"] / MB, 1),\n            \"capa_modelo\": propias[i_modelo][\"creada_por\"][:60], \"actualizacion_codigo_kb\": round(kb, 1),\n            \"s_actualizacion\": round(kb / 1e3 / red, 2), \"modelo_antes_que_codigo\": i_modelo < i_codigo}\n\n\ndef todo(c: dict, ruta: Path = IMAGEN_JSON) -> dict:\n    img = leer_json(ruta)\n    if not img or img.get(\"esquema\") != \"borde/imagen v1\":\n        raise SystemExit(f\"✗ {ruta.name} no está o no es de mac/inspeccionar.sh (esquema borde/imagen v1): bash mac/inspeccionar.sh\")\n    i, b = img[\"imagen\"], img[\"base\"]\n    propias = capas_propias(img)\n    return {\"esquema\": \"borde/imagen-revisada v1\", \"real\": img.get(\"real\", False), \"fecha\": img.get(\"fecha\"),\n            \"etiqueta\": i[\"etiqueta\"], \"config_id\": i.get(\"config_id\"), \"arquitectura\": f\"{i['os']}/{i['arquitectura']}\",\n            \"base\": b[\"nombre\"], \"base_digest\": b.get(\"digest_label\"),\n            \"mb\": round(i[\"bytes\"] / MB, 1), \"base_mb\": round(b[\"bytes\"] / MB, 1), \"propias_mb\": round(sum(x[\"bytes\"] for x in propias) / MB, 1),\n            \"capas\": i[\"capas\"], \"capas_base\": b[\"capas\"],\n            \"capas_propias\": [{\"creada_por\": x[\"creada_por\"][:90], \"mb\": round(x[\"bytes\"] / MB, 3)} for x in propias],\n            **revisar(img, c), \"viaje\": viaje(img, c), \"huella_imagen_json\": sha256_de(ruta)}\n\n\ndef markdown(r: dict) -> str:\n    v = r[\"viaje\"]\n    filas = \"\\n\".join(f\"| {x['creada_por'][:70]} | {x['mb']:,.3f} |\" for x in r[\"capas_propias\"])\n    probs = \"\\n\".join(f\"- ✗ {p}\" for p in r[\"problemas\"]) or \"- ✓ nada que no deba ir, nada que falte\"\n    return f\"\"\"# La imagen {r['etiqueta']}\n\n{r['arquitectura']} · {r['mb']:,.0f} MB descomprimida ({r['base_mb']:,.0f} de la base {r['base']}, {r['propias_mb']:,.1f} tuyos) · {r['capas']} capas\n({r['capas_base']} de la base) · ID (config) `{r['config_id']}` · {'REAL, de tu Mac' if r['real'] else 'muestra'}\n\n## Revisión\n\n{probs}\n\n## Tus capas (de abajo arriba)\n\n| Instrucción | MB |\n|---|---:|\n{filas}\n\n## Lo que viaja a la Jetson\n\n- La primera vez: {v['gz_mb']} MB (docker save | gzip -1) ≈ {v['s_primera']} s a la red del caso.\n- Una actualización de solo código: la capa de arranque.py, {v['actualizacion_codigo_kb']} KB ≈ {v['s_actualizacion']} s (las demás\n  capas ya están allá). El modelo ({v['capa_modelo_mb']} MB) {'va ANTES que el código: un cambio de código no lo vuelve a construir' if v['modelo_antes_que_codigo'] else 'va DESPUÉS del código: cada cambio de código vuelve a copiar el modelo, y esa capa cambia y viaja otra vez'}.\n\"\"\"\n\n\ndef main() -> None:\n    c = caso()\n    r = todo(c)\n    escribir_json(IMAGEN_REVISADA, r)\n    escribir_texto(RAIZ / \"imagen.md\", markdown(r))\n    print(f\"{'✓' if r['ok'] else '✗'} {r['etiqueta']} {r['arquitectura']} · {r['mb']:,.0f} MB · primera vez {r['viaje']['gz_mb']} MB, \"\n          f\"actualización de código {r['viaje']['actualizacion_codigo_kb']} KB → imagen-revisada.json, imagen.md\")\n    for p in r[\"problemas\"]:\n        print(f\"  ✗ {p}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>revisar()</code> y <code>viaje()</code> son tuyas; lo demás viene hecho."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/respaldar-base.sh",
+          "nota": "REAL: lo corrió una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamaba <code>dojo-b5-banda</code> para no chocar con otras; la tuya se llama <code>dojo/banda</code>. 243.1 MB en 3.75 s: la base ya estaba en Docker; el respaldo se guardó en <code>~/dojo-b5/respaldo/</code>.",
+          "donde": "mac",
+          "salida": "segundos 0.85 bytes 243105071 segundos 3.75 sha256 91430e1b5f0de1b3cf50721b6caa7f0b2b9e64dd6c2786607f067b7b15859b1c config_id sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52 capas 16 \n✓ ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz (y entrada/respaldo.txt)"
+        },
+        {
+          "code": "cat entrada/respaldo.txt",
+          "nota": "La captura (REAL): el digest de la base, su ID (el sha256 de su config), 16 capas y el sha256 del archivo.",
+          "donde": "mac",
+          "salida": "# respaldo | respaldar-base.sh v1 | 2026-12-13T05:42:03-06:00 | host tu-mac\n\n  ### base\nnombre nvcr.io/nvidia/l4t-base:r32.7.1\ndigest sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n  ### pull\nDigest: sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nStatus: Image is up to date for nvcr.io/nvidia/l4t-base@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nnvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nsegundos 0.85\n  ### save\narchivo ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz\nbytes 243105071\nsegundos 3.75\nsha256 91430e1b5f0de1b3cf50721b6caa7f0b2b9e64dd6c2786607f067b7b15859b1c\n  ### contenido\nconfig_id sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52\netiquetas nvcr.io/nvidia/l4t-base:r32.7.1\ncapas 16\n  ### fin"
+        },
+        {
+          "code": "bash mac/respaldar-base.sh",
+          "nota": "En tu Mac. ≈ 10 s. Lo que deberías ver: una línea con los segundos, los bytes (≈ 243 MB), el sha256, el <code>config_id</code> <code>sha256:7a58a57ab551…</code> y 16 capas, y «✓ ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz (y entrada/respaldo.txt)».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/registro.sh subir",
+          "nota": "REAL: lo corrió una Mac con chip M4 (macOS 26.7.3, Docker Desktop 29.2.0, buildx v0.31.1), el 2026-12-13. Ahí la imagen se llamaba <code>dojo-b5-banda</code> para no chocar con otras; la tuya se llama <code>dojo/banda</code>. El registro vacío: 22 capas, 1.4 s (en la misma Mac, sin red de por medio). Al final dice la IP de esa Mac en su red local y las dos líneas para la Jetson.",
+          "donde": "mac",
+          "salida": "codigo 0\nsegundos 1.4\netiquetas {\"name\":\"dojo/banda\",\"tags\":[\"9948ce17f47b\"]}\nmanifiesto application/vnd.docker.distribution.manifest.v2+json · 22 capas · 351053334 bytes comprimidos\nip_mac 192.168.1.7\nen la Jetson: sudo python3 ~/dojo/contenedor/daemon_json.py --agregar 192.168.1.7:5005 && sudo pkill -SIGHUP dockerd\n              bash ~/dojo/contenedor/jalar.sh 192.168.1.7:5005/dojo/banda:9948ce17f47b\n✓ entrada/registro.txt"
+        },
+        {
+          "code": "bash mac/registro.sh subir",
+          "nota": "En tu Mac. ≈ 10–30 s (baja <code>registry:3</code> la primera vez). Lo que deberías ver: «codigo 0», el manifiesto con sus capas y, en <code>### jetson</code>, <b>tu</b> <code>ip_mac</code> y las dos líneas para la Jetson: anótalas, el paso 6 las usa.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/construir.sh --contexto ~/dojo-b5/contexto-actualizacion --salida construir-actualizacion && sed -n \"/^### segundos/,/^### fin/p\" entrada/construir-actualizacion.txt; grep -E \"CACHED|DONE\" entrada/construir-actualizacion.txt | grep -c CACHED | sed \"s/$/ pasos de la caché/\"",
+          "nota": "REAL. Una actualización de solo código: el mismo contexto con una línea más en <code>arranque.py</code> (una copia en <code>~/dojo-b5/contexto-actualizacion</code>). Otra huella (21124a70f2bb), 4 pasos de la caché y 1.40 s.",
+          "donde": "mac",
+          "salida": "#1 DONE 0.0s\n#2 DONE 0.0s\n#3 DONE 0.0s\n#4 [1/7] FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n#4 DONE 0.0s\n#5 DONE 0.5s\n#6 [2/7] RUN apt-get update  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip  && rm -rf /var/lib/apt/list\n#6 CACHED\n#7 [3/7] RUN python3 -m pip install --no-cache-dir pip==21.3.1  && python3 -m pip install --no-cache-dir Pillow==8.4.0\n#7 CACHED\n#8 [4/7] COPY modelo/ /opt/dojo/modelo/\n#8 CACHED\n#9 [5/7] COPY camara/ /opt/dojo/camara/\n#9 CACHED\n#10 [6/7] COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n#10 DONE 0.1s\n#11 [7/7] WORKDIR /opt/dojo\n#11 DONE 0.0s\n#12 DONE 0.1s\n→ ./entrada/construir-actualizacion.txt · código 0 · 1.40 s\n✓ dojo-b5-banda:21124a70f2bb (arm64)\n  ### segundos\n1.40\n  ### imagen\netiqueta dojo-b5-banda:21124a70f2bb\nid sha256:7e09597544bff0e5ada323e3dab1398a6c7797a49929b8c249eecf36c3bec7f4\narquitectura arm64\nos linux\nbytes 351069681\n  ### fin\n4 pasos de la caché"
+        },
+        {
+          "code": "bash mac/registro.sh subir --etiqueta 21124a70f2bb > /dev/null; grep -cE \"Layer already exists\" entrada/registro.txt | sed \"s/$/ capas ya estaban/\"; grep -E \"Pushed\" entrada/registro.txt",
+          "nota": "REAL. El push de la actualización: 21 capas ya estaban en el registro y sube <b>una</b> (la del código), en 0.74 s.",
+          "donde": "mac",
+          "salida": "21 capas ya estaban\ne298e571ed3f: Pushed"
+        },
+        {
+          "code": "cp -R ~/dojo-b5/contexto ~/dojo-b5/contexto-orden; cd ~/dojo-b5/contexto-orden\npython3 -c \"from pathlib import Path; p=Path(\\\"Dockerfile\\\"); s=p.read_text(); m=\\\"COPY modelo/ /opt/dojo/modelo/\\n\\\"; c=\\\"COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\\n\\\"; p.write_text(s.replace(m, \\\"\\\").replace(c, c + m))\"\ngrep -n \"^COPY\" Dockerfile\ndocker buildx build -q --platform linux/arm64 --provenance=false --sbom=false --load -t localhost:5005/dojo-b5/orden:1 . > /dev/null && docker push -q localhost:5005/dojo-b5/orden:1 > /dev/null\necho \"# cambio\" >> arranque.py; touch -t 202601010000 arranque.py\ndocker buildx build -q --platform linux/arm64 --provenance=false --sbom=false --load -t localhost:5005/dojo-b5/orden:2 . > /dev/null && docker push localhost:5005/dojo-b5/orden:2 2>&1 | grep -E \"Pushed\"\ncurl -fs -H \"Accept: application/vnd.docker.distribution.manifest.v2+json\" http://localhost:5005/v2/dojo-b5/orden/manifests/2 | python3 -c \"import json,sys; [print(\\\"capa\\\", l[\\\"digest\\\"][7:19], l[\\\"size\\\"], \\\"bytes comprimidos\\\") for l in json.load(sys.stdin)[\\\"layers\\\"][-4:]]\"\ndocker rmi localhost:5005/dojo-b5/orden:1 localhost:5005/dojo-b5/orden:2 > /dev/null",
+          "nota": "REAL. El experimento: el Dockerfile con el modelo <b>después</b> del código, y un cambio de una línea en el código. El push vuelve a mandar la capa del modelo (87,430,959 bytes comprimidos) para mandar lo mismo otra vez.",
+          "donde": "mac",
+          "salida": "32:COPY camara/ /opt/dojo/camara/\n33:COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/\n34:COPY modelo/ /opt/dojo/modelo/\na0c2c4ade00e: Pushed\n303ef51f9b3d: Pushed\ncapa 2a0d25e44b23 18221 bytes comprimidos\ncapa a0c2c4ade00e 11276 bytes comprimidos\ncapa 303ef51f9b3d 87430959 bytes comprimidos\ncapa 4f4fb700ef54 32 bytes comprimidos"
+        },
+        {
+          "code": "sed -n '/^### push/,/^### catalogo/p' entrada/registro.txt | grep -c 'Pushed' | sed 's/$/ capas subidas la primera vez/'; grep -n 'Layer already exists' entrada/registro-actualizacion.txt | wc -l | sed 's/$/ «Layer already exists» en la actualización/'; grep -n 'Pushed' entrada/registro-actualizacion.txt; sed -n '/^### jetson/,/^### fin/p' entrada/registro.txt",
+          "nota": "Lo mismo, contado en las capturas REALES del kit.",
+          "donde": "mac",
+          "salida": "22 capas subidas la primera vez\n      21 «Layer already exists» en la actualización\n25:e298e571ed3f: Pushed\n  ### jetson\nip_mac 192.168.1.7\nen la Jetson: sudo python3 ~/dojo/contenedor/daemon_json.py --agregar 192.168.1.7:5005 && sudo pkill -SIGHUP dockerd\n              bash ~/dojo/contenedor/jalar.sh 192.168.1.7:5005/dojo/banda:9948ce17f47b\n  ### fin"
+        },
+        {
+          "code": "python3 pipeline/imagen.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ dojo-b5-banda:9948ce17f47b linux/arm64 · 854 MB · primera vez 348.6 MB, actualización de código 57.3 KB → imagen-revisada.json, imagen.md"
+        },
+        {
+          "code": "cat imagen.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# La imagen dojo-b5-banda:9948ce17f47b\n\nlinux/arm64 · 854 MB descomprimida (701 de la base nvcr.io/nvidia/l4t-base:r32.7.1, 153.7 tuyos) · 39 capas\n(24 de la base) · ID (config) `sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f` · REAL, de tu Mac\n\n## Revisión\n\n- ✓ nada que no deba ir, nada que falte\n\n## Tus capas (de abajo arriba)\n\n| Instrucción | MB |\n|---|---:|\n| RUN /bin/sh -c apt-get update  && DEBIAN_FRONTEND=noninteractive apt-g | 33.800 |\n| RUN /bin/sh -c python3 -m pip install --no-cache-dir pip==21.3.1  && p | 25.711 |\n| COPY modelo/ /opt/dojo/modelo/ # buildkit | 94.089 |\n| COPY camara/ /opt/dojo/camara/ # buildkit | 0.078 |\n| COPY caso.env contrato.json HUELLA arranque.py /opt/dojo/ # buildkit | 0.057 |\n| WORKDIR /opt/dojo | 0.004 |\n\n## Lo que viaja a la Jetson\n\n- La primera vez: 348.6 MB (docker save | gzip -1) ≈ 35 s a la red del caso.\n- Una actualización de solo código: la capa de arranque.py, 57.3 KB ≈ 0.01 s (las demás\n  capas ya están allá). El modelo (94.1 MB) va ANTES que el código: un cambio de código no lo vuelve a construir."
+        },
+        {
+          "code": "python3 verificar.py imagen",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ imagen      muestras: la REAL sin problemas, amd64 y con engine atrapadas · la tuya: dojo-b5-banda:9948ce17f47b linux/arm64, 854 MB, 348.6 MB la primera vez y 57.3 KB por actualización\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py imagen</code> en verde: la REAL sin problemas, las variantes atrapadas, y la tuya con 348.6 MB la primera vez y 57.3 KB por actualización.",
+      "ojo": "El registro de tu Mac es para tu red local: no tiene TLS ni usuarios. No lo abras a internet. Y la IP de tu Mac puede cambiar si el router le da otra: si un día la Jetson no lo encuentra, revisa <code>ip_mac</code> en <code>entrada/registro.txt</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "save-load",
+          "registro"
+        ],
+        "precalculos": [
+          "viaje",
+          "orden"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "viejo",
+      "titulo": "El Docker viejo de la Jetson, probado en tu Mac (REAL)",
+      "objetivo": "Ver en un Docker 20.10 lo que hará la Jetson: load, run sin GPU, --runtime nvidia sin el runtime, pull sin y con insecure-registries, el SIGHUP, y la imagen reconstruida desde tu copia de la base sin nvcr.io.",
+      "conceptos": [
+        "copia-base",
+        "registro",
+        "digest"
+      ],
+      "explica": "La Jetson trae un Docker de 2022 (la 20.10; la versión exacta la lee <code>preparar.sh</code>). Tu Mac trae uno de hoy (29.2.0). Para no descubrir las diferencias en la Jetson, <code>mac/viejo.sh</code> levanta <code>docker:20.10.21-dind</code> (Docker dentro de Docker) con el <code>daemon.json</code> de fábrica de JetPack y <b>sin poder llegar a nvcr.io</b>, y prueba: cargar tu imagen (mismo ID que en tu Mac), arrancarla (código 3: no hay GPU), <code>--runtime nvidia</code> (el runtime está declarado en <code>daemon.json</code> pero no instalado: falla), jalar de tu registro sin declararlo (falla: Docker solo habla HTTPS) y con <code>daemon_json.py</code> + <code>SIGHUP</code> (funciona, y el contenedor que corría sigue vivo). Al final, lo más importante para dentro de unos años: borra todo, carga <b>tu copia de la base</b> y reconstruye. Por digest falla (Docker quiere bajarla de <code>nvcr.io</code> para confirmar el digest, porque una imagen cargada con <code>docker load</code> no trae el digest del registro); por tag pasa. Todo esto es REAL, pero no es la Jetson: es el Docker 20.10.21 que <code>mac/viejo.sh</code> levanta dentro de un contenedor de tu Mac, con el <code>daemon.json</code> de fábrica de JetPack y sin poder llegar a <code>nvcr.io</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "jetson/daemon_json.py",
+          "code": "#!/usr/bin/env python3\n\"\"\"Agrega (o quita) el registro de tu Mac a los «insecure-registries» de Docker en la Jetson, FUSIONANDO con lo que ya trae\n/etc/docker/daemon.json: en JetPack ahí vive el runtime de NVIDIA («runtimes»: {\"nvidia\": …}); sobrescribir el archivo lo borra y\n--runtime nvidia deja de existir. Antes de cambiar nada guarda un respaldo junto (daemon.json.dojo-<fecha>), y escribe de un\njalón (un temporal y os.rename): un corte a la mitad nunca deja un daemon.json roto. Python 3.6, sin paquetes.\n\n    python3 ~/dojo/contenedor/daemon_json.py --ver\n    sudo python3 ~/dojo/contenedor/daemon_json.py --agregar 192.168.1.20:5005     # y luego: sudo pkill -SIGHUP dockerd\n    sudo python3 ~/dojo/contenedor/daemon_json.py --deshacer                      # regresa el último respaldo\n\n«insecure» = sin TLS (HTTP plano): solo en tu red local, nunca un registro en internet. Para que Docker lo lea basta un\nSIGHUP (sudo pkill -SIGHUP dockerd, como la wiki de NVIDIA): Docker 20.10 recarga «insecure-registries» y «runtimes» sin\ntirar los contenedores; systemctl restart docker también sirve, pero detiene la banda. Docker 20.10 no tiene\n«dockerd --validate»: por eso este script vuelve a leer el JSON nuevo (json.loads) antes de escribirlo.\n\"\"\"\nimport argparse\nimport datetime\nimport glob\nimport json\nimport os\nimport shutil\nimport sys\n\nARCHIVO = \"/etc/docker/daemon.json\"\n\n\ndef leer(ruta):\n    if not os.path.exists(ruta):\n        return {}\n    with open(ruta, encoding=\"utf-8\") as f:\n        texto = f.read()\n    if not texto.strip():\n        return {}\n    try:\n        return json.loads(texto)\n    except ValueError as e:\n        sys.exit(\"✗ {} no es JSON válido ({}): no lo toco. Arréglalo a mano (sudo nano {}) o --deshacer\".format(ruta, e, ruta))\n\n\ndef escribir(ruta, datos):\n    \"\"\"De un jalón: un temporal en la misma carpeta con los permisos del original, fsync y os.rename.\"\"\"\n    texto = json.dumps(datos, indent=4, ensure_ascii=False) + \"\\n\"\n    json.loads(texto)                                        # la validación (20.10 no tiene dockerd --validate)\n    tmp = \"{}.tmp-{}\".format(ruta, os.getpid())\n    with open(tmp, \"w\", encoding=\"utf-8\") as f:\n        f.write(texto)\n        f.flush()\n        os.fsync(f.fileno())\n    if os.path.exists(ruta):\n        shutil.copymode(ruta, tmp)\n    os.rename(tmp, ruta)\n\n\ndef respaldar(ruta):\n    if not os.path.exists(ruta):\n        return None\n    destino = \"{}.dojo-{}\".format(ruta, datetime.datetime.now().strftime(\"%Y%m%d-%H%M%S\"))\n    shutil.copy2(ruta, destino)\n    return destino\n\n\ndef mostrar(titulo, d):\n    print(\"== {}\".format(titulo))\n    print(json.dumps(d, indent=4, ensure_ascii=False) if d else \"(vacío)\")\n\n\ndef main():\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    g = ap.add_mutually_exclusive_group(required=True)\n    g.add_argument(\"--ver\", action=\"store_true\")\n    g.add_argument(\"--agregar\", metavar=\"IP:PUERTO\")\n    g.add_argument(\"--quitar\", metavar=\"IP:PUERTO\")\n    g.add_argument(\"--deshacer\", action=\"store_true\")\n    ap.add_argument(\"--archivo\", default=ARCHIVO)\n    a = ap.parse_args()\n    ruta = a.archivo\n    antes = leer(ruta)\n    if a.ver:\n        mostrar(ruta, antes)\n        print(\"runtimes: {} · insecure-registries: {}\".format(\", \".join(sorted(antes.get(\"runtimes\", {}))) or \"ninguno\",\n                                                             \", \".join(antes.get(\"insecure-registries\", [])) or \"ninguno\"))\n        return\n    if a.deshacer:\n        respaldos = sorted(glob.glob(ruta + \".dojo-*\"))\n        if not respaldos:\n            sys.exit(\"✗ no hay respaldos ({}.dojo-*): nada que deshacer\".format(ruta))\n        escribir(ruta, leer(respaldos[-1]))\n        mostrar(\"{} (regresado de {})\".format(ruta, os.path.basename(respaldos[-1])), leer(ruta))\n        print(\"→ sudo pkill -SIGHUP dockerd   (para que Docker lo lea sin parar contenedores)\")\n        return\n    nuevo = json.loads(json.dumps(antes))                    # una copia: lo de antes se queda tal cual (runtimes, default-runtime…)\n    lista = list(nuevo.get(\"insecure-registries\", []))\n    if a.agregar:\n        if \":\" not in a.agregar or \"/\" in a.agregar:\n            sys.exit(\"✗ «{}»: va IP:PUERTO, sin http:// (por ejemplo 192.168.1.20:5005)\".format(a.agregar))\n        if a.agregar not in lista:\n            lista.append(a.agregar)\n    else:\n        lista = [x for x in lista if x != a.quitar]\n    if lista:\n        nuevo[\"insecure-registries\"] = lista\n    else:\n        nuevo.pop(\"insecure-registries\", None)\n    if nuevo == antes:\n        mostrar(\"{} (sin cambios)\".format(ruta), antes)\n        return\n    perdidas = [k for k in antes if k not in nuevo and k != \"insecure-registries\"]\n    if perdidas:\n        sys.exit(\"✗ el cambio quitaría {}: no lo escribo\".format(perdidas))\n    r = respaldar(ruta)\n    escribir(ruta, nuevo)\n    mostrar(\"antes\", antes)\n    mostrar(\"después ({})\".format(ruta), leer(ruta))\n    print(\"respaldo {}\".format(r or \"(no había archivo)\"))\n    print(\"→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "Viene en el kit: corre en la Jetson con sudo. Fusiona (nunca sobrescribe), guarda respaldo, escribe atómico y se niega a escribir si el cambio quitaría algo."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/viejo.sh --base ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz --actualizacion 21124a70f2bb",
+          "nota": "REAL, pero no es la Jetson: es el Docker 20.10.21 que <code>mac/viejo.sh</code> levanta dentro de un contenedor de tu Mac, con el <code>daemon.json</code> de fábrica de JetPack y sin poder llegar a <code>nvcr.io</code>. ≈ 3–5 min. Cada línea de códigos es una prueba; el detalle queda en <code>entrada/viejo.txt</code>. <code>--actualizacion</code> jala también la actualización del paso 4.",
+          "donde": "contenedor",
+          "salida": "· docker load (mac/mandar.sh --dind dojo-b5-viejo)\ncodigo 0 bytes_gz 348588614 segundos 9.66 mb_s 36.1 igual si \n✓ dojo-b5-banda:9948ce17f47b allá (contenedor dojo-b5-viejo) · entrada/mandar-dind.txt\n· la base desde tu copia (~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz) y reconstruir sin nvcr.io (≈ 1–2 min: apt y pip sí bajan de internet)\ncliente 20.10.21 (API 1.41) · servidor 20.10.21 (API 1.41, linux/arm64)\nRuntimes: io.containerd.runc.v2 io.containerd.runtime.v1.linux nvidia runc\ncodigo 0\nsegundos 9.66\nigual si\ncodigo 3\ncodigo 127\ncodigo 1\ncodigo 0\nRuntimes: nvidia runc\nsigue running desde 2026-12-13T11:42:34.567210632Z\ncodigo 0\nsegundos 3.25\ncodigo 0\nsegundos 0.15\nbase nvcr.io/nvidia/l4t-base:r32.7.1 sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52\ncodigo 1\ncodigo 0\nsegundos 14.89\ncodigo 3\n✓ entrada/viejo.txt"
+        },
+        {
+          "code": "for s in version info daemon-json cargar correr runtime-nvidia jalar-sin-insecure daemon-json-agregar sighup; do echo \"== $s\"; sed -n \"/^### $s\\$/,/^### /p\" entrada/viejo.txt | sed '1d;$d' | cut -c1-200 | head -14; done",
+          "nota": "La captura REAL que trae el kit. El load: 9.66 s a 36.1 MB/s (dentro de la misma Mac). <code>--runtime nvidia</code>: «executable file not found», código 127. El pull sin <code>insecure-registries</code>: «http: server gave HTTP response to HTTPS client». Después del SIGHUP: el registro aceptado y el contenedor de prueba sigue corriendo.",
+          "donde": "mac",
+          "salida": "== version\ncliente 20.10.21 (API 1.41) · servidor 20.10.21 (API 1.41, linux/arm64)\n== info\nServer Version: 20.10.21\nStorage Driver: overlay2\nCgroup Version: 2\nRuntimes: io.containerd.runc.v2 io.containerd.runtime.v1.linux nvidia runc\nDefault Runtime: runc\nInsecure Registries:\n127.0.0.0/8\n== daemon-json\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    }\n}\n== cargar\nLoaded image: dojo-b5-banda:9948ce17f47b\ncodigo 0\nbytes_gz 348588614\nsegundos 9.66\nmb_s 36.1\nid sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f\narquitectura linux/arm64\nbytes 782991413\nesperado sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f\nigual si\n== correr\ndocker run --rm dojo-b5-banda:9948ce17f47b\nNVIDIA_VISIBLE_DEVICES all\ngpu_ok no\ntensorrt_ok no\nalto_codigo 3\ncodigo 3\n== runtime-nvidia\ndocker run --rm --runtime nvidia dojo-b5-banda:9948ce17f47b\ndocker: Error response from daemon: failed to create shim task: OCI runtime create failed: unable to retrieve OCI runtime error (open /var/run/docker/containerd/daemon/io.containerd.runtime.v2.task/mo\ncodigo 127\n== jalar-sin-insecure\ndocker pull registro:5000/dojo/banda:9948ce17f47b\nError response from daemon: Get \"https://registro:5000/v2/\": http: server gave HTTP response to HTTPS client\ncodigo 1\n== daemon-json-agregar\n== después (/etc/docker/daemon.json)\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"registro:5000\"\n    ]\n}\nrespaldo /etc/docker/daemon.json.dojo-20261213-114234\n→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure\n== sighup\npkill -SIGHUP dockerd\ncodigo 0\nInsecure Registries:\nregistro:5000\n127.0.0.0/8\nLive Restore Enabled: false\nRuntimes: nvidia runc\nsigue running desde 2026-12-13T11:42:34.567210632Z\n· docker pull después del SIGHUP (sin la imagen: se borra antes para que baje todo)"
+        },
+        {
+          "code": "sed -n '/^### jalar$/,/^### /p' entrada/viejo.txt | grep -v '^### ' | grep -vc 'Pull complete\\|Download complete\\|Verifying\\|Waiting\\|Pulling fs' | sed 's/$/ líneas de resumen/'; sed -n '/^### jalar$/,/^### /p' entrada/viejo.txt | grep 'Digest\\|Status\\|codigo\\|segundos'",
+          "nota": "REAL. El pull después del SIGHUP: 3.25 s. La actualización del paso 4 bajó en 0.15 s, con 20 capas «Already exists».",
+          "donde": "mac",
+          "salida": "8 líneas de resumen\nDigest: sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd\nStatus: Downloaded newer image for registro:5000/dojo/banda:9948ce17f47b\ncodigo 0\nsegundos 3.25"
+        },
+        {
+          "code": "sed -n '/^### base$/,/^### fin/p' entrada/viejo.txt | cut -c1-200",
+          "nota": "REAL. Tu copia de la base cargada en un Docker sin imágenes; por digest, el build falla sin <code>nvcr.io</code>; por tag pasa (14.89 s) y la imagen restaurada para con su código 3, como la original.",
+          "donde": "mac",
+          "salida": "  ### base\nimagenes_antes 0\ngunzip -c l4t-base-r32.7.1-arm64.tar.gz | docker load\nLoaded image: nvcr.io/nvidia/l4t-base:r32.7.1\nbase nvcr.io/nvidia/l4t-base:r32.7.1 sha256:7a58a57ab5517bd88268929489da2b0554f8b8b86f2fe0c4a814d0cb1fc8ac52\n  ### construir-por-digest\ndocker build (FROM nvcr.io/nvidia/l4t-base:r32.7.1@sha256:…, el ARG BASE de siempre)\nStep 1/17 : ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\nStep 2/17 : FROM ${BASE}\nGet \"http://nvcr.io/v2/\": dial tcp 127.0.0.1:80: connect: connection refused\ncodigo 1\n  ### construir-por-tag\ndocker build --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1\nStep 1/17 : ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n ---> 7a58a57ab551\n ---> a67836331bca\n ---> 5b8c541b2ba7\nSuccessfully installed pip-21.3.1\n\u001b[0mSuccessfully installed Pillow-8.4.0\ncodigo 0\nsegundos 14.89\n  ### restaurada\nNVIDIA_VISIBLE_DEVICES all\ngpu_ok no\ntensorrt_ok no\nalto_codigo 3\ncodigo 3\ncapas_historia 39\nbase_id sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c · arquitectura arm64 · bytes 782991413\n  ### fin"
+        },
+        {
+          "code": "T=$(mktemp -d); cp mundo/daemon-json-jetpack461.json $T/daemon.json; python3 jetson/daemon_json.py --archivo $T/daemon.json --agregar 192.168.1.7:5005; echo \"== el archivo\"; cat $T/daemon.json; echo \"== respaldos\"; ls $T | sed \"s/[0-9-]*$/<fecha>/\"; rm -rf $T",
+          "nota": "<code>daemon_json.py</code> sobre una copia del <code>daemon.json</code> de fábrica en una carpeta temporal (<code>$T</code>): agrega tu registro y deja <code>runtimes.nvidia</code> como estaba, con un respaldo fechado. La IP es la de la Mac de prueba; la tuya sale en <code>entrada/registro.txt</code>.",
+          "donde": "mac",
+          "salida": "== antes\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    }\n}\n== después ($T/daemon.json)\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\nrespaldo $T/daemon.json.dojo-20261213-055449\n→ sudo pkill -SIGHUP dockerd   (recarga sin parar contenedores) y docker info | grep -A2 -i insecure\n== el archivo\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    },\n    \"insecure-registries\": [\n        \"192.168.1.7:5005\"\n    ]\n}\n== respaldos\ndaemon.json<fecha>\ndaemon.json.dojo<fecha>"
+        },
+        {
+          "code": "python3 verificar.py mac",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mac         construir (arm64), el «### alto» 3 de la Mac, --runtime nvidia → 125, la copia de la base, el registro y el Docker 20.10 (load, run, pull con y sin insecure-registries, SIGHUP) · 0 de 6 capturas son tuyas, las demás las REALES del kit\n\n1/1 en verde"
+        },
+        {
+          "code": "bash mac/viejo.sh --base ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz",
+          "nota": "En tu Mac. ≈ 1–5 min (apt y pip bajan de internet al reconstruir). Lo que deberías ver: «cliente 20.10.21 … servidor 20.10.21», «igual si», los códigos 3, 127, 1 y 0 en ese orden, «sigue running», el build por digest con código 1 y el de tag con 0, y «✓ entrada/viejo.txt».",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py mac</code> en verde: construir (arm64), el «### alto» 3 de la Mac, <code>--runtime nvidia</code> → 125, la copia de la base, el registro y el Docker 20.10 (load, run, pull con y sin <code>insecure-registries</code>, SIGHUP).",
+      "ojo": "El Docker de prueba no tiene GPU ni el runtime de NVIDIA instalado: lo que prueba es Docker (load, pull, daemon.json, SIGHUP, la base restaurada), no la GPU. La GPU se prueba en la Jetson (pasos 6 y 7).",
+      "en_pagina": {
+        "conceptos": [
+          "copia-base"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "jetson",
+      "titulo": "A la Jetson: preparar, mandar, tu registro y la GPU dentro del contenedor",
+      "objetivo": "Llevar los scripts, revisar el Docker de la Jetson, mandarle la imagen sin registro, agregar tu registro a su daemon.json, jalar, y ver que --runtime nvidia monta TensorRT y la GPU.",
+      "conceptos": [
+        "nvidia-visible",
+        "save-load",
+        "registro"
+      ],
+      "explica": "Ahora la Jetson. <code>mac/llevar.sh</code> lleva los scripts de <code>jetson/</code> y la decisión de la estación 4 a <code>~/dojo/contenedor/</code>. <code>preparar.sh</code> solo revisa: Docker, el runtime <code>nvidia</code>, tu usuario en el grupo <code>docker</code>, los <code>.csv</code>, la cámara y el disco. <code>j1 docker</code> lee lo que la Jetson tiene de verdad: su versión de Docker y sus <code>.csv</code> reales. La primera vez la imagen va <b>sin registro</b> (<code>mac/mandar.sh</code>: <code>save | gzip | ssh | load</code>) y compara el ID allá con el de tu Mac. Después, tu registro: <code>daemon_json.py</code> lo agrega a <code>/etc/docker/daemon.json</code> fusionando, <code>SIGHUP</code> recarga Docker, y <code>jalar.sh</code> baja la imagen (ya tiene las capas: «Already exists»). Por último, la prueba de la GPU: un contenedor con <code>--runtime nvidia</code> que solo mira. Si el runtime montó todo, dentro se ven los <code>/dev</code> de la GPU, <code>libnvinfer.so.8</code> y <code>libcudart</code> (que la imagen no trae) y <code>import tensorrt</code> funciona. Eso pasa solo porque la imagen trae <code>NVIDIA_VISIBLE_DEVICES=all</code>.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "bash mac/llevar.sh",
+          "nota": "En tu Mac, con la Jetson prendida. Segundos. Lo que deberías ver: lo que viaja (≈ 56K, 9 archivos) y «✓ en jetson-dojo:~/dojo/contenedor/».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/llevar.sh --local /tmp/dojo-prueba",
+          "nota": "La misma ida, a una carpeta de tu Mac en lugar de la Jetson (así se probó el kit): lo que viaja.",
+          "donde": "contenedor",
+          "salida": "== lo que viaja:  56K, 9 archivos\n✓ en /tmp/dojo-prueba/contenedor (sin Jetson)"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/contenedor/preparar.sh'",
+          "nota": "En la Jetson. ≈ 5 s; no cambia nada. Lo que deberías ver: una línea ✓ por cosa (la versión de Docker, el runtime <code>nvidia</code>, tu usuario en <code>docker</code>, los <code>.csv</code> con sus líneas, <code>nvargus-daemon</code>, la estación 3, el disco) y «problemas 0». Si una dice ✗, trae su arreglo.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### revisar/,/^### fin/p' entrada/preparar.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson.",
+          "donde": "mac",
+          "salida": "  ### revisar\n✓ docker: 20.10.21\n✓ el runtime nvidia está en docker info\n✓ dojo está en el grupo docker\n✓ l4t.csv (217 líneas)\n✓ cuda.csv (6 líneas)\n✓ cudnn.csv (14 líneas)\n✓ tensorrt.csv (30 líneas)\n✓ nvargus-daemon activo\n✓ estación 3 en ~/dojo/camara/\n✓ disco: 36552 MB libres en / (la imagen descomprimida ≈ 0.8–1.1 GB)\nproblemas 0\n  ### fin"
+        },
+        {
+          "code": "ssh jetson-dojo 'docker version; docker info 2>/dev/null | grep -iE \"runtimes|default runtime|cgroup|storage driver|insecure\" ; ls -la /etc/nvidia-container-runtime/host-files-for-container.d/; wc -l /etc/nvidia-container-runtime/host-files-for-container.d/*.csv; cat /etc/nvidia-container-runtime/host-files-for-container.d/{cuda,cudnn,tensorrt,visionworks}.csv; cat /etc/docker/daemon.json; dpkg -l | grep -E \"nvidia-container|nvidia-docker|docker.io\" | cut -c1-90'",
+          "nota": "En la Jetson. Segundos; solo lee. Lo que deberías ver: la versión de Docker (20.10.algo), <code>Runtimes: … nvidia runc</code> y <code>Default Runtime: runc</code>, cgroup v1, los <code>.csv</code> con sus líneas (el kit supone 217 en <code>l4t.csv</code>), <code>daemon.json</code> con <code>runtimes.nvidia</code> y los paquetes <code>nvidia-container-*</code> y <code>nvidia-docker2</code>. Con esto se confirman los <code>.csv</code> que el kit reconstruyó.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/mandar.sh",
+          "nota": "En tu Mac. Minutos (la microSD de la Jetson es lenta para escribir). Lo que deberías ver: «Loaded image: dojo/banda:…», los segundos y los MB/s, y «igual si» (el mismo ID allá que en tu Mac). La muestra del kit dice 96.42 s a 3.6 MB/s: no es de ninguna Jetson.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh -t jetson-dojo 'sudo python3 ~/dojo/contenedor/daemon_json.py --agregar <ip_mac>:5005 && sudo pkill -SIGHUP dockerd && sleep 2 && docker info 2>/dev/null | grep -A3 -iE \"runtimes|insecure\"'",
+          "nota": "En la Jetson, con sudo (te pide la contraseña). Segundos. <code>&lt;ip_mac&gt;</code> es la de tu <code>entrada/registro.txt</code>. Lo que deberías ver: el <code>daemon.json</code> de después con <code>runtimes.nvidia</code> <b>y</b> tu registro, el respaldo fechado, y <code>Insecure Registries:</code> con tu registro y <code>127.0.0.0/8</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/contenedor/jalar.sh <ip_mac>:5005/dojo/banda:<huella>'",
+          "nota": "En la Jetson. ≈ 1–3 min. La línea exacta está en tu <code>entrada/registro.txt</code> (<code>### jetson</code>). Lo que deberías ver: capas «Already exists» (ya llegaron con <code>mandar</code>), el digest y «codigo 0». La muestra dice 88.37 s.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'docker run --rm --runtime nvidia --entrypoint sh dojo/banda:<huella> -c \"env | grep NVIDIA; ls /dev/nvhost-ctrl-gpu /dev/nvmap; ls /usr/lib/aarch64-linux-gnu/libnvinfer.so.8* /usr/local/cuda-10.2/lib64/libcudart.so*; python3 -c \\\"import tensorrt; print(tensorrt.__version__)\\\"; cat /proc/device-tree/model; echo; ls /sys/firmware\"'",
+          "nota": "En la Jetson. ≈ 5 s. Un contenedor que solo mira. Lo que deberías ver: <code>NVIDIA_VISIBLE_DEVICES=all</code>, los dos <code>/dev</code>, <code>libnvinfer.so.8…</code> y <code>libcudart.so…</code> (montados por el runtime: la imagen no los trae), <code>8.2.1.…</code> de TensorRT, y qué pasa con <code>/proc/device-tree/model</code> (el kit supone que Docker lo esconde: por eso pasa <code>DOJO_TARJETA</code>).",
+          "donde": "jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>preparar.sh</code> con «problemas 0», la imagen en la Jetson con el mismo ID que en tu Mac, tu registro en <code>Insecure Registries</code> sin perder el runtime <code>nvidia</code>, y TensorRT importándose dentro del contenedor.",
+      "ojo": "En la Jetson no se instala nada (ni <code>apt</code>, ni otro Docker) y <code>daemon.json</code> solo se toca con <code>daemon_json.py</code>; nada de <code>default-runtime</code>. Si algo quedó mal: <code>ssh -t jetson-dojo 'sudo python3 ~/dojo/contenedor/daemon_json.py --deshacer && sudo pkill -SIGHUP dockerd'</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "nvidia-visible"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "arranques",
+      "titulo": "Los arranques: construye una vez, reusa siempre",
+      "objetivo": "Los tres arranques en la Jetson (volumen vacío, el mismo otra vez, sin runtime); leer() y comparar().",
+      "conceptos": [
+        "volumen",
+        "llave",
+        "atomica"
+      ],
+      "explica": "<code>arranques.sh</code> vacía el volumen <code>dojo-motores</code> a propósito (para medir una Jetson nueva) y corre la banda tres veces con <code>correr.sh</code>: el <code>docker run</code> completo (<code>--runtime nvidia</code>, el volumen en <code>/motores</code>, el socket de la cámara, <code>DOJO_TARJETA</code>). <b>Arranque 1</b>: <code>arranque.py</code> calcula la <b>llave</b> del engine (una huella de todo lo que lo cambia), no encuentra ninguno con esa llave, revisa que haya memoria para construir, lo construye con TensorRT (minutos), lo escribe <b>atómico</b> en el volumen y arranca la cámara. <b>Arranque 2</b>: la misma llave, el engine ya está: lo carga en segundos. <b>Sin runtime</b>: no llega CUDA ni TensorRT y se detiene con el código 3. En tu Mac escribes <code>leer()</code> (una captura de <code>correr.sh</code> a un diccionario) y <code>comparar()</code> (que el primero construya, el segundo reuse en ≤ 30 s, y el de sin runtime pare con 3).",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/arranques.py",
+          "code": "\"\"\"¿Cuánto cuesta el primer arranque contra los demás? Lee las capturas de correr.sh de la Jetson (arranque-1: el volumen vacío,\nconstruye el engine; arranque-2: lo reusa; arranque-sin-runtime: sin --runtime nvidia) y la de tu Mac (mac-arranque: sin GPU de\nNVIDIA), y escribe arranques.json y arranques.md.\n\n    python3 pipeline/arranques.py\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (ARRANQUES, ARRANQUES_N, ENTRADA, captura, caso, es_muestra, escribir_json, escribir_texto, kv,  # noqa: E402\n                         leer_texto, secciones, sha256_de)\n\n\ndef num(x):\n    try:\n        return float(x)\n    except (TypeError, ValueError):\n        return None\n\n\ndef leer(texto: str) -> dict:\n    \"\"\"Una captura de correr.sh (o de inspeccionar.sh) → {gpu_ok, tensorrt, cc, tarjeta, estado, llave, s_construir, s_arranque,\n    engine_sha256, alto (su código o None), codigo (el de docker), oom, segundos (los de todo el docker run), volumen, muestra}.\n\n    Las secciones que deja arranque.py: «### gpu», «### engine», «### arranque» (o «### alto» si paró); las de correr.sh:\n    «### docker» (codigo, oom, segundos, volumen). El engine «construido» o «reusado» sale de «### arranque».\"\"\"\n    s = secciones(texto)\n    gpu, eng, arr, alto, dk = (kv(s.get(n, [])) for n in (\"gpu\", \"engine\", \"arranque\", \"alto\", \"docker\"))\n    return {\"gpu_ok\": gpu.get(\"gpu_ok\") == \"si\", \"tensorrt\": (gpu.get(\"tensorrt\") or \"\").split(\" \")[0] or None,\n            \"cc\": gpu.get(\"compute_capability\"), \"tarjeta\": gpu.get(\"tarjeta\"),\n            \"estado\": arr.get(\"engine\"), \"llave\": arr.get(\"llave\") or (eng.get(\"llave\") or \"\")[:12] or None,\n            \"s_construir\": num(arr.get(\"s_construir\")), \"s_arranque\": num(arr.get(\"s_arranque\")),\n            \"engine_sha256\": arr.get(\"engine_sha256\"),\n            \"alto\": int(alto[\"codigo\"]) if \"codigo\" in alto else None, \"codigo\": int(dk[\"codigo\"]) if \"codigo\" in dk else None,\n            \"oom\": dk.get(\"oom\") == \"si\", \"segundos\": num(dk.get(\"segundos\")), \"volumen\": dk.get(\"volumen\"),\n            \"muestra\": es_muestra(texto)}\n\n\ndef comparar(a1: dict, a2: dict, sin: dict, mac: dict, c: dict) -> dict:\n    \"\"\"Los criterios. Devuelve {problemas: […], ahorro_s, veces_mas_rapido}.\n\n    - arranque-1 construyó el engine y arranque-2 lo reusó, con la MISMA llave (mismo ONNX, TensorRT, GPU, precisión…)\n    - arranque-2 tardó ≤ ARRANQUE_REUSO_MAX_S (s_arranque)\n    - sin --runtime nvidia y en la Mac: «### alto» con el código 3 y docker terminó con ese mismo código\n    - ninguno murió por memoria (OOMKilled)\"\"\"\n    problemas = []\n    if a1[\"estado\"] != \"construido\":\n        problemas.append(f\"arranque-1 no construyó el engine (engine {a1['estado']}): ¿el volumen no estaba vacío? (arranques.sh lo vacía)\")\n    if a2[\"estado\"] != \"reusado\":\n        problemas.append(f\"arranque-2 no reusó el engine (engine {a2['estado']}, volumen {a2['volumen']}): sin «-v dojo-motores:/motores» el \"\n                         \"engine se queda en el contenedor y se pierde con él, y cada arranque vuelve a construir (minutos)\")\n    elif a1[\"llave\"] != a2[\"llave\"]:\n        problemas.append(f\"las llaves no coinciden ({a1['llave']} y {a2['llave']}): reusó otro engine\")\n    if a2[\"s_arranque\"] is not None and a2[\"s_arranque\"] > c[\"ARRANQUE_REUSO_MAX_S\"]:\n        problemas.append(f\"arranque-2 tardó {a2['s_arranque']} s: más de ARRANQUE_REUSO_MAX_S ({c['ARRANQUE_REUSO_MAX_S']})\")\n    for nombre, x in ((\"arranque-sin-runtime\", sin), (\"mac-arranque\", mac)):\n        if x[\"alto\"] != 3 or x[\"codigo\"] != 3:\n            problemas.append(f\"{nombre}: alto {x['alto']}, código de docker {x['codigo']}; se esperaba «### alto» con el código 3 (no hay GPU)\")\n    for nombre, x in ((\"arranque-1\", a1), (\"arranque-2\", a2)):\n        if x[\"oom\"]:\n            problemas.append(f\"{nombre}: el kernel lo mató por memoria (OOMKilled)\")\n    t1 = a1[\"s_arranque\"] or 0\n    t2 = a2[\"s_arranque\"] or 0\n    return {\"problemas\": problemas, \"ahorro_s\": round(t1 - t2, 1), \"veces_mas_rapido\": round(t1 / t2, 1) if t2 else None}\n\n\ndef todo(c: dict, carpeta: Path = ENTRADA) -> dict:\n    rutas = {n: captura(n, carpeta) for n in (*ARRANQUES_N, \"mac-arranque\")}\n    faltan = [n for n, p in rutas.items() if not p.exists()]\n    if faltan:\n        raise SystemExit(f\"✗ faltan en {carpeta.name}/: {', '.join(f + '.txt' for f in faltan)}\")\n    a1, a2, sin, mac = (leer(leer_texto(rutas[n])) for n in (*ARRANQUES_N, \"mac-arranque\"))\n    r = comparar(a1, a2, sin, mac, c)\n    return {\"esquema\": \"borde/arranques v1\", \"muestra\": any(x[\"muestra\"] for x in (a1, a2, sin)),\n            \"primero\": a1, \"segundo\": a2, \"sin_runtime\": sin, \"mac\": mac, **r, \"ok\": not r[\"problemas\"],\n            \"huellas\": {f\"{n}.txt\": sha256_de(p) for n, p in rutas.items()}}\n\n\ndef markdown(r: dict) -> str:\n    a1, a2 = r[\"primero\"], r[\"segundo\"]\n    probs = \"\\n\".join(f\"- ✗ {p}\" for p in r[\"problemas\"]) or \"- ✓ construye una vez, reusa siempre; sin GPU se detiene con su código\"\n    return f\"\"\"# Los arranques {'(MUESTRAS del kit)' if r['muestra'] else '(tu Jetson)'}\n\n| Arranque | engine | s_construir | s_arranque | docker run (s) | código |\n|---|---|---:|---:|---:|---:|\n| 1: volumen vacío | {a1['estado']} | {a1['s_construir']} | {a1['s_arranque']} | {a1['segundos']} | {a1['codigo']} |\n| 2: el mismo | {a2['estado']} | {a2['s_construir']} | {a2['s_arranque']} | {a2['segundos']} | {a2['codigo']} |\n| sin --runtime nvidia | alto {r['sin_runtime']['alto']} | | | {r['sin_runtime']['segundos']} | {r['sin_runtime']['codigo']} |\n| en la Mac (REAL) | alto {r['mac']['alto']} | | | {r['mac']['segundos']} | {r['mac']['codigo']} |\n\nTensorRT {a1['tensorrt']} · compute capability {a1['cc']} · {a1['tarjeta']} · llave {a1['llave']}.\nEl segundo arranque ahorra {r['ahorro_s']} s ({r['veces_mas_rapido']}× más rápido).\n\n{probs}\n\"\"\"\n\n\ndef main() -> None:\n    c = caso()\n    r = todo(c)\n    escribir_json(ARRANQUES, r)\n    escribir_texto(ARRANQUES.with_suffix(\".md\"), markdown(r))\n    print(f\"{'✓' if r['ok'] else '✗'} primero {r['primero']['estado']} en {r['primero']['s_arranque']} s, segundo {r['segundo']['estado']} en \"\n          f\"{r['segundo']['s_arranque']} s, sin runtime alto {r['sin_runtime']['alto']}{' (MUESTRAS)' if r['muestra'] else ''} → arranques.json, arranques.md\")\n    for p in r[\"problemas\"]:\n        print(f\"  ✗ {p}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>leer()</code> y <code>comparar()</code> son tuyas; lo demás viene hecho."
+        },
+        {
+          "lang": "python",
+          "path": "imagen/arranque.py",
+          "code": "def llave_engine(onnx_sha, gpu, caso):\n    lado = int(caso.get(\"LADO\", 224))\n    partes = [\"onnx={}\".format(onnx_sha), \"tensorrt={}\".format(gpu[\"version\"]), \"cc={}\".format(gpu[\"cc\"]),\n              \"tarjeta={}\".format(gpu[\"tarjeta\"]), \"precision={}\".format(caso.get(\"PRECISION\", \"fp16\")),\n              \"workspace_mib={}\".format(caso.get(\"WORKSPACE_MIB\", 1024)), \"entrada=1x3x{}x{}\".format(lado, lado)]\n    return hashlib.sha256(\"|\".join(partes).encode()).hexdigest(), partes\n\n\ndef escribir_atomico(ruta, datos):\n    \"\"\"A un temporal en la misma carpeta, fsync, y os.rename: el nombre bueno solo aparece cuando el archivo está completo.\"\"\"\n    tmp = \"{}.tmp-{}\".format(ruta, os.getpid())\n    with open(tmp, \"wb\") as f:\n        f.write(datos)\n        f.flush()\n        os.fsync(f.fileno())\n    os.rename(tmp, ruta)\n    try:\n        fd = os.open(os.path.dirname(ruta), os.O_RDONLY)\n        os.fsync(fd)                                     # y la carpeta: que el rename también llegue a la microSD\n        os.close(fd)\n    except OSError:\n        pass",
+          "nota": "Viene en el kit (corre dentro del contenedor, Python 3.6): la llave y la escritura atómica."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh -t jetson-dojo 'bash ~/dojo/contenedor/arranques.sh'",
+          "nota": "En la Jetson. ≈ 10–15 min: el primero construye el engine. Usa la cámara (que nada más la tenga abierta). A la mitad, en otra terminal: <code>ssh jetson-dojo 'docker ps; docker stats --no-stream banda'</code> (pégalo también). Lo que deberías ver: «engine construido» con sus segundos, luego «engine reusado» con <code>s_arranque</code> de segundos, luego «codigo 3», y «✓ capturas/arranque-1.txt, arranque-2.txt, arranque-sin-runtime.txt».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "DOJO_RUNTIME= DOJO_DOCKER_EXTRA=\"<la GPU falsa: libcudart, tensorrt y los /dev de mentira>\" \\\n  bash /tmp/dojo-prueba/contenedor/arranques.sh --segundos 4",
+          "nota": "En tu Mac, con la Jetson falsa de la solución del kit (una <code>libcudart</code> y un <code>tensorrt</code> de mentira, y los <code>/dev</code> de la GPU como archivos vacíos; no viene en el zip): prueba que los scripts corren y dejan la forma correcta; ningún número de ahí es una medición. Por eso el engine «se construye» en 3 s y la cámara da 29 FPS: es la forma de la captura, no la Jetson.",
+          "donde": "contenedor",
+          "salida": "== vaciando el volumen dojo-b5-motores (el engine de antes se vuelve a construir)\n== 1/3 arranque-1: construye el engine (minutos)\ns_construir 3.04 engine construido s_construir 3.04 s_arranque 3.14 codigo 0 oom no cgroup_pico_mb ? fps_punta 29.37 \n→ /tmp/dojo-prueba/contenedor/capturas/arranque-1.txt\n== 2/3 arranque-2: lo reusa\ns_construir_entonces 3.04 engine reusado s_construir 0.0 s_arranque 0.06 codigo 0 oom no cgroup_pico_mb ? fps_punta 29.56 \n→ /tmp/dojo-prueba/contenedor/capturas/arranque-2.txt\n== 3/3 arranque-sin-runtime: debe parar con ### alto (código 3)\ncodigo 3 s_arranque 0.00 codigo 3 oom no \n→ /tmp/dojo-prueba/contenedor/capturas/arranque-sin-runtime.txt\n✓ capturas/arranque-1.txt, arranque-2.txt, arranque-sin-runtime.txt"
+        },
+        {
+          "code": "grep -n \"^### \" entrada/arranque-1.txt",
+          "nota": "Las secciones de una captura de <code>correr.sh</code> (MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson).",
+          "donde": "mac",
+          "salida": "3:### comando\n7:### gpu\n21:### contrato\n30:### engine\n47:### construido\n52:### cargar\n56:### arranque\n65:### pipeline\n72:### docker\n81:### memoria\n89:### camara\n100:### fin"
+        },
+        {
+          "code": "for n in arranque-1 arranque-2; do echo \"== $n\"; sed -n '/^### engine/,/^### pipeline/p' entrada/$n.txt | grep -v '^###\\|^  [a-z_]*=' | cut -c1-120; done",
+          "nota": "La sección <code>### engine</code> de los dos arranques (MUESTRAS): la llave, el volumen vacío, la memoria para construir (2324 MiB), los segundos; y en el segundo, «reusado».",
+          "donde": "mac",
+          "salida": "== arranque-1\nmotores /motores\nllave 259eac7f49e359db43548de491aba06d67f474c0c8f6d5cfb47eb04e9b345047\nruta /motores/resnet50-fp16-259eac7f49e3.engine\nen_el_volumen (vacío)\nestado construir (no hay engine con esta llave)\nmemavailable_mb 3279\nlimite_contenedor_mb sin límite\nnecesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)\n· construyendo el engine (fp16, workspace 1024 MiB): minutos en una Nano…\ns_construir 441.82\nbytes 49208516\nengine_sha256 8c61ada823e3c5ed109d14fae9c104b690cdeb619c39a21c0d3aeddf6ae1f9dc\nmeta /motores/resnet50-fp16-259eac7f49e3.json\ns_cargar 3.14\nentrada input 1x3x224x224 float32\nsalida logits 1x13 float32\ngpu_ok si\nengine construido\ns_construir 441.82\ns_cargar 3.14\nllave 259eac7f49e3\nengine_ruta /motores/resnet50-fp16-259eac7f49e3.engine\nengine_sha256 8c61ada823e3c5ed109d14fae9c104b690cdeb619c39a21c0d3aeddf6ae1f9dc\ns_arranque 446.53\n== arranque-2\nmotores /motores\nllave 259eac7f49e359db43548de491aba06d67f474c0c8f6d5cfb47eb04e9b345047\nruta /motores/resnet50-fp16-259eac7f49e3.engine\nen_el_volumen resnet50-fp16-259eac7f49e3.engine\nestado reusado\ns_construir_entonces 441.82\nconstruido_el 2026-12-13T15:59:37+00:00\ns_cargar 3.08\nentrada input 1x3x224x224 float32\nsalida logits 1x13 float32\ngpu_ok si\nengine reusado\ns_construir 0.0\ns_cargar 3.08\nllave 259eac7f49e3\nengine_ruta /motores/resnet50-fp16-259eac7f49e3.engine\nengine_sha256 8c61ada823e3c5ed109d14fae9c104b690cdeb619c39a21c0d3aeddf6ae1f9dc\ns_arranque 4.71"
+        },
+        {
+          "code": "sed -n '/^### gpu/,/^### fin/p' entrada/arranque-sin-runtime.txt | cut -c1-160",
+          "nota": "Sin <code>--runtime nvidia</code> (MUESTRA): ni los <code>/dev</code> de la GPU, ni <code>libcudart</code>, ni TensorRT. El volumen sí está: el engine de antes sigue ahí.",
+          "donde": "mac",
+          "salida": "  ### gpu\ndev /dev/nvhost-ctrl-gpu no\ndev /dev/nvhost-gpu no\ndev /dev/nvhost-as-gpu no\ndev /dev/nvmap no\ncudart no (libcudart.so.10.2: cannot open shared object file: No such file or directory)\ntensorrt no (No module named 'tensorrt')\nl4t # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022\ntarjeta NVIDIA Jetson Nano Developer Kit\nNVIDIA_VISIBLE_DEVICES all\ngpu_ok no\ntensorrt_ok no\n  ### alto\ncodigo 3\nmotivo no hay GPU de NVIDIA en este contenedor: faltan los dispositivos de la GPU (/dev/nvhost-ctrl-gpu, /dev/nvhost-gpu, /dev/nvhost-as-gpu, /dev/nvmap); libcu\nsignifica corriste sin --runtime nvidia, o no estás en una Jetson. La imagen NO trae CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson al arranc\narreglos:\n  - en la Jetson: docker run --runtime nvidia … (o bash ~/dojo/contenedor/correr.sh, que ya lo pone)\n  - ¿NVIDIA_VISIBLE_DEVICES? docker image inspect <imagen> --format '{{.Config.Env}}'   (debe decir =all; el Dockerfile no la pisa)\n  - ¿el runtime existe? docker info | grep -i runtimes   (debe decir nvidia)\n  - ¿están los .csv? ls /etc/nvidia-container-runtime/host-files-for-container.d/   (l4t.csv, cuda.csv, cudnn.csv, tensorrt.csv, visionworks.csv)\ns_arranque 0.00\n  ### docker\ncodigo 3\noom no\nsegundos 1.21\nimagen sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f\netiqueta dojo/banda:9948ce17f47b\nruntime runc\nmemoria sin límite\nvolumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json \n  ### fin"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tu leer() con las cuatro capturas, y comparar() con la variante sin volumen.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom arranques import comparar, leer\nfrom mundo.comun import VARIANTES, captura, caso, leer_texto\nx = {n: leer(leer_texto(captura(n))) for n in (\"arranque-1\", \"arranque-2\", \"arranque-sin-runtime\", \"mac-arranque\")}\nfor n, r in x.items():\n    print(f\"{n:<21} {({k: r[k] for k in ('estado', 'llave', 's_construir', 's_arranque', 'alto', 'codigo', 'oom', 'muestra')})}\")\nprint(comparar(*x.values(), caso()))\nsv = leer(leer_texto(VARIANTES / \"arranque-2-sin-volumen.txt\"))\nprint(\"sin volumen:\", comparar(x[\"arranque-1\"], sv, x[\"arranque-sin-runtime\"], x[\"mac-arranque\"], caso())[\"problemas\"])\nEOF",
+          "nota": "Tus <code>leer()</code> y <code>comparar()</code> con las cuatro capturas (tres MUESTRAS y la REAL de la Mac), y con una variante: el segundo arranque sin volumen.",
+          "donde": "mac",
+          "salida": "arranque-1            {'estado': 'construido', 'llave': '259eac7f49e3', 's_construir': 441.82, 's_arranque': 446.53, 'alto': None, 'codigo': 0, 'oom': False, 'muestra': True}\narranque-2            {'estado': 'reusado', 'llave': '259eac7f49e3', 's_construir': 0.0, 's_arranque': 4.71, 'alto': None, 'codigo': 0, 'oom': False, 'muestra': True}\narranque-sin-runtime  {'estado': None, 'llave': None, 's_construir': None, 's_arranque': None, 'alto': 3, 'codigo': 3, 'oom': False, 'muestra': True}\nmac-arranque          {'estado': None, 'llave': None, 's_construir': None, 's_arranque': None, 'alto': 3, 'codigo': 3, 'oom': False, 'muestra': False}\n{'problemas': [], 'ahorro_s': 441.8, 'veces_mas_rapido': 94.8}\nsin volumen: ['arranque-2 no reusó el engine (engine construido, volumen ninguno): sin «-v dojo-motores:/motores» el engine se queda en el contenedor y se pierde con él, y cada arranque vuelve a construir (minutos)', 'arranque-2 tardó 446.53 s: más de ARRANQUE_REUSO_MAX_S (30)']"
+        },
+        {
+          "code": "python3 pipeline/arranques.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ primero construido en 446.53 s, segundo reusado en 4.71 s, sin runtime alto 3 (MUESTRAS) → arranques.json, arranques.md"
+        },
+        {
+          "code": "cat arranques.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# Los arranques (MUESTRAS del kit)\n\n| Arranque | engine | s_construir | s_arranque | docker run (s) | código |\n|---|---|---:|---:|---:|---:|\n| 1: volumen vacío | construido | 441.82 | 446.53 | 468.21 | 0 |\n| 2: el mismo | reusado | 0.0 | 4.71 | 26.38 | 0 |\n| sin --runtime nvidia | alto 3 | | | 1.21 | 3 |\n| en la Mac (REAL) | alto 3 | | | 0.26 | 3 |\n\nTensorRT 8.2.1.8 · compute capability 5.3 · NVIDIA Jetson Nano Developer Kit · llave 259eac7f49e3.\nEl segundo arranque ahorra 441.8 s (94.8× más rápido).\n\n- ✓ construye una vez, reusa siempre; sin GPU se detiene con su código"
+        },
+        {
+          "code": "python3 verificar.py arranques",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ arranques   muestras y la variante sin volumen · la tuya: el primero construye en 446.53 s, el segundo reusa en 4.71 s (94.8×), sin runtime para con el código 3 (MUESTRAS)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py arranques</code> en verde: con las muestras, el primero construye (446.53 s), el segundo reusa (4.71 s, ≤ 30) y sin runtime para con el 3; y la variante sin volumen, atrapada.",
+      "ojo": "<code>arranques.sh</code> borra el engine del volumen para medir el primer arranque: si lo corres otra vez, vuelve a construir (minutos). Y la cámara es de un proceso a la vez: con la banda en su contenedor, nada de <code>camara.py</code> en otra terminal (<code>docker stop banda</code> primero).",
+      "en_pagina": {
+        "conceptos": [
+          "volumen",
+          "llave",
+          "atomica"
+        ],
+        "precalculos": [
+          "arranque"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "id": "contenedor",
+      "titulo": "El sobrecosto y el límite de memoria",
+      "objetivo": "Los mismos 60 s de cámara fuera y dentro del contenedor; sobrecosto() y limite(); decision.json para las estaciones 6 y 7.",
+      "conceptos": [
+        "cgroup",
+        "imagen-contenedor"
+      ],
+      "explica": "¿El contenedor le cuesta algo a la banda? <code>sobrecosto.sh</code> corre los mismos 60 s de cámara <b>fuera</b> (la estación 3 tal cual) y <b>dentro</b> (con <code>correr.sh</code> y un límite de prueba de 1,536 MB), con el mismo lector y la misma orden, y <code>muestrear.py</code> anota cada segundo MemAvailable, la memoria de la GPU (nvmap) y lo que usa el <b>cgroup</b> del contenedor. Un contenedor no es una máquina virtual: comparte el kernel, así que el sobrecosto debería ser casi cero. En tu Mac escribes <code>sobrecosto()</code> (FPS fuera contra dentro, el pico del cgroup, si hubo OOM) y <code>limite()</code>: el pico + el margen, en pasos de 64 MB, que quepa en lo libre de la estación 4. <code>contenedor.py</code> escribe <code>decision.json</code> con el <code>docker run</code> completo y <code>--memory</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/contenedor.py",
+          "code": "\"\"\"¿El contenedor le cuesta FPS o memoria a la banda, y con qué límite de memoria corre? Lee sobrecosto.txt (los mismos segundos\nfuera y dentro del contenedor), la decisión de la estación 4 (la memoria libre), tus arranques.json e imagen-revisada.json, y\ncómo llegó la imagen (mandar.txt, jalar.txt), y escribe contenedor.json, contenedor.md y decision.json (borde/contenedor v1)\npara las estaciones 6 y 7.\n\n    python3 pipeline/contenedor.py        (después de pipeline/imagen.py y pipeline/arranques.py)\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport math\nimport shlex\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (ARRANQUES, CONTENEDOR, DECISION, ENTRADA, IMAGEN_REVISADA, captura, caso, es_muestra,  # noqa: E402\n                         escribir_json, escribir_texto, kv, leer_json, leer_texto, secciones, sha256_de)\n\n\ndef num(x):\n    try:\n        return float(x)\n    except (TypeError, ValueError):\n        return None\n\n\ndef sobrecosto(texto: str, c: dict) -> dict:\n    \"\"\"sobrecosto.txt → {fps_fuera, fps_dentro, pct (cuánto pierde dentro, en % de fuera), oom, codigo_dentro, pico_mb (lo que el\n    cgroup del contenedor vio en su pico), nvmap_mb (lo de la GPU, de toda la Jetson), memavail_fuera_mb, memavail_dentro_mb,\n    memoria_prueba_mb, problemas}.\n\n    - pct ≤ SOBRECOSTO_FPS_MAX_PCT (un contenedor no es una máquina virtual: es un proceso con otra vista del sistema)\n    - dentro no murió por memoria (oom no) y terminó con código 0\"\"\"\n    s = secciones(texto)\n    cf, fu, fm, de, dm = (kv(s.get(n, [])) for n in (\"config\", \"fuera\", \"fuera-memoria\", \"dentro\", \"dentro-memoria\"))\n    ff, fd = num(fu.get(\"fps_punta\")), num(de.get(\"fps_punta\"))\n    pct = round((ff - fd) / ff * 100, 1) if ff and fd is not None else None\n    problemas = []\n    if ff is None or fd is None:\n        problemas.append(\"sobrecosto.txt no trae fps_punta de las dos corridas (¿se cortó alguna?)\")\n    elif pct > c[\"SOBRECOSTO_FPS_MAX_PCT\"]:\n        problemas.append(f\"dentro pierde {pct} % de los FPS ({ff} → {fd}): más de SOBRECOSTO_FPS_MAX_PCT ({c['SOBRECOSTO_FPS_MAX_PCT']} %)\")\n    if de.get(\"oom\") == \"si\":\n        problemas.append(f\"el kernel mató al contenedor por memoria con --memory {cf.get('memoria_mb')}m (OOMKilled): el límite es muy bajo\")\n    elif de.get(\"codigo\") != \"0\":\n        problemas.append(f\"el contenedor terminó con código {de.get('codigo')}\")\n    pico = num(dm.get(\"cgroup_pico_mb\"))\n    if pico is None:\n        problemas.append(\"no hay cgroup_pico_mb de dentro: muestrear.py no encontró el cgroup del contenedor\")\n    return {\"fps_fuera\": ff, \"fps_dentro\": fd, \"pct\": pct, \"oom\": de.get(\"oom\") == \"si\", \"codigo_dentro\": int(de.get(\"codigo\", -1)),\n            \"pico_mb\": pico, \"nvmap_mb\": num(dm.get(\"nvmap_max_mb\")), \"memavail_fuera_mb\": num(fm.get(\"memavailable_min_mb\")),\n            \"memavail_dentro_mb\": num(dm.get(\"memavailable_min_mb\")), \"memoria_prueba_mb\": num(cf.get(\"memoria_mb\")),\n            \"segundos\": num(cf.get(\"segundos\")), \"problemas\": problemas}\n\n\ndef limite(pico_mb: float, libre_mb: float, c: dict) -> dict:\n    \"\"\"El límite de memoria de la banda: el pico que vio el cgroup + MARGEN_MB, redondeado HACIA ARRIBA a MEMORIA_PASO_MB. El tope:\n    lo que la estación 4 dejó libre con la banda corriendo, más lo que la banda ya usa (pico_mb). → {limite_mb, tope_mb, cabe}.\"\"\"\n    paso = c[\"MEMORIA_PASO_MB\"]\n    lim = int(math.ceil((pico_mb + c[\"MARGEN_MB\"]) / paso) * paso)\n    tope = round(libre_mb + pico_mb, 1)\n    return {\"limite_mb\": lim, \"tope_mb\": tope, \"cabe\": lim <= tope}\n\n\ndef comando(texto: str) -> list[str]:\n    \"\"\"Los flags del docker run de una captura de correr.sh, sin la imagen ni lo que va después. Sin --name (va aparte) ni --memory\n    (el límite de esta estación se agrega después), y sin las variables DOJO_* de prueba: DOJO_TARJETA sí se queda (sin ella\n    arranque.py no sabe qué tarjeta es, la llave cambia y el engine se vuelve a construir).\"\"\"\n    linea = kv(secciones(texto).get(\"comando\", []))\n    partes = shlex.split(\"docker \" + linea.get(\"docker\", \"\"))[2:]\n    flags, i = [], 0\n    while i < len(partes) and partes[i].startswith(\"-\"):\n        con_valor = partes[i] in (\"--name\", \"-v\", \"-e\", \"--runtime\", \"--network\", \"--memory\", \"--cap-add\") and \"=\" not in partes[i]\n        par = partes[i:i + 2] if con_valor else partes[i:i + 1]\n        fuera = par[0] in (\"--name\", \"--memory\") or (par[0] == \"-e\" and par[-1].startswith(\"DOJO_\") and not par[-1].startswith(\"DOJO_TARJETA=\"))\n        if not fuera:\n            flags += par\n        i += len(par)\n    return flags\n\n\ndef todo(c: dict, carpeta: Path = ENTRADA) -> dict:\n    img, arr = leer_json(IMAGEN_REVISADA), leer_json(ARRANQUES)\n    if not img or not arr:\n        raise SystemExit(\"✗ faltan imagen-revisada.json o arranques.json: python3 pipeline/imagen.py y python3 pipeline/arranques.py\")\n    d4 = leer_json(carpeta / \"estacion4\" / \"decision.json\")\n    if not d4 or d4.get(\"esquema\") != \"borde/memoria v1\":\n        raise SystemExit(\"✗ falta la decisión de la estación 4 (entrada/estacion4/decision.json, esquema borde/memoria v1)\")\n    t_sob = leer_texto(captura(\"sobrecosto\", carpeta))\n    sob = sobrecosto(t_sob, c)\n    lim = limite(sob[\"pico_mb\"] or 0, d4[\"libre_mb\"], c) if sob[\"pico_mb\"] is not None else {\"limite_mb\": None, \"tope_mb\": None, \"cabe\": False}\n    problemas = list(sob[\"problemas\"])\n    if sob[\"pico_mb\"] is not None and not lim[\"cabe\"]:\n        problemas.append(f\"el límite ({lim['limite_mb']} MB) no cabe en lo que la estación 4 dejó libre más lo que ya usa la banda ({lim['tope_mb']} MB)\")\n    if not img[\"ok\"]:\n        problemas.append(\"la imagen tiene problemas (imagen-revisada.json): \" + \"; \".join(img[\"problemas\"]))\n    if not arr[\"ok\"]:\n        problemas.append(\"los arranques tienen problemas (arranques.json): \" + \"; \".join(arr[\"problemas\"]))\n    t_arr2 = leer_texto(captura(\"arranque-2\", carpeta))\n    flags = comando(t_arr2)\n    if lim[\"limite_mb\"]:\n        flags += [\"--memory\", f\"{lim['limite_mb']}m\"]\n    prep = kv(secciones(leer_texto(captura(\"preparar\", carpeta))).get(\"version\", []))\n    envio = {}\n    for n, ok in ((\"mandar\", lambda s: kv(s.get(\"alla\", [])).get(\"igual\") == \"si\"), (\"jalar\", lambda s: kv(s.get(\"pull\", [])).get(\"codigo\") == \"0\")):\n        p = captura(n, carpeta)\n        envio[{\"mandar\": \"save\", \"jalar\": \"registro\"}[n]] = p.exists() and ok(secciones(leer_texto(p)))\n    muestra = arr[\"muestra\"] or es_muestra(t_sob) or bool(d4.get(\"muestra\"))\n    r = {\"esquema\": \"borde/contenedor-revision v1\", \"muestra\": muestra, \"sobrecosto\": sob, \"memoria\": lim,\n         \"memoria_libre_b4_mb\": d4[\"libre_mb\"], \"docker_run\": flags, \"envio\": envio,\n         \"docker_jetson\": (prep.get(\"servidor\") or \"\").split(\" \")[0] or None, \"problemas\": problemas, \"ok\": not problemas,\n         \"huellas\": {\"sobrecosto.txt\": sha256_de(captura(\"sobrecosto\", carpeta)), \"arranque-2.txt\": sha256_de(captura(\"arranque-2\", carpeta))}}\n    return r\n\n\ndef decision(r: dict, c: dict) -> dict:\n    img, arr = leer_json(IMAGEN_REVISADA), leer_json(ARRANQUES)\n    etiqueta = img[\"etiqueta\"].rsplit(\":\", 1)[-1]\n    return {\"esquema\": \"borde/contenedor v1\", \"muestra\": r[\"muestra\"], \"para\": \"estaciones 6 (offline) y 7 (ota)\",\n            \"imagen\": f\"{c['IMAGEN']}:{etiqueta}\", \"etiqueta\": etiqueta, \"config_id\": img[\"config_id\"],\n            \"base\": c[\"BASE_IMAGEN\"], \"base_digest\": img[\"base_digest\"], \"plataforma\": img[\"arquitectura\"],\n            \"contenedor\": c[\"CONTENEDOR\"], \"volumen\": c[\"VOLUMEN\"], \"llave_engine\": arr[\"primero\"][\"llave\"],\n            \"tensorrt\": arr[\"primero\"][\"tensorrt\"], \"s_primer_arranque\": arr[\"primero\"][\"s_arranque\"], \"s_reuso\": arr[\"segundo\"][\"s_arranque\"],\n            \"docker_run\": r[\"docker_run\"], \"memoria_mb\": r[\"memoria\"][\"limite_mb\"], \"sobrecosto_pct\": r[\"sobrecosto\"][\"pct\"],\n            \"fps_dentro\": r[\"sobrecosto\"][\"fps_dentro\"], \"envio\": r[\"envio\"], \"docker_jetson\": r[\"docker_jetson\"],\n            \"huellas\": {\"imagen-revisada.json\": sha256_de(IMAGEN_REVISADA), \"arranques.json\": sha256_de(ARRANQUES),\n                        \"contenedor.json\": sha256_de(CONTENEDOR)}}\n\n\ndef markdown(r: dict, d: dict) -> str:\n    s, m = r[\"sobrecosto\"], r[\"memoria\"]\n    probs = \"\\n\".join(f\"- ✗ {p}\" for p in r[\"problemas\"]) or \"- ✓ lista para las estaciones 6 y 7\"\n    return f\"\"\"# El contenedor {'(MUESTRAS del kit)' if r['muestra'] else '(tu Jetson)'}\n\n## Sobrecosto ({s['segundos']:.0f} s de cámara, lector tubo)\n\n| | FPS de punta a punta | MemAvailable mínimo (MB) |\n|---|---:|---:|\n| fuera del contenedor | {s['fps_fuera']} | {s['memavail_fuera_mb']} |\n| dentro (--memory {s['memoria_prueba_mb']:.0f}m) | {s['fps_dentro']} | {s['memavail_dentro_mb']} |\n\nPierde {s['pct']} % · OOM {'sí' if s['oom'] else 'no'} · el cgroup vio {s['pico_mb']} MB en su pico; la GPU (nvmap) tenía {s['nvmap_mb']} MB\nde toda la Jetson. Si el pico del cgroup es mucho menor que lo que la banda usa en total, la memoria de la GPU no cuenta contra\n--memory: el límite cubre lo de la CPU, no el engine ni los búferes de la GPU.\n\n## Límite de memoria\n\n{s['pico_mb']} + {d.get('margen_mb', '')} margen → **{m['limite_mb']} MB** (tope: {m['tope_mb']} MB = lo libre de la estación 4 + lo que ya usa).\n\n## El docker run de la banda\n\n```\ndocker run --name {d['contenedor']} {' '.join(shlex.quote(x) for x in d['docker_run'])} {d['imagen']}\n```\n\nLlegó por: {', '.join(k for k, v in r['envio'].items() if v) or 'nada todavía'} · Docker de la Jetson {r['docker_jetson']}.\n\n{probs}\n\"\"\"\n\n\ndef main() -> None:\n    c = caso()\n    r = todo(c)\n    escribir_json(CONTENEDOR, r)\n    d = decision(r, c)\n    d[\"margen_mb\"] = c[\"MARGEN_MB\"]\n    escribir_json(DECISION, d)\n    escribir_texto(CONTENEDOR.with_suffix(\".md\"), markdown(r, d))\n    s = r[\"sobrecosto\"]\n    print(f\"{'✓' if r['ok'] else '✗'} fuera {s['fps_fuera']} FPS, dentro {s['fps_dentro']} ({s['pct']} %) · límite {r['memoria']['limite_mb']} MB\"\n          f\"{' (MUESTRAS)' if r['muestra'] else ''} → contenedor.json, contenedor.md, decision.json\")\n    for p in r[\"problemas\"]:\n        print(f\"  ✗ {p}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>sobrecosto()</code> y <code>limite()</code> son tuyas; lo demás viene hecho."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "ssh -t jetson-dojo 'bash ~/dojo/contenedor/sobrecosto.sh'",
+          "nota": "En la Jetson. ≈ 3 min. Lo que deberías ver: los 60 s fuera con sus FPS, los 60 s dentro con «engine reusado», sus FPS, «oom no» y el pico del cgroup, y «→ …/capturas/sobrecosto.txt».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "DOJO_RUNTIME= DOJO_DOCKER_EXTRA=\"<la GPU falsa: libcudart, tensorrt y los /dev de mentira>\" DOJO_FUERA_CMD=\"<la cámara fuera, en otro contenedor>\" \\\n  bash /tmp/dojo-prueba/contenedor/sobrecosto.sh --segundos 4 --memoria 1536",
+          "nota": "En tu Mac, con la Jetson falsa de la solución del kit (una <code>libcudart</code> y un <code>tensorrt</code> de mentira, y los <code>/dev</code> de la GPU como archivos vacíos; no viene en el zip): prueba que los scripts corren y dejan la forma correcta; ningún número de ahí es una medición. Los «?» son esperados: Docker Desktop no tiene nvmap y su cgroup es otro.",
+          "donde": "contenedor",
+          "salida": "== 1/2 fuera del contenedor (4 s)\n  1 cuadros · 0 s · 11.6 FPS · último: Yoghurt 0.51 → dudoso\n✓ 119 cuadros en 4.0 s · 29.5 FPS de punta a punta · pre 1.7 · inf 0.3 · pos 0.1 ms (medias) → /capturas/correr-fuera.txt\n== 2/2 dentro del contenedor (4 s, --memory 1536m)\ns_construir_entonces 3.04 engine reusado s_construir 0.0 s_arranque 0.07 codigo 0 oom no cgroup_pico_mb ? fps_punta 29.46 \n→ /tmp/dojo-prueba/contenedor/capturas/sobrecosto-dentro.txt\nfps_punta 29.51 nvmap_max_mb ? cgroup_pico_mb ? oom no fps_punta 29.46 nvmap_max_mb ? cgroup_pico_mb ? \n→ /tmp/dojo-prueba/contenedor/capturas/sobrecosto.txt"
+        },
+        {
+          "code": "sed -n '/^### config/,/^### fin/p' entrada/sobrecosto.txt | grep -v 'ms_media\\|veredictos\\|interrumpido\\|^cuadros'",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: fuera 18.80 FPS, dentro 18.69; el cgroup llegó a 812 MB y la GPU tenía 216 MB.",
+          "donde": "mac",
+          "salida": "  ### config\nsegundos 60\npre vic\norden Milk\nlector tubo\nmemoria_mb 1536\n  ### fuera\ncodigo 0\nsegundos 60.01\nfps_punta 18.80\n  ### fuera-memoria\nmuestras 61\nmemavailable_min_mb 2236\nnvmap_max_mb 212\ncgroup (sin contenedor)\ncgroup_uso_max_mb ?\ncgroup_pico_mb ?\ncgroup_limite_mb sin límite\n  ### dentro\ncodigo 0\noom no\nmemoria 1536\nsegundos 60.02\nfps_punta 18.69\n  ### dentro-memoria\nmuestras 66\nmemavailable_min_mb 2198\nnvmap_max_mb 216\ncgroup /sys/fs/cgroup/memory/docker/eacee3b242120e505feb8205153240a43d32f7c68775db6c4ed5a501df7ac947\ncgroup_uso_max_mb 806\ncgroup_pico_mb 812\ncgroup_limite_mb 1536\n  ### fin"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# Tu sobrecosto() con la muestra y con la variante OOM, y limite() con dos casos.\nimport sys; sys.path[:0] = [\".\", \"pipeline\"]\nfrom contenedor import limite, sobrecosto\nfrom mundo.comun import VARIANTES, captura, caso, leer_texto\nc = caso()\nfor nombre, p in ((\"muestra\", captura(\"sobrecosto\")), (\"--memory 512m\", VARIANTES / \"sobrecosto-oom.txt\")):\n    s = sobrecosto(leer_texto(p), c)\n    print(f\"{nombre}: {({k: s[k] for k in ('fps_fuera', 'fps_dentro', 'pct', 'oom', 'codigo_dentro', 'pico_mb', 'nvmap_mb')})}\")\n    for x in s[\"problemas\"]:\n        print(\"   ✗\", x)\nprint(limite(812, 2215.2, c), limite(2900, 100, c))\nEOF",
+          "nota": "Tus <code>sobrecosto()</code> y <code>limite()</code> con la muestra, con una variante (la prueba con <code>--memory 512m</code>: el kernel la mató, código 137) y con un límite que no cabe.",
+          "donde": "mac",
+          "salida": "muestra: {'fps_fuera': 18.8, 'fps_dentro': 18.69, 'pct': 0.6, 'oom': False, 'codigo_dentro': 0, 'pico_mb': 812.0, 'nvmap_mb': 216.0}\n--memory 512m: {'fps_fuera': 18.8, 'fps_dentro': 18.75, 'pct': 0.3, 'oom': True, 'codigo_dentro': 137, 'pico_mb': 512.0, 'nvmap_mb': 214.0}\n   ✗ el kernel mató al contenedor por memoria con --memory 512m (OOMKilled): el límite es muy bajo\n{'limite_mb': 1152, 'tope_mb': 3027.2, 'cabe': True} {'limite_mb': 3200, 'tope_mb': 3000, 'cabe': False}"
+        },
+        {
+          "code": "python3 pipeline/contenedor.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ fuera 18.8 FPS, dentro 18.69 (0.6 %) · límite 1152 MB (MUESTRAS) → contenedor.json, contenedor.md, decision.json"
+        },
+        {
+          "code": "cat contenedor.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# El contenedor (MUESTRAS del kit)\n\n## Sobrecosto (60 s de cámara, lector tubo)\n\n| | FPS de punta a punta | MemAvailable mínimo (MB) |\n|---|---:|---:|\n| fuera del contenedor | 18.8 | 2236.0 |\n| dentro (--memory 1536m) | 18.69 | 2198.0 |\n\nPierde 0.6 % · OOM no · el cgroup vio 812.0 MB en su pico; la GPU (nvmap) tenía 216.0 MB\nde toda la Jetson. Si el pico del cgroup es mucho menor que lo que la banda usa en total, la memoria de la GPU no cuenta contra\n--memory: el límite cubre lo de la CPU, no el engine ni los búferes de la GPU.\n\n## Límite de memoria\n\n812.0 + 300 margen → **1152 MB** (tope: 3027.2 MB = lo libre de la estación 4 + lo que ya usa).\n\n## El docker run de la banda\n\n```\ndocker run --name banda --init --network host -v /home/dojo/dojo/contenedor/capturas:/capturas --runtime nvidia -v dojo-motores:/motores -v /tmp/argus_socket:/tmp/argus_socket --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e 'DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit' --memory 1152m dojo/banda:9948ce17f47b\n```\n\nLlegó por: save, registro · Docker de la Jetson 20.10.21.\n\n- ✓ lista para las estaciones 6 y 7"
+        },
+        {
+          "code": "python3 verificar.py contenedor",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ contenedor  muestras y la variante OOM · la tuya: 18.8 → 18.69 FPS (0.6 %), límite 1152 MB (MUESTRAS)\n\n1/1 en verde"
+        },
+        {
+          "code": "cat decision.json",
+          "nota": "Con las MUESTRAS. Es lo que leen las estaciones 6 (la banda sin internet) y 7 (el modelo nuevo): la imagen y su ID, la base por digest, el volumen, la llave, y el <code>docker run</code> con <code>DOJO_TARJETA</code> y <code>--memory</code>.",
+          "donde": "mac",
+          "salida": "{\n  \"esquema\": \"borde/contenedor v1\",\n  \"muestra\": true,\n  \"para\": \"estaciones 6 (offline) y 7 (ota)\",\n  \"imagen\": \"dojo/banda:9948ce17f47b\",\n  \"etiqueta\": \"9948ce17f47b\",\n  \"config_id\": \"sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f\",\n  \"base\": \"nvcr.io/nvidia/l4t-base:r32.7.1\",\n  \"base_digest\": \"sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\",\n  \"plataforma\": \"linux/arm64\",\n  \"contenedor\": \"banda\",\n  \"volumen\": \"dojo-motores\",\n  \"llave_engine\": \"259eac7f49e3\",\n  \"tensorrt\": \"8.2.1.8\",\n  \"s_primer_arranque\": 446.53,\n  \"s_reuso\": 4.71,\n  \"docker_run\": [\n    \"--init\",\n    \"--network\",\n    \"host\",\n    \"-v\",\n    \"/home/dojo/dojo/contenedor/capturas:/capturas\",\n    \"--runtime\",\n    \"nvidia\",\n    \"-v\",\n    \"dojo-motores:/motores\",\n    \"-v\",\n    \"/tmp/argus_socket:/tmp/argus_socket\",\n    \"--ipc=host\",\n    \"--cap-add\",\n    \"SYS_PTRACE\",\n    \"-v\",\n    \"/etc/nv_tegra_release:/etc/nv_tegra_release:ro\",\n    \"-e\",\n    \"DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit\",\n    \"--memory\",\n    \"1152m\"\n  ],\n  \"memoria_mb\": 1152,\n  \"sobrecosto_pct\": 0.6,\n  \"fps_dentro\": 18.69,\n  \"envio\": {\n    \"save\": true,\n    \"registro\": true\n  },\n  \"docker_jetson\": \"20.10.21\",\n  \"huellas\": {\n    \"imagen-revisada.json\": \"499ee766f4ae0bb7ecc233e25a9046343534f7c2cb13d66c57b5387268ae2185\",\n    \"arranques.json\": \"e27e922c53d8b3558ea36db5c6825ec608bcaaf79d909324839b33d7d78ce9c1\",\n    \"contenedor.json\": \"c72fd8655a9a6d2036320f7a0bdfbfd9ebc5a7cdb4807f0edb7c5ba6a7d9e5f5\"\n  },\n  \"margen_mb\": 300\n}"
+        },
+        {
+          "code": "ssh jetson-dojo 'docker volume ls; docker system df; ls /sys/fs/cgroup/memory/docker | head -3; grep -i nvmap /proc/meminfo; ls ~/dojo/contenedor/capturas'",
+          "nota": "En la Jetson. Segundos; solo lee. Lo que deberías ver: el volumen <code>dojo-motores</code>, cuánto ocupan las imágenes y los volúmenes, que el cgroup de memoria es v1 (<code>/sys/fs/cgroup/memory/docker</code> existe), <code>NvMapMemUsed</code> y las capturas de esta estación.",
+          "donde": "jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py contenedor</code> en verde: con las muestras, 18.80 → 18.69 FPS (0.6 %, ≤ 5), límite 1152 MB que cabe; y la variante OOM, atrapada.",
+      "ojo": "El límite es para la banda corriendo con su engine ya hecho. Construir el engine pide mucho más: con la muestra, el cgroup del primer arranque llegó a 1243 MB, arriba de 1152. <code>arranque.py</code> lo revisa antes de construir (pide 2324 MiB) y, si no cabe, se detiene con el código 6 y dice qué hacer: construir una vez sin límite (<code>correr.sh --solo-engine</code>) y luego correr con el límite.",
+      "en_pagina": {
+        "conceptos": [
+          "cgroup"
+        ],
+        "precalculos": [
+          "limite"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "id": "listo",
+      "titulo": "Tus capturas: traerlas y rehacer la decisión",
+      "objetivo": "traer.sh las capturas de tu Jetson; imagen, arranques y contenedor con ellas; verificar.py completo, sin MUESTRAS.",
+      "conceptos": [
+        "imagen-contenedor"
+      ],
+      "explica": "Con tus capturas: <code>traer.sh</code> las copia de <code>~/dojo/contenedor/capturas/</code> a <code>entrada/</code> (las de muestra se van a <code>entrada/anteriores/</code>, nunca se borran) y se rehace todo en orden: <code>imagen.py</code>, <code>arranques.py</code> y <code>contenedor.py</code>. <code>verificar.py</code> revisa que cada captura sea de tu imagen y tu ONNX, y que <code>decision.json</code> salga de lo de hoy.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "bash mac/traer.sh",
+          "nota": "En tu Mac. Segundos. Lo que deberías ver: una línea por captura y «✓ … archivos en entrada/ (las anteriores, en entrada/anteriores/)».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/imagen.py && python3 pipeline/arranques.py && python3 pipeline/contenedor.py && python3 verificar.py",
+          "nota": "En tu Mac, con tus capturas: los 8 checks, y <code>listo</code> sin «MUESTRAS».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS de la Jetson en <code>entrada/</code> (y lo REAL de la Mac): todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo       Python 3.14.3 · 21 muestras (12 REALES de la Mac) y 4 variantes · las 6 copias byte por byte · 5 .csv de JetPack 4.6.1 · la decisión de la estación 4\n✓ scripts     3 scripts para Python 3.6 · 14 de bash con saltos de Linux · base por digest, sin engine ni CUDA dentro · el volumen y el runtime en correr.sh · daemon.json fusionado con respaldo\n✓ imagen      muestras: la REAL sin problemas, amd64 y con engine atrapadas · la tuya: dojo-b5-banda:9948ce17f47b linux/arm64, 854 MB, 348.6 MB la primera vez y 57.3 KB por actualización\n✓ mac         construir (arm64), el «### alto» 3 de la Mac, --runtime nvidia → 125, la copia de la base, el registro y el Docker 20.10 (load, run, pull con y sin insecure-registries, SIGHUP) · 0 de 6 capturas son tuyas, las demás las REALES del kit\n✓ capturas    7 capturas con MUESTRAS (7 MUESTRA) · runtime nvidia y daemon.json sano · la misma imagen y el mismo ONNX\n✓ arranques   muestras y la variante sin volumen · la tuya: el primero construye en 446.53 s, el segundo reusa en 4.71 s (94.8×), sin runtime para con el código 3 (MUESTRAS)\n✓ contenedor  muestras y la variante OOM · la tuya: 18.8 → 18.69 FPS (0.6 %), límite 1152 MB (MUESTRAS)\n✓ listo       con MUESTRAS: dojo/banda:9948ce17f47b (linux/arm64) · primer arranque 446.53 s, después 4.71 s · --memory 1152m · 0.6 % de sobrecosto · llegó por save y registro → lista para las estaciones 6 y 7\n\n8/8 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> 8/8 con tus capturas: <code>listo</code> dice tu imagen, tu primer arranque y el de reuso, tu <code>--memory</code>, tu sobrecosto y cómo llegó la imagen, sin «MUESTRAS».",
+      "ojo": "Si falta una captura, se corre ese script solo; los demás no se repiten. Y <code>arranques.sh</code> vuelve a construir el engine: córrelo solo si de verdad falta un arranque.",
+      "en_pagina": {}
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, <code>caso.env</code>, la imagen y los scripts de la Jetson y de la Mac no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu Mac, de tu Jetson o de una muestra, y dicho cuál: una muestra no es tu Jetson."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras, las copias de la cámara, los .csv de JetPack y la decisión de la estación 4.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "La receta sana: la base por digest, nada de engine ni de CUDA, el volumen y el runtime en correr.sh, daemon.json fusionado y los scripts de la Jetson en Python 3.6.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La imagen: arm64, la base del contrato, nada que no deba ir, y lo que viaja la primera vez contra una actualización de código.",
+        "check": "imagen",
+        "pista": "¿Qué trae tu imagen que la base no traía?"
+      },
+      {
+        "n": 4,
+        "objetivo": "Lo de la Mac: construir, los dos arranques en la Mac, tu copia de la base, el registro y el Docker 20.10.",
+        "check": "mac",
+        "pista": "¿Qué código da docker run --runtime nvidia en una máquina sin ese runtime?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Las capturas de la Jetson completas, de la misma imagen y el mismo ONNX, con el runtime nvidia y daemon.json sano.",
+        "check": "capturas"
+      },
+      {
+        "n": 6,
+        "objetivo": "Los arranques: el primero construye, el segundo reusa en segundos, y sin runtime para con su código.",
+        "check": "arranques",
+        "pista": "¿Qué dice en_el_volumen en el segundo arranque?"
+      },
+      {
+        "n": 7,
+        "objetivo": "El contenedor: el sobrecosto en FPS, el pico de memoria y el límite que cabe.",
+        "check": "contenedor",
+        "pista": "¿Qué pasó con la memoria del cgroup en la prueba de dentro?"
+      },
+      {
+        "n": 8,
+        "objetivo": "decision.json de lo de hoy, lista para las estaciones 6 y 7.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "engine-en-imagen",
+      "titulo": "El Dockerfile copia un engine ya construido",
+      "tipo": "entorno",
+      "historia": "«El primer arranque tarda minutos construyendo el engine: mejor que venga hecho.» Alguien copió el engine de la estación 2 a imagen/modelo/, lo agregó al Dockerfile (y lo quitó de .dockerignore, que no lo dejaba pasar), volvió a construir e inspeccionar.",
+      "sintoma": "<code>verificar.py</code> dice: «imagen/Dockerfile copia un .engine: un engine es de UNA Jetson y UN TensorRT; se construye en el primer arranque, en el volumen /motores». Al rehacer <code>imagen.py</code>: «la imagen trae lo que no debe: /opt/dojo/modelo/resnet50-fp16.engine (un engine es de una Jetson y un TensorRT; CUDA, cuDNN y TensorRT los monta el runtime de NVIDIA desde la Jetson)»",
+      "hipotesis": [
+        "el modelo de la estación 4 cambió",
+        "alguien metió en la imagen algo que es de una sola Jetson",
+        "la base de NVIDIA trae un engine"
+      ],
+      "confirma": {
+        "code": "grep -n \"engine\" imagen/Dockerfile imagen/.dockerignore | grep -v \":#\"; python3 -c \"import json; d = json.load(open(\\\"entrada/imagen.json\\\")); print(\\\"sospechosos\\\", d[\\\"sospechosos\\\"]); print([c for c in d[\\\"capas\\\"] if \\\"engine\\\" in c[\\\"creada_por\\\"]])\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "imagen/Dockerfile:35:COPY modelo/resnet50-fp16.engine /opt/dojo/modelo/\nsospechosos ['/opt/dojo/modelo/resnet50-fp16.engine', '/usr/local/cuda-10.2/targets/aarch64-linux/lib/libcudart_static.a']\n[{'n': 29, 'bytes': 49213440, 'creada_por': 'COPY resnet50-fp16.engine /opt/dojo/modelo/ # buildkit', 'de_la_base': False}]"
+      },
+      "arreglo": "Quitar el <code>COPY</code> del engine del Dockerfile, devolver <code>**/*.engine</code> a <code>.dockerignore</code> (con las muestras: el <code>imagen.json</code> de <code>entrada/anteriores/</code> de vuelta), construir e inspeccionar otra vez. Un engine es de una versión de TensorRT y una GPU (y una tarjeta): dentro de la imagen viaja a cada Jetson, pesa ≈ 49 MB en cada envío y, el día que una Jetson tenga otro TensorRT, no carga. Va en el volumen, con su llave: se construye una vez por Jetson.",
+      "concepto": "volumen",
+      "check": "scripts"
+    },
+    {
+      "id": "sin-digest",
+      "titulo": "La base va por tag, sin digest",
+      "tipo": "entorno",
+      "historia": "«Ese sha256 larguísimo no lo lee nadie.» Alguien dejó el ARG BASE del Dockerfile solo con el tag r32.7.1.",
+      "sintoma": "<code>verificar.py</code> dice: «imagen/Dockerfile: la base va por digest (ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f1… y FROM ${BASE}); hoy: nvcr.io/nvidia/l4t-base:r32.7.1. Un tag (r32.7.1) es un nombre que se puede mover; el digest es el contenido»",
+      "hipotesis": [
+        "NVIDIA cambió la imagen base",
+        "el Dockerfile ya no amarra la base a un contenido",
+        "caso.env tiene otra base"
+      ],
+      "confirma": {
+        "code": "grep -n \"^ARG BASE\\|^FROM\" imagen/Dockerfile; grep -n \"^BASE_\" caso.env",
+        "nota": "",
+        "donde": "mac",
+        "salida": "13:ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1\n14:FROM ${BASE}\n50:ARG BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c\n8:BASE_IMAGEN=nvcr.io/nvidia/l4t-base:r32.7.1\n9:BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c"
+      },
+      "arreglo": "Volver a <code>ARG BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f1…</code> (el <code>BASE_DIGEST</code> de <code>caso.env</code>). El tag es un nombre que se puede mover; el digest es el contenido. Con el digest, diez Jetson construidas en meses distintos tienen la misma base, y si alguien cambia la imagen del registro, Docker se niega a usarla en lugar de construir con otra sin avisar.",
+      "concepto": "digest",
+      "check": "scripts"
+    },
+    {
+      "id": "amd64",
+      "titulo": "La imagen se construyó para amd64",
+      "tipo": "mundo",
+      "historia": "Alguien construyó la imagen en la laptop Intel de la oficina (o en un CI de GitHub) y la inspeccionó ahí. «Docker es Docker: corre igual en todos lados.» Trajo el imagen.json.",
+      "sintoma": "<code>verificar.py imagen</code> dice: «imagen-revisada.json no es de la entrada/imagen.json de hoy: python3 pipeline/imagen.py». Al rehacer <code>imagen.py</code>: «la imagen es linux/amd64: la Jetson es linux/arm64 (aarch64). docker load la carga sin quejarse y docker run truena con «exec format error» (construye con --platform linux/arm64)»",
+      "hipotesis": [
+        "la imagen se construyó en otra máquina",
+        "la base de NVIDIA cambió de arquitectura",
+        "imagen.py lee mal la arquitectura"
+      ],
+      "confirma": {
+        "code": "python3 -c \"import json; i = json.load(open(\\\"entrada/imagen.json\\\"))[\\\"imagen\\\"]; print(i[\\\"os\\\"], i[\\\"arquitectura\\\"], i[\\\"etiqueta\\\"])\"; grep -n \"^PLATAFORMA\" caso.env",
+        "nota": "",
+        "donde": "mac",
+        "salida": "linux amd64 dojo-b5-banda:9948ce17f47b\n11:PLATAFORMA=linux/arm64"
+      },
+      "arreglo": "Construir otra vez con <code>--platform linux/arm64</code> (es lo que hace <code>mac/construir.sh</code>) e inspeccionar (con las muestras: el <code>imagen.json</code> de <code>entrada/anteriores/</code> de vuelta). La Jetson es aarch64: una imagen amd64 se carga sin quejarse y truena al arrancar con «exec format error» (deducción: la Mac emula amd64 y no se pudo ver). En una laptop Intel o en un CI de x86, el <code>--platform</code> no es opcional.",
+      "concepto": "arquitectura",
+      "check": "imagen"
+    },
+    {
+      "id": "sin-volumen",
+      "titulo": "correr.sh ya no monta el volumen de los engines",
+      "tipo": "entorno",
+      "historia": "«Los volúmenes dejan cosas regadas en la Jetson.» Alguien quitó el -v dojo-motores:/motores de jetson/correr.sh, corrió los arranques otra vez y trajo el segundo.",
+      "sintoma": "<code>verificar.py</code> dice: «jetson/correr.sh perdió «\"$VOL:/motores\"»: sin el volumen el engine se pierde con el contenedor y cada arranque vuelve a construir (minutos)», y «arranques.json no es lo que da arranques.py con las capturas de hoy: python3 pipeline/arranques.py». Al rehacer <code>arranques.py</code>: «arranque-2 no reusó el engine (engine construido, volumen ninguno): sin «-v dojo-motores:/motores» el engine se queda en el contenedor y se pierde con él, y cada arranque vuelve a construir (minutos)»",
+      "hipotesis": [
+        "la llave del engine cambió entre arranques",
+        "el engine no sobrevive al contenedor",
+        "TensorRT no pudo leer el engine"
+      ],
+      "confirma": {
+        "code": "grep -n \"/motores\" jetson/correr.sh; for f in entrada/anteriores/arranque-2-*.txt entrada/arranque-2.txt; do echo \"== $f\"; grep -E \"^(engine |s_arranque|volumen|en_el_volumen)\" \"$f\"; done",
+        "nota": "",
+        "donde": "mac",
+        "salida": "11:#   -v dojo-motores:/motores           el volumen de los engines: el primer arranque construye, los demás reusan\n== entrada/anteriores/arranque-2-20261213-055451.txt\nen_el_volumen resnet50-fp16-259eac7f49e3.engine\nengine reusado\ns_arranque 4.71\nvolumen dojo-motores resnet50-fp16-259eac7f49e3.engine resnet50-fp16-259eac7f49e3.json \n== entrada/arranque-2.txt\nen_el_volumen (vacío)\nengine construido\ns_arranque 446.53\nvolumen ninguno"
+      },
+      "arreglo": "Volver a poner <code>-v \"$VOL:/motores\"</code> en <code>jetson/correr.sh</code>, llevarlo y correr los arranques otra vez (con las muestras: el <code>arranque-2.txt</code> de <code>entrada/anteriores/</code> de vuelta). Sin el volumen, <code>/motores</code> es un volumen nuevo y vacío en cada <code>docker run</code>: el engine se pierde con el contenedor y cada arranque construye otra vez (446.53 s con la muestra, en lugar de 4.71).",
+      "concepto": "volumen",
+      "check": "arranques"
+    },
+    {
+      "id": "daemon-json",
+      "titulo": "daemon_json.py escribe un daemon.json nuevo en lugar de fusionar",
+      "tipo": "entorno",
+      "historia": "«Fusionar JSON es complicado; el daemon.json solo necesita el registro.» Alguien simplificó jetson/daemon_json.py para que escriba un archivo limpio.",
+      "sintoma": "<code>verificar.py</code> dice: «jetson/daemon_json.py perdió «json.loads(json.dumps(antes))»: fusiona: parte de lo que ya tiene daemon.json (el runtime de NVIDIA)»",
+      "hipotesis": [
+        "la Jetson no tiene el runtime de NVIDIA",
+        "daemon_json.py ya no conserva lo que tenía el archivo",
+        "falta el SIGHUP"
+      ],
+      "confirma": {
+        "code": "grep -n \"nuevo = \" jetson/daemon_json.py; T=$(mktemp -d); cp mundo/daemon-json-jetpack461.json $T/daemon.json; python3 jetson/daemon_json.py --archivo $T/daemon.json --agregar 192.168.1.7:5005 > /dev/null; echo \"== así quedaría /etc/docker/daemon.json\"; cat $T/daemon.json; rm -rf $T",
+        "nota": "",
+        "donde": "mac",
+        "salida": "91:    nuevo = {}                                               # un daemon.json limpio, solo con lo que pide la estación\n✗ el cambio quitaría ['runtimes']: no lo escribo\n== así quedaría /etc/docker/daemon.json\n{\n    \"runtimes\": {\n        \"nvidia\": {\n            \"path\": \"nvidia-container-runtime\",\n            \"runtimeArgs\": []\n        }\n    }\n}"
+      },
+      "arreglo": "Volver a <code>nuevo = json.loads(json.dumps(antes))</code> en <code>jetson/daemon_json.py</code>: empezar de una copia de lo que ya tiene <code>daemon.json</code> y solo agregar el registro. En JetPack ese archivo trae <code>runtimes.nvidia</code>, que puso <code>nvidia-docker2</code>: si se pierde, <code>--runtime nvidia</code> deja de existir y ningún contenedor ve la GPU. El script trae una segunda guarda que se niega a escribir un cambio que quita algo: por eso con la falla no rompe la Jetson, pero tampoco agrega tu registro.",
+      "concepto": "registro",
+      "check": "scripts"
+    },
+    {
+      "id": "cuda-en-imagen",
+      "titulo": "El Dockerfile instala CUDA",
+      "tipo": "entorno",
+      "historia": "«Sin GPU el contenedor se detiene porque no encuentra libcudart: hay que instalarla.» Alguien agregó cuda-cudart-10-2 al apt-get del Dockerfile.",
+      "sintoma": "<code>verificar.py</code> dice: «imagen/Dockerfile instala o copia CUDA/TensorRT/cuDNN: en JetPack 4 los monta el runtime de NVIDIA desde la Jetson (los .csv); dentro de la imagen pesan cientos de MB y chocan con los del host»",
+      "hipotesis": [
+        "a la imagen le falta CUDA",
+        "el Dockerfile instala algo que el runtime ya monta desde la Jetson",
+        "la base de NVIDIA cambió"
+      ],
+      "confirma": {
+        "code": "grep -n \"cuda\" imagen/Dockerfile | grep -v \":#\"; grep -n \"cuda-10.2\" mundo/csv-jetpack461/cuda.csv",
+        "nota": "",
+        "donde": "mac",
+        "salida": "21: && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-numpy python3-pip cuda-cudart-10-2 \\\n1:dir, /usr/local/cuda-10.2"
+      },
+      "arreglo": "Quitar <code>cuda-cudart-10-2</code> del <code>apt-get</code> del Dockerfile y construir otra vez. En JetPack 4 el runtime de NVIDIA monta CUDA, cuDNN y TensorRT desde la Jetson, según sus <code>.csv</code> (<code>cuda.csv</code> monta la carpeta entera <code>/usr/local/cuda-10.2</code>). Instalarla dentro pesa de más y choca con lo que se monta encima. El «no encuentra libcudart» de la Mac era el síntoma correcto: no hay GPU, y el arreglo es <code>--runtime nvidia</code> en la Jetson.",
+      "concepto": "csv-montaje",
+      "check": "scripts"
+    },
+    {
+      "id": "memoria-corta",
+      "titulo": "La prueba de sobrecosto corrió con --memory 512m",
+      "tipo": "mundo",
+      "historia": "«1.5 GB para una cámara es demasiado.» Alguien bajó MEMORIA_PRUEBA_MB a 512 en caso.env, corrió sobrecosto.sh otra vez y trajo la captura.",
+      "sintoma": "<code>verificar.py contenedor</code> dice: «contenedor.json no es lo que da contenedor.py hoy: python3 pipeline/contenedor.py (después de imagen.py y arranques.py)». Al rehacer <code>contenedor.py</code>: «el kernel mató al contenedor por memoria con --memory 512m (OOMKilled): el límite es muy bajo»",
+      "hipotesis": [
+        "la banda tiene una fuga de memoria",
+        "el límite de prueba quedó abajo de lo que la banda usa",
+        "la Jetson se quedó sin memoria"
+      ],
+      "confirma": {
+        "code": "grep -n \"^MEMORIA_PRUEBA_MB\" caso.env; sed -n \"/^### dentro\\$/,/^### fin/p\" entrada/sobrecosto.txt | grep -E \"^(codigo|oom|memoria|segundos|cgroup_pico_mb|cgroup_limite_mb|interrumpido)\"",
+        "nota": "",
+        "donde": "mac",
+        "salida": "45:MEMORIA_PRUEBA_MB=512\ncodigo 137\noom si\nmemoria 512\nsegundos 7.52\ninterrumpido si\ncgroup_pico_mb 512\ncgroup_limite_mb 512"
+      },
+      "arreglo": "Volver a <code>MEMORIA_PRUEBA_MB=1536</code> en <code>caso.env</code> y correr <code>sobrecosto.sh</code> otra vez (con las muestras: la captura de <code>entrada/anteriores/</code> de vuelta). El cgroup de la banda llega a ≈ 812 MB con la muestra (Python, numpy, TensorRT y los búferes de la cámara): con 512 el kernel la mata a los segundos (código 137 = 128 + 9, SIGKILL). El límite se mide primero (con holgura) y se calcula después, del pico.",
+      "concepto": "cgroup",
+      "check": "contenedor"
+    }
+  ],
+  "listo": [
+    "Una imagen para linux/arm64 construida en tu Mac, con la base por digest y sin CUDA, TensorRT ni engine dentro.",
+    "Tu copia de la imagen base, y la prueba de que se puede reconstruir sin nvcr.io.",
+    "Dos formas de llevarla a la Jetson (save por SSH y tu registro), y una actualización de código que manda una sola capa.",
+    "El daemon.json de la Jetson con tu registro, sin perder el runtime de NVIDIA, y TensorRT montado dentro del contenedor.",
+    "El engine construido una vez en un volumen con su llave, y reusado en segundos en cada arranque.",
+    "decision.json: la imagen, el docker run y el límite de memoria que se llevan las estaciones 6 y 7."
+  ],
+  "repaso": {
+    "memo": "<b>La imagen es la receta; el contenedor, el proceso.</b> Se construye en la Mac para <code>linux/arm64</code> (la Jetson es aarch64), con la base por digest. En JetPack 4, CUDA, cuDNN y TensorRT no van dentro: <code>--runtime nvidia</code> los monta desde la Jetson según sus <code>.csv</code>, si la imagen trae <code>NVIDIA_VISIBLE_DEVICES</code>. El engine tampoco: se construye en el primer arranque y vive en un volumen, con una llave de todo lo que lo cambia, escrito atómico. Las capas van de lo que menos cambia a lo que más: una actualización de código es una capa de KB. <code>daemon.json</code> se fusiona, nunca se sobrescribe, y se recarga con SIGHUP. Y el límite de memoria se mide, no se adivina: el pico del cgroup más un margen.",
+    "trampa": "Lo que parece cierto y no lo es: que Docker corre igual en cualquier arquitectura, que «código 0» quiere decir que la imagen sirve, que un tag fija una versión, que hay que instalar CUDA en la imagen de la Jetson, que el engine conviene traerlo hecho, que --gpus all sirve en la Jetson con JetPack 4, que daemon.json se puede escribir de cero, que Docker reinicia solo un contenedor unhealthy, que la memoria de la GPU cuenta contra --memory (por medir) y que un contenedor es una máquina virtual.",
+    "entrevista": [
+      {
+        "q": "Tienes que desplegar un modelo en diez Jetson desde tu laptop. ¿Cómo armas la imagen?",
+        "a": "La construyo para linux/arm64 con buildx (nativo si mi máquina es ARM, emulado si no), partiendo de la base de NVIDIA para esa versión de JetPack, pedida por digest. En JetPack 4 no meto CUDA ni TensorRT: el runtime de NVIDIA los monta desde la Jetson. Ordeno las capas de lo que menos cambia a lo que más (sistema, dependencias, modelo, código) para que una actualización de código sea una capa pequeña, y la distribuyo con un registro: cada Jetson baja solo lo que le falta."
+      },
+      {
+        "q": "¿Pondrías el engine de TensorRT dentro de la imagen?",
+        "a": "No: un engine es de una versión de TensorRT y una GPU concretas, y pesa en cada envío. Lo construyo en el primer arranque en cada dispositivo y lo guardo en un volumen con una llave (el hash del ONNX, la versión de TensorRT, la GPU, la precisión y la entrada), escrito de forma atómica. Los siguientes arranques lo reusan en segundos; si cambia algo de la llave, se reconstruye solo."
+      },
+      {
+        "q": "Tu contenedor no ve la GPU en la Jetson. ¿Qué revisas?",
+        "a": "Que corra con --runtime nvidia (en JetPack 4 no es --gpus), que docker info liste el runtime nvidia, que la imagen tenga NVIDIA_VISIBLE_DEVICES (sin ella el hook no monta nada), y que los .csv de host-files-for-container.d existan y sus rutas estén en la Jetson. Dentro, miro los /dev de la GPU, libcudart, libnvinfer e import tensorrt."
+      },
+      {
+        "q": "Necesitas un registro sin TLS en una red local. ¿Qué cambias en los dispositivos?",
+        "a": "Lo agrego a insecure-registries de /etc/docker/daemon.json fusionando con lo que ya tiene (en Jetson ahí está el runtime de NVIDIA), con respaldo, y recargo con SIGHUP a dockerd, que no detiene los contenedores. Lo pruebo antes en la misma versión de Docker. Y el registro sin TLS solo vive en la red local; para algo expuesto, TLS y autenticación."
+      },
+      {
+        "q": "¿Cómo eliges el límite de memoria de un contenedor en un dispositivo con 4 GB?",
+        "a": "Lo mido: corro la carga real con un límite holgado y anoto el pico del cgroup; el límite es ese pico más un margen, redondeado, y reviso que quepa en lo que el sistema deja libre. Cuidado con dos cosas: en una Jetson la memoria de la GPU probablemente no se cobra al cgroup (hay que medirla aparte), y construir un engine pide mucho más que correrlo, así que esa construcción va sin el límite de la carga normal."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/borde-contenedor/CLAUDE.md",
+    "guiado": "content/estaciones/borde-contenedor/prompts/guiado.md",
+    "solo": "content/estaciones/borde-contenedor/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/borde-contenedor/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/borde-contenedor/prompts/romper-solo.md"
+  }
+}

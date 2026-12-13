@@ -1,4 +1,4 @@
-# respaldo | respaldar-base.sh v1 | 2026-12-13T05:42:03-06:00 | host 192
+# respaldo | respaldar-base.sh v1 | 2026-12-13T05:42:03-06:00 | host tu-mac
 
 ### base
 nombre nvcr.io/nvidia/l4t-base:r32.7.1
@@ -9,7 +9,7 @@ Status: Image is up to date for nvcr.io/nvidia/l4t-base@sha256:a374d81695f172fcd
 nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c
 segundos 0.85
 ### save
-archivo /private/tmp/claude-501/s/943905284526/scratchpad/pj/respaldo/l4t-base-r32.7.1-arm64.tar.gz
+archivo ~/dojo-b5/respaldo/l4t-base-r32.7.1-arm64.tar.gz
 bytes 243105071
 segundos 3.75
 sha256 91430e1b5f0de1b3cf50721b6caa7f0b2b9e64dd6c2786607f067b7b15859b1c

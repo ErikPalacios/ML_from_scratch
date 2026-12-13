@@ -4,7 +4,9 @@
 
 Dos clases de archivos, y cada uno lo dice:
 - REALES, de la Mac (reales/: los dejó probar-jetson.sh corriendo de verdad en esta Mac): construir*.txt, imagen.json,
-  mac-arranque.txt, mac-runtime.txt, respaldo.txt, registro*.txt, viejo.txt, mandar-dind.txt. Se copian tal cual.
+  mac-arranque.txt, mac-runtime.txt, respaldo.txt, registro*.txt, viejo.txt, mandar-dind.txt. Se copian tal cual, salvo dos
+  cosas de la Mac de prueba (limpia_real()): la carpeta temporal de probar-jetson.sh pasa a ser ~/dojo-b5 (donde la persona
+  arma su contexto y su respaldo) y el nombre de esa Mac en la primera línea («| host …») pasa a «tu-mac». Nada más cambia.
 - MUESTRAS de la Jetson (la primera línea dice «MUESTRA del kit»): NADA de esto es una medición. preparar.txt, mandar.txt y
   jalar.txt copian la forma de sus scripts (y de las salidas reales del Docker 20.10 de viejo.txt); arranque-*.txt y
   sobrecosto*.txt salen de las PLANTILLAS (falsa/plantillas/: lo que dejaron correr.sh, arranque.py y camara.py de verdad con la
@@ -85,8 +87,18 @@ def etiqueta() -> str:
 
 
 def host_mac() -> str:
-    """El nombre de la Mac como lo escribieron sus capturas REALES (mandar.sh corre en la Mac)."""
-    return re.search(r"\| host (\S+)$", (REALES / "construir.txt").read_text().splitlines()[0]).group(1)
+    """El nombre de la Mac en las capturas del kit: «tu-mac» (el de la Mac de prueba no viaja; ver limpia_real())."""
+    return "tu-mac"
+
+
+def limpia_real(texto: str) -> str:
+    """Una captura REAL como la vería la persona: la carpeta temporal de probar-jetson.sh (la de reales/respaldo.txt, que
+    termina en /respaldo/…) pasa a ~/dojo-b5, y el nombre de la Mac de prueba («| host …» de la primera línea), a «tu-mac»."""
+    prueba = re.search(r"^archivo (\S+)/respaldo/", (REALES / "respaldo.txt").read_text(), re.M).group(1)
+    texto = texto.replace(prueba + "/", "~/dojo-b5/").replace(prueba, "~/dojo-b5")
+    lineas = texto.split("\n")
+    lineas[0] = re.sub(r"\| host \S+$", "| host tu-mac", lineas[0])
+    return "\n".join(lineas)
 
 
 def ip_registro() -> str:
@@ -367,8 +379,8 @@ def main() -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     for n in REAL_N:
-        shutil.copy2(REALES / f"{n}.txt", LAB / f"{n}.txt")
-    shutil.copy2(REALES / "imagen.json", LAB / "imagen.json")
+        (LAB / f"{n}.txt").write_text(limpia_real((REALES / f"{n}.txt").read_text()))
+    (LAB / "imagen.json").write_text(limpia_real((REALES / "imagen.json").read_text()))
     (LAB / "estacion4").mkdir()
     d4 = decision_b4()
     (LAB / "estacion4" / "decision.json").write_text(json.dumps(d4, ensure_ascii=False, indent=2) + "\n")

@@ -2,7 +2,7 @@
 
 Todo lo de esta carpeta lo dejó `hacer_muestras.py` de la solución. Hay dos clases de archivos, y cada uno lo dice:
 
-- **REALES, de la Mac** donde se escribió el kit (2026-12-13: macOS 26 en un M4, Docker Desktop 29.2.0, buildx 0.31.1, `docker:20.10.21-dind`, `registry:3`). La imagen se llamaba `dojo-b5-banda` (para no chocar con otras de esa Mac); la tuya será `dojo/banda`. Las corrió `probar-jetson.sh` de la solución con estos mismos scripts.
+- **REALES, de la Mac** donde se escribió el kit (2026-12-13: macOS 26 en un M4, Docker Desktop 29.2.0, buildx 0.31.1, `docker:20.10.21-dind`, `registry:3`). La imagen se llamaba `dojo-b5-banda` (para no chocar con otras de esa Mac); la tuya será `dojo/banda`. Las corrió `probar-jetson.sh` de la solución con estos mismos scripts. Solo dos cosas se cambiaron al copiarlas: la carpeta temporal de esa prueba se escribe `~/dojo-b5` (donde tú armas el contexto y el respaldo) y el nombre de esa Mac, en la primera línea, `tu-mac`.
 - **MUESTRAS de la Jetson**: la primera línea dice «MUESTRA del kit». **No son de ninguna Jetson: ningún runtime de NVIDIA, ningún TensorRT ni ninguna cámara corrió para escribirlas.** Su forma es la que dejan `correr.sh`, `arranque.py` y `camara.py` de verdad (corridos en la Mac con una Jetson de mentira: una `libcudart` y un `tensorrt` falsos, sin GPU); sus números son plausibles, nunca medidos.
 
 | Archivo | Clase | De dónde |

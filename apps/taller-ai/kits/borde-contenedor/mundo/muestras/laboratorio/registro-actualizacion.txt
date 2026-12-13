@@ -1,4 +1,4 @@
-# registro | registro.sh v1 | 2026-12-13T05:42:12-06:00 | host 192
+# registro | registro.sh v1 | 2026-12-13T05:42:12-06:00 | host tu-mac
 
 ### registro
 imagen registry:3 (registry@sha256:478f5cb50b0be69cec368703677c25cfc92f69b47dc35ad0d79f797f461f00d2)

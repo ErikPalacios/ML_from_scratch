@@ -1,4 +1,4 @@
-# mandar | mandar.sh v1 | 2026-12-13T05:42:22-06:00 | host 192
+# mandar | mandar.sh v1 | 2026-12-13T05:42:22-06:00 | host tu-mac
 
 ### destino
 contenedor dojo-b5-viejo

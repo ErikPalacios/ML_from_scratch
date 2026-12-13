@@ -10,7 +10,7 @@ Aquí va `jetson.log` cuando el dueño corra la hoja de la fase B5 (`docs/plan-d
 …
 ```
 
-Las secciones (en el orden del Guiado; `m…` = en la Mac, `j…` = en la Jetson por SSH) y su comando exacto están en la hoja de corrida de «Fase B5: lo que quedó». La que falte se queda como «Salida pendiente» en la página.
+Las secciones (en el orden del Guiado; `m…` = en la Mac, `j…` = en la Jetson por SSH) y su comando exacto están en la hoja de corrida de «Fase B5: lo que quedó». La que falte se queda como «Salida pendiente» en la página. Son 19 secciones, una por cada caja «Salida pendiente» de `/borde/contenedor/` y en su mismo orden (m1 estacion4 … m8 verificar); `contenido.py` imprime la lista de las que siguen pendientes.
 
 Las capturas mismas se guardan junto, en `corridas/capturas/` (todo `~/dojo/contenedor/capturas/` de la Jetson y el `entrada/` de la Mac): con ellas se reemplazan las muestras.
 

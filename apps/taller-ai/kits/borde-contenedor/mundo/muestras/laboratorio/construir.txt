@@ -1,4 +1,4 @@
-# construir | construir.sh v1 | 2026-12-13T05:41:52-06:00 | host 192
+# construir | construir.sh v1 | 2026-12-13T05:41:52-06:00 | host tu-mac
 
 ### mac
 uname_m arm64
@@ -8,7 +8,7 @@ docker_servidor 29.2.0 linux/arm64
 buildx v0.31.1-desktop.1
 constructor docker · linux/arm64, linux/amd64, linux/amd64/v2, linux/riscv64, linux/ppc64le, linux/s390x, linux/386
 ### comando
-docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto/Dockerfile /private/tmp/claude-501/s/943905284526/scratchpad/pj/contexto
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE=nvcr.io/nvidia/l4t-base:r32.7.1@sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c --build-arg HUELLA=9948ce17f47b --build-arg ONNX_SHA256=2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151 --build-arg BASE_DIGEST=sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c -t dojo-b5-banda:9948ce17f47b -f ~/dojo-b5/contexto/Dockerfile ~/dojo-b5/contexto
 ### buildx
 #0 building with "desktop-linux" instance using docker driver
 

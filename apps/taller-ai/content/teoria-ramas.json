@@ -15,7 +15,8 @@
       "conoce": { "leccion": "sensei:sistema-operativo", "mas": ["memoria", "cifrado"], "requisitos": ["cpu-gpu", "terminal", "red"] },
       "tensorrt": { "leccion": "sensei:e05-export", "mas": ["numeros-maquina", "e06-serving"], "requisitos": ["cpu-gpu", "formatos", "percentiles"] },
       "camara": { "leccion": "sensei:latencia", "mas": ["imagenes", "colas"], "requisitos": ["percentiles", "cpu-gpu", "unidades"] },
-      "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"] }
+      "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"] },
+      "contenedor": { "leccion": "sensei:e07-empaquetado", "mas": ["e08-cicd", "sistema-operativo"], "requisitos": ["programa-proceso", "red", "memoria"] }
     }
   }
 }

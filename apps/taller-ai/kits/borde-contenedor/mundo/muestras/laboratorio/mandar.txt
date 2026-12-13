@@ -1,4 +1,4 @@
-# mandar | mandar.sh v1 | MUESTRA del kit | 2026-12-13T09:47:30-06:00 | host 192
+# mandar | mandar.sh v1 | MUESTRA del kit | 2026-12-13T09:47:30-06:00 | host tu-mac
 
 ### destino
 jetson jetson-dojo

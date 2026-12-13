@@ -1199,6 +1199,44 @@
           "url": "https://sensei.trueml.app/percentiles/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 5,
+      "leccion": {
+        "id": "e07-empaquetado",
+        "titulo": "Empaquetado con Docker",
+        "url": "https://sensei.trueml.app/e07-empaquetado/"
+      },
+      "mas": [
+        {
+          "id": "e08-cicd",
+          "titulo": "CI/CD y registro de imágenes",
+          "url": "https://sensei.trueml.app/e08-cicd/"
+        },
+        {
+          "id": "sistema-operativo",
+          "titulo": "El sistema operativo: Linux, archivos y permisos",
+          "url": "https://sensei.trueml.app/sistema-operativo/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "programa-proceso",
+          "titulo": "Programa, proceso e hilo",
+          "url": "https://sensei.trueml.app/programa-proceso/"
+        },
+        {
+          "id": "red",
+          "titulo": "Cómo viaja un mensaje: IP, puertos y DNS",
+          "url": "https://sensei.trueml.app/red/"
+        },
+        {
+          "id": "memoria",
+          "titulo": "Memoria, caché y disco",
+          "url": "https://sensei.trueml.app/memoria/"
+        }
+      ]
     }
   ]
 }
