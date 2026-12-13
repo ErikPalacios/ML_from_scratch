@@ -1071,3 +1071,119 @@ Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de text
 - Los tiempos de la laptop de `CLAUDE.md`, el README y la página, y los 10,318 / 1,081 tokens de KV.
 
 **Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-cuantizar-solucion/corridas/`, copiar las capturas reales a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`) y revisar los supuestos de arriba y los de `caso.env`.
+
+## Fase A6: lo que quedó (2026-12-12)
+
+**Publicado**: el commit 137f665 está en `main` (BUILD cdff720f3310), con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (cdff720f3310);
+- <https://dojo.trueml.app/gpu-casa/servir/> es idéntica a `dist/gpu-casa/servir/index.html`: 7 pasos, y 8 cajas de «Salida pendiente» (los 6 comandos de la laptop del paso 5 y los 2 de la Mac del paso 6 que esperan las cargas reales); la portada de la rama la enlaza;
+- <https://dojo.trueml.app/ia-privada/vllm/> trae, en el paso 6, el recuadro «Lo mismo en una GPU de laptop de 6 GB» con 4 cifras de la laptop pendientes; las salidas de la L40S no se tocaron;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-servir.zip> baja (129,537 bytes) y, recién descomprimido, pasa `python3 verificar.py mundo scripts entrada` (3/3, sin venv).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge (ninguna; `main` no había cambiado desde a0602a7).
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-servir/` (solo la biblioteca estándar de Python en la Mac; sin venv):
+  - `laptop/motor.sh` v2 (Ubuntu en WSL, lanzado desde la Mac por SSH; LF, shellcheck limpio): `arrancar <vllm-omision|vllm-2|vllm-8|llama-2|llama-8>`, `parar`, `estado`. Un contenedor `dojo-motor` a la vez, publicado **solo** en `127.0.0.1:8000`, kit en `~/dojo/servir`. vLLM 0.35.0 (AWQ, `--dtype half`, sin razonamiento, cache de prefijos prendida): `vllm-omision` sin ajuste (pide 40,960 de contexto y no arranca, a propósito), `vllm-2` y `vllm-8` con `AJUSTE=(--max-model-len 4096 --gpu-memory-utilization 0.90)` y `--max-num-seqs` 2 u 8. llama.cpp v1.1.1 (`server-cuda12`): `-ngl 99 -fa on --reasoning off --metrics -lv 4`, `llama-2` con `-np 2 -c 8192` y `llama-8` con `-np 8 -c 16384`. La captura (cabecera `motor.sh v2`) agrega `a_la_vez`, `contexto`, y las líneas de `n_ctx`, `n_slots`, `kv_unified` y `max_num_seqs`.
+  - `laptop/bajar.sh`: el GGUF Q4_K_M (o se copia de `~/dojo/cuantizar/modelos`).
+  - `mac/carga.sh <config>`: arranca el motor por SSH, abre el túnel 8500 → 8000, corre `pipeline/carga.py`, para el motor y trae la captura a `entrada/<config>/` (lo viejo, a `entrada/anteriores/`). `mac/ensayo.sh`: el GGUF con `llama-server` de Homebrew en 127.0.0.1:8601, `-np 4 -c 8192`, escalera 1, 2, 4 → `corridas/mac-llama-4/` (anota la carga de la Mac en `### mac-ocupada`).
+  - `CRITERIO.md` (escrito el 2026-12-12, antes de medir) y `caso.env`: el ajuste (`CONTEXTO=4096`, `UTIL=0.90`, `SEQS_SEGURO=2`, `SEQS_APUESTA=8`, `CTX_SLOT_SEGURO=4096`, `CTX_SLOT_APUESTA=2048`), la escalera (`PERSONAS=1,2,4,8`, `POR_PERSONA=3`, `MAX_TOKENS=256`, temperatura 0, semilla 11) y el criterio (`TTFT_P95_MS=3000`, `TPOT_P95_MS=150`, `ERRORES_MAX=0`, `DESEMPATE_MS=100`). Cada `carga.json` guarda el sha256 del criterio. **[supuesto]**: `UTIL`, `WINDOWS_MIB`, `PROGRAMA_GIB`, `PROGRAMA_LLAMA_GIB`, `TPOT_P95_MS`.
+  - `mundo/`: `comun.py`, `catalogo.json` (el 4B en AWQ y GGUF, `contexto_max` 40,960, las 6 configuraciones), `preguntas.json` (48 preguntas del aula con su prompt de sistema, sha256 fijo), `ia-privada/` (`elegir.py` y `catalogo_gpu.json` de `kits/ia-privada-entrega/`, tal cual y con su sha256), `captura.py` (el lector de la estación 5, dado hecho), `reiniciar.py` y el esqueleto.
+  - 12 **muestras** marcadas «MUESTRA del kit»: 3 fichas, 5 capturas y 4 cargas. Las escribió `hacer_muestras.py`: las memorias, con la cuenta de `cupo.py`; las velocidades, una fila simulada con semilla (vLLM ≈ 42 tokens/s, llama.cpp ≈ 52, inventadas). No son de ninguna laptop. Con ellas: vllm-2 y llama-2 atienden a 2, vllm-8 y llama-8 a 8, y gana `llama-8` (TTFT p95 200 contra 438 ms con 8).
+  - `verificar.py`: 9 checks (mundo, scripts, entrada, cupo, carga, informe, criterio, mac, listo), ≈ 3 s; `carga` levanta un motor de mentiras con 2 slots, una fila y `/metrics` de los dos motores, y revisa que 4 personas estén en vuelo a la vez de verdad.
+  - `romper.py`: 6 fallas (`sin-max-len`, `seqs-de-mas`, `llama-ctx-total`, `criterio-despues`, `carga-mezclada`, `puerto-abierto`).
+  - El esqueleto: 15 funciones por escribir en `cupo.py` (5), `carga.py` (5) e `informe.py` (5).
+- **Solución** `kits/gpu-casa-servir-solucion/`: los 3 archivos de `pipeline/`, `hacer_muestras.py`, `hacer_esqueleto.py`, `mezclar.py` (el archivo a medio Guiado, para `probar.sh`), `probar.sh` (≈ 3 min con el ensayo real; `GGUF_DIR=`), `probar-fallas.sh` (≈ 1 min) y `contenido.py`. Lo de la laptop sale de `corridas/laptop.log` (`corridas/LEEME.md`); si no está, `salida: null`. `corridas/mac-llama-4/`: un ensayo real de la Mac.
+- **Página** `/gpu-casa/servir/`: 5 precálculos (kv, cupo, apuesta, cola, p95), 16 conceptos, 7 pasos (0 el kit · 1 el criterio · 2 el cupo · 3 la carga · 4 la escalera y el ensayo · 5 la laptop · 6 el informe), 9 objetivos del Solo, 6 fallas y 4 prompts.
+- **IA Privada 3** (`content/estaciones/ia-privada-vllm.json`, paso `gpu`): el recuadro «Lo mismo en una GPU de laptop de 6 GB» (llave nueva `contraste` en `tools/schema.mjs`, dibujada por `tools/dojo.mjs`, estilos `.d-contraste` y `.d-pend` en `site/dojo.css`): modelo, contexto, la cuenta del KV y `--max-num-seqs` de los dos lados; el KV que reporta vLLM, a cuántas atiende, su TTFT p95 y el motor que se queda, **pendientes** (`null`) del lado de la laptop. Las salidas de la L40S no se tocaron.
+
+**Probado en la Mac** (M4, macOS 26, Python 3.14.3, llama.cpp 1.1.0 de Homebrew, build 12774):
+- `cupo.py` con la ficha de MUESTRA (RTX 2060, 6,144 MiB): 144 KiB por token; vLLM 10,318 tokens de KV → 2 conversaciones de 4,096 (lo mismo que `elegir.py`: 10,318 y `--max-num-seqs 2`); vllm-omision con 14,687 tokens para 40,960 pedidos → no arranca; llama.cpp 20,980 (llama-2 pide 8,192, llama-8 16,384). Con `--vram 4096`: ningún vLLM arranca; llama.cpp tendría 6,417 tokens.
+- El ensayo real (`mac/ensayo.sh`, ≈ 2 min; la Mac estaba ocupada, carga del sistema ≈ 40): con 1, 2 y 4 personas, cero errores; TTFT p95 338, 405 y 801 ms; TPOT p95 49, 80 y 86 ms. Entre corridas del mismo día, el TTFT p95 con 4 osciló entre 801 y 1,245 ms. El log: `n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'` y **KV 1,152.00 MiB** para 8,192 tokens (la cuenta, exacta). Las preguntas miden ≈ 90 tokens con el prompt de sistema.
+- `verificar.py`: 9/9 con la solución; con el esqueleto, 4/9 (`mundo`, `scripts`, `entrada`, `criterio`) y cada check dice su paso. Las 6 fallas rompen su check y se arreglan; al final 9/9.
+- El zip de `dist/` (≈ 130 KB), recién descomprimido, pasa `verificar.py mundo scripts entrada`.
+- **No se probó**: nada con CUDA. `motor.sh` y `carga.sh` no han corrido contra la laptop; las cifras de la laptop en la página son de las MUESTRAS.
+
+**Revisión de hechos** (2026-12-12, código y documentación oficiales en los tags fijados; notas en la carpeta de la sesión, `a6-revision-hechos.md`):
+- **vLLM v0.35.0**: `--max-num-seqs` vale 256 en GPUs de menos de 70 GiB con `vllm serve`; `--max-num-batched-tokens` 2048 y chunked prefill prendido. El tamaño del KV y la concurrencia salen en **una** línea: «GPU KV cache size: N tokens, Maximum concurrency for 4,096 tokens per request: X x». Métricas: `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc` (0 a 1), `vllm:num_preemptions_total` (`gpu_cache_usage_perc` ya no existe). Las que pasan de `max-num-seqs` esperan en una fila sin tope; si se llena el KV, preemption por recálculo (FCFS: sale la última que entró). `--gpu-memory-utilization` es fracción de toda la VRAM.
+- **llama.cpp v1.1.1**: `-np` vale -1 (auto: 4 slots con `kv_unified`); con `-np N` explícito, `kv_unified` apagado y cada slot recibe `n_ctx ÷ N` (múltiplo de 256). `--cont-batching` prendido; las que sobran se difieren (`llamacpp:requests_deferred`). `--metrics` apagado de omisión; **no** existe `llamacpp:kv_cache_usage_ratio`. `cache_prompt` vale true. Confirmado en la Mac con `-c 8192 -np 4`: `n_ctx_seq = 2048`, `kv_unified = 'false'`, «KV buffer size = 1152.00 MiB».
+- **Qwen3-4B**: 36 capas, 8 cabezas de KV, 128 por cabeza (144 KiB por token), contexto de 40,960.
+- **Sin fuente oficial, y dicho así**: `UTIL=0.90`, los 300 MiB de Windows, el programa de vLLM ≈ 1.5 GiB y el de llama.cpp ≈ 0.5, el `TPOT_P95_MS=150`, los tiempos de la laptop y las velocidades de las muestras.
+
+**Decisiones sin el dueño** (regla 9):
+- **El criterio** (antes de medir): atiende a N si con N a la vez hay cero errores, TTFT p95 ≤ 3,000 ms (el «≤ 3 s al primer token» del caso) y TPOT p95 ≤ 150 ms (supuesto: ≈ 6.7 tokens/s, más rápido que leer); «atiende» = el nivel más alto que pasa con todos los de abajo. Gana el que atiende a más; empate → menor TTFT p95; diferencia < 100 ms → llama.cpp (imagen ≈ 2.5 GB contra ≈ 10, una pieza menos). Con 4 GB, llama.cpp directo.
+- **La escalera**: carga cerrada de 1, 2, 4 y 8 personas, 3 preguntas cada una, hasta 256 tokens, del mismo banco y semilla para los dos motores. 8 es el tope (el informe lo dice: puede que aguante más).
+- **Segura contra apuesta**: `vllm-2` (lo que cabe lleno, la cuenta de `elegir.py`) y `vllm-8` (8, apostando a preguntas cortas: piden ≈ 27 % del KV). En llama.cpp, slots de 4,096 con 2 y de 2,048 con 8, para que los dos quepan en los 20,980 tokens.
+- **Cache de prefijos prendida** en los dos motores: así se usarían (las preguntas comparten el prompt de sistema). La estación 5 la apagó para medir a una persona en limpio.
+- **El motor solo en 127.0.0.1** y la Mac por túnel de SSH (la falla `puerto-abierto`).
+- **Las cifras de IA Privada 3 en el recuadro**: solo cuentas (no medidas) de los dos lados; las medidas de la laptop, `null` hasta la corrida.
+
+**Para la estación 8** (la red de la casa): el motor que diga `informe.md` con las cargas reales (con las muestras, `llama-8`: `-np 8 -c 16384`), a cuántas personas atiende con el criterio, y su TTFT p95 en ese nivel. Si la laptop atiende a menos de lo que pide el aula, la estación 8 pone la fila delante (el gateway).
+
+### Hoja de corrida para el dueño (estación 6, ≈ 45 min con la laptop si la estación 5 ya dejó las imágenes y los modelos)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Todo va en la **Mac**; la laptop recibe los comandos por SSH. Pide la estación 2 hecha (`ssh laptop-dojo` entra y `docker run --gpus all` ve la GPU) y, de preferencia, la 5: su imagen de vLLM (≈ 10 GB) y su GGUF se reusan. El modelo AWQ sí se vuelve a bajar (≈ 2.7 GB), porque cada estación tiene su propia cache de Hugging Face (`~/dojo/servir/cache/hf`). Se usa el pipeline de la **solución**: el del kit es el esqueleto.
+
+0. **Preparar** · **Mac** · ≈ 5 min. No se pega nada.
+   ```bash
+   cd ~/Documents/ML_from_scratch && git pull
+   cp -R apps/taller-ai/kits/gpu-casa-servir ~/dojo-a6
+   cp -R apps/taller-ai/kits/gpu-casa-servir-solucion/pipeline ~/dojo-a6/pipeline
+   cd ~/dojo-a6
+   cp /ruta/a/gpu-casa-identifica/equipo.json entrada/equipo.json   # la ficha real de la estación 1
+   mkdir -p modelos && cp ~/dojo-a5/modelos/Qwen3-4B-Q4_K_M.gguf modelos/ 2>/dev/null || bash laptop/bajar.sh q4
+   python3 pipeline/cupo.py
+   bash mac/ensayo.sh
+   python3 verificar.py mundo scripts cupo carga informe criterio mac
+   ```
+   - Lo que deberías ver al final: 7/7 en verde. Si `entrada` falla con tu ficha real es lo esperado: las capturas de `entrada/` son MUESTRAS hasta el paso 6.
+   - Antes del paso 1: en Windows, cierra lo que use la GPU (juegos, videos, pestañas con video). Deja la laptop conectada: no tiene batería.
+1. **`### m5 copiar`** · **Mac** · segundos (o ≈ 3 min si tiene que bajar el GGUF en la laptop).
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo/servir/modelos'
+   tar -czf - caso.env laptop | ssh laptop-dojo 'tar -xzf - -C ~/dojo/servir'
+   ssh laptop-dojo 'cp ~/dojo/cuantizar/modelos/Qwen3-4B-Q4_K_M.gguf ~/dojo/servir/modelos/ 2>/dev/null || bash ~/dojo/servir/laptop/bajar.sh q4'
+   ssh laptop-dojo 'ls ~/dojo/servir ~/dojo/servir/laptop ~/dojo/servir/modelos'
+   ```
+2. **`### m5 vllm-omision`** · **Mac** · ≈ 3 min (más ≈ 3 min de bajar el AWQ la primera vez).
+   ```bash
+   caffeinate -i bash mac/carga.sh vllm-omision
+   ```
+   - Lo que deberías ver (la cuenta de `cupo.py`, no medido): `estado=no-arranco` y, en `error`, «To serve at least one request with the models's max seq len (40960), (5.62 GiB KV cache is needed, which is larger than the available KV cache memory (≈ 2 GiB) … the estimated maximum model length is ≈ 14,687». Pega todo lo que imprime.
+3. **`### m5 vllm-2`** · **Mac** · ≈ 8 min.
+   ```bash
+   caffeinate -i bash mac/carga.sh vllm-2
+   ```
+   - Lo que deberías ver: «GPU KV cache size: ≈ 10,318 tokens, Maximum concurrency for 4,096 tokens per request: ≈ 2.52x» y las 4 líneas de la escalera (1, 2, 4, 8 a la vez) sin errores; con 4 y 8, TTFT de varios segundos (la fila). **Si no arranca**, pega también `cat entrada/vllm-2/captura.txt` y `python3 mundo/captura.py`, y sigue con los demás.
+4. **`### m5 vllm-8`** · **Mac** · ≈ 6 min.
+   ```bash
+   caffeinate -i bash mac/carga.sh vllm-8
+   ```
+   - Lo que deberías ver: el mismo KV que vllm-2 y la escalera sin errores. Después, `python3 -c "import json; [print(n['personas'], n['metricas']) for n in json.load(open('entrada/vllm-8/carga.json'))['niveles']]"`: `preemptions` debería quedar en 0 (la cuenta: 8 preguntas piden ≈ 27 % del KV). Pégalo debajo.
+5. **`### m5 llama-2`** · **Mac** · ≈ 6 min.
+   ```bash
+   caffeinate -i bash mac/carga.sh llama-2
+   ```
+   - Lo que deberías ver: «n_slots = 2, n_ctx_slot = 4096, kv_unified = 'false'», «KV buffer size = 1152.00 MiB», `offloaded 37/37 layers` y la escalera sin errores.
+6. **`### m5 llama-8`** · **Mac** · ≈ 6 min.
+   ```bash
+   caffeinate -i bash mac/carga.sh llama-8
+   ```
+   - Lo que deberías ver: «n_slots = 8, n_ctx_slot = 2048», «KV buffer size = 2304.00 MiB» y la escalera sin errores ni fila hasta 8.
+7. **`### m6 informe`** y **`### m6 verificar`** · **Mac** · ≈ 5 s.
+   ```bash
+   python3 pipeline/cupo.py && python3 pipeline/informe.py
+   python3 verificar.py
+   ```
+   - Lo que deberías ver: 9/9, `informe.md` sin «MUESTRA» en la primera línea, y `listo` diciendo «tu laptop» con el motor de la estación 8. **El criterio no se mueve** al ver los números.
+8. **Manda a la sesión**: `laptop.log`, `entrada/equipo.json`, las 5 carpetas de `entrada/` (`captura.txt` y `carga.json`), `cupo.md` e `informe.md`. Los modelos se quedan en la laptop.
+
+**Supuestos que confirma la corrida**:
+- vLLM reporta ≈ 10,318 tokens de KV con `UTIL=0.90` en la laptop (la cuenta, con 1.5 GiB de programa y 300 MiB de Windows), y vllm-omision no arranca por KV.
+- llama.cpp v1.1.1 en CUDA reserva lo mismo que en Metal (1,152 y 2,304 MiB de KV) y cabe con 8 slots.
+- vllm-8 no tiene preemptions con estas preguntas.
+- vllm-2 y llama-2 no pasan el criterio con 4 (la fila); vllm-8 y llama-8 sí con 8. Quién gana y por cuánto (las muestras dicen llama-8).
+- Si `TPOT_P95_MS=150` (el supuesto) resulta ser lo que tumba algún nivel, el informe lo dice (`cumple()` da la razón) y el dueño decide si el supuesto se queda, **antes** de volver a medir.
+- Los tiempos de la laptop de `CLAUDE.md`, el README y la página.
+
+**Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-servir-solucion/corridas/`, copiar las capturas y cargas reales a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`, llenar las 4 cifras pendientes del recuadro de IA Privada 3) y revisar los supuestos de arriba y los de `caso.env`.
