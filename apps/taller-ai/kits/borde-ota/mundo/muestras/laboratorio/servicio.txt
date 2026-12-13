@@ -1,0 +1,43 @@
+# servicio | servicio.sh v1 | MUESTRA del kit | 2026-12-14T09:42:23-0600 | host jetson-dojo
+
+### config
+imagen dojo/banda-ota:1ee99bb49f6e
+volumenes dojo-modelos dojo-motores dojo-datos
+### comandos
+docker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -v dojo-modelos:/modelos -e DOJO_BANDA=b1 dojo/banda-ota:1ee99bb49f6e banda
+docker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-ota:1ee99bb49f6e enviador
+### espera
+t,banda,salud_banda,enviador,salud_enviador
+0.0,running,starting,running,starting
+4.2,running,starting,restarting,unhealthy
+6.4,running,healthy,restarting,unhealthy
+6.5,running,healthy,restarting,unhealthy,se acabó la espera
+### inspect
+/banda restart=unless-stopped runtime=runc memoria=1207959552 reinicios=0
+  monta volume dojo-motores → /motores rw=true
+  monta volume dojo-datos → /datos rw=true
+  monta volume dojo-modelos → /modelos rw=true
+/enviador restart=unless-stopped runtime=runc memoria=134217728 reinicios=6
+  monta volume dojo-datos → /datos rw=true
+  monta bind /home/dojo/dojo/offline/secretos/token → /run/secretos/token rw=false
+  monta volume 3eb192e198bc11f7d8e55ab13f64ef096cda85a3c0586dfdfe0ff4c4d62d29ee → /modelos rw=true
+  monta volume c63f113199b9f76c6fb4d510d8300b94b678af662c2c129b6de85541b6732b79 → /motores rw=true
+### logs_banda
+### supervisor
+sin estado.json: la banda de la estación 6 tal cual (falta adoptar)
+hijo servicio.py banda
+### banda
+version banda.py v1
+host 2f9921e493f9
+banda b1
+arranque 74b410a628104a36943e41bfbc9b4dd5
+fuente camara
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=0 pendientes=0 arranques=1 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=500 (max_page_count 128000)
+fotos umbral_duda=0.82 cada=2 max_hora=60 max_mb=200 reserva_mb=1024
+cadena nvarguscamerasrc sensor-id=0 → nvvidconv → tubo (1280×720 @ 30)
+### corre
+### fin

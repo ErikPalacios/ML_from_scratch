@@ -1,0 +1,28 @@
+# instalar | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:10:43-0600 | host jetson-dojo
+
+### comando
+ranuras.py instalar /entrante/m2-c600309dae43
+# ota | ranuras.py v1 | 2026-12-14T17:10:44+00:00 | host fcf8908b922f
+### paquete
+ruta /entrante/m2-c600309dae43
+version m2-c600309dae43
+padre m1-2d4423c60ed4
+archivos 9
+hash_ok si
+### instalar
+destino b
+bytes 98895988
+s_copiar 9.8
+reparado nada
+anterior_pisada no
+s_instalar 11.2
+sigue bash ~/dojo/ota/construir.sh b
+### estado
+{"activa": "a", "anterior": null, "base": null, "candidata": null, "construir": null, "criterio_sha256": null, "esquema": "borde/ota-estado v1", "fase": "normal", "intentos": 0, "sana": false, "sombra": null, "vigilancia": null}
+### ranuras
+a lista m1-2d4423c60ed4 engine=9b0e4d11b675 llave=259eac7f49e3
+b copiada m2-c600309dae43 engine=- llave=-
+### codigo
+0
+segundos 0.5
+### fin

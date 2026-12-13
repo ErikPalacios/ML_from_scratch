@@ -1,0 +1,87 @@
+{
+  "esquema": "borde/offline v1",
+  "muestra": true,
+  "para": "estaciones 7 (ota: reentrenar con las fotos dudosas) y 8 (vigila)",
+  "imagen": "dojo/banda-offline:22e4df348ecc",
+  "base_b5": "dojo/banda:9948ce17f47b",
+  "contenedores": {
+    "banda": "banda",
+    "enviador": "enviador"
+  },
+  "volumen_datos": "dojo-datos",
+  "volumen_motores": "dojo-motores",
+  "docker_run": {
+    "banda": "docker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc banda",
+    "enviador": "docker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador"
+  },
+  "receptor": "http://192.168.1.7:8765",
+  "token": {
+    "mac": "~/dojo-b6/secretos/token",
+    "jetson": "~/dojo/offline/secretos/token",
+    "contenedor": "/run/secretos/token (solo lectura)"
+  },
+  "recibido": {
+    "base": "~/dojo-b6/recibido/recibido.db",
+    "fotos": "~/dojo-b6/recibido/fotos/"
+  },
+  "evento": {
+    "version": "evento v1",
+    "id": "<banda>-<arranque8>-<seq>",
+    "campos": [
+      "id",
+      "banda",
+      "arranque",
+      "seq",
+      "hora",
+      "hora_mono",
+      "producto",
+      "orden",
+      "veredicto",
+      "top1",
+      "confianza",
+      "p_min",
+      "cuadros",
+      "modelo",
+      "engine",
+      "foto",
+      "fuente"
+    ]
+  },
+  "entrega": "al menos una vez + id idempotente (INSERT OR IGNORE en la Mac): efectivamente una vez",
+  "transporte": "HTTP en claro + Bearer token en la red local (riesgo escrito en la página; HMAC y TLS: lo que cambia)",
+  "topes": {
+    "BUFFER_MAX_MB": 500,
+    "DISCO_RESERVA_MB": 1024,
+    "FOTOS_MAX_MB": 200,
+    "FOTO_MAX_HORA": 60,
+    "UMBRAL_DUDA": 0.82,
+    "RETENER_ENVIADOS_S": 86400,
+    "LOTE": 50,
+    "ESPERA_MAX_S": 60,
+    "MAX_CUERPO": 1048576,
+    "MAX_FOTO": 262144
+  },
+  "cuentas": {
+    "eventos_dia": 57600,
+    "json_bytes": 320.0,
+    "eventos_mb_dia": 18.4,
+    "video_mb_dia": 43200,
+    "veces": 2344,
+    "fotos_dia_max": 1440,
+    "fotos_mb_dia": 11.2,
+    "dias_fotos": 17.8,
+    "buffer_mb_dia": 27.0,
+    "dias_buffer": 18.5,
+    "escritura_mb_dia_mac": 1085,
+    "amplificacion_mac": 59,
+    "alcanza": true,
+    "escritura_mb_dia_jetson": 818,
+    "amplificacion_jetson": 44
+  },
+  "huellas": {
+    "cuentas.json": "a57d6489321d5093988aef30c6ac349abcf74e5461b65efd441c0f79e3d11583",
+    "entrega.json": "964ca3435cb62d48ade80770b372f42967fe8754d9e26f1f36821c9a20c15794",
+    "cortes.json": "2d331a6082d2d60e4a329938d1721b01f24e1667010bb63c382b385a36cd5fad",
+    "disco.json": "0194db5c031667c2a5d24773c3013168ca46f4ec55c1f8bc00259f71b3aab270"
+  }
+}

@@ -1,0 +1,32 @@
+# preparar | preparar.sh v1 | MUESTRA del kit | 2026-12-14T09:40:12-0600 | host jetson-dojo
+
+### estacion6
+ok /home/dojo/dojo/offline/decision-b5.json
+ok /home/dojo/dojo/offline/caso.env
+ok /home/dojo/dojo/offline/receptor.url
+ok /home/dojo/dojo/offline/secretos/token
+ok /home/dojo/dojo/offline/imagen.txt
+imagen_b6 dojo/banda-offline:22e4df348ecc
+### imagen
+imagen dojo/banda-ota:1ee99bb49f6e
+id sha256:5c2e8a41d7f09b3e6a1c4d8f2b7e0a9c3d6f1e4b8a2c5d7f0e3b6a9c1d4e7f2a
+arquitectura linux/arm64
+bytes 851767303
+ota ranuras.py v1 · criterio con evaluar_sombra
+### volumenes
+volumen dojo-motores /var/lib/docker/volumes/dojo-motores/_data
+volumen dojo-datos /var/lib/docker/volumes/dojo-datos/_data
+volumen dojo-modelos no existe (lo crea el primer uso)
+### banda
+contenedor /banda running salud=healthy imagen=dojo/banda-offline:22e4df348ecc memoria=1207959552 restart=unless-stopped
+### memoria
+MemTotal:        4050944 kB
+MemAvailable:    2156544 kB
+SwapTotal:       2025472 kB
+SwapFree:        2025472 kB
+necesita_construir_mb 2324
+cgroup tmpfs · docker cgroupfs cgroup v1
+### disco
+/dev/mmcblk0p1   59G   21G   36G  37% /
+libre_mb 36864
+### fin

@@ -1,0 +1,47 @@
+# mac-ranuras | probar-ranuras.sh v1 | 2026-12-13T09:15:36-0600 | host tu-mac
+# ranuras.py en tu Mac (Python 3.14.3), con engines falsos y carpetas en lugar de volúmenes
+
+### preparar
+paquetes m1 (igual), bueno y roto (un byte cambiado en model.onnx)
+### adoptar
+✓ adoptar: el modelo de siempre en la ranura a, lista
+### instalar
+hash_ok si
+destino b
+bytes 7776
+✓ instalar va a la ranura que NO corre (b) y no cambia la activa
+motivo el paquete no pasa: model.onnx: el sha256 no cuadra con el manifiesto
+✓ un byte cambiado: instalar se niega (código 10) y la ranura b sigue como estaba
+motivo la ranura b está «copiada», no «lista»: no se puede promoverla
+✓ promover a una ranura sin engine verificado: se niega (código 14), ni con --forzar
+### reparar
+a mano: b → .b.viejo (un corte entre los dos rename) y un temporal .b.tmp-999
+deshecho: .b.viejo → b (el corte fue entre los dos rename)
+borrado .b.tmp-999
+✓ reparar: la ranura b volvió y el temporal se borró
+### memoria
+memavailable_mb 2106
+necesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)
+cabe no
+✓ construir en caliente con 2106 MiB libres: se niega (código 6) → ventana
+✓ con memoria (3300 MiB, la ventana): ranura b lista y verificada
+### sombra
+iniciada ranura b version m2-88b2b01b069c
+pares_min 1000 (≈ 25 min de banda a un producto cada 1.5 s)
+✓ sombra de b: la activa sigue siendo a
+motivo la fase es «sombra» y usa la ranura b
+✓ instalar durante la sombra: se niega (código 11)
+motivo no hay evaluación de m2-88b2b01b069c con el criterio de la sombra
+✓ promover sin evaluar: se niega (código 13)
+motivo criterio.json cambió después de iniciar la sombra (9bc086a1a6f7 contra 1f5442fcf053)
+✓ criterio cambiado después de iniciar la sombra: evaluar se niega (código 12)
+### historial
+adoptar m1-1dc29de53507
+construir m1-1dc29de53507
+instalar m2-88b2b01b069c
+construir m2-88b2b01b069c
+sombra_iniciar m2-88b2b01b069c
+sombra_parar m2-88b2b01b069c
+### resumen
+fallas 0
+### fin

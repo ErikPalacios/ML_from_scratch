@@ -1,0 +1,125 @@
+# mac-rollback | probar-rollback.sh v1 | 2026-12-13T09:15:40-0600 | host tu-mac
+# en un contenedor de la Mac, con engines falsos: no es la Jetson (sin GPU ni TensorRT; la banda reproduce la captura sintética 40× más rápido)
+
+### config
+imagen dojo/banda-ota:1ee99bb49f6e
+docker 29.2.0 linux/arm64
+criterio acuerdo_ok_min=0.97 caidas_max=0 fps_meta=15 intentos_max=3 margen_no_peor=1.0 p99_max_vs_campeon=1.5 p99_min_cuadros=500 pares_min=1000 umbral_duda=0.82 vigilancia_min_productos=400 z_vigilancia=3
+banda --fuente sintetica --ritmo 40 · VIGILAR_CADA_S=1 · ARRANQUE_MAX_S=20 · construir falso 1 s · MemAvailable falso: 2106 con la banda, 3300 en la ventana
+  paquete falso m1-7de4728b6076 · igual · 7 archivos
+  paquete falso m2-88b2b01b069c · bueno · 7 archivos
+  paquete falso m2-4fd0844d8180 · cae-en-la-banda · 7 archivos
+  paquete falso m2-885b000478c1 · peor · 7 archivos
+  paquete falso m2-6f80112db4e3 · peor-en-campo · 7 archivos
+### a-bueno
+  destino b
+  bytes 7776
+  s_copiar 0.01
+  ### espera
+  t,fase,banda,salud
+  0.2,construir,running,healthy
+  1.6,construir,running,starting
+  3.0,normal,running,starting
+  ### ventana
+  intento 1
+  motivo None
+  ranura b
+  resultado lista
+  s_construir 1.0
+  s_parada 2.0
+  s_ventana 1.0
+  verificacion True
+  codigo 6 codigo 6 codigo 0 resultado lista s_construir 1.0 s_parada 2.0 
+  → $TMPDIR/tmp.XXXXXXXXXX/capturas/construir-b.txt
+✓ la ranura b quedó lista en la ventana (la banda construyó al arrancar)
+  ventana {'intento': 1, 'motivo': None, 'ranura': 'b', 'resultado': 'lista', 's_construir': 1.0, 's_parada': 2.0, 's_ventana': 1.0, 'verificacion': True}
+  iniciada ranura b version m2-88b2b01b069c
+  pares_min 1000 (≈ 25 min de banda a un producto cada 1.5 s)
+  tope 1408 MB
+  filas 1000
+  cuadros_ms 15500
+  decision promover
+  razon 1000 pares sin caídas; dudosos -4.0 pt (± 0.6); acuerdo 1.000 en 435 ok firmes; p99 1.02×
+  metricas {"acuerdo_ok": 1.0, "caidas": 0, "cuadros_ms": 15500, "desacuerdos_donde_campeon_no": 0, "dif_dudosos_pt": -4.0, "ee_dif_pt": 0.62, "filas": 1000, "fps_banda": 18.8, "ok_firmes": 435, "p99_campeon_ms": 32.4, "p99_candidato_ms": 33.048, "p99_razon": 1.02, "pares": 1000, "tasa_dudosos_campeon": 0.087, "tasa_dudosos_candidato": 0.047}
+  ranura b
+  version m2-88b2b01b069c
+  anterior a (m1-7de4728b6076)
+  forzado no
+  (en 19.6 s)
+✓ vigilancia: confirmó el modelo nuevo (activa b, fase normal)
+  historial evaluar {"decision": "promover", "version": "m2-88b2b01b069c"}
+  historial evaluar {"decision": "promover", "version": "m2-88b2b01b069c"}
+  historial promover {"a": "m2-88b2b01b069c", "de": "m1-7de4728b6076", "forzado": false, "ranura": "b"}
+  historial arranque {"intento": 1, "version": "m2-88b2b01b069c"}
+  historial sana {"version": "m2-88b2b01b069c"}
+  historial confirmar {"version": "m2-88b2b01b069c"}
+### b-cae-en-la-banda
+  ranura b lista (verificó bien: en el contenedor de la OTA sí carga)
+  decision rechazar
+  razon el candidato se cayó 3 veces (caidas_max 0)
+✓ la sombra lo rechaza: el candidato no carga en la banda (caídas)
+  ranura b
+  version m2-4fd0844d8180
+  forzado si
+  (en 8.0 s)
+✓ regresó SOLA a la ranura a
+  ranura b regresada · reinicios de Docker 6
+  historial evaluar {"decision": "rechazar", "version": "m2-4fd0844d8180"}
+  historial sombra_parar {"version": "m2-4fd0844d8180"}
+  historial promover {"a": "m2-4fd0844d8180", "de": "m1-7de4728b6076", "forzado": true, "ranura": "b"}
+  historial arranque {"intento": 1, "version": "m2-4fd0844d8180"}
+  historial arranque {"intento": 2, "version": "m2-4fd0844d8180"}
+  historial arranque {"intento": 3, "version": "m2-4fd0844d8180"}
+  historial regresar {"a": "m1-7de4728b6076", "de": "m2-4fd0844d8180", "motivo": "3 arranques seguidos sin llegar a sana"}
+✓ la banda volvió a sana con el modelo anterior
+### c-peor
+  filas 1000
+  cuadros_ms 15250
+  decision rechazar
+  razon dudosos: el candidato deja 5.9 pt más que el campeón (± 0.8 pt de error estándar; margen_no_peor 1.0 pt)
+  metricas {"acuerdo_ok": 1.0, "caidas": 0, "cuadros_ms": 15250, "desacuerdos_donde_campeon_no": 0, "dif_dudosos_pt": 5.9, "ee_dif_pt": 0.75, "filas": 1000, "fps_banda": 18.8, "ok_firmes": 427, "p99_campeon_ms": 32.38, "p99_candidato_ms": 32.38, "p99_razon": 1.0, "pares": 1000, "tasa_dudosos_campeon": 0.095, "tasa_dudosos_candidato": 0.154}
+✓ la sombra rechaza al peor (dudosos)
+  codigo 13
+  motivo la evaluación dice «rechazar»: dudosos: el candidato deja 5.9 pt más que el campeón (± 0.8 pt de error estándar; margen_no_peor 1.0 pt)
+✓ promover se niega sin evaluar = promover (código 13)
+### c-peor-en-campo
+  destino b
+  decision promover
+  razon 1000 pares sin caídas; dudosos -3.3 pt (± 0.6); acuerdo 1.000 en 436 ok firmes; p99 1.02×
+  ranura b
+  version m2-6f80112db4e3
+  (en 19.8 s)
+✓ la vigilancia lo regresó sola (en campo deja más dudosos que en la sombra)
+  historial promover {"a": "m2-6f80112db4e3", "de": "m1-7de4728b6076", "forzado": false, "ranura": "b"}
+  historial arranque {"intento": 1, "version": "m2-6f80112db4e3"}
+  historial sana {"version": "m2-6f80112db4e3"}
+  historial regresar {"a": "m1-7de4728b6076", "de": "m2-6f80112db4e3", "motivo": "vigilancia: dudosos 20.5% > 7.3% (la sombra midió 4.3%; + 3 errores estándar)"}
+### d-engine-corrupto
+  antes: b lista m2-88b2b01b069c engine=8f06d840c407 llave=dd97ab131e89
+  un bit cambiado en /motores/resnet50-fp16-dd97ab131e89.engine
+  sombra iniciar b → codigo 10 motivo el engine de la ranura b ya no es el que se verificó (su sha256 cambió) 
+  promover --forzar → codigo 10 motivo el engine de la ranura b ya no es el que se verificó (su sha256 cambió) 
+  verificar b → motivo el sha256 del engine (30f43903ac13) no es el de ranura.json (8f06d840c407) 
+✓ nadie usó el engine corrupto: activa a, ranura b fallida
+### e-docker-kill
+  docker kill a media ventana (construyendo)
+  banda exited salió=137 · fase construir · estado.json se lee: si
+✓ con docker kill, unless-stopped NO la levanta (cuenta como parada a mano)
+  docker start a mano
+  (en 9.4 s)
+✓ siguió construyendo sola al volver: 2º intento, ranura b lista
+  ventana {'intento': 2, 'motivo': None, 'ranura': 'b', 'resultado': 'lista', 's_construir': 8.01, 's_parada': 15.5, 's_ventana': 8.0, 'verificacion': True}
+  -- instalar cortado a media copia
+  docker kill del contenedor de instalar a media copia (ya había escrito: .b.tmp-1 )
+  estado antes: a None normal · después: a None normal
+✓ el estado no cambió (el puntero es estado.json; la copia iba a un temporal)
+  ### reparar
+  borrado .b.tmp-1
+✓ reparar borró el temporal (.b.tmp-1)
+  destino b
+  bytes 7769
+✓ instalar otra vez: ranura b copiada
+### resumen
+segundos 281.6
+fallas 0
+### fin

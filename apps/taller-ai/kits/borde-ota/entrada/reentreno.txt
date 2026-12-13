@@ -1,0 +1,21 @@
+# reentreno | reentrenar.py v1 | MUESTRA del kit | 2026-12-14T10:50:19-0600 | host laptop-dojo
+
+### config
+dispositivo=cuda precision=fp16 batch=96 epocas=2 lr=0.0001 subconjunto=no
+pesos=/a4/corridas/laptop-fp16/pesos.pt sha256=7c3e91a0d4f2b85e6a1c9d3f0b7e24a8c5d1f6e9b3a07c2d8e4f1a6b9c0d3e5f
+fotos a4_train=1710 campo_train=115 prueba=1601 campo_test=60
+versiones python=3.12.12 torch=2.15.0 torchvision=0.30.0
+### antes
+prueba=0.9238 campo_test=0.5833
+### epocas
+epoca,perdida,fotos_s,segundos,pasos,saltados
+1,0.4127,186.3,9.8,19,0
+2,0.3318,191.0,9.6,19,0
+### despues
+prueba=0.9219 campo_test=0.7333
+### export
+onnx_sha256=c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497 opset=13 bytes=94056924 paridad_ok=True
+minutos=1.9
+### reentreno_json
+{"antes": {"campo_test": {"exactitud": 0.5833, "fotos": 60, "por_clase": {"Apple": [3, 7], "Juice": [9, 9], "Melon": [1, 5], "Milk": [7, 10], "Orange": [0, 1], "Pear": [1, 2], "Pepper": [0, 3], "Potato": [2, 4], "Satsumas": [1, 2], "Soy-Milk": [0, 0], "Soyghurt": [4, 4], "Tomato": [6, 6], "Yoghurt": [1, 7]}}, "prueba": {"exactitud": 0.9238, "fotos": 1601, "por_clase": {"Apple": [255, 276], "Juice": [208, 219], "Melon": [149, 153], "Milk": [154, 164], "Orange": [45, 56], "Pear": [96, 108], "Pepper": [106, 110], "Potato": [64, 70], "Satsumas": [51, 68], "Soy-Milk": [54, 58], "Soyghurt": [44, 47], "Tomato": [93, 100], "Yoghurt": [160, 172]}}}, "batch": 96, "despues": {"campo_test": {"exactitud": 0.7333, "fotos": 60, "por_clase": {"Apple": [6, 7], "Juice": [9, 9], "Melon": [2, 5], "Milk": [10, 10], "Orange": [0, 1], "Pear": [1, 2], "Pepper": [0, 3], "Potato": [2, 4], "Satsumas": [1, 2], "Soy-Milk": [0, 0], "Soyghurt": [4, 4], "Tomato": [6, 6], "Yoghurt": [3, 7]}}, "prueba": {"exactitud": 0.9219, "fotos": 1601, "por_clase": {"Apple": [252, 276], "Juice": [208, 219], "Melon": [149, 153], "Milk": [153, 164], "Orange": [46, 56], "Pear": [96, 108], "Pepper": [106, 110], "Potato": [64, 70], "Satsumas": [53, 68], "Soy-Milk": [52, 58], "Soyghurt": [44, 47], "Tomato": [93, 100], "Yoghurt": [160, 172]}}}, "dispositivo": "cuda", "epocas": 2, "esquema": "borde/ota-reentreno v1", "fotos": {"a4_train": 1710, "campo_test": 60, "campo_train": 115, "prueba": 1601}, "host": "laptop-dojo", "lr": 0.0001, "minutos": 1.9, "onnx_sha256": "c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497", "opset": 13, "padre_onnx_sha256": "2d4423c60ed489f406b85c00c9a970b731f4d5205820aa1330f01ca488885151", "paridad_ok": true, "precision": "fp16", "subconjunto": null, "versiones": {"torch": "2.15.0"}}
+### fin

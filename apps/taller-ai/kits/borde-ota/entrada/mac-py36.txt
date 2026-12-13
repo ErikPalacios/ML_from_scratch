@@ -1,0 +1,44 @@
+# mac-py36 | probar-py36.sh v1 | 2026-12-13T09:15:38-0600 | host tu-mac
+# en contenedores de tu Mac: la imagen de la estación 7 (sin GPU) y python:3.6-slim
+
+### lados
+imagen dojo/banda-ota:1ee99bb49f6e python 3.6.9 numpy 1.13.3
+slim python 3.6.15
+### importar_imagen
+importa ranuras
+importa sombra
+importa falso
+importa servicio_ota
+importa criterio
+codigo 0
+### importar_slim
+(sin numpy ni TensorRT: solo lo que no los pide al importar)
+importa ranuras
+importa criterio
+codigo 0
+### prohibido
+(capture_output=, .fromisoformat(, import dataclasses: 3.6 no los tiene; := y list[str] ya revientan al importar)
+lineas 0
+### criterio
+sombra promover · 1200 pares sin caídas; dudosos +0.2 pt (± 0.3); acuerdo 1.000 en 494 ok firmes; p99 1.02×
+sombra_corta esperar
+vigilancia_bien confirmar
+vigilancia_mal regresar
+vigilancia_lenta regresar
+codigo 0
+### ranuras_en_la_imagen
+# ranuras.py en tu Mac (Python 3.6.9), con engines falsos y carpetas en lugar de volúmenes
+✓ adoptar: el modelo de siempre en la ranura a, lista
+✓ instalar va a la ranura que NO corre (b) y no cambia la activa
+✓ un byte cambiado: instalar se niega (código 10) y la ranura b sigue como estaba
+✓ promover a una ranura sin engine verificado: se niega (código 14), ni con --forzar
+✓ reparar: la ranura b volvió y el temporal se borró
+✓ construir en caliente con 2106 MiB libres: se niega (código 6) → ventana
+✓ con memoria (3300 MiB, la ventana): ranura b lista y verificada
+✓ sombra de b: la activa sigue siendo a
+✓ instalar durante la sombra: se niega (código 11)
+✓ promover sin evaluar: se niega (código 13)
+✓ criterio cambiado después de iniciar la sombra: evaluar se niega (código 12)
+fallas 0
+codigo 0
+### fin

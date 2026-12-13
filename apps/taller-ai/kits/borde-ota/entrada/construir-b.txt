@@ -1,0 +1,70 @@
+# construir-b | construir.sh v1 | MUESTRA del kit | 2026-12-14T11:12:12-0600 | host jetson-dojo
+
+### en_caliente
+# ota | ranuras.py v1 | 2026-12-14T17:12:13+00:00 | host b251762e2734
+### memoria
+memavailable_mb 2106
+limite_contenedor_mb sin límite
+necesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)
+ventana no (la banda corre)
+cabe no
+### alto
+codigo 6
+motivo no cabe construir con la banda corriendo: 2106 MiB libres y construir pide 2324
+significa TensorRT pide el workspace (1024 MiB) y su reserva; con la banda y su engine cargados no hay. El engine nuevo se construye ANTES de cambiar de ranura, sí, pero con la banda parada: una ventana
+arreglos:
+  - bash ~/dojo/ota/construir.sh <ranura>   (pide la ventana: la banda construye al arrancar y vuelve sola)
+codigo 6
+### tope_ventana
+docker update --memory 3072m --memory-swap 6144m banda
+tope 3072 MB
+### pedir
+# ota | ranuras.py v1 | 2026-12-14T17:12:13+00:00 | host 3af2d9868c84
+### ventana
+pedida ranura b version m2-c600309dae43
+la banda lo nota en ≤ 10 s, sale (código 9), Docker la levanta y construye ANTES de arrancar la pipeline
+mientras construye la banda está PARADA (≈ 446.53 s en la estación 5)
+al terminar vuelve sola a fase normal (lista o fallida) y arranca con el modelo de siempre
+codigo 0
+### espera
+t,fase,banda,salud
+0.3,construir,restarting,unhealthy
+5.4,construir,running,starting
+484.8,normal,running,starting
+### ventana
+intento 1
+motivo None
+ranura b
+resultado lista
+s_construir 446.53
+s_parada 481.2
+s_ventana 447.1
+verificacion True
+### logs_banda
+  s_construir 446.53
+  engine_bytes 49208516
+  engine_sha256 86d5ff37c00dd624fce9129cfe93bd4033e2b77df8d41019f2f0d83a5ec2922e
+  ### verificacion
+  dmax 0.01
+  top1_iguales 32
+  estado lista
+  ### ventana
+  motivo None
+  ranura b
+  resultado lista
+  s_construir 446.53
+  s_parada 481.2
+  s_ventana 447.1
+  activa a m1-2d4423c60ed4 · fase normal · intentos 0
+  ### motor
+  ### banda
+  ### corre
+### tope_normal
+docker update --memory 1152m --memory-swap 2304m banda
+tope 1152 MB
+### estado
+{"activa": "a", "anterior": null, "base": null, "candidata": null, "construir": null, "criterio_sha256": null, "esquema": "borde/ota-estado v1", "fase": "normal", "intentos": 0, "sana": false, "sombra": null, "ultima_ventana": {"intento": 1, "motivo": null, "ranura": "b", "resultado": "lista", "s_construir": 446.53, "s_parada": 481.2, "s_ventana": 447.1, "verificacion": true}, "vigilancia": null}
+### ranuras
+a lista m1-2d4423c60ed4 engine=9b0e4d11b675 llave=259eac7f49e3
+b lista m2-c600309dae43 engine=86d5ff37c00d llave=4bddc66b50cc
+### fin

@@ -1,0 +1,20 @@
+# Lo que nunca va al repo ni al zip: las fotos de la banda (campo/), los paquetes y los modelos (ONNX, pesos), los contextos
+# armados, bases de prueba y cachés. El campo, los paquetes y el reentreno viven fuera del kit (~/dojo-b7/).
+campo/
+paquete/
+reentreno/
+contexto/
+secretos/
+*.onnx
+*.pt
+*.engine
+*.npy
+*.db
+*.db-wal
+*.db-shm
+entrada/anteriores/
+entrada/llevar-*.txt
+__pycache__/
+*.pyc
+.taller/
+.respaldo/

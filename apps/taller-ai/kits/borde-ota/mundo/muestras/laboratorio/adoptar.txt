@@ -1,0 +1,34 @@
+# adoptar | ota.sh v1 | MUESTRA del kit | 2026-12-14T09:43:44-0600 | host jetson-dojo
+
+### comando
+ranuras.py adoptar 
+# ota | ranuras.py v1 | 2026-12-14T15:43:45+00:00 | host a37730d77bbc
+### gpu
+dev /dev/nvhost-ctrl-gpu si
+dev /dev/nvhost-gpu si
+dev /dev/nvhost-as-gpu si
+dev /dev/nvmap si
+cudart libcudart.so.10.2
+cuda_dispositivos 1 (cudaGetDeviceCount: 0 no error)
+compute_capability 5.3
+tensorrt 8.2.1.8 (/usr/lib/python3.6/dist-packages/tensorrt)
+l4t # R32 (release), REVISION: 7.1, GCID: 29818004, BOARD: t210ref, EABI: aarch64, DATE: Sat Feb 19 17:05:08 UTC 2022
+tarjeta NVIDIA Jetson Nano Developer Kit
+NVIDIA_VISIBLE_DEVICES all
+gpu_ok si
+tensorrt_ok si
+### adoptar
+desde /opt/dojo/modelo
+version m1-2d4423c60ed4
+ranura a
+archivos 4
+engine el de la estación 5 (misma llave): /motores/resnet50-fp16-259eac7f49e3.engine
+### estado
+{"activa": "a", "anterior": null, "base": null, "candidata": null, "construir": null, "criterio_sha256": null, "esquema": "borde/ota-estado v1", "fase": "normal", "intentos": 0, "sana": false, "sombra": null, "vigilancia": null}
+### ranuras
+a lista m1-2d4423c60ed4 engine=9b0e4d11b675 llave=259eac7f49e3
+b vacia - engine=- llave=-
+### codigo
+0
+segundos 0.5
+### fin

@@ -1,0 +1,15 @@
+{
+  "esquema": "borde/ota-criterio v1",
+  "nota": "El criterio para PROMOVER (después de la sombra) y para REGRESAR SOLO (después de promover), escrito ANTES de mirar la sombra, como los umbrales del gate. Viaja dentro del paquete (paquete/<version>/criterio.json); su sha256 queda en el estado al iniciar la sombra, y si alguien lo cambia después, evaluar se niega. Lo lee pipeline/criterio.py (en la Jetson: /opt/dojo/ota/criterio.py, Python 3.6). La sombra NO tiene la verdad (nadie etiqueta en la banda): mide que el candidato no rompe lo que ya estaba bien y no deja más dudosos; que es MEJOR se midió antes, en campo-test (el gate de paquete.py). De dónde sale cada número: pares_min = 1000 productos (≈ 25 min a un producto cada 1.5 s): con 300, una tasa de dudosos de 8 % tiene un error estándar de 1.6 puntos, y para distinguir 8 % de 5 % hacen falta ≈ 1,060 pares por modelo (cuenta de dos proporciones, α 0.05, potencia 80 %); c01-rollout también pide 1000. caidas_max = 0 (como c01-rollout: una excepción del candidato es una falla). umbral_duda = 0.82, el de la estación 6. acuerdo_ok_min = 0.97: en los productos donde el campeón dio «ok» firme (top-1 = la orden y p ≥ umbral_duda), el candidato da la misma clase en 97 de cada 100 [supuesto; c01-rollout pide 0.90 sobre todo el top-1]; los desacuerdos donde el campeón decía «no» se reportan y no cuentan (pueden ser justo el arreglo: Satsumas contra Orange). margen_no_peor = 1 punto: no inferioridad, el candidato puede tener a lo más 1 punto más de dudosos que el campeón (se reporta la diferencia y su error estándar pareado) [supuesto]; exigir «no más que el campeón» (razón 1.0) con muestras rechaza a un candidato igual de bueno ≈ la mitad de las veces. p99_max_vs_campeon = 1.5: el número de c01-rollout (allá, por el ruido de dos pods en la misma Mac; aquí son dos engines en serie en la misma GPU, otro ruido) con el p99 sacado de los ms crudos de cada cuadro, nunca promediando p99 por producto; p99_min_cuadros = 500, lo que pide c01 para no abortar por ruido. fps_meta = 15, la meta de la estación 3 (la estación 4 eligió 18.8 en 5 W). intentos_max = 3 arranques seguidos sin llegar a «sana» con el modelo nuevo, y se regresa solo (el contador de arranques de los dispositivos A/B: U-Boot bootlimit, Android A/B, Mender, RAUC) [supuesto]. vigilancia_min_productos = 400 (≈ 10 min): antes no se juzga la tasa; a los 400 se confirma o se regresa. z_vigilancia = 3: se regresa solo si la tasa de dudosos ya activo pasa la que midió la sombra del candidato por más de 3 errores estándar (con 8 % y 400 productos, 3 EE ≈ 4.1 puntos: una falsa alarma ≈ 1 de cada 740), o si los FPS caen bajo fps_meta [supuesto].",
+  "pares_min": 1000,
+  "caidas_max": 0,
+  "umbral_duda": 0.82,
+  "acuerdo_ok_min": 0.97,
+  "margen_no_peor": 1.0,
+  "p99_max_vs_campeon": 1.5,
+  "p99_min_cuadros": 500,
+  "fps_meta": 15,
+  "intentos_max": 3,
+  "vigilancia_min_productos": 400,
+  "z_vigilancia": 3
+}

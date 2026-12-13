@@ -1,0 +1,24 @@
+# historial | ota.sh v1 | MUESTRA del kit | 2026-12-14T12:00:14-0600 | host jetson-dojo
+
+### comando
+ranuras.py historial 
+# ota | ranuras.py v1 | 2026-12-14T18:00:15+00:00 | host 84294c728786
+### historial
+{"desde": "/opt/dojo/modelo", "engine": "lista", "t": "2026-12-14T15:43:45+00:00", "tipo": "adoptar", "version": "m1-2d4423c60ed4"}
+{"bytes": 98895988, "piso_anterior": false, "ranura": "b", "s_copiar": 9.8, "t": "2026-12-14T17:10:53+00:00", "tipo": "instalar", "version": "m2-c600309dae43"}
+{"ranura": "b", "t": "2026-12-14T17:12:14+00:00", "tipo": "ventana_pedida", "version": "m2-c600309dae43"}
+{"intento": 1, "ranura": "b", "t": "2026-12-14T17:12:23+00:00", "tipo": "ventana_inicio"}
+{"engine": "construido", "engine_sha256": "86d5ff37c00dd624fce9129cfe93bd4033e2b77df8d41019f2f0d83a5ec2922e", "ranura": "b", "s_construir": 446.53, "t": "2026-12-14T17:19:50+00:00", "tipo": "construir", "ventana": true, "verificacion": true, "version": "m2-c600309dae43"}
+{"intento": 1, "motivo": null, "ranura": "b", "resultado": "lista", "s_construir": 446.53, "s_parada": 481.2, "s_ventana": 447.1, "t": "2026-12-14T17:19:50+00:00", "tipo": "ventana_fin", "verificacion": true}
+{"intentos_antes": 0, "productos": 22, "t": "2026-12-14T17:20:31+00:00", "tipo": "sana", "version": "m1-2d4423c60ed4"}
+{"criterio_sha256": "1f5442fcf0532859b2c05be4c8c42b04019a485d2642a0ec8507ccb231c72a92", "ranura": "b", "t": "2026-12-14T17:21:24+00:00", "tipo": "sombra_iniciar", "version": "m2-c600309dae43"}
+{"intentos_antes": 0, "productos": 20, "t": "2026-12-14T17:22:10+00:00", "tipo": "sana", "version": "m1-2d4423c60ed4"}
+{"decision": "promover", "filas": 1000, "t": "2026-12-14T17:47:45+00:00", "tipo": "evaluar", "version": "m2-c600309dae43"}
+{"a": "m2-c600309dae43", "de": "m1-2d4423c60ed4", "engine_sha256": "86d5ff37c00dd624fce9129cfe93bd4033e2b77df8d41019f2f0d83a5ec2922e", "forzado": false, "ranura": "b", "t": "2026-12-14T17:48:23+00:00", "tipo": "promover"}
+{"intento": 1, "t": "2026-12-14T17:48:26+00:00", "tipo": "arranque", "tope": 3, "version": "m2-c600309dae43"}
+{"intentos_antes": 1, "productos": 20, "t": "2026-12-14T17:49:08+00:00", "tipo": "sana", "version": "m2-c600309dae43"}
+{"metricas": {"base_tasa": 0.073, "ee": 0.0127, "fps": 18.8, "limite": 0.111, "productos": 421, "tasa_dudosos": 0.0736}, "razones": ["421 productos: dudosos 7.4% (límite 11.1%)"], "t": "2026-12-14T17:59:17+00:00", "tipo": "confirmar", "version": "m2-c600309dae43"}
+### codigo
+0
+segundos 0.2
+### fin

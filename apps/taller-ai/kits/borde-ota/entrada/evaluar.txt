@@ -1,0 +1,16 @@
+# evaluar | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:47:44-0600 | host jetson-dojo
+
+### comando
+ranuras.py evaluar 
+# ota | ranuras.py v1 | 2026-12-14T17:47:45+00:00 | host cfeb3fd6528c
+### evaluar
+version m2-c600309dae43
+filas 1000
+cuadros_ms 15250
+decision promover
+razon 1000 pares sin caídas; dudosos -1.4 pt (± 0.9); acuerdo 0.986 en 438 ok firmes; p99 1.06×
+metricas {"acuerdo_ok": 0.9863, "caidas": 0, "cuadros_ms": 15250, "desacuerdos_donde_campeon_no": 41, "dif_dudosos_pt": -1.4, "ee_dif_pt": 0.93, "filas": 1000, "fps_banda": 18.8, "ok_firmes": 438, "p99_campeon_ms": 31.2, "p99_candidato_ms": 33.0, "p99_razon": 1.058, "pares": 1000, "tasa_dudosos_campeon": 0.087, "tasa_dudosos_candidato": 0.073}
+### codigo
+0
+segundos 0.3
+### fin
