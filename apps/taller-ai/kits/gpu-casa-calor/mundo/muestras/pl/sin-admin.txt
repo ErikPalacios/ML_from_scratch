@@ -1,0 +1,53 @@
+# pl | pl.ps1 v1 | 2026-12-12T09:12:40-06:00 | OMEN-LAB | MUESTRA del kit: no es de ninguna laptop
+
+### quien
+admin=False
+### power
+==============NVSMI LOG==============
+Timestamp                                 : Sat Dec 12 09:12:38 2026
+Driver Version                            : 621.47
+CUDA Version                              : 13.2
+Attached GPUs                             : 1
+GPU 00000000:01:00.0
+    GPU Power Readings
+        Average Power Draw                : N/A
+        Instantaneous Power Draw          : 6.42 W
+        Current Power Limit               : 80.00 W
+        Requested Power Limit             : 80.00 W
+        Default Power Limit               : 80.00 W
+        Min Power Limit                   : 1.00 W
+        Max Power Limit                   : 80.00 W
+    Power Samples
+        Duration                          : 2.36 sec
+        Number of Samples                 : 119
+### temperatura
+==============NVSMI LOG==============
+GPU 00000000:01:00.0
+    Temperature
+        GPU Current Temp                  : 44 C
+        GPU T.Limit Temp                  : N/A
+        GPU Shutdown Temp                 : 98 C
+        GPU Slowdown Temp                 : 93 C
+        GPU Max Operating Temp            : 87 C
+        GPU Target Temperature            : N/A
+        Memory Current Temp               : N/A
+        Memory Max Operating Temp         : N/A
+### limites-antes
+name, power.limit [W], enforced.power.limit [W], power.default_limit [W], power.min_limit [W], power.max_limit [W]
+NVIDIA GeForce RTX 2060, 80.00 W, 80.00 W, 80.00 W, 1.00 W, 80.00 W
+### pl-pedido
+antes=80 pedido=75
+### pl-windows
+Changing power management limit for GPU 00000000:01:00.0 is not allowed: Insufficient Permissions
+Treating as warning and moving on.
+All done.
+### pl-wsl
+Changing power management limit is not supported for GPU: 00000000:01:00.0.
+Treating as warning and moving on.
+All done.
+### limites-despues
+name, power.limit [W], enforced.power.limit [W], power.default_limit [W], power.min_limit [W], power.max_limit [W]
+NVIDIA GeForce RTX 2060, 80.00 W, 80.00 W, 80.00 W, 1.00 W, 80.00 W
+### energia
+GUID del plan de energía: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)
+### fin

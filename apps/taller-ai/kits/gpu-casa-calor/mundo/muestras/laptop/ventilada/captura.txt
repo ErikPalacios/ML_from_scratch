@@ -1,0 +1,17 @@
+# captura | motor.sh v3 | ventilada | 2026-12-12T10:05:00-06:00 | OMEN-LAB | MUESTRA del kit: no es de ninguna laptop
+
+### config
+config=llama-8 corrida=ventilada imagen=ghcr.io/ggml-org/llama.cpp:server-cuda12-v1.1.1 a_la_vez=8
+### windows-antes
+NVIDIA GeForce RTX 2060, 6144 MiB, 312 MiB, 621.47
+### arranque
+estado=listo segundos=14
+### windows-arriba
+NVIDIA GeForce RTX 2060, 6144 MiB, 5580 MiB, 621.47
+### windows-despues
+NVIDIA GeForce RTX 2060, 6144 MiB, 5610 MiB, 621.47
+### log
+srv    load_model: n_slots = 8, n_ctx_slot = 2048, kv_unified = 'false'
+llama_kv_cache:      CUDA0 KV buffer size = 2304.00 MiB
+load_tensors: offloaded 37/37 layers to GPU
+### fin

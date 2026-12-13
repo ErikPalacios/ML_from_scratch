@@ -1,0 +1,16 @@
+# captura | motor.sh v3 | mac-ensayo | 2026-12-12T20:11:18-06:00 | tu-mac
+
+### config
+config=mac-llama-4 corrida=mac-ensayo imagen=llama-server-1.1.0 a_la_vez=4
+### arranque
+estado=listo segundos=0
+### mac-ocupada
+antes: 20:09  up  8:13, 1 user, load averages: 12.21 16.52 15.24
+despues: 20:11  up  8:15, 1 user, load averages: 44.24 28.52 20.16
+### log
+0.00.213.337 I cmn  common_param: common_params_print_info: build 12774 (171527522) with AppleClang 21.0.0.21000401 for Darwin arm64
+0.02.101.908 I llama_context: n_ctx_seq             = 2048
+0.02.101.912 I llama_context: n_ctx_seq (2048) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+0.02.291.638 I llama_kv_cache:       MTL0 KV buffer size =  1152.00 MiB
+0.02.495.155 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'
+### fin

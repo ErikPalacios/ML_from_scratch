@@ -1,0 +1,1026 @@
+{
+  "id": "calor",
+  "patron": "llm",
+  "rama": "gpu-casa",
+  "etapa": "monitoreo",
+  "num": 7,
+  "titulo": "Calor y throttling",
+  "nav": "Calor y throttling",
+  "pregunta": "¿Aguanta la laptop 20 minutos de clase sin pausa? La curva de tokens/s contra minutos y contra temperatura, con un registrador que anota cada segundo con un solo reloj, por qué el límite de potencia no se cambia en una laptop, qué sí se puede cambiar, y la configuración estable elegida con un criterio escrito antes de medir.",
+  "version": "2026-12-12",
+  "mapa": {
+    "resumen": "En la estación 6 mediste, en frío y en unos minutos, a cuántas personas atiende la laptop. Una clase dura más. Cuando una GPU trabaja sin pausa se calienta y gasta toda la potencia que le dejan; para protegerse, <b>baja su reloj</b> (<i>throttling</i>, «estrangularse»), y con el reloj bajan los tokens por segundo. Aquí la pones a trabajar <b>20 minutos sin pausa</b> con la carga del aula, tres veces: como la dejó la estación 6 (<b>base</b>), levantada para que respire (<b>ventilada</b>) y con menos personas a la vez (<b>ajustada</b>). Un <b>registrador</b> en la laptop anota cada segundo, con <b>un solo reloj</b>, lo que dice <code>nvidia-smi.exe</code> (temperatura, reloj, potencia y los <b>motivos de freno</b>) y el contador de tokens del motor. Con eso sacas la <b>curva</b>: tokens/s contra minutos y contra temperatura. Intentas cambiar el límite de potencia con <code>nvidia-smi -pl</code> y ves por qué en una laptop no se deja. Y con un <b>criterio escrito antes de medir</b> eliges la configuración <b>estable</b> que usa la estación 8. Primero todo en tu Mac, con <b>muestras</b> (registros con la forma exacta de los reales, escritos por un modelo térmico: no son de ninguna laptop) y un ensayo de verdad del contador; al final, la laptop. Cada término se explica en el paso donde se usa.",
+    "entra": [
+      "la decisión de la estación 6 (<code>informe.json</code>): qué motor y con cuántas personas a la vez",
+      "la laptop como quedó en las estaciones 2 y 6 (<code>ssh laptop-dojo</code> desde tu Mac, Docker con la GPU, la imagen del motor y el GGUF ya bajados)",
+      "acceso de administrador en Windows de la laptop, una vez (para el intento de <code>nvidia-smi -pl</code>)",
+      "tu Mac, con Python 3.11 o más nuevo, <code>llama.cpp</code> de Homebrew y el GGUF de la estación 6 (≈ 2.5 GB)"
+    ],
+    "sale": [
+      "<code>CRITERIO.md</code> leído antes de medir: qué es «estable» (retiene ≥ 85 %, p95 de temperatura ≤ 85 °C, cero errores) y cuál se queda",
+      "<code>pipeline/curva.py</code> → <code>curva.md</code>: tokens/s a los 10 s y en los minutos 1, 10 y 20, temperatura, reloj y frenos de cada corrida",
+      "<code>pipeline/grafica.py</code> → <code>curva.svg</code>: la curva dibujada sin matplotlib",
+      "<code>pipeline/estable.py</code> → <code>estable.md</code>: lo que dijo <code>nvidia-smi -pl</code> (y si de verdad cambió algo) y la configuración estable para la estación 8"
+    ],
+    "escala": [
+      {
+        "que": "La carga",
+        "ref": "una práctica de clase: el grupo pregunta sin parar durante la hora",
+        "taller": "20 minutos de carga cerrada con las 48 preguntas del aula (las de la estación 6), sin pausa; en tu Mac, 90 s"
+      },
+      {
+        "que": "Lo que se mide",
+        "ref": "si la laptop escribe igual de rápido al final de la clase que al principio",
+        "taller": "cada segundo: el contador de tokens del motor y lo que dice nvidia-smi.exe (temperatura, reloj, potencia, frenos), con el reloj de la laptop"
+      },
+      {
+        "que": "La vara",
+        "ref": "«que a los 20 min la laptop escriba al menos el 85 % de lo que escribía en el primer minuto» (el caso)",
+        "taller": "retiene ≥ 85 %, p95 de la temperatura de los últimos 5 min ≤ 85 °C (supuesto) y cero errores, escrito en <code>CRITERIO.md</code> antes de medir"
+      },
+      {
+        "que": "Lo que se cambia",
+        "ref": "lo que un profesor puede cambiar sin abrir la laptop ni tocar el firmware",
+        "taller": "dónde está la laptop (levantada o con base), cuántas personas a la vez (<code>-np</code>), el modo de energía de Windows a mano; el límite de potencia, solo se intenta"
+      },
+      {
+        "que": "La GPU",
+        "ref": "la RTX 2060 de laptop del laboratorio (Turing, sin batería)",
+        "taller": "la tuya. En tu Mac (Apple M4), solo el contador de tokens; los registros de la laptop, MUESTRAS hasta que traigas los tuyos"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Las cuentas de servilleta antes de prender la laptop: dónde queda la raya del criterio en tokens/s, cómo se lee una máscara de frenos, por qué el contador de llama.cpp pide ventanas largas, y cómo se lleva un número a un pixel. Cada una con la referencia y con lo de tu Mac (o con las muestras del kit, hasta que traigas lo de tu laptop).",
+    "cuentas": [
+      {
+        "id": "raya",
+        "pregunta": "Si en frío escribe 187.5 tokens/s, ¿cuánto tiene que escribir en el minuto 20?",
+        "formula": "raya = tokens/s del minuto 1 de esa misma corrida × RETENCION_MIN_PCT ÷ 100",
+        "ref": {
+          "cuenta": "85 % de 187.5 (lo de la estación 6 en frío, una MUESTRA)",
+          "valor": "159.4 tokens/s"
+        },
+        "taller": {
+          "cuenta": "la MUESTRA base: minuto 1 173.4, minuto 20 143.3",
+          "valor": "retiene 82.6 %: no pasa, por poco"
+        },
+        "decide": "La raya se compara contra el minuto 1 de la MISMA corrida, no contra la estación 6: otro día, otro cuarto. Y se fija antes de ver la curva.",
+        "conceptos": [
+          "retencion",
+          "criterio"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# La raya en tokens/s, con lo que midió la estación 6 en frío (llama-8 con 8 a la vez; son las MUESTRAS de la 6).\nfrio = 187.5\nfor pct in (85, 75):\n    print(f\"{pct} % de {frio} tokens/s = {frio * pct / 100:.1f} tokens/s en el minuto 20\")\nprint(\"Cuidado: el criterio compara contra el minuto 1 de CADA corrida, no contra la estación 6 (otro día, otra temperatura del cuarto).\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "85 % de 187.5 tokens/s = 159.4 tokens/s en el minuto 20\n75 % de 187.5 tokens/s = 140.6 tokens/s en el minuto 20\nCuidado: el criterio compara contra el minuto 1 de CADA corrida, no contra la estación 6 (otro día, otra temperatura del cuarto)."
+        },
+        "confirma": "Paso 3: <code>retencion_pct</code> en <code>curva.md</code>."
+      },
+      {
+        "id": "frenos",
+        "pregunta": "El registro dice 0x0000000000000024. ¿Qué frenos están prendidos?",
+        "formula": "una máscara: cada bit, un motivo. 0x24 = 0x20 + 0x4; se prueba cada bit con «máscara AND bit»",
+        "ref": {
+          "cuenta": "0x24 en binario: 0010 0100",
+          "valor": "0x4 sw_power_cap (el límite de potencia) y 0x20 sw_thermal_slowdown (el calor)"
+        },
+        "taller": {
+          "cuenta": "la MUESTRA base, en qué % de la carga estuvo prendido cada uno",
+          "valor": "gpu_idle 0.1 %, sw_power_cap 99.0 %, sw_thermal_slowdown 87.1 %\n- Reloj de Windows contra el de WSL: se separaron 0.38 s en la corrida\n- Preguntas: 819 · con error: 0\n"
+        },
+        "decide": "No basta con «se frenó»: el bit dice por qué. 0x4 solo = llegó a su límite de watts (normal en una laptop); 0x20 = se calentó; 0x8 o 0x80 con la GPU fría = sospecha de la alimentación.",
+        "conceptos": [
+          "mascara",
+          "sw-power-cap",
+          "thermal"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# clocks_event_reasons.active es una máscara: cada bit, un freno. 0x24 = 0x20 + 0x4.\nmascara = 0x24\nbits = {0x1: \"gpu_idle\", 0x4: \"sw_power_cap\", 0x8: \"hw_slowdown\", 0x20: \"sw_thermal_slowdown\", 0x40: \"hw_thermal_slowdown\", 0x80: \"hw_power_brake_slowdown\"}\nprint(f\"{mascara:#x} = {mascara:08b} en binario\")\nfor b, n in bits.items():\n    print(f\"  bit {b:#06x}: {'PRENDIDO' if mascara & b else 'apagado '} {n}\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "0x24 = 00100100 en binario\n  bit 0x0001: apagado  gpu_idle\n  bit 0x0004: PRENDIDO sw_power_cap\n  bit 0x0008: apagado  hw_slowdown\n  bit 0x0020: PRENDIDO sw_thermal_slowdown\n  bit 0x0040: apagado  hw_thermal_slowdown\n  bit 0x0080: apagado  hw_power_brake_slowdown"
+        },
+        "confirma": "Paso 2: <code>frenos()</code>."
+      },
+      {
+        "id": "saltos",
+        "pregunta": "El contador de llama.cpp sube de una respuesta en una respuesta. ¿Qué tan larga tiene que ser la ventana?",
+        "formula": "error de una ventana ≈ ± una respuesta ÷ duración de la ventana = ± tokens por respuesta ÷ segundos",
+        "ref": {
+          "cuenta": "respuestas de ≈ 200 tokens a 187.5 tokens/s",
+          "valor": "10 s: ±20 tokens/s (±11 %); 60 s: ±3.3 (±2 %)"
+        },
+        "taller": {
+          "cuenta": "el ensayo real de tu Mac, en ventanas de 10 s",
+          "valor": "el contador salta entre 0 y 76 tokens/s; los pasos × 4, entre 38 y 58"
+        },
+        "decide": "Para el criterio, minutos enteros con el contador de tokens. Para el punto de 10 s, el contador de pasos × lugares, que sube en cada paso.",
+        "conceptos": [
+          "contador",
+          "ventana"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El contador de llama.cpp (tokens_predicted_total) sube cuando TERMINA cada respuesta (≈ 200 tokens de golpe), no token por token.\n# En una ventana, una respuesta que alcanza a terminar (o que no) mueve la cuenta ± una respuesta entera.\ntps, largo = 187.5, 200\nfor ventana in (10, 30, 60):\n    error = largo / ventana\n    print(f\"ventana de {ventana:>2} s: terminan ≈ {tps * ventana / largo:4.1f} respuestas; una de más o de menos = ±{error:4.1f} tokens/s (±{error / tps:.0%})\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "ventana de 10 s: terminan ≈  9.4 respuestas; una de más o de menos = ±20.0 tokens/s (±11%)\nventana de 30 s: terminan ≈ 28.1 respuestas; una de más o de menos = ± 6.7 tokens/s (±4%)\nventana de 60 s: terminan ≈ 56.2 respuestas; una de más o de menos = ± 3.3 tokens/s (±2%)"
+        },
+        "confirma": "Paso 5: el ensayo de tu Mac, ventana por ventana."
+      },
+      {
+        "id": "escala",
+        "pregunta": "En un SVG de 300 pixeles de alto, ¿dónde va 187.5 tokens/s si el eje va de 0 a 200?",
+        "formula": "pixel = p0 + (dato − d0) ÷ (d1 − d0) × (p1 − p0); en un SVG la y crece hacia abajo, así que p0 es el de abajo",
+        "ref": {
+          "cuenta": "de [0, 200] a [340, 40]",
+          "valor": "0 → 340, 100 → 190, 187.5 → 58.8"
+        },
+        "taller": {
+          "cuenta": "tu <code>curva.svg</code> con las MUESTRAS",
+          "valor": "120 puntos en la dispersión: uno por ventana de 30 s de cada corrida"
+        },
+        "decide": "Con una función de 3 líneas dibujas cualquier eje; el SVG es texto que el navegador entiende. Sin matplotlib, el kit sigue sin venv.",
+        "conceptos": [
+          "svg"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# escala(): llevar un dato a pixeles. El eje y del SVG crece hacia ABAJO: 0 tokens/s va abajo (y = 340), el máximo arriba (y = 40).\nd0, d1, p0, p1 = 0, 200, 340, 40\nfor v in (0, 100, 187.5):\n    print(f\"{v:>5} tokens/s → y = {p0 + (v - d0) / (d1 - d0) * (p1 - p0):.1f}\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "    0 tokens/s → y = 340.0\n  100 tokens/s → y = 190.0\n187.5 tokens/s → y = 58.8"
+        },
+        "confirma": "Paso 4: <code>escala()</code> y <code>ruta()</code>."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "throttling",
+      "termino": "La GPU se frena sola",
+      "en": "throttling, clock event reasons",
+      "def": "La GPU baja su reloj para no pasar de su límite de potencia o de temperatura. Menos reloj, menos tokens/s. No es una falla: es su protección.",
+      "analogia": "Como un corredor que baja el ritmo para no desmayarse: sigue corriendo, más lento.",
+      "importa": "Una laptop tiene poco disipador: después de minutos de carga casi siempre llega a algún límite. Lo que importa es cuánto baja y si se estabiliza.",
+      "trampa": "Medir 2 minutos en frío y prometer esa velocidad para toda la clase."
+    },
+    {
+      "id": "boost",
+      "termino": "El reloj que sube y baja",
+      "en": "GPU Boost, clocks.sm, clocks.max.sm",
+      "def": "NVIDIA sube el reloj de la GPU mientras le sobren potencia y temperatura, y lo baja al llegar a un límite. clocks.sm es el de ahora; clocks.max.sm, el tope.",
+      "analogia": "Como el acelerador de un coche con limitador: acelera mientras el motor aguanta.",
+      "importa": "Por eso la curva empieza alta y baja: en frío hay margen; caliente, no. El reloj del minuto 1 contra el del 20 dice cuánto perdió.",
+      "trampa": "Creer que el reloj máximo es el de trabajo: casi nunca se sostiene."
+    },
+    {
+      "id": "sw-power-cap",
+      "termino": "Tope de potencia",
+      "en": "sw_power_cap (0x4), power.limit, power.draw",
+      "def": "El driver baja el reloj para no pasar de power.limit, los watts que le dejan a la GPU. power.draw es lo que gasta ahora (en Turing, instantáneo).",
+      "analogia": "Como un fusible inteligente: en vez de saltar, baja la luz para no pasar del amperaje.",
+      "importa": "En una laptop es lo normal bajo carga: la GPU vive pegada a su límite. Si sale solo 0x4, no es el calor: es el límite de watts.",
+      "trampa": "Confundirlo con calor y comprar una base con ventilador para un tope que no es térmico."
+    },
+    {
+      "id": "thermal",
+      "termino": "Freno por calor",
+      "en": "sw_thermal_slowdown (0x20), hw_thermal_slowdown (0x40)",
+      "def": "El de software baja el reloj al llegar a la Max Operating Temp; el de hardware, más fuerte (a la mitad o menos), al llegar a la Slowdown Temp.",
+      "analogia": "Como el termostato de un horno que baja la flama: primero suave, y si no basta, de golpe.",
+      "importa": "Es el freno que sí cambia con la ventilación. Las temperaturas de tu tarjeta las da nvidia-smi -q -d TEMPERATURE; NVIDIA no publica las de la 2060 de laptop.",
+      "trampa": "Tomar las cifras de otra tarjeta, o de un foro, como si fueran las de la tuya."
+    },
+    {
+      "id": "mascara",
+      "termino": "La máscara de frenos",
+      "en": "bitmask, clocks_event_reasons.active",
+      "def": "Un número en hexadecimal donde cada bit es un motivo: 0x1 sin trabajo, 0x4 potencia, 0x8 freno de hardware, 0x20 calor… Varios pueden estar prendidos a la vez.",
+      "analogia": "Como el tablero de un coche: cada foquito es un aviso, y pueden prenderse varios.",
+      "importa": "Dice POR QUÉ bajó el reloj. Un bit que no está en la tabla sale «otro 0x…»: no se le inventa nombre (drivers nuevos agregan motivos).",
+      "trampa": "Comparar la máscara entera contra un número («== 4»): con dos bits prendidos, falla."
+    },
+    {
+      "id": "hw-slowdown",
+      "termino": "Freno de hardware",
+      "en": "hw_slowdown (0x8), hw_power_brake_slowdown (0x80)",
+      "def": "Un freno fuerte (el reloj a la mitad o menos) que dispara el hardware: por temperatura muy alta, o porque la fuente de poder pide frenar (power brake).",
+      "analogia": "Como el freno de mano: no es para manejar, es para emergencias.",
+      "importa": "Con la GPU fría, hace sospechar de la alimentación: esta laptop no tiene batería y vive del cargador. Es una sospecha, no un hecho documentado de HP.",
+      "trampa": "Culpar al calor sin ver la temperatura de ese mismo segundo."
+    },
+    {
+      "id": "registrador",
+      "termino": "Un registro, un reloj",
+      "en": "sampling, same-clock logging",
+      "def": "Un script que cada segundo escribe UNA línea con todo: la hora de la laptop, el contador del motor y lo que dice nvidia-smi.exe. Las fases las marca ahí mismo.",
+      "analogia": "Como la caja negra de un avión: todas las agujas en la misma línea de tiempo.",
+      "importa": "Con un solo reloj, el minuto 1 de la temperatura y el de los tokens son el mismo. Con dos (la Mac y la laptop), se desfasan sin avisar.",
+      "trampa": "Marcar el inicio desde la Mac «porque ahí corre la carga»."
+    },
+    {
+      "id": "nvidia-smi-exe",
+      "termino": "nvidia-smi de Windows",
+      "en": "nvidia-smi.exe, WSL",
+      "def": "Dentro de WSL hay un nvidia-smi limitado: NVIDIA dice que no da la utilización. El de Windows (nvidia-smi.exe) lo da todo y se llama desde WSL por /mnt/c.",
+      "analogia": "Como preguntarle al dueño de la casa en vez de al inquilino.",
+      "importa": "Por eso el registrador corre en WSL (donde vive el motor) pero le pregunta a la GPU por Windows: misma línea, datos completos.",
+      "trampa": "Usar el de WSL y no notar que una columna sale [N/A] durante 20 minutos."
+    },
+    {
+      "id": "contador",
+      "termino": "El contador del motor",
+      "en": "Prometheus counter, llamacpp:tokens_predicted_total, vllm:generation_tokens_total",
+      "def": "Un número en /metrics que solo sube: los tokens escritos desde que arrancó el motor. Tokens/s = lo que subió ÷ los segundos.",
+      "analogia": "Como el odómetro de un coche: la velocidad sale de dos lecturas y el tiempo entre ellas.",
+      "importa": "En llama.cpp sube al TERMINAR cada respuesta (se vio en la Mac); n_decode_total sube en cada paso. predicted_tokens_seconds es un promedio, no sirve.",
+      "trampa": "Restar dos lecturas cuando el motor se reinició en medio: sale una velocidad negativa, o una falsa."
+    },
+    {
+      "id": "ventana",
+      "termino": "Ventanas de tiempo",
+      "en": "time window, rate",
+      "def": "La curva no se saca segundo a segundo: se cuenta en ventanas (aquí de 30 s) y en minutos enteros, para que los saltos del contador se promedien.",
+      "analogia": "Como medir la lluvia por hora y no gota por gota.",
+      "importa": "Con ventanas de 10 s, una respuesta de más o de menos mueve la cifra ±11 %; con un minuto, ±2 %.",
+      "trampa": "Ventanas tan cortas que la curva sale como sierra y parece que la GPU tiembla."
+    },
+    {
+      "id": "retencion",
+      "termino": "Cuánto retiene",
+      "en": "throughput retention, sustained vs. burst",
+      "def": "Los tokens/s del último minuto ÷ los del primero, en %. 100 % = no perdió nada; 82 % = perdió casi una quinta parte.",
+      "analogia": "Como comparar tu primera vuelta a la pista con la última.",
+      "importa": "Es la cifra del caso: al menos 85 %. Y lo que se queda la estación 8 es lo sostenido (los últimos 5 min), no el arranque.",
+      "trampa": "Comparar contra el pico de los primeros 10 s: el arranque siempre se ve mejor."
+    },
+    {
+      "id": "pl",
+      "termino": "Cambiar el límite de potencia",
+      "en": "nvidia-smi -pl, --power-limit",
+      "def": "nvidia-smi -pl pide un límite de watts. Pide administrador y «dispositivos soportados». En laptops, el límite lo pone el fabricante en el firmware.",
+      "analogia": "Como pedirle al casero que suba el amperaje: el medidor es suyo.",
+      "importa": "En foros de NVIDIA se reporta «not supported» seguido de «All done.». La prueba es volver a leer power.limit: si no cambió, no cambió.",
+      "trampa": "Creerle a «All done.», o buscar herramientas para saltarse el firmware de una laptop prestada."
+    },
+    {
+      "id": "dynamic-boost",
+      "termino": "Quién manda en los watts",
+      "en": "Dynamic Boost, SBIOS power limit",
+      "def": "En laptops, el firmware (SBIOS) fija cuántos watts tiene el sistema; Dynamic Boost los mueve entre CPU y GPU. En Linux pide Ampere o más nueva; esta es Turing.",
+      "analogia": "Como un presupuesto familiar: el total lo pone quien paga, y se reparte entre los hermanos.",
+      "importa": "En esta laptop, el límite de la GPU es el que puso el fabricante. Lo que tú controlas es cuánto trabajo le das y cuánto aire le llega.",
+      "trampa": "Pensar que el «modo de energía» de Windows sube el límite de la GPU: Microsoft dice que toca sobre todo el CPU."
+    },
+    {
+      "id": "modo-energia",
+      "termino": "El modo de energía de Windows",
+      "en": "power mode slider, powercfg",
+      "def": "Configuración → Energía: mejor eficiencia, equilibrado o mejor rendimiento. Según Microsoft, mueve el CPU; la GPU y el calor quedan en manos del fabricante.",
+      "analogia": "Como el modo deportivo de un coche: cambia el motor, no el tamaño del radiador.",
+      "importa": "Se puede probar en una corrida, a mano, y anotarlo. powercfg /getactivescheme dice el plan, no el modo: no hay comando documentado para leerlo.",
+      "trampa": "Cambiar el modo y la ventilación en la misma corrida: ya no sabes cuál de los dos ayudó."
+    },
+    {
+      "id": "sostenida",
+      "termino": "Carga sostenida",
+      "en": "sustained load, closed loop",
+      "def": "Las mismas personas preguntando sin pausa durante toda la corrida: cada una manda la siguiente en cuanto le contestan. La GPU nunca descansa.",
+      "analogia": "Como una clase de puras preguntas, sin recreo.",
+      "importa": "Es el peor caso realista del aula. Si así aguanta 20 minutos, con pausas aguanta más.",
+      "trampa": "Dejar huecos entre preguntas: la GPU se enfría en los huecos y la curva sale bonita."
+    },
+    {
+      "id": "criterio",
+      "termino": "El criterio, antes de medir",
+      "en": "pre-registered acceptance criteria",
+      "def": "Qué es «estable» y cuál se queda, escrito ANTES de ver una curva. Cada carga guarda su huella (sha256): si alguien lo mueve, se nota.",
+      "analogia": "Como poner la línea de meta antes de la carrera, no donde llegó tu corredor favorito.",
+      "importa": "Después de 20 minutos viendo bajar la curva, bajar la raya es lo más tentador. Escrito antes, decide la medición.",
+      "trampa": "Cambiar 85 % por 80 % «porque ya casi pasa»."
+    },
+    {
+      "id": "svg",
+      "termino": "Una gráfica es texto",
+      "en": "SVG, scalable vector graphics",
+      "def": "Un SVG es un archivo de texto con figuras: <path d=\"M x,y L x,y\"> es una línea. El navegador lo dibuja; no hace falta matplotlib.",
+      "analogia": "Como dictarle a alguien «de aquí a aquí una línea»: con las coordenadas basta.",
+      "importa": "El kit sigue sin venv, y la gráfica se abre en cualquier navegador o se pega en un informe.",
+      "trampa": "Olvidar que la y del SVG crece hacia abajo: la curva sale de cabeza."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene tres mitades. <b>Para la laptop, en WSL</b>: <code>laptop/registrador.sh</code> (cada segundo, una línea con el reloj de la laptop, el contador del motor y lo que dice <code>nvidia-smi.exe</code>), <code>laptop/motor.sh</code> (el motor de la estación 6, con <code>/metrics</code>) y <code>laptop/bajar.sh</code>. <b>Para Windows</b>: <code>windows/pl.ps1</code>, el intento de cambiar el límite de potencia, como administrador. <b>Para tu Mac</b>: lo que escribes en <code>pipeline/</code> (solo la biblioteca estándar de Python, sin venv), <code>mac/calor.sh</code> (una corrida larga de punta a punta), <code>mac/ensayo.sh</code> (el contador de verdad, en chico), <code>mundo/sostenida.py</code> (la carga del aula sin pausa, hecha), <code>CRITERIO.md</code> y <b>muestras</b>: la decisión de la estación 6, un intento de <code>-pl</code> y 3 registros de 20 minutos con la forma exacta de los reales, escritos por un modelo térmico. No son de ninguna laptop.",
+    "trae": [
+      {
+        "que": "laptop/registrador.sh",
+        "detalle": "<code>empezar &lt;corrida&gt; &lt;config&gt; &lt;a_la_vez&gt; \"nota\"</code> (queda en segundo plano), <code>marcar &lt;fase&gt;</code>, <code>parar</code> y <code>estado</code>. Pregunta a <code>nvidia-smi.exe</code> por <code>--help-query-gpu</code> si conoce <code>clocks_event_reasons</code> o el nombre viejo. Si se va la luz, lo anotado hasta ese segundo queda y la curva dice que se cortó. <code>SENSORES=no</code>: solo el contador (tu Mac)."
+      },
+      {
+        "que": "laptop/motor.sh y windows/pl.ps1",
+        "detalle": "<code>arrancar &lt;llama|vllm&gt;-&lt;lugares&gt;</code>, un contenedor a la vez, solo en <code>127.0.0.1:8000</code>, con <code>/metrics</code> · en Windows: el límite de potencia, las temperaturas de freno, el intento de bajarlo 5 W desde Windows y desde WSL (con su error), y el límite otra vez; si cambiara, lo regresa. ASCII para PowerShell 5.1."
+      },
+      {
+        "que": "mac/calor.sh y ensayo.sh",
+        "detalle": "Una corrida: el motor, el registrador, 30 s de reposo, el túnel 8700 → 8000, «carga» marcada en la laptop, 20 min de carga del aula, «fin-carga», el motor parado, 5 min de enfriar, y todo de vuelta en <code>entrada/&lt;corrida&gt;/</code> · el ensayo: llama-server de Homebrew con 4 lugares, el registrador sin sensores y 90 s de carga."
+      },
+      {
+        "que": "CRITERIO.md, caso.env y mundo/",
+        "detalle": "El criterio en palabras (escrito antes de medir) y sus cifras · las corridas, la duración, el muestreo, los contadores de cada motor · <code>comun.py</code> (con la tabla de bits de freno), <code>sostenida.py</code> y las 48 preguntas de la estación 6."
+      },
+      {
+        "que": "mundo/muestras/",
+        "detalle": "3 registros de 20 minutos (base, ventilada, ajustada), 2 que salen mal (un motor que se reinició a media corrida y un apagón), 2 intentos de <code>-pl</code> (como administrador y sin serlo) y la decisión de la estación 6. Escritos por un modelo térmico con semilla: no son de ninguna laptop."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 9 checks y las 6 fallas: el registrador con el nvidia-smi de WSL, los errores de <code>-pl</code> tirados a la basura, una corrida de 3 minutos, el criterio movido después de medir, el registro de otra corrida y las fases marcadas con el reloj de la Mac."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/curva.py",
+        "hace": "Pasos 2 y 3: leer el registro, decodificar la máscara de frenos, tokens/s de un contador (y que no se reinició), ventanas de 30 s → curva.json y curva.md."
+      },
+      {
+        "archivo": "pipeline/grafica.py",
+        "hace": "Paso 4: escala, ruta, dispersión y dominio → curva.svg, sin matplotlib."
+      },
+      {
+        "archivo": "pipeline/estable.py",
+        "hace": "Pasos 6 y 7: leer el intento de -pl (y si de verdad cambió), juzgar cada corrida con el criterio y elegir la estable → estable.md."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.11 o más nuevo (se probó con 3.14.3 en una Mac con Apple M4), <code>brew install llama.cpp</code> y el GGUF del 4B (2.5 GB; de la estación 6 o con <code>bajar.sh</code>)",
+      "Para el paso 6: la laptop de las estaciones 2 y 6, conectada a la corriente, con la imagen del motor y el GGUF; y acceso de administrador en Windows una vez",
+      "≈ 1.5 h de laptop para las 3 corridas (≈ 27 min cada una; estimación del kit)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Los registros de 20 minutos de tu laptop",
+        "local": "Las MUESTRAS de entrada/, hasta que traigas los tuyos",
+        "diferencia": "Tienen la forma exacta de los reales, pero los escribió un modelo térmico inventado (se calienta como una taza de café al revés, con semilla). curva.md, curva.svg y estable.md lo dicen («MUESTRA del kit») hasta que pongas los tuyos."
+      },
+      {
+        "nube": "El registrador con nvidia-smi.exe en la laptop",
+        "local": "El mismo registrador en tu Mac, sin sensores, contra llama-server de Homebrew (Apple M4)",
+        "diferencia": "El mismo script, el mismo contador y el mismo reloj para las marcas; sin temperatura ni frenos (tu Mac no tiene nvidia-smi). Sirve para probar de verdad el camino del contador: 30/30 preguntas, 5,133 tokens en 104 s."
+      },
+      {
+        "nube": "nvidia-smi -pl en la laptop",
+        "local": "Un pl.txt de MUESTRA con el error que se reporta en el foro de NVIDIA",
+        "diferencia": "La forma y el error son los reportados para laptops; el tuyo dirá lo que diga tu laptop. Lo que cuenta es power.limit antes y después."
+      }
+    ],
+    "arranque": "unzip gpu-casa-calor.zip && cd gpu-casa-calor\nbrew install llama.cpp\ncp /ruta/a/gpu-casa-servir/informe.json entrada/informe-a6.json   # la decisión de tu estación 6, si ya la tienes\nmkdir -p modelos && cp /ruta/a/gpu-casa-servir/modelos/Qwen3-4B-Q4_K_M.gguf modelos/   # o: bash laptop/bajar.sh q4\npython3 verificar.py mundo scripts entrada",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.11 o más nuevo y llama.cpp de Homebrew; las preguntas y las muestras intactas; los scripts sanos; y la decisión de la estación 6, el intento de -pl y los 3 registros de muestra en entrada/.",
+      "conceptos": [
+        "throttling",
+        "sostenida"
+      ],
+      "explica": "Esta estación responde una pregunta: ¿la laptop <b>aguanta</b> una clase entera escribiendo igual de rápido? Tu Mac escribe y prueba todo; la laptop solo corre los scripts del kit. El código del kit usa solo la biblioteca estándar de Python: no hay venv. <code>verificar.py mundo scripts entrada</code> revisa que las 48 preguntas sean las de la estación 6 (por su sha256) y que <code>caso.env</code> diga 20 minutos, un registro por segundo y ventanas de 30 s; que los scripts tengan saltos de Linux, que el registrador le pregunte a <code>nvidia-smi.exe</code> (el de Windows) con la máscara de frenos, que las fases las marque la laptop, y que <code>pl.ps1</code> guarde sus errores; y que en <code>entrada/</code> cada registro sea de su corrida. La carga es <b>sostenida</b>: las personas de la estación 6 preguntan sin pausa durante toda la corrida. Los demás checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version\nllama-server --version 2>&1 | grep -E \"^version|^built\"\nsysctl -n machdep.cpu.brand_string",
+          "nota": "En tu Mac. Si no hay <code>llama-server</code>: <code>brew install llama.cpp</code> (≈ 1 min).",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.1.0 (build 12774, commit 171527522)\nbuilt with AppleClang 21.0.0.21000401 for Darwin arm64\nApple M4"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/muestras -prune -o -path ./mundo/esqueleto -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./CRITERIO.md\n./README.md\n./caso.env\n./entrada/ajustada/captura.txt\n./entrada/ajustada/carga.json\n./entrada/ajustada/registro.txt\n./entrada/base/captura.txt\n./entrada/base/carga.json\n./entrada/base/registro.txt\n./entrada/informe-a6.json\n./entrada/pl.txt\n./entrada/ventilada/captura.txt\n./entrada/ventilada/carga.json\n./entrada/ventilada/registro.txt\n./laptop/bajar.sh\n./laptop/motor.sh\n./laptop/registrador.sh\n./mac/calor.sh\n./mac/ensayo.sh\n./mundo/comun.py\n./mundo/preguntas.json\n./mundo/reiniciar.py\n./mundo/sostenida.py\n./pipeline/curva.py\n./pipeline/estable.py\n./pipeline/grafica.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py\n./windows/pl.ps1"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · las 48 preguntas intactas · 10 muestras · cada segundo, 20 min, ventanas de 30 s · los contadores de cada motor\n✓ scripts    5 scripts con saltos de Linux · pl.ps1 en ASCII y con su error · nvidia-smi.exe y la máscara de frenos · las fases las marca la laptop · motor en 127.0.0.1 con /metrics\n✓ entrada    la decisión de la estación 6 (llama-8, atiende a 8) · el intento de -pl · 3 corridas (MUESTRAS), cada una en su carpeta\n\n3/3 en verde"
+        },
+        {
+          "code": "python3 verificar.py curva grafica estable mac listo",
+          "nota": "Es lo esperado: el esqueleto todavía no hace nada, y cada check dice en qué paso se escribe.",
+          "donde": "mac",
+          "salida": "✗ curva      filas todavía es el esqueleto (paso 2: filas)\n✗ grafica    escala todavía es el esqueleto (paso 4: escala)\n✗ estable    leer_pl todavía es el esqueleto (paso 6: leer_pl)\n✗ mac        falta corridas/mac-ensayo/registro.txt: bash mac/ensayo.sh (≈ 2 min; antes brew install llama.cpp y el GGUF en modelos/)\n✗ listo      falta curva.json: python3 pipeline/curva.py\n\n0/5 en verde · falta: curva, grafica, estable, mac, listo\n[código 1]"
+        },
+        {
+          "code": "python3 -c \"\nimport json; d = json.load(open('entrada/informe-a6.json'))['decision']\nprint('la estación 6 eligió:', d['config'], '· atiende a', d['atiende'], 'a la vez')\"",
+          "nota": "La decisión de la estación 6: la MUESTRA, hasta que copies tu <code>informe.json</code>. Es lo que se calienta aquí.",
+          "donde": "mac",
+          "salida": "la estación 6 eligió: llama-8 · atiende a 8 a la vez"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts entrada</code> en verde: preguntas intactas, 10 muestras, los scripts sanos y cada registro en su carpeta (si son muestras, lo dice).",
+      "ojo": "Si <code>mundo</code> se queja de la versión de Python, la de macOS es vieja: <code>brew install python</code> y usa ese <code>python3</code>."
+    },
+    {
+      "n": 1,
+      "id": "criterio",
+      "titulo": "El criterio, antes de medir",
+      "objetivo": "Leer CRITERIO.md y sus cifras en caso.env: qué es «estable», cuál configuración se queda, y lo que el criterio no mide.",
+      "conceptos": [
+        "criterio",
+        "retencion"
+      ],
+      "explica": "Antes de prender nada se decide <b>qué cuenta como bien</b>. Con el calor es más tentador que nunca mover la raya: después de 20 minutos viendo bajar la curva, «80 % también está bien» suena razonable. Por eso el kit trae <code>CRITERIO.md</code>, escrito el día que se armó la estación, y cada <code>carga.json</code> guarda su huella. Una configuración es <b>estable</b> si, en 20 minutos de carga sostenida: (1) en el último minuto escribe al menos el <b>85 %</b> de lo que escribía en el primero (la <b>retención</b>; es la cifra del caso), contado con el contador del motor en minutos enteros; (2) el <b>p95 de la temperatura</b> de los últimos 5 minutos es ≤ 85 °C; (3) no falla ninguna pregunta. El 85 °C es un <b>supuesto</b>: NVIDIA no publica a qué temperatura frena la 2060 de laptop (cada fabricante la ajusta). Tu tarjeta te dirá las suyas en el paso 6. Se queda la que pasa y escribe <b>más tokens/s en los últimos 5 minutos</b> (lo sostenido, no el arranque); si dos quedan a menos de 5 %, la más fría. Si ninguna pasa, se dice, y no se baja la raya.",
+      "codigo": [
+        {
+          "lang": "markdown",
+          "path": "CRITERIO.md",
+          "code": "# El criterio, escrito antes de medir\n\nSe escribió el 2026-12-12, antes de que ninguna corrida larga se hiciera en la laptop. Sus números viven en `caso.env` (`RETENCION_MIN_PCT`, `TEMP_MAX_C`, `ERRORES_MAX`, `EMPATE_PCT`) y `mundo/sostenida.py` guarda su huella (sha256) en cada `carga.json`. Si alguien los cambia después de medir, `pipeline/estable.py` lo nota y esa corrida no cuenta: hay que volver a medir.\n\n**Por qué antes.** Con el calor es todavía más tentador mover la raya: después de 20 minutos viendo bajar la curva, «85 % es mucho, 80 % está bien» suena razonable. Si la raya se escoge viendo la curva, la configuración «estable» es la que ya querías. Escrita antes, la medición decide.\n\n## Qué es «estable»\n\nUna configuración es **estable** si, en su corrida de 20 minutos (`DURACION_MIN`) con la carga del aula sin pausa:\n\n1. **En el último minuto escribe al menos el 85 % de lo que escribía en el primero** (`RETENCION_MIN_PCT=85`). Son los tokens por segundo de todo el motor (lo que escribe la GPU para todos juntos), contados con el contador del motor en `/metrics`, en el minuto 1 y en el minuto 20. Es la cifra del caso: «que a los 20 min la laptop escriba al menos el 85 % de lo que escribía en el primer minuto». Un minuto entero y no 10 segundos: el contador de llama.cpp sube a saltos y 10 segundos pueden caer entre dos saltos.\n2. **El p95 de la temperatura de la GPU en los últimos 5 minutos es ≤ 85 °C** (`TEMP_MAX_C=85`). p95 y no el máximo: una lectura suelta no tumba la corrida; 15 de los últimos 300 segundos sí. **[supuesto]**: NVIDIA no publica a qué temperatura frena esta tarjeta de laptop (cada fabricante la ajusta); 85 °C es la misma raya de «ojo» de la estación 2.\n3. **Ninguna pregunta falla** (`ERRORES_MAX=0`). Una laptop que se calienta tanto que el motor se cae no es estable aunque su curva se vea bien.\n\n## Cuál configuración se queda\n\n1. Fuera las corridas que no pasan, las que duraron menos de 20 minutos y las que se midieron con otro criterio (otra huella).\n2. Gana la que **escribe más tokens por segundo en los últimos 5 minutos**: lo sostenido, no el arranque.\n3. Si dos quedan a menos del 5 % una de otra (`EMPATE_PCT`), gana la **más fría** (p95 de la temperatura de los últimos 5 minutos): dura más y hace menos ruido en el salón.\n4. Si ninguna pasa, no hay configuración estable: el informe lo dice, dice cuál se acercó más y qué palanca sigue (menos personas a la vez, el modo de energía, una base con ventilador). No se baja la raya.\n\n## Lo que el criterio no mide (y se dice en el informe)\n\n- **Lo que vive cada persona** (TTFT, TPOT): eso lo midió la estación 6 con su escalera. Aquí la pregunta es si la laptop *sostiene* lo que la estación 6 midió en frío. Si la configuración estable atiende a menos personas que la de la estación 6, la estación 8 pone a las demás en la fila del gateway.\n- **Horas**: 20 minutos dicen si llega a un equilibrio; una clase de 1.5 h puede ser distinta si el cuarto se calienta. Por eso la gráfica se mira entera, no solo los dos minutos del criterio.\n- **El cuarto**: la temperatura ambiente cambia todo. El informe pide anotarla en cada corrida (el segundo argumento de `mac/calor.sh`: `bash mac/calor.sh base \"en la mesa, 26 °C\"`).",
+          "nota": "Viene en el kit. No se toca después de medir."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n \"/^## Qué es/,/^## Lo que el criterio no mide/p\" CRITERIO.md | sed \"\\$d\"\ngrep -E \"^(DURACION_MIN|RETENCION_MIN_PCT|TEMP_MAX_C|ERRORES_MAX|EMPATE_PCT|CORRIDAS|AJUSTADA_A_LA_VEZ)=\" caso.env",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "## Qué es «estable»\n\nUna configuración es **estable** si, en su corrida de 20 minutos (`DURACION_MIN`) con la carga del aula sin pausa:\n\n1. **En el último minuto escribe al menos el 85 % de lo que escribía en el primero** (`RETENCION_MIN_PCT=85`). Son los tokens por segundo de todo el motor (lo que escribe la GPU para todos juntos), contados con el contador del motor en `/metrics`, en el minuto 1 y en el minuto 20. Es la cifra del caso: «que a los 20 min la laptop escriba al menos el 85 % de lo que escribía en el primer minuto». Un minuto entero y no 10 segundos: el contador de llama.cpp sube a saltos y 10 segundos pueden caer entre dos saltos.\n2. **El p95 de la temperatura de la GPU en los últimos 5 minutos es ≤ 85 °C** (`TEMP_MAX_C=85`). p95 y no el máximo: una lectura suelta no tumba la corrida; 15 de los últimos 300 segundos sí. **[supuesto]**: NVIDIA no publica a qué temperatura frena esta tarjeta de laptop (cada fabricante la ajusta); 85 °C es la misma raya de «ojo» de la estación 2.\n3. **Ninguna pregunta falla** (`ERRORES_MAX=0`). Una laptop que se calienta tanto que el motor se cae no es estable aunque su curva se vea bien.\n\n## Cuál configuración se queda\n\n1. Fuera las corridas que no pasan, las que duraron menos de 20 minutos y las que se midieron con otro criterio (otra huella).\n2. Gana la que **escribe más tokens por segundo en los últimos 5 minutos**: lo sostenido, no el arranque.\n3. Si dos quedan a menos del 5 % una de otra (`EMPATE_PCT`), gana la **más fría** (p95 de la temperatura de los últimos 5 minutos): dura más y hace menos ruido en el salón.\n4. Si ninguna pasa, no hay configuración estable: el informe lo dice, dice cuál se acercó más y qué palanca sigue (menos personas a la vez, el modo de energía, una base con ventilador). No se baja la raya.\n\nCORRIDAS=base,ventilada,ajustada\nAJUSTADA_A_LA_VEZ=4\nDURACION_MIN=20\nRETENCION_MIN_PCT=85\nTEMP_MAX_C=85\nERRORES_MAX=0\nEMPATE_PCT=5"
+        },
+        {
+          "code": "python3 verificar.py criterio",
+          "nota": "Que <code>CRITERIO.md</code> y <code>caso.env</code> digan lo mismo, y que las cargas de <code>entrada/</code> se midieran con él.",
+          "donde": "mac",
+          "salida": "✓ criterio   CRITERIO.md y caso.env dicen lo mismo (retiene ≥ 85 %, p95 ≤ 85 °C, 0 errores) · las 3 corridas se midieron con él\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py criterio</code> en verde.",
+      "ojo": "<code>CRITERIO.md</code> también dice lo que <b>no</b> mide: lo que vive cada persona (TTFT y TPOT: la estación 6), horas de uso (20 minutos dicen si llega a un equilibrio, no qué pasa en 3 horas) y el cuarto (la temperatura ambiente va en la nota de cada corrida)."
+    },
+    {
+      "n": 2,
+      "id": "registro",
+      "titulo": "El registro: leerlo y decodificar los frenos",
+      "objetivo": "filas() y frenos(): cada línea del registrador en un dict con sus valores limpios, y la máscara de frenos en nombres.",
+      "conceptos": [
+        "registrador",
+        "nvidia-smi-exe",
+        "mascara",
+        "sw-power-cap",
+        "thermal",
+        "hw-slowdown",
+        "boost"
+      ],
+      "explica": "El <b>registrador</b> escribe, cada segundo, una línea: <code>t</code> (la hora de la laptop, en segundos), <code>tokens</code> y <code>pasos</code> (los contadores del motor) y lo que dijo <code>nvidia-smi.exe</code>. Se usa el de <b>Windows</b> porque el de WSL no da la utilización. Arriba van las <b>fases</b>: <code>reposo</code>, <code>carga</code>, <code>fin-carga</code> y <code>fin</code>, marcadas con ese mismo reloj. Los valores vienen con unidades (<code>1531 MHz</code>, <code>79.62 W</code>), con <code>[N/A]</code> cuando la tarjeta no da un dato (el ventilador de una laptop lo maneja el fabricante, no la GPU), y la fecha de Windows. <code>filas()</code> limpia cada llave con <code>mundo.comun.llave</code> (sin la unidad, y con el nombre nuevo de los frenos aunque el driver use el viejo) y cada valor con <code>valor</code>. Una línea con columnas de más o de menos se ignora: un apagón puede dejar la última a medias. <code>clocks_event_reasons.active</code> es una <b>máscara</b>: un número donde cada bit es un motivo para bajar el reloj. <b>0x4</b> <code>sw_power_cap</code>: llegó a su límite de watts (en una laptop, lo normal bajo carga). <b>0x20</b> <code>sw_thermal_slowdown</code>: se calentó y el driver baja el reloj. <b>0x8</b> y <b>0x80</b>: frenos de hardware, fuertes; con la GPU fría hacen sospechar de la alimentación (esta laptop no tiene batería). <code>frenos()</code> prueba bit por bit y nombra los que están prendidos; un bit que no está en la tabla sale «otro 0x…»: no se le inventa nombre.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/curva.py",
+          "code": "def filas(lineas: list[str]) -> list[dict]:\n    if not lineas:\n        return []\n    llaves = [llave(c) for c in lineas[0].split(\",\")]\n    out = []\n    for l in lineas[1:]:\n        cols = l.split(\",\")\n        if len(cols) != len(llaves):\n            continue\n        f = {k: valor(v) for k, v in zip(llaves, cols)}\n        try:\n            f[\"t\"] = float(cols[0])\n        except ValueError:\n            continue\n        for k in (\"tokens\", \"pasos\"):\n            f[k] = float(f[k]) if isinstance(f.get(k), (int, float)) and not isinstance(f.get(k), bool) else None\n        out.append(f)\n    return out\n\n\ndef frenos(mascara) -> list[str]:\n    if not mascara or isinstance(mascara, bool):\n        return []\n    out, bit = [], 1\n    while bit <= mascara:\n        if mascara & bit:\n            out.append(FRENOS_BITS.get(bit, f\"otro {bit:#x}\"))\n        bit <<= 1\n    return out",
+          "nota": "Solo estas dos; <code>tasa</code> y <code>ventanas</code>, en el paso 3."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n \"1,/^### registro/p\" entrada/base/registro.txt | cut -c1-170\nsed -n \"/^### registro/,\\$p\" entrada/base/registro.txt | sed -n \"2,3p;100,101p\"",
+          "nota": "La MUESTRA base: la cabecera, las secciones y 3 líneas del registro (la de reposo, con 0x1 = sin trabajo, y dos de carga con 0x4).",
+          "donde": "mac",
+          "salida": "# registro | registrador.sh v1 | base | 2026-12-12T09:20:00-06:00 | OMEN-LAB | MUESTRA del kit: no es de ninguna laptop\n\n### corrida\ncorrida=base config=llama-8 a_la_vez=8 contador=llamacpp:tokens_predicted_total pasos=llamacpp:n_decode_total muestreo_s=1 sensores=si\nnota=en la mesa, 25 °C\nconsulta=timestamp,temperature.gpu,clocks.sm,clocks.max.sm,power.draw,power.limit,utilization.gpu,pstate,fan.speed,clocks_event_reasons.active\n### gpu\nname, power.limit [W], enforced.power.limit [W], power.default_limit [W], power.min_limit [W], power.max_limit [W]\nNVIDIA GeForce RTX 2060, 80.00 W, 80.00 W, 80.00 W, 1.00 W, 80.00 W\n### energia\nGUID del plan de energía: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)\n### fases\nreposo 1797088800.000\ncarga 1797088830.400\nfin-carga 1797090030.600\nfin 1797090330.200\n### registro\nt,tokens,pasos,timestamp, temperature.gpu, clocks.sm [MHz], clocks.max.sm [MHz], power.draw [W], power.limit [W], utilization.gpu [%], pstate, fan.speed [%], clocks_event_reasons.active\n1797088800.004,0,0,2026/12/12 09:20:00.003, 42, 300 MHz, 2100 MHz, 5.93 W, 80.00 W, 0 %, P8, [N/A], 0x0000000000000001\n1797088897.002,11366,1550,2026/12/12 09:21:37.026, 67, 1531 MHz, 2100 MHz, 79.62 W, 80.00 W, 99 %, P0, [N/A], 0x0000000000000004\n1797088898.001,11563,1572,2026/12/12 09:21:38.025, 68, 1528 MHz, 2100 MHz, 79.55 W, 80.00 W, 98 %, P0, [N/A], 0x0000000000000004"
+        },
+        {
+          "code": "python3 verificar.py curva",
+          "nota": "Con las dos funciones de este paso, el check llega hasta <code>tasa</code>: es lo esperado.",
+          "donde": "mac",
+          "salida": "✗ curva      tasa todavía es el esqueleto (paso 3: tasa)\n\n0/1 en verde · falta: curva\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py curva</code> pasa de <code>filas</code> (unidades fuera, [N/A] como None, la línea cortada fuera, el nombre viejo de los frenos) y <code>frenos</code> (0x24 = potencia + calor; un bit desconocido como «otro 0x…») y se detiene en <code>tasa</code>, el paso 3.",
+      "ojo": "Comparar la máscara con un número (<code>== 0x20</code>) falla en cuanto hay dos frenos a la vez, que es lo común: 0x24. Se prueba bit por bit con <code>&amp;</code>."
+    },
+    {
+      "n": 3,
+      "id": "curva",
+      "titulo": "La curva: tokens/s de un contador",
+      "objetivo": "tasa() y ventanas(): tokens/s entre dos momentos a partir del contador (sin dejar pasar un reinicio), y ventanas de 30 s con temperatura, reloj, potencia y frenos → curva.json y curva.md.",
+      "conceptos": [
+        "contador",
+        "ventana",
+        "retencion"
+      ],
+      "explica": "El motor no dice «voy a 150 tokens/s»: publica un <b>contador</b> en <code>/metrics</code> que solo sube. La velocidad sale como la de un coche con su odómetro: lo que subió ÷ el tiempo. <code>tasa()</code> toma la última lectura antes de cada extremo y divide. Si el contador <b>baja</b>, el motor se reinició a media corrida y volvió a contar desde cero: esa resta daría una velocidad falsa. <code>tasa()</code> se queja con un error que dice «se reinició» (la muestra <code>rotos/reinicio.txt</code> lo prueba). En llama.cpp, <code>tokens_predicted_total</code> sube cuando <b>termina</b> cada respuesta, no token por token (lo vio el ensayo de la Mac). Por eso: el punto de los 10 s usa el contador de <b>pasos</b> (<code>n_decode_total</code>, sube en cada paso) × los lugares; los minutos 1, 10 y 20 usan el de tokens en un minuto entero; y la curva va en <b>ventanas</b> de 30 s. <code>resumen()</code> viene hecho y junta todo: la <b>retención</b> (minuto 20 ÷ minuto 1), lo sostenido de los últimos 5 minutos, la temperatura (p95 de los últimos 5 min), el reloj del minuto 1 y del último, y en qué % de la carga estuvo cada freno. Con la MUESTRA base: 173.4 tokens/s en el minuto 1 y 143.3 en el 20, retiene <b>82.6 %</b>, con el reloj de 1620 a 1171 MHz y la temperatura en 88.0 °C. Ventilada: retiene 91.7 % a 83.0 °C. Ajustada (4 a la vez): 97.1 % a 75.0 °C, pero escribe menos: 132.6 contra 166.9 tokens/s.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/curva.py",
+          "code": "def tasa(fs: list[dict], a: float, b: float, columna: str, por: float = 1) -> float | None:\n    con = [f for f in fs if f.get(columna) is not None and f[\"t\"] <= b]\n    if not con:\n        return None\n    antes = [f for f in con if f[\"t\"] <= a]\n    ini = antes[-1] if antes else next((f for f in con if f[\"t\"] >= a), None)\n    fin = con[-1]\n    if ini is None or fin[\"t\"] <= ini[\"t\"]:\n        return None\n    previo = ini[columna]\n    for f in con:\n        if f[\"t\"] < ini[\"t\"]:\n            continue\n        if f[columna] < previo:\n            raise ValueError(f\"el contador {columna} bajó de {previo:,.0f} a {f[columna]:,.0f} (t = {f['t']:.0f}): se reinició el motor a \"\n                             \"media corrida. Esa resta daría una velocidad falsa: la corrida se repite\")\n        previo = f[columna]\n    return (fin[columna] - ini[columna]) / (fin[\"t\"] - ini[\"t\"]) * por\n\n\ndef ventanas(fs: list[dict], inicio: float, fin: float, ancho: float, por_pasos: float | None = None) -> list[dict]:\n    out, a = [], inicio\n    while a < fin and (min(a + ancho, fin) - a) >= ancho / 2:\n        b = min(a + ancho, fin)\n        dentro = [f for f in fs if a <= f[\"t\"] < b]\n        ts = tasa(fs, a, b, \"pasos\", por_pasos) if por_pasos else tasa(fs, a, b, \"tokens\")\n        temps, relojes, pot = _num(f.get(\"temperature.gpu\") for f in dentro), _num(f.get(\"clocks.sm\") for f in dentro), _num(f.get(\"power.draw\") for f in dentro)\n        out.append({\"min\": round(((a + b) / 2 - inicio) / 60, 2), \"tokens_s\": _r(ts),\n                    \"temp\": _r(statistics.mean(temps)) if temps else None, \"reloj\": _r(statistics.median(relojes)) if relojes else None,\n                    \"potencia\": _r(statistics.median(pot)) if pot else None,\n                    \"frenos\": sorted({n for f in dentro for n in frenos(f.get(\"clocks_event_reasons.active\"))})})\n        a = b\n    return out",
+          "nota": "<code>resumen()</code>, <code>leer_corrida()</code>, <code>markdown()</code> y <code>main()</code> vienen hechos: léelos, usan tus cuatro funciones."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/curva.py",
+          "nota": "En tu Mac, con las MUESTRAS de <code>entrada/</code> (lo dice la primera línea).",
+          "donde": "mac",
+          "salida": "# Calor y throttling: la curva (pipeline/curva.py)\n\nMUESTRA del kit: registros con la forma de los reales, escritos por un modelo térmico; no son de ninguna laptop.\n\n## base · llama-8 con 8 a la vez · 20.0 min\nNota: en la mesa, 25 °C\n\n- Tokens/s: a los 10 s 186.4 → minuto 1 173.4 → minuto 10 119.4 → minuto 20 143.3 · retiene 82.6 % · los últimos 5 min, 129.0\n- Temperatura: reposo 41.0 °C → máxima 88.0 °C · p95 de los últimos 5 min 87.0 °C → al enfriar 40.0 °C\n- Reloj de la GPU: 1620.0 MHz el minuto 1 → 1171.0 MHz el último · potencia (mediana) 56.5 W · power.limit 80.0 → 80.0 W\n- Frenos (en qué % de la carga estuvieron prendidos): gpu_idle 0.1 %, sw_power_cap 99.0 %, sw_thermal_slowdown 87.1 %\n- Reloj de Windows contra el de WSL: se separaron 0.38 s en la corrida\n- Preguntas: 819 · con error: 0\n\n## ventilada · llama-8 con 8 a la vez · 20.0 min\nNota: levantada 3 cm sobre dos libros, 25 °C\n\n- Tokens/s: a los 10 s 188.0 → minuto 1 179.4 → minuto 10 166.4 → minuto 20 164.5 · retiene 91.7 % · los últimos 5 min, 166.9\n- Temperatura: reposo 41.0 °C → máxima 84.0 °C · p95 de los últimos 5 min 83.0 °C → al enfriar 37.0 °C\n- Reloj de la GPU: 1664.0 MHz el minuto 1 → 1441.0 MHz el último · potencia (mediana) 79.2 W · power.limit 80.0 → 80.0 W\n- Frenos (en qué % de la carga estuvieron prendidos): gpu_idle 0.1 %, sw_power_cap 98.2 %\n- Reloj de Windows contra el de WSL: se separaron 0.38 s en la corrida\n- Preguntas: 1030 · con error: 0\n\n## ajustada · llama-4 con 4 a la vez · 20.0 min\nNota: levantada 3 cm, 4 a la vez, 25 °C\n\n- Tokens/s: a los 10 s 133.2 → minuto 1 129.1 → minuto 10 129.5 → minuto 20 125.4 · retiene 97.1 % · los últimos 5 min, 132.6\n- Temperatura: reposo 41.0 °C → máxima 75.0 °C · p95 de los últimos 5 min 75.0 °C → al enfriar 36.0 °C\n- Reloj de la GPU: 1680.0 MHz el minuto 1 → 1680.0 MHz el último · potencia (mediana) 69.7 W · power.limit 80.0 → 80.0 W\n- Frenos (en qué % de la carga estuvieron prendidos): gpu_idle 0.1 %\n- Reloj de Windows contra el de WSL: se separaron 0.38 s en la corrida\n- Preguntas: 807 · con error: 0\n\n→ curva.json y curva.md (3 corridas, de entrada/)"
+        },
+        {
+          "code": "python3 verificar.py curva",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ curva      filas, frenos (0x24 = potencia + calor), tasa con reinicio, ventanas · la muestra base: 186.4 → 173.4 → 143.3 tokens/s, retiene 82.6 %\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py curva</code> en verde: la tasa de un contador, el reinicio detectado, el apagón marcado como corrida cortada, 40 ventanas en 20 minutos y la retención de la muestra base.",
+      "ojo": "Si tu curva sale como sierra, la ventana es muy corta para un contador que sube a saltos. Y si el punto de 10 s sale en 0 con llama.cpp, estás usando el contador de tokens en vez del de pasos."
+    },
+    {
+      "n": 4,
+      "id": "grafica",
+      "titulo": "La gráfica, sin matplotlib",
+      "objetivo": "escala(), ruta(), dispersion() y dominio(): curva.json en un SVG con dos paneles: tokens/s y temperatura contra minutos, y tokens/s contra temperatura.",
+      "conceptos": [
+        "svg"
+      ],
+      "explica": "Un <b>SVG</b> es un archivo de texto que el navegador dibuja. <code>&lt;path d=\"M 70,340 L 80,300 …\"&gt;</code> es una línea: «muévete aquí, traza hasta aquí». Para dibujar solo hace falta llevar cada dato a pixeles. <code>escala()</code> es una regla de tres: un dato del rango [d0, d1] al rango de pixeles [p0, p1]. En el SVG la <b>y crece hacia abajo</b>: lo alto va arriba si p0 es el pixel de abajo. <code>ruta()</code> arma el <code>d</code> con <code>M</code> al principio y <code>L</code> después, y si un dato falta (<code>None</code>) corta la línea. <code>dispersion()</code> junta un punto por ventana con temperatura y tokens/s, y <code>dominio()</code> abre el rango 5 % para que nada quede pegado al borde. La función <code>svg()</code> viene hecha. El panel de la izquierda pone la temperatura punteada con su propio eje (a la derecha); el de la derecha muestra si los tokens/s caen cuando sube la temperatura.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/grafica.py",
+          "code": "\"\"\"Paso 4: la gráfica. Dibuja curva.json en un SVG, sin matplotlib: solo texto. Dos paneles: (1) tokens/s y temperatura contra\nminutos, una línea por corrida (la temperatura, punteada y con su propio eje a la derecha); (2) tokens/s contra temperatura,\nun punto por ventana. Un SVG es un archivo de texto que el navegador dibuja: <path d=\"M x,y L x,y …\"> es una línea.\n\n    python3 pipeline/grafica.py        # curva.json → curva.svg (ábrelo con: open curva.svg)\n\nContrato:\n- escala(v, d0, d1, p0, p1) -> float: lleva v del rango de datos [d0, d1] al rango de pixeles [p0, p1], en línea recta\n  (p0 + (v − d0) ÷ (d1 − d0) × (p1 − p0)). p1 puede ser menor que p0 (el eje y del SVG crece hacia abajo). Si d0 == d1,\n  el centro (p0 + p1) ÷ 2.\n- ruta(xs, ys, caja, dx, dy) -> str: el atributo d de un <path>: «M x,y L x,y L …» con cada punto llevado a la caja\n  (x0, y0, x1, y1) en pixeles: x con dx = (d0, d1) a [x0, x1], y con dy a [y1, y0] (lo alto arriba). Un punto con x o y\n  None corta la línea: el siguiente empieza con «M» otra vez. Coordenadas con 1 decimal. Sin puntos, \"\".\n- dispersion(corridas) -> list[tuple]: un (temp, tokens_s, corrida) por cada ventana de cada corrida que tenga los dos.\n- dominio(valores, margen=0.05) -> (min, max): el rango de los valores sin None, abierto un margen a cada lado; si todos son\n  iguales, ±1; si no hay, (0, 1).\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\nfrom xml.sax.saxutils import escape\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import CURVA, GRAFICA, escribir_texto, leer_json  # noqa: E402\n\n\ndef escala(v: float, d0: float, d1: float, p0: float, p1: float) -> float:\n    if d1 == d0:\n        return (p0 + p1) / 2\n    return p0 + (v - d0) / (d1 - d0) * (p1 - p0)\n\n\ndef ruta(xs: list, ys: list, caja: tuple, dx: tuple, dy: tuple) -> str:\n    x0, y0, x1, y1 = caja\n    partes, nuevo = [], True\n    for x, y in zip(xs, ys):\n        if x is None or y is None:\n            nuevo = True\n            continue\n        px, py = escala(x, dx[0], dx[1], x0, x1), escala(y, dy[0], dy[1], y1, y0)\n        partes.append(f\"{'M' if nuevo else 'L'} {px:.1f},{py:.1f}\")\n        nuevo = False\n    return \" \".join(partes)\n\n\ndef dispersion(corridas: list[dict]) -> list[tuple]:\n    return [(v[\"temp\"], v[\"tokens_s\"], r[\"corrida\"]) for r in corridas for v in r[\"curva\"] if v[\"temp\"] is not None and v[\"tokens_s\"] is not None]\n\n\ndef dominio(valores, margen: float = 0.05) -> tuple[float, float]:\n    xs = [v for v in valores if v is not None]\n    if not xs:\n        return (0.0, 1.0)\n    a, b = min(xs), max(xs)\n    if a == b:\n        return (a - 1, b + 1)\n    m = (b - a) * margen\n    return (a - m, b + m)\n\n\n# ---------------------------------------------------------------- plomería (viene dada)\nCOLORES = [\"#2f6fdf\", \"#e07b00\", \"#1a9e5a\", \"#b0399a\", \"#6b6b6b\"]\nW, H = 960, 420\n\n\ndef _ejes(caja, dx, dy, etx, ety, ety2=None, dy2=None) -> list[str]:\n    x0, y0, x1, y1 = caja\n    out = [f'<rect x=\"{x0}\" y=\"{y0}\" width=\"{x1 - x0}\" height=\"{y1 - y0}\" fill=\"none\" stroke=\"#bbb\"/>']\n    for i in range(6):\n        vx = dx[0] + (dx[1] - dx[0]) * i / 5\n        px = escala(vx, dx[0], dx[1], x0, x1)\n        out.append(f'<text x=\"{px:.1f}\" y=\"{y1 + 16}\" font-size=\"11\" text-anchor=\"middle\" fill=\"#555\">{vx:.0f}</text>')\n        vy = dy[0] + (dy[1] - dy[0]) * i / 5\n        py = escala(vy, dy[0], dy[1], y1, y0)\n        out.append(f'<text x=\"{x0 - 6}\" y=\"{py + 4:.1f}\" font-size=\"11\" text-anchor=\"end\" fill=\"#555\">{vy:.0f}</text>')\n        out.append(f'<line x1=\"{x0}\" y1=\"{py:.1f}\" x2=\"{x1}\" y2=\"{py:.1f}\" stroke=\"#eee\"/>')\n        if dy2:\n            v2 = dy2[0] + (dy2[1] - dy2[0]) * i / 5\n            out.append(f'<text x=\"{x1 + 6}\" y=\"{py + 4:.1f}\" font-size=\"11\" fill=\"#a33\">{v2:.0f}</text>')\n    out.append(f'<text x=\"{(x0 + x1) / 2}\" y=\"{y1 + 34}\" font-size=\"12\" text-anchor=\"middle\">{escape(etx)}</text>')\n    out.append(f'<text x=\"{x0 - 40}\" y=\"{(y0 + y1) / 2}\" font-size=\"12\" text-anchor=\"middle\" transform=\"rotate(-90 {x0 - 40} {(y0 + y1) / 2})\">{escape(ety)}</text>')\n    if ety2:\n        out.append(f'<text x=\"{x1 + 40}\" y=\"{(y0 + y1) / 2}\" font-size=\"12\" fill=\"#a33\" text-anchor=\"middle\" transform=\"rotate(90 {x1 + 40} {(y0 + y1) / 2})\">{escape(ety2)}</text>')\n    return out\n\n\ndef svg(datos: dict) -> str:\n    rs = datos[\"corridas\"]\n    a = (70, 40, 470, 340)\n    b = (570, 40, 900, 340)\n    mins = [v[\"min\"] for r in rs for v in r[\"curva\"]]\n    tps = [v[\"tokens_s\"] for r in rs for v in r[\"curva\"]]\n    temps = [v[\"temp\"] for r in rs for v in r[\"curva\"]]\n    dx, dy, dt = (0, max(mins + [1])), (0, dominio(tps)[1]), dominio(temps)\n    titulo = \"Calor y throttling\" + (\" · MUESTRA del kit (no es tu laptop)\" if datos.get(\"muestra\") else \"\")\n    out = [f'<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{W}\" height=\"{H}\" viewBox=\"0 0 {W} {H}\" font-family=\"system-ui, sans-serif\">',\n           '<rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>',\n           f'<text x=\"{W / 2}\" y=\"22\" font-size=\"15\" text-anchor=\"middle\" font-weight=\"600\">{escape(titulo)}</text>']\n    out += _ejes(a, dx, dy, \"minutos de carga\", \"tokens/s (todo el motor)\", \"temperatura °C (punteada)\", dt)\n    con_temp = [p for p in dispersion(rs)]\n    out += _ejes(b, dominio([p[0] for p in con_temp]), dominio([p[1] for p in con_temp]) if con_temp else (0, 1), \"temperatura de la GPU (°C)\", \"tokens/s\")\n    for i, r in enumerate(rs):\n        col = COLORES[i % len(COLORES)]\n        xs = [v[\"min\"] for v in r[\"curva\"]]\n        out.append(f'<path d=\"{ruta(xs, [v[\"tokens_s\"] for v in r[\"curva\"]], a, dx, dy)}\" fill=\"none\" stroke=\"{col}\" stroke-width=\"2\"/>')\n        if r[\"sensores\"]:\n            out.append(f'<path d=\"{ruta(xs, [v[\"temp\"] for v in r[\"curva\"]], a, dx, dt)}\" fill=\"none\" stroke=\"{col}\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/>')\n        out.append(f'<text x=\"{a[0] + 8}\" y=\"{a[1] + 16 + 15 * i}\" font-size=\"12\" fill=\"{col}\">■ {escape(r[\"corrida\"])} ({escape(r[\"config\"] or \"\")}, {r[\"a_la_vez\"]} a la vez)</text>')\n    if con_temp:\n        dxs, dys = dominio([p[0] for p in con_temp]), dominio([p[1] for p in con_temp])\n        nombres = [r[\"corrida\"] for r in rs]\n        for tx, ty, cor in con_temp:\n            col = COLORES[nombres.index(cor) % len(COLORES)]\n            out.append(f'<circle cx=\"{escala(tx, dxs[0], dxs[1], b[0], b[2]):.1f}\" cy=\"{escala(ty, dys[0], dys[1], b[3], b[1]):.1f}\" r=\"3\" fill=\"{col}\" fill-opacity=\"0.7\"/>')\n    else:\n        out.append(f'<text x=\"{(b[0] + b[2]) / 2}\" y=\"{(b[1] + b[3]) / 2}\" font-size=\"12\" text-anchor=\"middle\" fill=\"#777\">sin temperatura (corrida sin sensores)</text>')\n    out.append(\"</svg>\")\n    return \"\\n\".join(out) + \"\\n\"\n\n\ndef main() -> None:\n    datos = leer_json(CURVA)\n    if not datos:\n        sys.exit(\"✗ falta curva.json: python3 pipeline/curva.py\")\n    texto = svg(datos)\n    escribir_texto(GRAFICA, texto)\n    print(f\"→ {GRAFICA.name}: {texto.count('<path')} líneas y {texto.count('<circle')} puntos ({len(texto):,} bytes). Ábrela: open {GRAFICA.name}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "El contrato va arriba; <code>svg()</code> y <code>main()</code> vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/grafica.py",
+          "nota": "En tu Mac. Ábrela con <code>open curva.svg</code>.",
+          "donde": "mac",
+          "salida": "→ curva.svg: 6 líneas y 120 puntos (16,602 bytes). Ábrela: open curva.svg"
+        },
+        {
+          "code": "head -c 600 curva.svg; echo; echo …; grep -c \"<circle\" curva.svg",
+          "nota": "El principio del archivo: texto. Y cuántos puntos tiene la dispersión.",
+          "donde": "mac",
+          "salida": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"960\" height=\"420\" viewBox=\"0 0 960 420\" font-family=\"system-ui, sans-serif\">\n<rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>\n<text x=\"480.0\" y=\"22\" font-size=\"15\" text-anchor=\"middle\" font-weight=\"600\">Calor y throttling · MUESTRA del kit (no es tu laptop)</text>\n<rect x=\"70\" y=\"40\" width=\"400\" height=\"300\" fill=\"none\" stroke=\"#bbb\"/>\n<text x=\"70.0\" y=\"356\" font-size=\"11\" text-anchor=\"middle\" fill=\"#555\">0</text>\n<text x=\"64\" y=\"344.0\" font-size=\"11\" text-anchor=\"end\" fill=\"#555\">0</text>\n<line x1=\"70\" y1=\"340.0\" x2=\"470\" y2=\"340.0\" stroke=\"#eee\"/\n…\n120"
+        },
+        {
+          "code": "python3 verificar.py grafica",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ grafica    escala (y al revés), ruta con huecos, dispersión, dominio · un SVG válido con sus dos líneas\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py grafica</code> en verde: la escala al revés, la ruta con huecos, la dispersión, el dominio y un SVG que es XML válido con sus dos líneas.",
+      "ojo": "Si la curva sale de cabeza, a <code>escala()</code> le pasaste el pixel de arriba como p0. Y si la temperatura no se ve, comparte el eje de los tokens/s: necesita el suyo."
+    },
+    {
+      "n": 5,
+      "id": "ensayo",
+      "titulo": "El ensayo en tu Mac: el contador de verdad",
+      "objetivo": "mac/ensayo.sh: el mismo registrador, sin sensores, contra llama-server de Homebrew con 4 lugares y 4 personas durante 90 s; y tu curva.py sobre ese registro real.",
+      "conceptos": [
+        "contador",
+        "registrador"
+      ],
+      "explica": "Las muestras prueban tu código; el ensayo prueba el <b>camino</b>: que <code>/metrics</code> se lee, que el contador sube, que las marcas y las lecturas usan el mismo reloj. <code>mac/ensayo.sh</code> sirve el GGUF con llama-server en tu Mac (4 lugares de 2,048), arranca el registrador con <code>SENSORES=no</code> (tu Mac no tiene nvidia-smi: solo los contadores), marca «carga», manda 4 personas sin pausa durante 90 s, marca «fin-carga» y espera 15 s. En una Mac con Apple M4 (ocupada con otras cosas: la captura lo anota): 30/30 preguntas bien, 5,133 tokens en 104 s. Ventana por ventana de 10 s, el contador de tokens saltó entre 0 y 76 tokens/s, y los pasos × 4 se quedaron entre 38 y 58: por eso el punto de 10 s usa los pasos. En toda la carga los dos coinciden: 49.1 contra 51.1 tokens/s.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "mac/ensayo.sh",
+          "code": "#!/usr/bin/env bash\n# El ensayo en tu Mac (estación 7 de «Tu GPU en casa»): el MISMO camino del contador de tokens que en la laptop, en chico.\n# llama-server de Homebrew sirve el GGUF de la estación 6 en la GPU de tu Mac (4 slots de 2,048), laptop/registrador.sh lo\n# lee cada segundo en modo «sin sensores» (tu Mac no tiene nvidia-smi: solo el contador de tokens y el de pasos), y\n# mundo/sostenida.py le manda 4 personas a la vez durante 90 s. Prueba de verdad: que /metrics se lee, que el contador sube,\n# que las marcas de fase y las lecturas usan el mismo reloj, y que tu curva.py saca tokens/s de ahí.\n#   bash mac/ensayo.sh            # ≈ 2 min → corridas/mac-ensayo/ (registro.txt, carga.json, captura.txt, llama-server.log)\n# Antes: brew install llama.cpp y el GGUF en modelos/ (bash laptop/bajar.sh q4, o cópialo de la estación 6).\nset -uo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\ncd \"$KIT\" || exit 1\nleer() { grep -m1 \"^$1=\" caso.env | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nPUERTO=8601\nSLOTS=4\nCTX=\"$(leer CTX_SLOT)\"\nREPOSO=10\nCARGA_MIN=1.5\nENFRIAR=15\ncommand -v llama-server >/dev/null || { echo \"✗ no hay llama-server: brew install llama.cpp\"; exit 1; }\nM=\"modelos/$(leer GGUF_Q4)\"\n[ -f \"$M\" ] || { echo \"✗ falta $M: bash laptop/bajar.sh q4 (≈ 2.5 GB)\"; exit 1; }\nif curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO/health\" >/dev/null; then echo \"✗ ya hay algo en el puerto $PUERTO\"; exit 1; fi\nSALIDA=corridas/mac-ensayo\nrm -rf \"$SALIDA\"; mkdir -p \"$SALIDA\"\nLOG=\"$SALIDA/llama-server.log\"\necho \"== llama-server en tu Mac: $M, $SLOTS slots de $CTX tokens, con /metrics\"\nllama-server -m \"$M\" --alias mac-llama-4 --host 127.0.0.1 --port $PUERTO -np $SLOTS -c $(( SLOTS * CTX )) -ngl 99 -fa on \\\n  --reasoning off --metrics -lv 4 > \"$LOG\" 2>&1 &\nSERVIDOR=$!\nREG=\"bash laptop/registrador.sh\"\ntrap 'kill $SERVIDOR 2>/dev/null; SENSORES=no $REG parar >/dev/null 2>&1' EXIT\nfor _ in $(seq 1 120); do curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO/health\" >/dev/null && break; sleep 0.5; done\necho \"== el registrador, sin sensores (cada $(leer MUESTREO_S) s: el contador de tokens y el de pasos de /metrics)\"\nSENSORES=no URL=\"http://127.0.0.1:$PUERTO\" $REG empezar mac-ensayo mac-llama-4 $SLOTS \"tu Mac, sin sensores de GPU\"\nsleep $REPOSO\n$REG marcar carga\nCARGA_ANTES=\"$(uptime)\"\npython3 mundo/sostenida.py --corrida mac-ensayo --config mac-llama-4 --personas $SLOTS --minutos $CARGA_MIN \\\n  --url \"http://127.0.0.1:$PUERTO/v1\" --salida \"$SALIDA\"\nCODIGO=$?\n$REG marcar fin-carga\nkill $SERVIDOR 2>/dev/null; wait $SERVIDOR 2>/dev/null\nsleep $ENFRIAR\n$REG parar\ntrap - EXIT\ncp registros/mac-ensayo.txt \"$SALIDA/registro.txt\"\n{ echo \"# captura | motor.sh v3 | mac-ensayo | $(date -Iseconds) | tu-mac\"; echo\n  echo \"### config\"; echo \"config=mac-llama-4 corrida=mac-ensayo imagen=llama-server-$(llama-server --version 2>&1 | grep -m1 '^version' | cut -d' ' -f2) a_la_vez=$SLOTS\"\n  echo \"### arranque\"; echo \"estado=listo segundos=0\"\n  echo \"### mac-ocupada\"; echo \"antes: $CARGA_ANTES\"; echo \"despues: $(uptime)\"\n  echo \"### log\"; grep -E 'build [0-9]|KV buffer size|n_slots|n_ctx_seq' \"$LOG\" | cut -c1-300\n  echo \"### fin\"; } > \"$SALIDA/captura.txt\"\nexit $CODIGO",
+          "nota": "Viene en el kit; corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/ensayo.sh",
+          "nota": "En tu Mac (≈ 2 min). Real: el GGUF en Metal, el registrador, tu carga.",
+          "donde": "mac",
+          "salida": "== llama-server en tu Mac: modelos/Qwen3-4B-Q4_K_M.gguf, 4 slots de 2048 tokens, con /metrics\n== el registrador, sin sensores (cada 1 s: el contador de tokens y el de pasos de /metrics)\nregistrando mac-ensayo cada 1 s (contador llamacpp:tokens_predicted_total, sensores=no): registros/mac-ensayo.crudo\nmac-ensayo: carga\n== mac-ensayo: 4 personas a la vez durante 1.5 min, hasta 256 tokens por respuesta\n  minuto 1: 18 preguntas bien, 0 con error\n→ corridas/mac-ensayo/carga.json: 30/30 bien, 5,133 tokens en 104 s\nmac-ensayo: fin-carga\nListo: registros/mac-ensayo.txt (125 lecturas)."
+        },
+        {
+          "code": "sed -n \"/^### fases/,/^### registro/p\" corridas/mac-ensayo/registro.txt\nsed -n \"/^### registro/,\\$p\" corridas/mac-ensayo/registro.txt | sed -n \"2p;12,24p\"",
+          "nota": "Las fases y 13 segundos de lecturas: <code>tokens</code> se queda quieto y salta; <code>pasos</code> sube parejo.",
+          "donde": "mac",
+          "salida": "### fases\nreposo 1797128761.378\ncarga 1797128771.434\nfin-carga 1797128875.206\nfin 1797128890.367\n### registro\nt,tokens,pasos\n1797128770.564,0,0\n1797128771.586,0,0\n1797128772.609,0,1\n1797128773.629,0,13\n1797128774.653,0,29\n1797128775.683,0,44\n1797128776.716,0,60\n1797128777.742,0,76\n1797128778.769,0,93\n1797128779.805,0,109\n1797128780.833,0,125\n1797128781.860,0,142\n1797128782.891,288,152"
+        },
+        {
+          "code": "python3 - <<'EOF'\n# El mismo ensayo, por ventanas de 10 s: el contador de tokens (a saltos) contra los pasos × 4 lugares (parejo).\nimport sys\nsys.path.insert(0, \".\")\nfrom mundo.comun import leer_texto, secciones\nfrom pipeline.curva import filas, tasa\nsec = secciones(leer_texto(\"corridas/mac-ensayo/registro.txt\"))\nfs = filas(sec[\"registro\"])\nf = {l.split()[0]: float(l.split()[1]) for l in sec[\"fases\"]}\ni, fin = f[\"carga\"], f[\"fin-carga\"]\nfor a in range(0, int(fin - i) - 9, 10):\n    print(f\"s {a:>3}-{a + 10:<3} contador {tasa(fs, i + a, i + a + 10, 'tokens') or 0:6.1f} tokens/s · pasos × 4 {tasa(fs, i + a, i + a + 10, 'pasos', 4):6.1f}\")\nprint(f\"toda la carga: contador {tasa(fs, i, fin, 'tokens'):.1f} · pasos × 4 {tasa(fs, i, fin, 'pasos', 4):.1f}\")\nEOF",
+          "nota": "Los dos contadores del mismo ensayo, en ventanas de 10 s.",
+          "donde": "mac",
+          "salida": "s   0-10  contador    0.0 tokens/s · pasos × 4   48.7\ns  10-20  contador   76.3 tokens/s · pasos × 4   57.4\ns  20-30  contador   33.3 tokens/s · pasos × 4   58.1\ns  30-40  contador   68.9 tokens/s · pasos × 4   53.0\ns  40-50  contador   55.3 tokens/s · pasos × 4   53.1\ns  50-60  contador   62.3 tokens/s · pasos × 4   50.6\ns  60-70  contador   19.1 tokens/s · pasos × 4   52.8\ns  70-80  contador   69.5 tokens/s · pasos × 4   52.3\ns  80-90  contador   55.0 tokens/s · pasos × 4   50.6\ns  90-100 contador   31.3 tokens/s · pasos × 4   38.4\ntoda la carga: contador 49.1 · pasos × 4 51.1"
+        },
+        {
+          "code": "python3 pipeline/curva.py --registro corridas/mac-ensayo",
+          "nota": "Tu <code>curva.py</code> sobre el registro real: solo imprime.",
+          "donde": "mac",
+          "salida": "# Calor y throttling: la curva (pipeline/curva.py)\n\n## mac-ensayo · mac-llama-4 con 4 a la vez · 1.7 min\nNota: tu Mac, sin sensores de GPU\n\n- Tokens/s: a los 10 s 48.7 → minuto 1 49.7 · (menos de 2 minutos: sin retención)\n- Sin sensores (el ensayo de tu Mac): solo el contador de tokens\n- Preguntas: 30 · con error: 0"
+        },
+        {
+          "code": "python3 verificar.py mac",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mac        tu Mac, sin sensores: 30 preguntas sin errores · a los 10 s 48.7 tokens/s (pasos × 4), el minuto 1 49.7 (el contador)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py mac</code> en verde: el ensayo sin errores, y tu curva saca tokens/s a los 10 s (48.7, de los pasos) y en el minuto 1 (49.7, del contador).",
+      "ojo": "Las cifras de tu Mac dependen de qué más esté corriendo. Son de tu Mac: no digas que son de la laptop. Si el contador se queda en 0, a llama-server le falta <code>--metrics</code>."
+    },
+    {
+      "n": 6,
+      "id": "laptop",
+      "titulo": "La laptop: el límite que no se mueve y tres corridas",
+      "objetivo": "leer_pl(): lo que dijo nvidia-smi -pl y si power.limit de verdad cambió. Y en la laptop: pl.ps1 como administrador, y las tres corridas de 20 minutos con mac/calor.sh.",
+      "conceptos": [
+        "pl",
+        "dynamic-boost",
+        "modo-energia",
+        "nvidia-smi-exe"
+      ],
+      "explica": "Lo primero que uno quiere hacer con una GPU que se frena es subirle (o bajarle) el límite de potencia: <code>nvidia-smi -pl &lt;watts&gt;</code>. La ayuda de nvidia-smi dice que pide administrador y que funciona solo «en dispositivos soportados». En una laptop, el límite lo fija el <b>fabricante</b> en el firmware; Dynamic Boost, que mueve watts entre el CPU y la GPU, en Linux pide Ampere o más nueva (esta es Turing). En el foro de NVIDIA se reporta, en laptops, «Changing power management limit is not supported for GPU…», y luego «All done.». Desde WSL, NVIDIA dice que los estados modificables de la GPU no están soportados. <code>windows/pl.ps1</code> lo intenta de verdad (bajarlo 5 W, desde Windows y desde WSL), guarda lo que diga <b>con su error</b>, y vuelve a leer <code>power.limit</code>: «All done.» no prueba nada; <b>el número sí</b>. Si cambiara, lo regresa en ese momento. También guarda las temperaturas de freno de tu tarjeta (<code>nvidia-smi -q -d TEMPERATURE</code>). <code>leer_pl()</code> saca todo eso de <code>pl.txt</code>. Lo que <b>sí</b> se cambia: dónde está la laptop (levantada 2 o 3 cm, o en una base con ventilador), cuántas personas a la vez (<code>-np</code>; las demás esperan en la fila de la estación 8) y, si quieres, el <b>modo de energía</b> de Windows, a mano (según Microsoft mueve sobre todo el CPU; no hay comando documentado para leerlo: anótalo en la nota). Una cosa por corrida. <code>mac/calor.sh &lt;corrida&gt; \"nota\"</code> hace una corrida de punta a punta (≈ 27 min). Cierra antes en Windows lo que use la GPU, deja la laptop conectada y anota en la nota la temperatura del cuarto.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/estable.py",
+          "code": "def leer_pl(texto: str) -> dict:\n    sec = secciones(texto)\n    admin = any(l.strip().lower() == \"admin=true\" for l in sec.get(\"quien\", []))\n    pedido = \" \".join(sec.get(\"pl-pedido\", []))\n    antes, pide = re.search(r\"antes=(\\S+)\", pedido), re.search(r\"pedido=(\\S+)\", pedido)\n    desp = sec.get(\"limites-despues\", [])\n    despues = None\n    if len(desp) >= 2:\n        cab = [c.strip() for c in desp[0].split(\",\")]\n        fila = [c.strip() for c in desp[1].split(\",\")]\n        if \"power.limit [W]\" in cab and len(fila) == len(cab):\n            despues = _w(fila[cab.index(\"power.limit [W]\")])\n    antes_w = _w(antes.group(1)) if antes else None\n    termico = {}\n    for k, patron in ((\"slowdown\", r\"GPU Slowdown Temp\"), (\"shutdown\", r\"GPU Shutdown Temp\"), (\"max_operating\", r\"GPU Max Operating Temp\"),\n                      (\"target\", r\"GPU Target Temperature\")):\n        l = next((x for x in sec.get(\"temperatura\", []) if re.search(patron, x)), None)\n        termico[k] = _w(l.split(\":\", 1)[1]) if l and \":\" in l else None\n    cambio = antes_w is not None and despues is not None and round(despues) != round(antes_w)\n    return {\"admin\": admin, \"antes_w\": antes_w, \"pedido_w\": _w(pide.group(1)) if pide else None, \"despues_w\": despues, \"cambio\": cambio,\n            \"windows\": \" / \".join(sec.get(\"pl-windows\", [])), \"wsl\": \" / \".join(sec.get(\"pl-wsl\", [])), \"se_pudo\": cambio, \"termico\": termico}",
+          "nota": "Solo esta; <code>cumple</code> y <code>elegir</code>, en el paso 7."
+        },
+        {
+          "lang": "text",
+          "path": "windows/pl.ps1",
+          "code": "# Estacion 7 de \"Tu GPU en casa\": el limite de potencia de la GPU, y el intento de cambiarlo con nvidia-smi -pl.\n# Corre en Windows PowerShell COMO ADMINISTRADOR (clic derecho > Ejecutar como administrador), en la laptop:\n#   powershell -ExecutionPolicy Bypass -File \\\\wsl.localhost\\Ubuntu-24.04\\home\\<tu-usuario>\\dojo\\calor\\windows\\pl.ps1\n# Deja C:\\dojo-calor\\pl.txt (UTF-8 sin BOM). Desde tu Mac: scp laptop-dojo:/mnt/c/dojo-calor/pl.txt entrada/pl.txt\n#\n# Que hace, en orden (tarda segundos y no deja nada cambiado):\n#  1. Lee la potencia (nvidia-smi -q -d POWER) y las temperaturas de freno (nvidia-smi -q -d TEMPERATURE).\n#  2. Intenta bajar el limite 5 W (nvidia-smi -pl <el de ahora - 5>). Guarda TODO lo que diga, con su error (2>&1): en una\n#     laptop lo esperado es que no se deje.\n#  3. Vuelve a leer power.limit: \"All done.\" no quiere decir que cambio. La prueba es el numero. Si SI cambio, lo regresa\n#     en ese momento al de antes (nvidia-smi -pl <el de antes>): el script no deja nada cambiado.\n#  4. Lo mismo desde WSL (como root): NVIDIA no deja cambiar estados de la GPU desde WSL.\n#  5. El plan de energia de Windows (powercfg /getactivescheme). El \"modo de energia\" de Configuracion no tiene comando\n#     documentado para leerse: anotalo tu en la hoja de corrida.\n# Escrito en ASCII a proposito: Windows PowerShell 5.1 lee mal los acentos de un .ps1 sin BOM.\nparam([string]$Distro = \"Ubuntu-24.04\", [string]$Salida = \"C:\\dojo-calor\\pl.txt\")\n\n$ErrorActionPreference = \"Continue\"\n$smi = \"nvidia-smi.exe\"\n$lineas = New-Object System.Collections.Generic.List[string]\nfunction Agrega([string]$t) { $lineas.Add($t) | Out-Null }\nfunction Corre([string]$nombre, [scriptblock]$b) {\n    Agrega \"### $nombre\"\n    try { $out = & $b 2>&1 | ForEach-Object { \"$_\" } } catch { $out = @(\"[error] $($_.Exception.Message)\") }\n    foreach ($l in $out) { if ($l.Trim() -ne \"\") { Agrega $l.TrimEnd() } }\n}\n\n$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\n$fecha = Get-Date -Format \"yyyy-MM-ddTHH:mm:sszzz\"\nAgrega \"# pl | pl.ps1 v1 | $fecha | $env:COMPUTERNAME\"\nAgrega \"\"\nAgrega \"### quien\"\nAgrega \"admin=$admin\"\n\nCorre \"power\" { & $smi -q -d POWER }\nCorre \"temperatura\" { & $smi -q -d TEMPERATURE }\nCorre \"limites-antes\" { & $smi --query-gpu=name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit --format=csv }\n\n# El limite de ahora, en watts enteros; se pide 5 W menos (si se dejara, se regresa al final).\n$ahora = (& $smi --query-gpu=power.limit --format=csv,noheader,nounits) | Select-Object -First 1\n$w = 0\n$num = 0.0\nif ([double]::TryParse((\"$ahora\").Trim(), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$num)) { $w = [math]::Round($num) }\n$pide = $w - 5\nAgrega \"### pl-pedido\"\nAgrega \"antes=$w pedido=$pide\"\nif ($w -gt 5) {\n    Corre \"pl-windows\" { & $smi -pl $pide }\n    Corre \"pl-wsl\" { & wsl.exe -d $Distro -u root -- /usr/lib/wsl/lib/nvidia-smi -pl $pide }\n} else {\n    Agrega \"### pl-windows\"\n    Agrega \"[no se intento: power.limit no es un numero ($ahora)]\"\n    Agrega \"### pl-wsl\"\n    Agrega \"[no se intento]\"\n}\nCorre \"limites-despues\" { & $smi --query-gpu=name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit --format=csv }\n$despues = (& $smi --query-gpu=power.limit --format=csv,noheader,nounits) | Select-Object -First 1\n$num2 = 0.0\nif ($w -gt 5 -and [double]::TryParse((\"$despues\").Trim(), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$num2) -and [math]::Round($num2) -ne $w) {\n    Corre \"restaurar\" { & $smi -pl $w }\n}\nCorre \"energia\" { & powercfg.exe /getactivescheme }\nAgrega \"### fin\"\n\nNew-Item -ItemType Directory -Force -Path (Split-Path $Salida) | Out-Null\n[System.IO.File]::WriteAllLines($Salida, $lineas, (New-Object System.Text.UTF8Encoding($false)))\nWrite-Host \"Listo: $Salida ($($lineas.Count) lineas). Admin: $admin\"\nif (-not $admin) { Write-Host \"OJO: no corriste como administrador; -pl siempre dira que no. Vuelve a correrlo como administrador.\" }",
+          "nota": "Viene en el kit; corre en Windows como administrador."
+        },
+        {
+          "lang": "bash",
+          "path": "laptop/registrador.sh",
+          "code": "#!/usr/bin/env bash\n# El registrador de la estación 7 de «Tu GPU en casa»: cada MUESTREO_S segundos (1) anota en UNA línea, con el reloj de WSL,\n# el contador de tokens escritos del motor (/metrics) y lo que dice nvidia-smi.exe de Windows (temperatura, reloj, potencia,\n# su límite, utilización, estado de energía y los motivos de freno). Mismo reloj, misma línea: así la curva de tokens/s y la\n# de temperatura se pueden poner una contra otra sin adivinar cuál segundo es cuál.\n# Corre en Ubuntu (WSL2) de la laptop; mac/calor.sh lo lanza por SSH:\n#   bash ~/dojo/calor/laptop/registrador.sh empezar base llama-8 8 \"mesa, 24 °C\"   # queda corriendo en segundo plano\n#   bash ~/dojo/calor/laptop/registrador.sh marcar carga                           # una marca de fase, con este mismo reloj\n#   bash ~/dojo/calor/laptop/registrador.sh marcar fin-carga\n#   bash ~/dojo/calor/laptop/registrador.sh parar                                  # → ~/dojo/calor/registros/base.txt\n#   bash ~/dojo/calor/laptop/registrador.sh estado\n# Por qué nvidia-smi.exe y no el nvidia-smi de WSL: dentro de WSL, nvidia-smi no da la utilización (NVIDIA lo dice en su guía\n# de CUDA en WSL) y en laptops a veces tampoco la potencia; el de Windows lo da todo (lo vio la estación 2).\n# SENSORES=no: sin nvidia-smi (solo el contador de tokens). Lo usa mac/ensayo.sh en tu Mac, que no tiene GPU NVIDIA.\n# Si se va la luz (la laptop no tiene batería), lo anotado hasta ese segundo queda en registros/<corrida>.crudo: al volver,\n# «parar» arma el registro con lo que haya, y el análisis dice que la corrida se cortó.\nset -uo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nDIR=\"$KIT/registros\"\nACCION=\"${1:-}\"\nleer() { grep -m1 \"^$1=\" \"$KIT/caso.env\" | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\nSMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\nwin() { (cd /mnt/c && \"$SMI_WIN\" \"$@\" 2>&1) | tr -d '\\r'; }\nURL=\"${URL:-http://127.0.0.1:8000}\"\nSENSORES=\"${SENSORES:-si}\"\n# La hora con milisegundos: GNU date sabe %N; el date de macOS no (el ensayo de tu Mac usa perl, que viene con macOS).\ncase \"$(date +%s.%3N)\" in\n  *[!0-9.]*) ahora() { perl -MTime::HiRes=time -e 'printf \"%.3f\\n\", time'; } ;;\n  *) ahora() { date +%s.%3N; } ;;\nesac\n# Los campos, en el orden en que quedan en cada línea. clocks_event_reasons.active es una máscara de bits (0x…): cada bit,\n# un motivo de freno (mundo/comun.py → FRENOS_BITS). Antes del driver 530 se llamaba clocks_throttle_reasons.active.\nCAMPOS=\"timestamp,temperature.gpu,clocks.sm,clocks.max.sm,power.draw,power.limit,utilization.gpu,pstate,fan.speed,clocks_event_reasons.active\"\nLIMITES=\"name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit\"\nmkdir -p \"$DIR\"\n\n# El contador de tokens del motor: la suma de todas sus series en /metrics (vLLM pone etiquetas; llama.cpp no).\ncontador() {\n  curl -s --max-time 0.5 \"$URL/metrics\" 2>/dev/null | awk -v n=\"$1\" '\n    index($1, n) == 1 && (length($1) == length(n) || substr($1, length(n) + 1, 1) == \"{\") { s += $NF; f = 1 }\n    END { if (f) printf \"%.0f\", s }'\n}\n\nbucle() {   # $1 corrida, $2 contador, $3 consulta de nvidia-smi, $4 contador de pasos (vacío en vLLM)\n  local t tok pasos gpu inicio dormir\n  while [ ! -f \"$DIR/.parar\" ]; do\n    inicio=\"$(ahora)\"\n    tok=\"$(contador \"$2\")\"\n    if [ -n \"$4\" ]; then pasos=\"$(contador \"$4\")\"; else pasos=\"\"; fi\n    if [ \"$SENSORES\" = si ]; then gpu=\"$(win --query-gpu=\"$3\" --format=csv,noheader | head -n 1)\"; else gpu=\"\"; fi\n    t=\"$inicio\"\n    if [ \"$SENSORES\" = si ]; then echo \"$t,$tok,$pasos,$gpu\"; else echo \"$t,$tok,$pasos\"; fi >> \"$DIR/$1.crudo\"\n    dormir=\"$(awk -v a=\"$inicio\" -v b=\"$(ahora)\" -v m=\"$(leer MUESTREO_S)\" 'BEGIN { d = m - (b - a); if (d < 0.05) d = 0.05; printf \"%.3f\", d }')\"\n    sleep \"$dormir\"\n  done\n}\n\ncase \"$ACCION\" in\n  empezar)\n    CORRIDA=\"${2:?uso: empezar <corrida> <config> <a_la_vez> [nota]}\"; CONFIG=\"${3:?falta la configuración (llama-8…)}\"; A_LA_VEZ=\"${4:?faltan las personas a la vez}\"\n    NOTA=\"${5:-}\"\n    if [ -f \"$DIR/.actual\" ] && kill -0 \"$(cat \"$DIR/.pid\" 2>/dev/null)\" 2>/dev/null; then\n      echo \"ya hay un registro corriendo ($(cat \"$DIR/.actual\")): bash $0 parar\"; exit 1\n    fi\n    # El contador de tokens del motor y, en llama.cpp, el de pasos de la GPU: llamacpp:tokens_predicted_total sube hasta que\n    # TERMINA cada respuesta (a saltos); llamacpp:n_decode_total sube en cada paso (un token para cada lugar ocupado).\n    case \"$CONFIG\" in vllm-*) CONT=\"$(leer CONTADOR_VLLM)\"; PASOS=\"\" ;; *) CONT=\"$(leer CONTADOR_LLAMA)\"; PASOS=\"$(leer PASOS_LLAMA)\" ;; esac\n    Q=\"$CAMPOS\"\n    if [ \"$SENSORES\" = si ]; then\n      [ -x \"$SMI_WIN\" ] || { echo \"no encuentro nvidia-smi.exe ($SMI_WIN): ¿estás en WSL con el driver de Windows?\"; exit 1; }\n      # Se pregunta al nvidia-smi de Windows qué nombre conoce, en vez de suponerlo (como en la estación 2).\n      win --help-query-gpu | grep -q 'clocks_event_reasons.active' || Q=\"${Q//clocks_event_reasons/clocks_throttle_reasons}\"\n    fi\n    rm -f \"$DIR/.parar\" \"$DIR/$CORRIDA.crudo\" \"$DIR/$CORRIDA.fases\"\n    echo \"$CORRIDA\" > \"$DIR/.actual\"\n    { echo \"corrida=$CORRIDA config=$CONFIG a_la_vez=$A_LA_VEZ contador=$CONT pasos=${PASOS:--} muestreo_s=$(leer MUESTREO_S) sensores=$SENSORES\"\n      echo \"nota=$NOTA\"; echo \"inicio=$(date -Iseconds 2>/dev/null || date +%Y-%m-%dT%H:%M:%S%z)\"; echo \"consulta=$Q\"; } > \"$DIR/$CORRIDA.meta\"\n    if [ \"$SENSORES\" = si ]; then\n      { echo \"t,tokens,pasos,$(win --query-gpu=\"$Q\" --format=csv | head -n 1)\"; } > \"$DIR/$CORRIDA.crudo\"\n      { win --query-gpu=\"$LIMITES\" --format=csv; } > \"$DIR/$CORRIDA.gpu\"\n      { (cd /mnt/c && powercfg.exe /getactivescheme 2>&1) | tr -d '\\r'; } > \"$DIR/$CORRIDA.energia\"\n    else\n      echo \"t,tokens,pasos\" > \"$DIR/$CORRIDA.crudo\"\n      echo \"(sin sensores)\" > \"$DIR/$CORRIDA.gpu\"; echo \"(sin sensores)\" > \"$DIR/$CORRIDA.energia\"\n    fi\n    echo \"reposo $(ahora)\" > \"$DIR/$CORRIDA.fases\"\n    nohup bash \"$0\" _bucle \"$CORRIDA\" \"$CONT\" \"$Q\" \"$PASOS\" > \"$DIR/$CORRIDA.log\" 2>&1 &\n    echo $! > \"$DIR/.pid\"\n    echo \"registrando $CORRIDA cada $(leer MUESTREO_S) s (contador $CONT, sensores=$SENSORES): $DIR/$CORRIDA.crudo\"\n    ;;\n  _bucle)\n    bucle \"$2\" \"$3\" \"$4\" \"${5:-}\"\n    ;;\n  marcar)\n    F=\"${2:?uso: marcar <carga|fin-carga>}\"\n    C=\"$(cat \"$DIR/.actual\" 2>/dev/null)\" || { echo \"no hay registro corriendo\"; exit 1; }\n    echo \"$F $(ahora)\" >> \"$DIR/$C.fases\"\n    echo \"$C: $F\"\n    ;;\n  parar)\n    C=\"$(cat \"$DIR/.actual\" 2>/dev/null)\" || { echo \"no hay registro abierto\"; exit 1; }\n    echo \"fin $(ahora)\" >> \"$DIR/$C.fases\"\n    touch \"$DIR/.parar\"\n    PID=\"$(cat \"$DIR/.pid\" 2>/dev/null || true)\"\n    for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 \"$PID\" 2>/dev/null || break; sleep 0.5; done\n    kill \"$PID\" 2>/dev/null || true\n    SALIDA=\"$DIR/$C.txt\"\n    MAQ=\"$(hostname)\"\n    { echo \"# registro | registrador.sh v1 | $C | $(grep '^inicio=' \"$DIR/$C.meta\" | cut -d= -f2) | $MAQ\"\n      echo\n      echo \"### corrida\"; grep -v '^inicio=' \"$DIR/$C.meta\"\n      echo \"### gpu\"; cat \"$DIR/$C.gpu\"\n      echo \"### energia\"; cat \"$DIR/$C.energia\"\n      echo \"### fases\"; cat \"$DIR/$C.fases\"\n      echo \"### registro\"; cat \"$DIR/$C.crudo\"\n      echo \"### fin\"; } > \"$SALIDA\"\n    rm -f \"$DIR/.actual\" \"$DIR/.pid\" \"$DIR/.parar\"\n    echo \"Listo: $SALIDA ($(( $(wc -l < \"$DIR/$C.crudo\") - 1 )) lecturas).\"\n    ;;\n  estado)\n    C=\"$(cat \"$DIR/.actual\" 2>/dev/null || echo ninguno)\"\n    echo \"registro abierto: $C\"\n    [ \"$C\" != ninguno ] && { tail -n 2 \"$DIR/$C.crudo\"; cat \"$DIR/$C.fases\"; }\n    exit 0\n    ;;\n  *)\n    echo \"uso: bash $0 empezar <corrida> <config> <a_la_vez> [nota] | marcar <fase> | parar | estado\"; exit 2 ;;\nesac",
+          "nota": "Viene en el kit; corre en la laptop (WSL), lanzado por <code>mac/calor.sh</code>."
+        },
+        {
+          "lang": "bash",
+          "path": "mac/calor.sh",
+          "code": "#!/usr/bin/env bash\n# shellcheck disable=SC2029  # $REMOTO, $C y lo demás se expanden en tu Mac a propósito (nombres fijos, sin espacios)\n# UNA corrida larga de la estación 7 de «Tu GPU en casa», desde tu Mac, de punta a punta:\n#   caffeinate -i bash mac/calor.sh base \"mesa, 24 °C\"         # ≈ 27 min: 30 s de reposo, 20 min de carga, 5 de enfriar\n#   caffeinate -i bash mac/calor.sh ventilada \"levantada 3 cm, 24 °C\"\n#   caffeinate -i bash mac/calor.sh ajustada \"levantada, 4 a la vez, 24 °C\"\n# El segundo argumento es tu nota: dónde estaba la laptop y la temperatura del cuarto. Va dentro del registro.\n# Hace: 1) arranca en la laptop el motor que eligió la estación 6 (entrada/informe-a6.json; en «ajustada», con menos lugares);\n# 2) arranca el registrador en la laptop (cada segundo: nvidia-smi.exe y el contador de tokens, con el reloj de WSL);\n# 3) REPOSO_S de reposo; 4) abre el túnel 8700 → 8000, MARCA «carga» en la laptop y corre la carga sostenida del aula\n# (mundo/sostenida.py) DURACION_MIN minutos; MARCA «fin-carga»; 5) para el motor; 6) ENFRIAR_MIN minutos más de registro;\n# 7) para el registrador y trae todo a entrada/<corrida>/ (registro.txt, captura.txt y carga.json).\n# Las marcas de fase las pone la LAPTOP (ssh … marcar): el mismo reloj que las lecturas. Lo viejo de entrada/<corrida>/ se\n# mueve a entrada/anteriores/, nunca se borra. Pide la estación 2 (ssh laptop-dojo) y el kit copiado (el README).\nset -uo pipefail\n\nKIT=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nC=\"${1:-}\"\nNOTA=\"${2:-sin nota}\"\nHOST=\"${LAPTOP:-laptop-dojo}\"\nREMOTO=\"dojo/calor\"\nPUERTO_MAC=8700\ncd \"$KIT\" || exit 1\nleer() { grep -m1 \"^$1=\" caso.env | cut -d= -f2 | cut -d'#' -f1 | tr -d ' \\r'; }\ncase \",$(leer CORRIDAS),\" in *\",$C,\"*) ;; *) echo \"uso: bash $0 <$(leer CORRIDAS | tr , '|')> \\\"nota\\\"\"; exit 2 ;; esac\n[ -f entrada/informe-a6.json ] || { echo \"✗ falta entrada/informe-a6.json (el informe.json de la estación 6)\"; exit 1; }\nread -r CONFIG PERSONAS < <(python3 -c \"\nimport json, sys; sys.path.insert(0, '.')\nfrom mundo.comun import config_de\nprint(*config_de('$C', json.load(open('entrada/informe-a6.json'))))\") || exit 1\nif lsof -nP -iTCP:$PUERTO_MAC -sTCP:LISTEN >/dev/null 2>&1; then\n  echo \"✗ el puerto $PUERTO_MAC de tu Mac ya está ocupado (¿un túnel viejo?): lsof -nP -iTCP:$PUERTO_MAC -sTCP:LISTEN\"; exit 1\nfi\nif [ -d \"entrada/$C\" ] && [ -n \"$(ls -A \"entrada/$C\" 2>/dev/null)\" ]; then\n  VIEJO=\"entrada/anteriores/$C-$(date +%Y%m%d-%H%M%S)\"\n  mkdir -p entrada/anteriores && mv \"entrada/$C\" \"$VIEJO\" && echo \"== lo anterior de $C quedó en $VIEJO\"\nfi\nmkdir -p \"entrada/$C\"\nmarcar() { ssh \"$HOST\" \"bash ~/$REMOTO/laptop/registrador.sh marcar $1\"; }\n\necho \"== 1) el motor en la laptop: $CONFIG ($PERSONAS a la vez) para la corrida $C\"\nssh \"$HOST\" \"bash ~/$REMOTO/laptop/motor.sh arrancar $CONFIG $C\" || { echo \"✗ el motor no arrancó: arriba dice por qué\"; exit 1; }\necho \"== 2) el registrador en la laptop (cada $(leer MUESTREO_S) s)\"\nssh \"$HOST\" \"bash ~/$REMOTO/laptop/registrador.sh empezar $C $CONFIG $PERSONAS '${NOTA//\\'/}'\" || { ssh \"$HOST\" \"bash ~/$REMOTO/laptop/motor.sh parar\"; exit 1; }\necho \"== 3) $(leer REPOSO_S) s de reposo (la temperatura de partida)\"\nsleep \"$(leer REPOSO_S)\"\necho \"== 4) el túnel 127.0.0.1:$PUERTO_MAC → la laptop, y $(leer DURACION_MIN) min de carga del aula\"\nssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L \"$PUERTO_MAC:127.0.0.1:8000\" \"$HOST\" &\nTUNEL=$!\ntrap 'kill $TUNEL 2>/dev/null' EXIT\nfor _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf --max-time 2 \"http://127.0.0.1:$PUERTO_MAC/v1/models\" >/dev/null && break; sleep 1; done\nmarcar carga\npython3 mundo/sostenida.py --corrida \"$C\" --config \"$CONFIG\" --personas \"$PERSONAS\" --url \"http://127.0.0.1:$PUERTO_MAC/v1\"\nCLIENTE=$?\nmarcar fin-carga\nkill $TUNEL 2>/dev/null; wait $TUNEL 2>/dev/null; trap - EXIT\necho \"== 5) parar el motor\"\nssh \"$HOST\" \"bash ~/$REMOTO/laptop/motor.sh parar\"\necho \"== 6) $(leer ENFRIAR_MIN) min de enfriar (el registrador sigue)\"\nsleep $(( $(leer ENFRIAR_MIN) * 60 ))\necho \"== 7) parar el registrador y traer todo a entrada/$C/\"\nssh \"$HOST\" \"bash ~/$REMOTO/laptop/registrador.sh parar\"\nscp -q \"$HOST:~/$REMOTO/registros/$C.txt\" \"entrada/$C/registro.txt\"\nscp -q \"$HOST:~/$REMOTO/capturas/$C.txt\" \"entrada/$C/captura.txt\"\n[ $CLIENTE -eq 0 ] || echo \"⚠ la carga terminó con código $CLIENTE: arriba está su error (el registro se trajo igual)\"\necho \"✓ entrada/$C/: $(cd \"entrada/$C\" && echo *) · sigue: python3 pipeline/curva.py\"",
+          "nota": "Viene en el kit; corre en tu Mac."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "for f in laptop/*.sh mac/*.sh; do bash -n \"$f\" && echo \"$f: sintaxis ok\"; done\ngrep -n \"^CAMPOS=\\|clocks_throttle\\|^SMI_WIN\\|^win()\" laptop/registrador.sh | cut -c1-170",
+          "nota": "En tu Mac: lo que sí se puede revisar sin la laptop.",
+          "donde": "mac",
+          "salida": "laptop/bajar.sh: sintaxis ok\nlaptop/motor.sh: sintaxis ok\nlaptop/registrador.sh: sintaxis ok\nmac/calor.sh: sintaxis ok\nmac/ensayo.sh: sintaxis ok\n23:SMI_WIN=\"$(command -v nvidia-smi.exe || echo /mnt/c/Windows/System32/nvidia-smi.exe)\"\n24:win() { (cd /mnt/c && \"$SMI_WIN\" \"$@\" 2>&1) | tr -d '\\r'; }\n33:# un motivo de freno (mundo/comun.py → FRENOS_BITS). Antes del driver 530 se llamaba clocks_throttle_reasons.active.\n34:CAMPOS=\"timestamp,temperature.gpu,clocks.sm,clocks.max.sm,power.draw,power.limit,utilization.gpu,pstate,fan.speed,clocks_event_reasons.active\"\n73:      win --help-query-gpu | grep -q 'clocks_event_reasons.active' || Q=\"${Q//clocks_event_reasons/clocks_throttle_reasons}\""
+        },
+        {
+          "code": "LC_ALL=C grep -c \"[^ -~]\" windows/pl.ps1 | sed \"s/^/líneas con bytes fuera de ASCII: /\"\ngrep -n \"Corre \\\"\\|-pl \" windows/pl.ps1 | cut -c1-150",
+          "nota": "Sin acentos a propósito: PowerShell 5.1 lee mal un .ps1 en UTF-8 sin BOM.",
+          "donde": "mac",
+          "salida": "líneas con bytes fuera de ASCII: 0\n8:#  2. Intenta bajar el limite 5 W (nvidia-smi -pl <el de ahora - 5>). Guarda TODO lo que diga, con su error (2>&1): en una\n11:#     en ese momento al de antes (nvidia-smi -pl <el de antes>): el script no deja nada cambiado.\n35:Corre \"power\" { & $smi -q -d POWER }\n36:Corre \"temperatura\" { & $smi -q -d TEMPERATURE }\n37:Corre \"limites-antes\" { & $smi --query-gpu=name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit --format=csv }\n48:    Corre \"pl-windows\" { & $smi -pl $pide }\n49:    Corre \"pl-wsl\" { & wsl.exe -d $Distro -u root -- /usr/lib/wsl/lib/nvidia-smi -pl $pide }\n56:Corre \"limites-despues\" { & $smi --query-gpu=name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit --format=csv\n60:    Corre \"restaurar\" { & $smi -pl $w }\n62:Corre \"energia\" { & powercfg.exe /getactivescheme }\n68:if (-not $admin) { Write-Host \"OJO: no corriste como administrador; -pl siempre dira que no. Vuelve a correrlo como administrador.\" }"
+        },
+        {
+          "code": "awk '/^### /{s=($2 ~ /^(quien|pl-pedido|pl-windows|pl-wsl|limites-despues)$/)} s' entrada/pl.txt",
+          "nota": "El <code>pl.txt</code> de MUESTRA: el error es el que se reporta en el foro de NVIDIA para laptops; el tuyo dirá lo que diga tu laptop.",
+          "donde": "mac",
+          "salida": "### quien\nadmin=True\n### pl-pedido\nantes=80 pedido=75\n### pl-windows\nChanging power management limit is not supported for GPU: 00000000:01:00.0.\nTreating as warning and moving on.\nAll done.\n### pl-wsl\nChanging power management limit is not supported for GPU: 00000000:01:00.0.\nTreating as warning and moving on.\nAll done.\n### limites-despues\nname, power.limit [W], enforced.power.limit [W], power.default_limit [W], power.min_limit [W], power.max_limit [W]\nNVIDIA GeForce RTX 2060, 80.00 W, 80.00 W, 80.00 W, 1.00 W, 80.00 W"
+        },
+        {
+          "code": "awk '/^### /{s=($2==\"temperatura\")} s' entrada/pl.txt | grep -E \"^###|Temp\"",
+          "nota": "Las temperaturas de freno de la MUESTRA (inventadas). Las de tu tarjeta salen de tu <code>pl.txt</code>: NVIDIA no las publica para la 2060 de laptop.",
+          "donde": "mac",
+          "salida": "### temperatura\n    Temperature\n        GPU Current Temp                  : 44 C\n        GPU T.Limit Temp                  : N/A\n        GPU Shutdown Temp                 : 98 C\n        GPU Slowdown Temp                 : 93 C\n        GPU Max Operating Temp            : 87 C\n        GPU Target Temperature            : N/A\n        Memory Current Temp               : N/A\n        Memory Max Operating Temp         : N/A"
+        },
+        {
+          "code": "ssh laptop-dojo 'mkdir -p ~/dojo/calor/modelos'\ntar -czf - caso.env laptop windows | ssh laptop-dojo 'tar -xzf - -C ~/dojo/calor'\nssh laptop-dojo 'cp ~/dojo/servir/modelos/Qwen3-4B-Q4_K_M.gguf ~/dojo/calor/modelos/ 2>/dev/null || bash ~/dojo/calor/laptop/bajar.sh q4'\nssh laptop-dojo 'ls ~/dojo/calor ~/dojo/calor/laptop ~/dojo/calor/modelos'",
+          "nota": "En tu Mac (manda a la laptop). Lo que deberías ver: <code>caso.env</code>, <code>laptop</code> (con <code>registrador.sh</code>, <code>motor.sh</code> y <code>bajar.sh</code>), <code>windows</code> y <code>modelos/Qwen3-4B-Q4_K_M.gguf</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "powershell -ExecutionPolicy Bypass -File \\\\wsl.localhost\\Ubuntu-24.04\\home\\<tu-usuario>\\dojo\\calor\\windows\\pl.ps1",
+          "donde": "propia",
+          "salida": null,
+          "nota": "En Windows de la laptop: PowerShell <b>como administrador</b> (clic derecho → Ejecutar como administrador). Segundos. Lo que deberías ver (lo imprime el script): «Listo: C:\\dojo-calor\\pl.txt (N lineas). Admin: True». Si dice Admin: False, vuelve a abrirlo como administrador."
+        },
+        {
+          "code": "scp laptop-dojo:/mnt/c/dojo-calor/pl.txt entrada/pl.txt\nawk '/^### /{s=($2 ~ /^(quien|pl-pedido|pl-windows|pl-wsl|limites-despues|temperatura)$/)} s' entrada/pl.txt",
+          "nota": "En tu Mac. Lo que deberías ver (reportado en el foro de NVIDIA, en una laptop): en <code>pl-windows</code>, «Changing power management limit is not supported for GPU: …», «Treating as warning and moving on.» y «All done.»; en <code>pl-wsl</code>, un error parecido (que desde WSL no se deja es una inferencia de la guía de CUDA en WSL); en <code>limites-despues</code>, el mismo <code>power.limit</code> que antes. Y tus temperaturas de freno: Slowdown, Shutdown y Max Operating (NVIDIA no publica las de esta tarjeta).",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/calor.sh base \"en la mesa, <temperatura del cuarto> °C\"",
+          "nota": "≈ 27 min. Como la dejó la estación 6. Lo que deberías ver (lo imprime el script): los pasos 1 a 7, una línea por minuto con «0 con error», y «✓ entrada/base/: captura.txt carga.json registro.txt». Lo que la temperatura y el reloj hagan es justo lo que se mide: no hay cifra esperada.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/calor.sh ventilada \"levantada 3 cm, <temperatura del cuarto> °C\"",
+          "nota": "≈ 27 min. Lo mismo, con la laptop levantada (dos libros bajo la parte de atrás, o una base con ventilador). Lo que deberías ver: lo mismo que en base, con «✓ entrada/ventilada/…».",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "caffeinate -i bash mac/calor.sh ajustada \"levantada, 4 a la vez, <temperatura del cuarto> °C\"",
+          "nota": "≈ 27 min. Levantada y con 4 personas a la vez (<code>-np 4</code>). Lo que deberías ver: «== 1) el motor en la laptop: llama-4 (4 a la vez)» si la estación 6 eligió llama-8, y «✓ entrada/ajustada/…».",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py estable",
+          "nota": "Con <code>leer_pl</code> escrita, el check llega hasta <code>cumple</code>: es lo esperado.",
+          "donde": "mac",
+          "salida": "✗ estable    cumple todavía es el esqueleto (paso 7: cumple)\n2/3 en verde · falta: estable"
+        },
+        {
+          "code": "python3 verificar.py scripts entrada",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ scripts    5 scripts con saltos de Linux · pl.ps1 en ASCII y con su error · nvidia-smi.exe y la máscara de frenos · las fases las marca la laptop · motor en 127.0.0.1 con /metrics\n✓ entrada    la decisión de la estación 6 (llama-8, atiende a 8) · el intento de -pl · 3 corridas (MUESTRAS), cada una en su carpeta\n\n[código 1]"
+        }
+      ],
+      "verifica": "En <code>entrada/</code> de tu Mac: <code>pl.txt</code> y una carpeta por corrida con <code>registro.txt</code>, <code>captura.txt</code> y <code>carga.json</code>; <code>verificar.py scripts entrada</code> en verde y <code>estable</code> pasando de <code>leer_pl</code>.",
+      "ojo": "Si se va la luz a media corrida (la laptop no tiene batería), el registro guarda hasta ese segundo: <code>ssh laptop-dojo 'bash ~/dojo/calor/laptop/registrador.sh parar'</code> lo arma, la curva dice que se cortó, y esa corrida se repite. Si <code>calor.sh</code> dice que el 8700 está ocupado, quedó un túnel de antes: <code>pkill -f 'ssh -N'</code>."
+    },
+    {
+      "n": 7,
+      "id": "estable",
+      "titulo": "Lo estable, con el criterio",
+      "objetivo": "cumple() y elegir(): por qué una corrida no es estable, y cuál se queda según CRITERIO.md → estable.md, la configuración de la estación 8.",
+      "conceptos": [
+        "criterio",
+        "retencion",
+        "sostenida"
+      ],
+      "explica": "<code>cumple()</code> devuelve las razones por las que una corrida <b>no</b> es estable, cada una con su número: se cortó o duró menos de 20 minutos; retuvo menos de 85 %; su p95 de temperatura pasó de 85 °C (o no tiene temperatura); falló alguna pregunta. Vacía = estable. <code>elegir()</code> sigue <code>CRITERIO.md</code>: fuera las que no cumplen y las que se midieron con <b>otro criterio</b> (otra huella); gana la que sostiene más tokens/s en los últimos 5 minutos; si la segunda queda a menos de 5 %, la más fría. Si ninguna pasa, lo dice y nombra la que más se acercó: la siguiente palanca es menos personas a la vez, el modo de energía o una base con ventilador, y medir otra vez. Con las MUESTRAS: base no pasa (retiene 82.6 % y su p95 es 87.0 °C); ventilada pasa (91.7 %, 83.0 °C) y ajustada también (97.1 %, 75.0 °C), pero ventilada sostiene 166.9 tokens/s contra 132.6: gana <b>ventilada</b>, con las 8 personas de la estación 6. Con las tuyas, lo que diga tu laptop.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/estable.py",
+          "code": "def cumple(r: dict, crit: dict, c: dict) -> list[str]:\n    out = []\n    if r[\"cortada\"] or r[\"minutos\"] < c[\"DURACION_MIN\"] - 0.1:\n        out.append(f\"duró {r['minutos']:.1f} min y el criterio pide {c['DURACION_MIN']}\" + (\" (se cortó)\" if r[\"cortada\"] else \"\"))\n    if r[\"retencion_pct\"] is None:\n        out.append(\"sin tokens/s del minuto 1 o del último\")\n    elif r[\"retencion_pct\"] < crit[\"RETENCION_MIN_PCT\"]:\n        out.append(f\"retiene {r['retencion_pct']} % de lo del minuto 1 (< {crit['RETENCION_MIN_PCT']} %)\")\n    t = r[\"temp\"][\"p95_ultimos5\"]\n    if t is None:\n        out.append(\"sin temperatura (¿registro sin sensores?)\")\n    elif t > crit[\"TEMP_MAX_C\"]:\n        out.append(f\"p95 de la temperatura en los últimos 5 min: {t:.0f} °C (> {crit['TEMP_MAX_C']} °C)\")\n    if r[\"errores\"] is None:\n        out.append(\"sin carga.json: no se sabe si fallaron preguntas\")\n    elif r[\"errores\"] > crit[\"ERRORES_MAX\"]:\n        out.append(f\"{r['errores']} preguntas con error (> {crit['ERRORES_MAX']})\")\n    return out\n\n\ndef elegir(rs: list[dict], crit: dict, huella: str) -> dict:\n    c = caso()\n    desc, buenas = [], []\n    for r in rs:\n        if r.get(\"criterio_sha256\") != huella:\n            desc.append({\"corrida\": r[\"corrida\"], \"razon\": \"se midió con otro criterio (su huella no es la de hoy)\"})\n            continue\n        malas = cumple(r, crit, c)\n        if malas:\n            desc.append({\"corrida\": r[\"corrida\"], \"razon\": \"; \".join(malas)})\n        else:\n            buenas.append(r)\n    if not buenas:\n        cerca = max((r for r in rs if r[\"retencion_pct\"] is not None), key=lambda r: r[\"retencion_pct\"], default=None)\n        return {\"corrida\": None, \"config\": None, \"a_la_vez\": None, \"sostenido\": None, \"temp_p95\": None,\n                \"por_que\": \"ninguna corrida pasa el criterio\", \"descartadas\": desc, \"cerca\": cerca[\"corrida\"] if cerca else None}\n    buenas.sort(key=lambda r: -r[\"sostenido\"])\n    g = buenas[0]\n    por = f\"pasa el criterio y sostiene {g['sostenido']} tokens/s en los últimos 5 min\"\n    if len(buenas) > 1 and buenas[1][\"sostenido\"] >= g[\"sostenido\"] * (1 - crit[\"EMPATE_PCT\"] / 100) \\\n            and buenas[1][\"temp\"][\"p95_ultimos5\"] < g[\"temp\"][\"p95_ultimos5\"]:\n        g, otra = buenas[1], g\n        por = f\"empata con {otra['corrida']} (a menos de {crit['EMPATE_PCT']} %) y va más fría ({g['temp']['p95_ultimos5']:.0f} contra {otra['temp']['p95_ultimos5']:.0f} °C)\"\n    for r in buenas:\n        if r is not g:\n            desc.append({\"corrida\": r[\"corrida\"], \"razon\": f\"pasa, pero sostiene {r['sostenido']} tokens/s contra {g['sostenido']}\"})\n    return {\"corrida\": g[\"corrida\"], \"config\": g[\"config\"], \"a_la_vez\": g[\"a_la_vez\"], \"sostenido\": g[\"sostenido\"],\n            \"temp_p95\": g[\"temp\"][\"p95_ultimos5\"], \"por_que\": por, \"descartadas\": desc, \"cerca\": None}",
+          "nota": "<code>markdown()</code> y <code>main()</code> vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/estable.py",
+          "nota": "Con las MUESTRAS de la laptop (lo dice la primera línea).",
+          "donde": "mac",
+          "salida": "# Calor y throttling: la configuración estable (pipeline/estable.py)\n\nMUESTRA del kit: corridas y límite de potencia con la forma de los reales; no son de ninguna laptop.\n\n## Lo que no se puede cambiar: el límite de potencia\n\n- power.limit antes: 80.0 W · se pidió 75.0 W · después: 80.0 W → **no cambió**\n- Como administrador: sí\n- Windows dijo: «Changing power management limit is not supported for GPU: 00000000:01:00.0. / Treating as warning and moving on. / All done.»\n- WSL dijo: «Changing power management limit is not supported for GPU: 00000000:01:00.0. / Treating as warning and moving on. / All done.»\n- Temperaturas de la tarjeta (nvidia-smi -q -d TEMPERATURE): freno de software 87.0 °C · freno de hardware 93.0 °C · apagado 98.0 °C · objetivo N/A\n\n## Las corridas, con el criterio (CRITERIO.md)\n\n- **base** (llama-8, 8 a la vez): retiene 82.6 %, sostiene 129.0 tokens/s, p95 de temperatura 87.0 °C, 0 errores → no: retiene 82.6 % de lo del minuto 1 (< 85 %); p95 de la temperatura en los últimos 5 min: 87 °C (> 85 °C)\n- **ventilada** (llama-8, 8 a la vez): retiene 91.7 %, sostiene 166.9 tokens/s, p95 de temperatura 83.0 °C, 0 errores → **estable**\n- **ajustada** (llama-4, 4 a la vez): retiene 97.1 %, sostiene 132.6 tokens/s, p95 de temperatura 75.0 °C, 0 errores → **estable**\n\n## La configuración estable\n\n**ventilada**: llama-8 con 8 a la vez. pasa el criterio y sostiene 166.9 tokens/s en los últimos 5 min.\n- base: retiene 82.6 % de lo del minuto 1 (< 85 %); p95 de la temperatura en los últimos 5 min: 87 °C (> 85 °C)\n- ajustada: pasa, pero sostiene 132.6 tokens/s contra 166.9\n\n→ estable.json y estable.md"
+        },
+        {
+          "code": "python3 verificar.py estable criterio listo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ estable    leer_pl (no cambió aunque diga «All done.»; sin admin) · cumple · elegir en 4 casos (sostiene más, empate → más fría, otra huella, ninguna)\n✓ criterio   CRITERIO.md y caso.env dicen lo mismo (retiene ≥ 85 %, p95 ≤ 85 °C, 0 errores) · las 3 corridas se midieron con él\n✓ listo      con MUESTRAS de la laptop: la configuración estable es «ventilada» (llama-8, 8 a la vez, 166.9 tokens/s sostenidos)\n\n3/3 en verde"
+        },
+        {
+          "code": "python3 pipeline/curva.py && python3 pipeline/grafica.py && python3 pipeline/estable.py",
+          "nota": "En tu Mac, con tu <code>pl.txt</code> y tus tres corridas en <code>entrada/</code>.",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "En tu Mac, con todo lo tuyo: los 9 checks, y <code>listo</code> diciendo «tu laptop».",
+          "donde": "propia",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS en entrada/ y tu ensayo: todo en verde, y lo dice.",
+          "donde": "mac",
+          "salida": "✓ mundo      Python 3.14.3 · las 48 preguntas intactas · 10 muestras · cada segundo, 20 min, ventanas de 30 s · los contadores de cada motor\n✓ scripts    5 scripts con saltos de Linux · pl.ps1 en ASCII y con su error · nvidia-smi.exe y la máscara de frenos · las fases las marca la laptop · motor en 127.0.0.1 con /metrics\n✓ entrada    la decisión de la estación 6 (llama-8, atiende a 8) · el intento de -pl · 3 corridas (MUESTRAS), cada una en su carpeta\n✓ curva      filas, frenos (0x24 = potencia + calor), tasa con reinicio, ventanas · la muestra base: 186.4 → 173.4 → 143.3 tokens/s, retiene 82.6 %\n✓ grafica    escala (y al revés), ruta con huecos, dispersión, dominio · un SVG válido con sus dos líneas\n✓ estable    leer_pl (no cambió aunque diga «All done.»; sin admin) · cumple · elegir en 4 casos (sostiene más, empate → más fría, otra huella, ninguna)\n✓ criterio   CRITERIO.md y caso.env dicen lo mismo (retiene ≥ 85 %, p95 ≤ 85 °C, 0 errores) · las 3 corridas se midieron con él\n✓ mac        tu Mac, sin sensores: 30 preguntas sin errores · a los 10 s 48.7 tokens/s (pasos × 4), el minuto 1 49.7 (el contador)\n✓ listo      con MUESTRAS de la laptop: la configuración estable es «ventilada» (llama-8, 8 a la vez, 166.9 tokens/s sostenidos)\n\n9/9 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> en verde: <code>listo</code> dice de dónde salió (tu laptop o MUESTRAS) y cuál configuración es la estable, con sus tokens/s sostenidos.",
+      "ojo": "Si la estable atiende a menos personas que la estación 6, no es un fracaso: es la cifra honesta. La estación 8 pone a las demás en la fila del gateway. Y el criterio no se mueve para que gane otra."
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus registros (<code>entrada/</code>), tu ensayo (<code>corridas/</code>), el GGUF, <code>caso.env</code>, <code>CRITERIO.md</code> y los scripts no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada archivo (el docstring de arriba). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu laptop, de tu Mac o de una muestra, y dicho cuál: una muestra no es tu laptop, y tu Mac no es la laptop."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: las preguntas intactas, las muestras y caso.env sano (20 minutos, cada segundo, ventanas de 30 s).",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Los scripts sanos: nvidia-smi.exe con la máscara de frenos, las fases marcadas por la laptop, pl.ps1 en ASCII y con sus errores, el motor en 127.0.0.1 con /metrics.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "La decisión de la estación 6, el intento de -pl y las 3 corridas en entrada/, cada registro en la carpeta de su corrida y con su configuración.",
+        "check": "entrada"
+      },
+      {
+        "n": 4,
+        "objetivo": "La curva: el registro leído, los frenos con nombre, tokens/s de un contador (y el reinicio detectado), las ventanas.",
+        "check": "curva",
+        "pista": "¿Qué pasa con la resta si el contador vuelve a 0 a la mitad?"
+      },
+      {
+        "n": 5,
+        "objetivo": "La gráfica: escala, ruta, dispersión y dominio, en un SVG válido.",
+        "check": "grafica",
+        "pista": "¿Hacia dónde crece la y en un SVG?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Lo estable: el intento de -pl (y si de verdad cambió), por qué una corrida no cumple, y cuál se queda.",
+        "check": "estable",
+        "pista": "¿Qué prueba que el límite cambió: el mensaje o el número?"
+      },
+      {
+        "n": 7,
+        "objetivo": "El criterio: CRITERIO.md y caso.env dicen lo mismo, y cada corrida se midió con él.",
+        "check": "criterio"
+      },
+      {
+        "n": 8,
+        "objetivo": "El ensayo en tu Mac con el contador de verdad → corridas/mac-ensayo/.",
+        "check": "mac"
+      },
+      {
+        "n": 9,
+        "objetivo": "La curva, la gráfica y lo estable de lo que hay hoy en entrada/.",
+        "check": "listo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "fuente-wsl",
+      "titulo": "La curva sin la mitad de los datos",
+      "tipo": "entorno",
+      "historia": "«¿Para qué ir hasta /mnt/c por nvidia-smi.exe, si en WSL ya hay nvidia-smi?» Alguien cambió el registrador para leer la GPU con el nvidia-smi de WSL.",
+      "sintoma": "En la laptop todo corre y el registro se ve normal, pero la columna de utilización sale vacía. <code>verificar.py scripts</code> dice: laptop/registrador.sh ya no lee la GPU con nvidia-smi.exe de Windows (la función win). Dentro de WSL, nvidia-smi no da la utilización («GPU utilization … not yet supported», la guía de CUDA en WSL) y en laptops a veces tampoco la potencia: la curva queda sin la mitad de los datos",
+      "hipotesis": [
+        "la GPU no estaba trabajando",
+        "el registrador le pregunta al nvidia-smi de WSL, que no da la utilización",
+        "el driver de Windows es viejo"
+      ],
+      "confirma": {
+        "code": "grep -n \"gpu=\\\"\\$(\" laptop/registrador.sh | cut -c1-150",
+        "nota": "",
+        "donde": "mac",
+        "salida": "51:    if [ \"$SENSORES\" = si ]; then gpu=\"$(nvidia-smi --query-gpu=\"$3\" --format=csv,noheader | head -n 1)\"; else gpu=\"\"; fi"
+      },
+      "arreglo": "<code>gpu=\"$(win --query-gpu=…)\"</code> otra vez en <code>laptop/registrador.sh</code>, y copiar <code>laptop/</code> a la laptop. <code>win</code> corre <code>nvidia-smi.exe</code>, el de Windows, desde <code>/mnt/c</code>. La guía de CUDA en WSL dice que dentro de WSL la utilización todavía no está soportada: el registro sale sin la mitad de lo que explica una caída.",
+      "concepto": "nvidia-smi-exe",
+      "check": "scripts"
+    },
+    {
+      "id": "pl-silencioso",
+      "titulo": "El límite de potencia «se cambió sin errores»",
+      "tipo": "entorno",
+      "historia": "«pl.txt sale lleno de rojo; mejor que no guarde los errores, solo lo que sí funciona.» Alguien cambió 2>&1 por 2>$null en windows/pl.ps1.",
+      "sintoma": "<code>pl.txt</code> sale limpio, sin un solo error, y alguien concluye que el límite se cambió. <code>verificar.py scripts</code> dice: windows/pl.ps1 ya no guarda lo que dice nvidia-smi -pl con su error (2>&1), o ya no vuelve a leer el límite después. El error ES el resultado («not supported», «Insufficient Permissions»): sin él, pl.txt dice que no pasó nada, y «All done.» no prueba nada: la prueba es el número",
+      "hipotesis": [
+        "en esta laptop sí se deja cambiar el límite",
+        "pl.ps1 tira los errores a la basura",
+        "no se corrió como administrador"
+      ],
+      "confirma": {
+        "code": "grep -n \"& \\$b\" windows/pl.ps1",
+        "nota": "",
+        "donde": "mac",
+        "salida": "24:    try { $out = & $b 2>$null | ForEach-Object { \"$_\" } } catch { $out = @(\"[error] $($_.Exception.Message)\") }"
+      },
+      "arreglo": "<code>&amp; $b 2&gt;&amp;1</code> otra vez en <code>windows/pl.ps1</code>, y correrlo de nuevo como administrador. En una laptop, el error de <code>nvidia-smi -pl</code> ES el resultado. Y aun con «All done.», la prueba es volver a leer <code>power.limit</code>.",
+      "concepto": "pl",
+      "check": "scripts"
+    },
+    {
+      "id": "corrida-corta",
+      "titulo": "Una curva perfecta en 3 minutos",
+      "tipo": "config",
+      "historia": "«20 minutos por corrida son 3 horas con el enfriado. Con 3 minutos ya se ve.» Alguien puso DURACION_MIN=3 en caso.env.",
+      "sintoma": "Las corridas salen en 3 minutos, las tres retienen casi 100 % y ninguna se calienta. <code>verificar.py mundo</code> dice: caso.env: DURACION_MIN=3, y la estación usa 20: 20 minutos: el calor de una laptop se ve después de minutos; con 3, la curva se ve perfecta y no dice nada",
+      "hipotesis": [
+        "la ventilación funciona de maravilla",
+        "la corrida es tan corta que la laptop no alcanza a calentarse",
+        "el registrador no lee la temperatura"
+      ],
+      "confirma": {
+        "code": "grep -n \"^DURACION_MIN\" caso.env",
+        "nota": "",
+        "donde": "mac",
+        "salida": "30:DURACION_MIN=3 \nbase · minuto 1-3: [154.1, 192.8, 175.7, 172.5, 170.1, 136.7] · minuto 18-20: [128.1, 125.6, 142.4, 144.2]\nventilada · minuto 1-3: [167.1, 191.7, 169.0, 173.1, 176.0, 178.3] · minuto 18-20: [174.7, 166.1, 164.4, 164.6]\najustada · minuto 1-3: [120.2, 138.0, 135.7, 134.6, 129.2, 133.0] · minuto 18-20: [127.8, 147.0, 131.7, 119.0]"
+      },
+      "arreglo": "<code>DURACION_MIN=20</code> en <code>caso.env</code>, y copiarlo a la laptop. Una laptop guarda calor en el disipador y el chasis: el estrangulamiento aparece después de minutos, no de segundos. Con 3 minutos la curva sale perfecta y no dice nada.",
+      "concepto": "sostenida",
+      "check": "mundo"
+    },
+    {
+      "id": "criterio-despues",
+      "titulo": "La raya bajó después de medir",
+      "tipo": "mundo",
+      "historia": "Después de ver que base retiene 82.6 %, alguien pensó «85 % es muy estricto, con 75 % ya pasa» y puso RETENCION_MIN_PCT=75 en caso.env.",
+      "sintoma": "<code>estable.md</code> ahora dice que base también es estable, sin medir nada nuevo. <code>verificar.py criterio</code> dice: caso.env dice RETENCION_MIN_PCT=75, TEMP_MAX_C=85 y EMPATE_PCT=5, y CRITERIO.md dice otras cifras: el criterio cambió después de escribirse. Después de 20 minutos viendo bajar la curva, bajar la raya es lo más tentador y lo que más engaña: regrésalo a lo que dice CRITERIO.md, o cambia los dos ANTES de medir y vuelve a medir todo",
+      "hipotesis": [
+        "la laptop mejoró sola",
+        "alguien bajó la raya de la retención después de ver la curva",
+        "curva.py tiene un error"
+      ],
+      "confirma": {
+        "code": "grep -n \"^RETENCION_MIN_PCT\" caso.env\ngrep -n \"85 %\" CRITERIO.md | head -2 | cut -c1-140\ngrep -h \"criterio_sha256\" entrada/*/carga.json | sort | uniq -c",
+        "nota": "",
+        "donde": "mac",
+        "salida": "62:RETENCION_MIN_PCT=75 \n5:**Por qué antes.** Con el calor es todavía más tentador mover la raya: después de 20 minutos viendo bajar la curva, «85 % es mucho, 8\n11:1. **En el último minuto escribe al menos el 85 % de lo que escribía en el primero** (`RETENCION_MIN_PCT=85`). Son los tokens por segun\n   3  \"criterio_sha256\": \"30a97196eccdc6c5501900bc9203ac379c376046dbada4b83ae46c9f90b128ff\","
+      },
+      "arreglo": "<code>RETENCION_MIN_PCT=85</code>, lo que dice <code>CRITERIO.md</code>. Cada corrida guarda la huella del criterio con el que se midió: moverlo después la deja fuera. Si de verdad 85 % no sirve, se reescribe <code>CRITERIO.md</code> con fecha y por qué, y se mide todo otra vez.",
+      "concepto": "criterio",
+      "check": "criterio"
+    },
+    {
+      "id": "registro-mezclado",
+      "titulo": "La laptop ventilada se calienta igual",
+      "tipo": "mundo",
+      "historia": "Alguien copió registros a mano por scp y dejó en entrada/ventilada/registro.txt el de base (el bueno se movió a entrada/anteriores/).",
+      "sintoma": "La curva dice que levantar la laptop no sirvió de nada: ventilada sale igual que base. <code>verificar.py entrada</code> dice: entrada/ventilada/registro.txt dice «base» en su cabecera: es el registro de OTRA corrida. Sus cifras no son las de ventilada: busca el bueno en entrada/anteriores/ o vuelve a correr mac/calor.sh ventilada",
+      "hipotesis": [
+        "la laptop no se ventila por abajo",
+        "el registro de ventilada es el de otra corrida",
+        "el cuarto estaba más caliente"
+      ],
+      "confirma": {
+        "code": "head -n 1 entrada/*/registro.txt | cut -c1-90\nls entrada/anteriores/",
+        "nota": "",
+        "donde": "mac",
+        "salida": "==> entrada/ajustada/registro.txt <==\n# registro | registrador.sh v1 | ajustada | 2026-12-12T10:50:00-06:00 | OMEN-LAB | MUESTRA\n\n==> entrada/base/registro.txt <==\n# registro | registrador.sh v1 | base | 2026-12-12T09:20:00-06:00 | OMEN-LAB | MUESTRA del\n\n==> entrada/ventilada/registro.txt <==\n# registro | registrador.sh v1 | base | 2026-12-12T09:20:00-06:00 | OMEN-LAB | MUESTRA del\nventilada-registro-20261212-202816.txt"
+      },
+      "arreglo": "El bueno está en <code>entrada/anteriores/</code>: de vuelta a <code>entrada/ventilada/registro.txt</code>, y <code>curva.py</code>, <code>grafica.py</code> y <code>estable.py</code>. Cada registro dice de qué corrida es en su primera línea: antes de comparar, se revisa.",
+      "concepto": "registrador",
+      "check": "entrada"
+    },
+    {
+      "id": "reloj-mac",
+      "titulo": "El minuto 1 no es el minuto 1",
+      "tipo": "entorno",
+      "historia": "«¿Para qué pedirle a la laptop que marque las fases? La Mac sabe a qué hora empezó la carga.» Alguien cambió marcar() en mac/calor.sh para escribir la hora de la Mac.",
+      "sintoma": "Todo corre igual, pero la curva empieza unos segundos antes o después de la carga y el punto de los 10 s no cuadra. <code>verificar.py scripts</code> dice: mac/calor.sh ya no le pide a la LAPTOP que marque las fases (marcar() por ssh). Si las marca tu Mac, «carga» y «fin-carga» quedan con el reloj de la Mac y las lecturas con el de WSL: dos relojes que no son el mismo, y el minuto 1 deja de ser el minuto 1",
+      "hipotesis": [
+        "el motor tarda en arrancar",
+        "las fases se marcan con el reloj de la Mac y las lecturas con el de la laptop",
+        "el registrador se atrasa"
+      ],
+      "confirma": {
+        "code": "grep -n \"^marcar()\" mac/calor.sh | cut -c1-160",
+        "nota": "",
+        "donde": "mac",
+        "salida": "39:marcar() { ssh \"$HOST\" \"echo $1 $(python3 -c 'import time; print(time.time())') >> ~/$REMOTO/registros/fases.txt\"; }"
+      },
+      "arreglo": "<code>marcar() { ssh \"$HOST\" \"bash ~/$REMOTO/laptop/registrador.sh marcar $1\"; }</code> otra vez en <code>mac/calor.sh</code>: la laptop marca con su propio reloj. Dos relojes nunca están igual (y WSL puede atrasarse si se duerme): una medición, un reloj.",
+      "concepto": "registrador",
+      "check": "scripts"
+    }
+  ],
+  "listo": [
+    "Un criterio de «estable» escrito antes de medir: retención, temperatura y cero errores, con una huella que delata si alguien lo movió.",
+    "Un registrador que anota cada segundo, con un solo reloj, el contador del motor y lo que dice nvidia-smi.exe, y que sobrevive a un apagón.",
+    "La curva de tokens/s contra minutos y contra temperatura, con los frenos decodificados, y su gráfica sin matplotlib.",
+    "La prueba (con el número, no con el mensaje) de que el límite de potencia de una laptop no se cambia con nvidia-smi -pl, y por qué.",
+    "La configuración estable para la estación 8, elegida por una regla y no por gusto."
+  ],
+  "repaso": {
+    "memo": "<b>El calor en una servilleta.</b> Una GPU de laptop baja su reloj al llegar a su límite de watts (0x4) o de temperatura (0x20); con el reloj bajan los tokens/s. Se mide con UN reloj: una línea por segundo con el contador del motor y nvidia-smi.exe (el de Windows: el de WSL no da la utilización). Tokens/s = lo que subió el contador ÷ el tiempo; en llama.cpp sube al terminar cada respuesta, así que minutos enteros (o pasos × lugares para 10 s). Si baja, el motor se reinició: esa corrida no cuenta. Estable: retiene ≥ 85 % del minuto 1 al 20, p95 de temperatura ≤ 85 °C (supuesto), cero errores; gana la que más sostiene. <code>nvidia-smi -pl</code> en una laptop: «not supported… All done.», y power.limit igual. Lo que sí se cambia: aire, personas a la vez, el modo de energía a mano.",
+    "trampa": "Lo que parece cierto y no lo es: que 2 minutos en frío dicen cuánto aguanta una clase, que «All done.» quiere decir que se cambió, que el nvidia-smi de WSL da lo mismo que el de Windows, que el contador de llama.cpp sube token por token, que la Mac y la laptop tienen el mismo reloj, y que se vale bajar la raya después de ver la curva.",
+    "entrevista": [
+      {
+        "q": "Tu servicio de LLM en una GPU de laptop rinde bien en la demo y lento a media clase. ¿Qué mides?",
+        "a": "Una carga sostenida del largo real (20 minutos o más), con un registro por segundo en un solo reloj: el contador de tokens del motor y la telemetría de la GPU (temperatura, reloj, potencia, motivos de freno). Comparo el minuto 1 contra el último y veo qué freno se prendió: si es el tope de potencia, es el diseño de la laptop; si es temperatura, es la ventilación."
+      },
+      {
+        "q": "¿Cómo sacas tokens por segundo de /metrics?",
+        "a": "De un counter: la diferencia entre dos lecturas ÷ el tiempo entre ellas, nunca de un gauge que ya es un promedio. Reviso que el contador no haya bajado (un reinicio) y elijo una ventana larga si el contador sube a saltos, como el de tokens de llama.cpp, que sube al terminar cada respuesta."
+      },
+      {
+        "q": "¿Por qué no simplemente subes el power limit con nvidia-smi -pl?",
+        "a": "En laptops, el límite lo fija el fabricante en el firmware y nvidia-smi responde que no está soportado (y aun así imprime «All done.»). Lo verifico releyendo power.limit. Lo que sí controlo es la carga (personas a la vez, tokens por respuesta), la ventilación y el modo de energía del sistema."
+      },
+      {
+        "q": "¿Qué significa clocks_event_reasons.active = 0x24?",
+        "a": "Es una máscara de bits: 0x4 (sw_power_cap, el driver baja el reloj para no pasar del límite de potencia) más 0x20 (sw_thermal_slowdown, para no pasar de su temperatura máxima de operación). Varios motivos pueden estar activos a la vez, así que se prueba bit por bit."
+      },
+      {
+        "q": "¿Por qué escribir el criterio de estabilidad antes de medir?",
+        "a": "Porque después de ver bajar la curva, mover la raya es lo más tentador: el criterio termina eligiendo lo que ya querías. Escrito antes, con sus cifras versionadas y una huella en cada corrida, la medición decide y cualquiera puede revisar que nadie lo movió."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/gpu-casa-calor/CLAUDE.md",
+    "guiado": "content/estaciones/gpu-casa-calor/prompts/guiado.md",
+    "solo": "content/estaciones/gpu-casa-calor/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/gpu-casa-calor/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/gpu-casa-calor/prompts/romper-solo.md"
+  }
+}
