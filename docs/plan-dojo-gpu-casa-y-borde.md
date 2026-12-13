@@ -2670,3 +2670,228 @@ ls ~/dojo-b4/decision.json ~/dojo-a4/modelo/model.onnx && docker version --forma
    - con `j4 sobrecosto` y `j4 cgroup`: el sobrecosto real (`SOBRECOSTO_FPS_MAX_PCT`), los picos del cgroup v1 y si nvmap cuenta contra `--memory`;
    - con `m7 mandar` y `j2 jalar`: `RED_MB_S` y los tiempos de llevar la imagen;
    - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline (`arranques.leer()`, `contenedor.sobrecosto()`), no la captura.
+
+## Fase B6: lo que quedó (2026-12-13)
+
+**Publicado**: los commits cfec68c (WIP), 4113833 (kit y solución) y 65d4d23 (la página) están en `main`, sin merge (fast-forward desde 673a820). El BUILD es bad5af706579, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-13:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (bad5af706579; llegó ≈ 2 min después del push);
+- <https://dojo.trueml.app/borde/offline/> es idéntica a `dist/borde/offline/index.html` y tiene 18 cajas de «Salida pendiente»;
+- la portada dice «IA en el borde» con «6 de 8 listas»;
+- el zip <https://dojo.trueml.app/kits/borde-offline.zip> (254,657 bytes) es idéntico al de `dist/`, no lleva `secretos/`, `recibido/` ni `*.db`, y recién descomprimido pasa `python3 verificar.py mundo scripts` (2/2, sin venv ni Docker).
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: de las 235 ramas, solo esta.
+
+**Cómo se hizo**: un coordinador y tres agentes, como en la B5. El diseño, la revisión de hechos, las notas del kit y las de la página están en la carpeta de la sesión: `b6-diseno.md`, `b6-hechos.md`, `b6-notas.md` y `b6-pagina.md`, más los logs `b6-probar.log`, `b6-probar-fallas.log` y `b6-probar-py36.log`.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/borde-offline/`. En la Mac, el pipeline de la persona solo usa la biblioteca estándar; los scripts de `mac/` usan Docker Desktop.
+  - **`imagen/`**: el `Dockerfile` hace `ARG BASE_B5` + `FROM ${BASE_B5}` (la imagen `dojo/banda:<huella>` de la estación 5) y suma **una sola capa**, `COPY offline/ /opt/dojo/offline/`. Además: `VOLUME /datos`, un `HEALTHCHECK` con `servicio.py sano`, `ENTRYPOINT servicio.py` y `CMD banda`. La imagen se llama `dojo/banda-offline:<huella>`. En `imagen/offline/` (Python 3.6, solo la biblioteca estándar):
+    - `evento.py`: los campos del evento, `hacer_id` y `validar`. Lo comparten la Jetson y el receptor. Un evento lleva id, banda, arranque, `seq`, hora con zona, `hora_mono`, producto, orden, veredicto, top1, confianza, `p_min`, cuadros, modelo, engine y la foto (o `null`).
+    - `buffer.py`: SQLite con `journal_mode=WAL`, `synchronous=FULL`, `busy_timeout` y `max_page_count` en cada `abrir()` (no se guarda en el archivo). La tabla tiene `n INTEGER PRIMARY KEY` e `id UNIQUE`, sin `AUTOINCREMENT`. `guardar(evento, seq, foto)` escribe **primero la foto, de forma atómica** (temporal, `fsync`, `rename` y `fsync` del directorio), y **después la fila**, en una transacción por evento.
+      - Con el disco lleno sigue este orden: fotos enviadas → el archivo de reserva de 1 MB (`/datos/reserva`) → eventos enviados en lotes de 200, con `wal_checkpoint(PASSIVE)` entre lotes → `TRUNCATE`. Después reintenta una vez sin la foto; si tampoco cabe, el evento se cuenta como perdido y queda como hueco en `seq`.
+      - Atrapa `database or disk is full`, `disk I/O error` y `ENOSPC`. Mide lo libre con `statvfs().f_bavail`.
+    - `banda.py`: lee de la cámara, del video o de la fuente `sintetica`, que reproduce las filas `### cuadros` de una captura de la estación 3. Hay una copia byte por byte en `sintetica/correr-video-vic.txt`. Escribe un evento por producto con `seq` propio por arranque, asignado antes de guardar. Guarda 1 de cada `FOTO_CADA` fotos dudosas, con tope por hora y en disco. Sus avisos tienen tope (una vez por motivo y por minuto).
+    - `enviador.py`: manda lotes por `POST /eventos` con `Authorization: Bearer` y marca enviado **solo lo que el receptor confirmó** (aceptados + duplicados). Después manda las fotos con `PUT /fotos/<id>.jpg` y `X-Sha256`. Atrapa `HTTPError` primero y luego `URLError`, `socket.timeout`, `OSError` y `HTTPException`. Reintenta con espera exponencial y *jitter*. Con 413 parte el lote a la mitad; con 401 o 403 se detiene con `### alto`. Deja su estado en `/datos/enviador.json`.
+    - `servicio.py` (`banda | enviador | sano | info | revisar | linea | resumen`). Con `banda`, espera `/tmp/argus_socket` como socket (`S_ISSOCK`) hasta `ARGUS_ESPERA_S=60` y si no aparece sale con **8**. Luego corre `arranque.py --solo-engine` de la B5 (sale con su código si falla), deja `/run/banda.lista` y se vuelve `banda.py`. Cada «no está listo» es una salida distinta de 0, porque Docker no reintenta un contenedor que ni siquiera arrancó.
+  - **`mac/`** (bash 3.2):
+    - `token.sh` (`secrets.token_urlsafe(32)` → `~/dojo-b6/secretos/token`, permisos 600; con `--llevar`, a la Jetson);
+    - `receptor.py` (Python 3.6+, `ThreadingMixIn`) y `receptor.sh arrancar|parar|estado`. El receptor escucha solo en la IP privada de la Mac, en el puerto 8765, y se niega a `0.0.0.0` sin `--todas-las-interfaces`. Las redes permitidas son RFC 1918, escritas a mano. Compara el token con `hmac.compare_digest` sobre bytes. Responde 401, 403, 413 y 400. Guarda con `INSERT OR IGNORE` en `~/dojo-b6/recibido/recibido.db` y las fotos con escritura atómica y sha256. Atiende `GET /salud` y `GET /resumen`;
+    - `contexto.sh` (con mtimes que salen del contenido), `construir.sh`, `subir.sh` (al registro de la B5), `resumen.sh`, `llevar.sh` y `traer.sh`;
+    - **`probar-py36.sh` + `pruebas_py36.py`**: la prueba de la tarea. El buffer y el enviador corren en `dojo-camara-py36:jp46` (Python 3.6.9 y SQLite 3.22.0, como `l4t-base:r32.7.1`); el receptor corre en `python:3.6-slim`.
+  - **`jetson/`** (bash y Python 3.6; viaja a `~/dojo/offline/`):
+    - `preparar.sh` (solo revisa);
+    - `jalar.sh`;
+    - `servicio.sh instalar|quitar|estado|logs`. Arranca `banda` y `enviador` con `--restart unless-stopped`, `-v dojo-datos:/datos`, `-v /tmp:/tmp` en lugar del socket suelto de la B5, el token con `--mount type=bind,…,readonly` y `--log-opt max-size=10m --log-opt max-file=3`. También revisa que `docker.service` esté habilitado;
+    - `estado.sh`;
+    - `sin-red.sh`: apaga la red con `nmcli` y la vuelve a prender sola. Mide el atraso, cuánto tarda en vaciarse y los sectores escritos al disco;
+    - `despues-del-corte.sh [--antes]`: mide los segundos desde el arranque con el reloj monotónico (`/proc/uptime` − `etimes`), la integridad, los huecos, los `.tmp` sueltos, el socket de Argus, `failed to start container` en el journal y el reloj;
+    - `disco-lleno.sh`: crea una imagen ext4 de 64 MB (`mkfs.ext4 -m 0`, `mount -o loop` en `/mnt/dojo-lleno`) y **nunca llena la microSD del sistema**;
+    - `comun.sh`.
+  - **Lo demás**:
+    - `caso.env`: cada número con su fuente o `[supuesto]`;
+    - `mundo/`, con `muestras/{laboratorio,variantes}`: 9 capturas REALES de la Mac, 7 MUESTRAS de la Jetson y 3 variantes;
+    - `verificar.py` con 10 checks: mundo, scripts, receptor, py36, mac, capturas, entrega, cortes, disco y listo;
+    - `romper.py` con 7 fallas: `id-al-enviar`, `sin-fsync`, `token-en-env`, `is-private`, `sin-restart`, `sincrono-off` y `disco-sin-guarda`. Ninguna toca `pipeline/`;
+    - README, CLAUDE.md, BITACORA.md y `taller/`.
+- **Pipeline de la persona** (`pipeline/`; la solución está en `kits/borde-offline-solucion/pipeline/`):
+  - `offline.cuentas()` (paso 3): bytes por evento y por día, eventos contra video, fotos por día, días que aguanta el buffer y escrituras;
+  - `entrega.entrega()` (paso 4): generados contra recibidos, duplicados ignorados, huecos por `(arranque, seq)`, atraso máximo y segundos en vaciar;
+  - `cortes.cortes()` (paso 5): el arranque solo, la integridad y los perdidos contra `PERDIDOS_LUZ_MAX=1`. No usa `RestartCount`;
+  - `disco.disco()` (paso 6): qué se descartó y en qué orden, y que la banda no se cayó;
+  - `offline.py` → `decision.json`, esquema `borde/offline v1`, para las estaciones 7 y 8. Lleva la imagen y la base de la B5, los contenedores, los volúmenes, el `docker_run` de `banda` y `enviador`, el receptor, el token (Mac, Jetson y contenedor), lo recibido (la base y `~/dojo-b6/recibido/fotos/`), el evento, la entrega, los topes, las cuentas y las huellas.
+- **Solución** `kits/borde-offline-solucion/`: `hacer_muestras.py`, `hacer_esqueleto.py`, `reales/` (las capturas REALES crudas), `probar.sh`, `probar-fallas.sh`, `probar-jetson.sh` (= `mac/probar-py36.sh --salida reales/`, ≈ 10 min), `contenido.py` (`python3 contenido.py <carpeta con los tres logs b6-*.log>`; los logs no van al repo, como en la B5) y `corridas/LEEME.md`.
+- **Página** `/borde/offline/`:
+  - 18 conceptos: evento contra flujo, *store-and-forward*, SQLite y transacción, WAL y `synchronous`, `fsync` y caché de páginas, escritura atómica, idempotencia, *at-least-once* + id, *ack*, *backoff* con *jitter*, *backlog*, `--restart`, disco lleno, token, RFC 1918, reloj sin NTP…;
+  - 6 precálculos: bytes, escrituras, lotes, fotos, buffer y vaciar;
+  - el Guiado del 0 al 8, 10 objetivos (uno por check), 7 fallas y el repaso.
+  - 18 cajas de «Salida pendiente»: las 18 filas de la hoja de abajo.
+  - Cada salida dice de dónde sale: REAL en la Mac, REAL en un contenedor de la Mac con Python 3.6.9 y SQLite 3.22.0 (y dice que no es la Jetson), o MUESTRA de la Jetson.
+  - El riesgo de HTTP en claro va escrito. HMAC, TLS, `fake-hwclock`, una microSD industrial o un UPS, y un drop-in de `docker.service` van en «lo que cambia».
+- `content/teoria-ramas.json` → `borde.offline`: Sensei `fallas-red`, más `colas` y `bases-de-datos`; requisitos `http`, `red` y `sistema-operativo`. `sync.mjs` también tocó otras apps: se revirtió, y solo quedó `taller-ai/content/sensei.json`.
+
+**Medido de verdad en la Mac** (2026-12-13; M4, macOS 26, Docker Desktop 29.2.0). Del lado «Jetson», Python 3.6.9 y SQLite 3.22.0; el receptor en `python:3.6-slim` (3.6.15). `pruebas_py36.py` pasó 21/21.
+- **UPSERT en SQLite 3.22**: `near "ON": syntax error`. Por eso el receptor usa `INSERT OR IGNORE`.
+- **La imagen**: `dojo/banda-offline:22e4df348ecc` = las 22 capas de `dojo/banda:9948ce17f47b` (la B5) **+ 1 nueva**. Con caché se construye en ≈ 0.4 s.
+- **Escrituras** (2,000 commits con `synchronous=FULL` en WAL): un evento de 320 B escribe **18,844 B** (59×), ≈ 1,085 MB/día a 57,600 eventos. Después de `TRUNCATE`, la base queda en 469 B por evento.
+- **Arranque**: sin el socket de la cámara, `servicio.py` sale con 8. Con un socket falso, el `arranque.py` de la B5 para con 3 (no hay GPU).
+- **Sin red 60 s** (`docker network disconnect`): el atraso llegó a 445 eventos, **se vació en 11.1 s**, con 0 huecos y 0 perdidos.
+- **`kill -9` del enviador** entre «la Mac guardó» y «marqué enviado»: Docker lo reinicia (`RestartCount` 0 → 1) y el reenvío sale como «duplicados ignorados». **`kill -9` de `banda.py`**: también se reinicia.
+- **`docker kill`**: el contenedor queda `exited 137` y **no vuelve**, porque cuenta como parado a mano. Cinco rondas de `docker kill` a media escritura: `integrity_check ok` las cinco, sin temporales sueltos.
+- **Disco lleno** (tmpfs de 16 MB, la banda a toda velocidad): se llenó en 31.8 s y se perdieron 7,600 eventos al llenarse. La banda siguió corriendo, sin un solo *traceback*, y la integridad dio ok.
+- **Seguridad**: sin token o con el token equivocado, 401; con un token no ASCII, 401 (no 500); un cuerpo de 2 MB, 413; JSON roto, 400; desde otra red, 403. El token no aparece en `docker inspect`, se monta de solo lectura y no se puede escribir desde el contenedor.
+- **No se probó** (falta la Jetson):
+  - la cámara y el engine dentro del servicio;
+  - un corte de luz de verdad: ext4 en la microSD, el orden de `docker.service` y `nvargus-daemon`, y el reloj;
+  - lo que escribe la microSD por evento (en Docker Desktop, `### escrituras` dice `disco sin_dato`);
+  - el disco lleno en el ext4 de 64 MB, `nmcli networking off` y `--network host` en la Jetson;
+  - el receptor nativo detrás del firewall de macOS (en la Mac corrió en Docker).
+  Las cifras de la Jetson que muestra la página son MUESTRAS.
+
+**Revisión de hechos** (2026-12-13; el detalle con fuentes está en `b6-hechos.md`):
+- **SQLite**: Ubuntu 18.04 trae la 3.22.0 y UPSERT llegó en la 3.24.0. WAL con `synchronous=FULL` es ACID y aguanta un corte de luz; con `NORMAL` puede perder los últimos commits, pero no se corrompe. WAL funciona entre dos procesos del mismo host; se midió con dos contenedores sobre un volumen con nombre (80,000 filas, integridad ok). Con el disco lleno, **borrar también falla** (`DELETE` y `wal_checkpoint(TRUNCATE)` dan `database or disk is full`): de ahí la reserva de 1 MB. `AUTOINCREMENT` deja huecos falsos y escribe más (≈ 14.0 KB contra 9.9 KB de WAL por evento).
+- **Docker 20.10**:
+  - la espera entre reintentos empieza en 100 ms, se duplica hasta 1 min, y vuelve a cero después de 10 s arriba;
+  - `unless-stopped` vuelve después de reiniciar el equipo; `on-failure` no;
+  - un contenedor `unhealthy` no se reinicia sin swarm;
+  - `docker kill` cuenta como parado a mano;
+  - si un contenedor falla **al crearse** durante el arranque, solo se registra `failed to start container` y no hay reintento;
+  - la documentación de Docker recomienda sus políticas de reinicio en lugar de systemd, y no mezclar las dos.
+- **La cámara después de un corte**: Ubuntu 18.04 vacía `/tmp` al arrancar. Si `banda` arranca antes que `nvargus-daemon`, `dockerd` crea `/tmp/argus_socket` como directorio (se leyó en su código). Por eso se monta `-v /tmp:/tmp`, como sugiere personal de NVIDIA en su foro, y `servicio.py` espera el socket.
+- **El reloj**: el devkit de la Nano no tiene RTC con pila. Sin NTP, después de un corte la hora es la de la última sincronización o 2000-01-01. Por eso cada evento lleva `hora_mono` y `arranque`, y el receptor anota su propia hora de llegada.
+- **Python 3.6**:
+  - el *timeout* de lectura es `socket.timeout`, que no es un `URLError`;
+  - `hmac.compare_digest` truena con un `str` no ASCII;
+  - `is_private` cubre más que RFC 1918;
+  - no hay `ThreadingHTTPServer` ni `fromisoformat`.
+- **Video**: el bitrate por omisión de `nvv4l2h264enc` es 4 Mb/s (43.2 GB/día), ≈ 2,500 veces lo que pesan los eventos. Una foto de 224 × 224 pesa ≈ 5–11 KB.
+- **La microSD puede dañarse en un corte aunque el software esté bien**: se cita la fuente en la página. Lo que la protege es una tarjeta industrial con protección contra cortes o un UPS.
+- La cita de «al menos una vez + id = una vez efectiva» es de la documentación de Kafka 3.9. El firewall de macOS «suele venir apagado»: eso solo lo dicen fuentes de terceros.
+
+**Decisiones sin el dueño** (regla 9):
+- **Dos contenedores de la misma imagen**, `banda` y `enviador`, que comparten el volumen `dojo-datos`. Si el enviador truena o se cae la red, la banda ni se entera.
+- **La imagen de la B6 se construye encima de la de la B5**, así que la actualización viaja como una capa por el registro de la Mac.
+- **El id nace al guardar**, no al enviar: `<banda>-<arranque8>-<seq>`. El `seq` es un contador propio de `banda.py`, así que un evento perdido es un hueco que el receptor ve.
+- **Un commit por evento**, sin lotes: un corte de luz pierde a lo más el evento en curso (`PERDIDOS_LUZ_MAX=1`). Cuesta ≈ 1 GB/día de escrituras, medido en la Mac. Los lotes quedan como «lo que cambia» si sube el ritmo.
+- **HTTP en claro con token Bearer**, solo en la red local. La página dice el riesgo: alguien en la misma red puede leer el token y meter fotos falsas al reentrenamiento de la estación 7. La firma HMAC y TLS no se construyen.
+- **`--restart unless-stopped`**, no systemd: es lo que recomienda Docker. El drop-in de `docker.service` con `After=nvargus-daemon.service` es contexto.
+- **El disco lleno se prueba en un ext4 de 64 MB montado aparte**, nunca en la microSD del sistema.
+- **Umbrales `[supuesto]`** de `caso.env`: `UMBRAL_DUDA=0.82`, `FOTO_KB=8`, `ARRANQUE_MAX_S=180`, `VACIAR_MAX_S=120`, `PUERTO_RECEPTOR=8765`, `ARGUS_ESPERA_S=60`, `RESERVA_ARCHIVO_MB=1` y `VIDEO_MBPS=4`. Además, `FOTO_CADA`, `FOTO_MAX_HORA`, `FOTOS_MAX_MB`, `BUFFER_MAX_MB`, `LOTE` y `ESPERA_MAX_S`.
+- En la Jetson todo vive en `~/dojo/offline/` y en los volúmenes `dojo-motores` (B5) y `dojo-datos`. En la Mac, en `~/dojo-b6/`: el kit en `~/dojo-b6/borde-offline/`, más `secretos/` y `recibido/`.
+
+**Encontrado y no arreglado** (son de la B5; quedan para su sesión de correr o una aparte):
+- `kits/borde-contenedor/mac/contexto.sh` fija el mtime de los archivos del contexto. BuildKit compara mtime y tamaño, así que un archivo que cambia sin cambiar de tamaño (la `HUELLA`) puede quedarse viejo dentro de la imagen. En la B6 se arregló con mtimes que salen del contenido.
+- La tabla «En la nube / En el dojo» de la página de la B5 escapa sus dos primeras columnas y muestra `<code>` literal.
+
+### Hoja de corrida para el dueño (estación 6, ≈ 45 min con la Jetson, más ≈ 10 min de la prueba en Docker)
+
+Pide:
+- **la estación 5 hecha**: la imagen `dojo/banda:<huella>` en la Mac y en la Jetson; el volumen `dojo-motores` con el engine; el registro de la Mac en el 5005, en `insecure-registries` de la Jetson; y `~/dojo-b5/borde-contenedor/decision.json`;
+- **Docker Desktop prendido**, y la Mac y la Jetson en la misma red, por cable;
+- **la cámara en CAM0** y la Jetson con la fuente de barril. En el paso 12 se le corta la luz a propósito.
+
+Cada salida se pega tal cual en `kits/borde-offline-solucion/corridas/jetson.log`, bajo su encabezado `### …`. Todo `entrada/` de la Mac y `~/dojo/offline/capturas/` de la Jetson se copian a `corridas/capturas/`. Donde dice `<ip_mac>` va la IP de la Mac; donde dice `<huella>`, la etiqueta que imprime `construir.sh`.
+
+**Si algo se corta a la mitad**:
+```bash
+ssh jetson-dojo 'bash ~/dojo/offline/servicio.sh quitar; docker ps -a'
+```
+Si la red de la Jetson se quedó apagada (`sin-red.sh` la vuelve a prender sola), reconecta el cable o, por la consola serie de la estación 1:
+```bash
+sudo nmcli networking on
+```
+
+**0. Preparar** · **Mac** · ≈ 1 min. No se pega nada.
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+mkdir -p ~/dojo-b6 && cp -R apps/taller-ai/kits/borde-offline ~/dojo-b6/borde-offline
+mkdir -p ~/dojo-b6/borde-offline/pipeline && cp apps/taller-ai/kits/borde-offline-solucion/pipeline/*.py ~/dojo-b6/borde-offline/pipeline/
+cd ~/dojo-b6/borde-offline
+ls ~/dojo-b5/borde-contenedor/decision.json && docker images dojo/banda
+```
+
+1. **`### m1 estacion5`** · **Mac** · segundos.
+   ```bash
+   cp ~/dojo-b5/borde-contenedor/decision.json entrada/estacion5/ && python3 verificar.py mundo scripts receptor
+   ```
+2. **`### m2 construir`** · **Mac** · ≈ 10 s. Anota la `<huella>`.
+   ```bash
+   bash mac/contexto.sh && bash mac/construir.sh
+   ```
+   - Lo que deberías ver (medido en la Mac de la sesión): las capas de la B5 y **1 capa nueva**. Si `docker` se queda colgado sin imprimir nada, es el *credential helper* de Docker Desktop: ábrelo y vuelve a intentar.
+3. **`### m2 subir`** · **Mac** · segundos. Anota la línea que imprime para `jalar.sh`.
+   ```bash
+   bash mac/subir.sh
+   ```
+4. **`### m3 probar-py36`** · **Mac** · ≈ 10 min. Es la prueba del receptor y del buffer con Python 3.6 en Docker. Las capturas quedan en `entrada/`.
+   ```bash
+   bash mac/probar-py36.sh
+   ```
+5. **`### m4 token-receptor`** · **Mac** · segundos. El token **no** se imprime. Si macOS pregunta si Python puede recibir conexiones, di que sí.
+   ```bash
+   bash mac/token.sh && bash mac/receptor.sh arrancar && bash mac/token.sh --llevar && bash mac/llevar.sh
+   ```
+6. **`### j1 preparar`** · **Jetson** · ≈ 5 s.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/offline/preparar.sh'
+   ```
+7. **`### j1 jalar`** · **Jetson** · segundos (una capa).
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/offline/jalar.sh <ip_mac>:5005/dojo/banda-offline:<huella>'
+   ```
+8. **`### j2 servicio`** · **Jetson** · ≈ 1 min.
+   ```bash
+   ssh jetson-dojo 'bash ~/dojo/offline/servicio.sh instalar'
+   ```
+9. **`### j2 estado`** · **Jetson** · ≈ 1 min.
+   ```bash
+   ssh jetson-dojo 'sleep 60; bash ~/dojo/offline/estado.sh; ls -la /tmp/argus_socket; docker logs banda 2>&1 | head -30'
+   ```
+   - Lo que deberías ver (no medido): `banda` y `enviador` `Up … (healthy)`, `/tmp/argus_socket` como socket (`srw…`), y el atraso del buffer en 0 o casi.
+10. **`### j3 sin-red`** · **Jetson** · ≈ 7 min (5 sin red). Pega lo del segundo comando.
+    ```bash
+    ssh jetson-dojo 'sudo -v && bash ~/dojo/offline/sin-red.sh'
+    ssh jetson-dojo 'cat ~/dojo/offline/capturas/sin-red.log; tail -5 ~/dojo/offline/capturas/sin-red.txt'
+    ```
+    - Lo que deberías ver (no medido): el atraso crece mientras no hay red y se vacía en segundos cuando vuelve, con 0 huecos y 0 perdidos. En `### escrituras` sale **lo que escribe la microSD por evento**, la primera medición real.
+11. **`### m5 resumen`** · **Mac** · segundos. Da el tamaño real de las fotos (`FOTO_KB`).
+    ```bash
+    bash mac/resumen.sh; ls -la ~/dojo-b6/recibido/fotos | head; du -sh ~/dojo-b6/recibido/fotos
+    ```
+12. **`### j4 antes`** · **Jetson** · segundos. Justo después, **desconecta la corriente de la Jetson 10 s** y vuelve a conectarla.
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh --antes'
+    ```
+13. **`### j4 despues`** · **Jetson** · segundos. Cuando vuelva el SSH (≈ 1–2 min), sin arrancar nada a mano:
+    ```bash
+    ssh jetson-dojo 'bash ~/dojo/offline/despues-del-corte.sh; date; timedatectl'
+    ```
+    - Lo que deberías ver (no medido): `banda` y `enviador` arriba solos, `integrity_check ok`, a lo más 1 perdido, sin `.tmp` sueltos, el socket de Argus como socket, y los segundos desde el arranque por debajo de `ARRANQUE_MAX_S` (180). La hora puede estar mal: no hay pila ni NTP.
+14. **`### j4 sin-cable`** · **Jetson** · ≈ 5 min · opcional. Es lo mismo, pero con el cable de red quitado durante el arranque: `--antes`, corta la luz, quita el cable, conecta la luz, espera 3 min, pon el cable y corre `despues-del-corte.sh`. Dice cuánto retrasa `NetworkManager-wait-online`.
+15. **`### j5 disco-lleno`** · **Jetson** · ≈ 5 min. Pide `sudo` (`mkfs.ext4` y `mount -o loop` de una imagen de 64 MB; la microSD del sistema no se llena).
+    ```bash
+    ssh -t jetson-dojo 'bash ~/dojo/offline/disco-lleno.sh'
+    ```
+16. **`### j5 limpieza`** · **Jetson** · segundos. Confirma que no quedó nada montado.
+    ```bash
+    ssh jetson-dojo 'mount | grep dojo-lleno; docker ps -a; df -h /'
+    ```
+17. **`### m6 traer`** · **Mac** · segundos.
+    ```bash
+    bash mac/traer.sh
+    ```
+18. **`### m6 verificar`** · **Mac** · segundos.
+    ```bash
+    python3 pipeline/entrega.py && python3 pipeline/cortes.py && python3 pipeline/disco.py && python3 pipeline/offline.py && python3 verificar.py
+    ```
+    - Debe dar 10/10, y `listo` debe decir «tu Jetson», con la entrega sin huecos, el arranque solo después del corte y el disco lleno sin caerse.
+19. **Manda a la sesión**: `jetson.log`, todo `entrada/` y `capturas/`, `entrega.md`, `cortes.md`, `disco.md`, `offline.md` y `decision.json`. Los dos contenedores se quedan corriendo en la Jetson, y el receptor en la Mac (`bash mac/receptor.sh parar` lo detiene). La estación 7 parte de las fotos dudosas en `~/dojo-b6/recibido/fotos/`.
+
+**Después de la corrida** (la sesión que la reciba):
+1. Pegar `jetson.log` y las capturas en `kits/borde-offline-solucion/corridas/` y seguir `corridas/LEEME.md`: `probar.sh`, `probar-fallas.sh`, `python3 contenido.py <carpeta de logs>` y `node tools/build.mjs && node tools/check.mjs`.
+2. Revisar lo que la corrida confirma (la tabla de `[por verificar]` está en `b6-notas.md`):
+   - con `j3 sin-red`: las escrituras reales por evento en la microSD (la MUESTRA dice 14,208 B), `VACIAR_MAX_S` y `ESPERA_MAX_S`;
+   - con `m5 resumen`: `FOTO_KB`, `UMBRAL_DUDA`, `FOTO_CADA` y `FOTO_MAX_HORA`;
+   - con `j4 despues` y `j4 sin-cable`: `ARRANQUE_MAX_S`, `failed to start container` en el journal, el orden de `docker.service` y `nvargus-daemon`, el reloj después del corte y `NetworkManager-wait-online`;
+   - con `j1 preparar`: la versión real de Docker 20.10.x y las opciones de montaje de `/`;
+   - con `j5 disco-lleno`: que en ext4 se porte como en el tmpfs de la Mac;
+   - que las muestras de `mundo/muestras/` tengan la forma de las capturas reales. Si no la tienen, se corrige `hacer_muestras.py` y el pipeline, no la captura.
