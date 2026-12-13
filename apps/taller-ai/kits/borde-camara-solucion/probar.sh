@@ -79,6 +79,8 @@ paso "p2 verificar" python3 verificar.py camara
 # paso 3 · la cadena: de la cámara a Python
 paso "p3 cadenas" bash mac/contenedor.sh sh -c 'cd /jetson && for p in cpu vic; do echo "--pre $p:"; DOJO_GST= python3 gst.py --imprimir camara $p | sed "s/ ! /\n  ! /g"; done'
 paso "p3 probar" bash mac/contenedor.sh python3 /jetson/gst.py --probar
+# La cadena sola, sin Python: la misma de camara.py con fpsdisplaysink en lugar del appsink (en el contenedor, en software).
+paso "p3 sin-python" bash mac/contenedor.sh sh -c 'cd /jetson && timeout -s INT 6 gst-launch-1.0 -e -v $(python3 gst.py --imprimir camara vic | sed "s/appsink.*/fpsdisplaysink video-sink=fakesink text-overlay=false sync=false/") 2>&1 | grep -o "rendered.*" | tail -3'
 py "pc caja" <<'EOF'
 # La caja que recorta nvvidconv en --pre vic para dar lo mismo que la receta (lado corto a 256 y el centro de 224).
 import sys; sys.path[:0] = [".", "jetson"]

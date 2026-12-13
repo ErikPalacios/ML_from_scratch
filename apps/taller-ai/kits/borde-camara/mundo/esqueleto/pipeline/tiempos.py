@@ -48,7 +48,7 @@ def cuadros(lineas: list[str]) -> list[dict]:
 
 
 def percentiles(valores: list[float]) -> dict:
-    raise NotImplementedError("paso 4: percentiles")
+    raise NotImplementedError("paso 3: percentiles")
 
 
 def camara(sec: dict) -> dict:

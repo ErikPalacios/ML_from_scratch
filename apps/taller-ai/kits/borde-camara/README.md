@@ -15,7 +15,7 @@ La guía completa (conceptos, paso a paso, fallas y los prompts de cada ronda) e
 ## Arranque (en la Mac)
 
 ```bash
-python3 verificar.py mundo scripts camara capturas
+python3 verificar.py mundo scripts       # camara, tiempos, video, presupuesto y listo esperan tu código
 ```
 
 Después abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.

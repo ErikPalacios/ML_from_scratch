@@ -9,7 +9,7 @@ from pathlib import Path
 
 SOL = Path(__file__).resolve().parent
 ESQ = SOL.parent / "borde-camara" / "mundo" / "esqueleto"
-TUYAS = {"pipeline/tiempos.py": {"secciones": 2, "camara": 2, "cuadros": 3, "percentiles": 4, "tiempos": 4},
+TUYAS = {"pipeline/tiempos.py": {"secciones": 2, "camara": 2, "cuadros": 3, "percentiles": 3, "tiempos": 4},
          "pipeline/veredictos.py": {"votar": 5, "por_producto": 5, "acuerdo": 6},
          "pipeline/presupuesto.py": {"fila": 8, "decidir": 8}}
 

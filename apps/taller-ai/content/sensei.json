@@ -1123,6 +1123,44 @@
           "url": "https://sensei.trueml.app/percentiles/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 3,
+      "leccion": {
+        "id": "latencia",
+        "titulo": "Qué tan rápido y cuánto: latencia y throughput",
+        "url": "https://sensei.trueml.app/latencia/"
+      },
+      "mas": [
+        {
+          "id": "imagenes",
+          "titulo": "Una foto, vista por un modelo",
+          "url": "https://sensei.trueml.app/imagenes/"
+        },
+        {
+          "id": "colas",
+          "titulo": "Colas y streams: mensajes que esperan",
+          "url": "https://sensei.trueml.app/colas/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        },
+        {
+          "id": "cpu-gpu",
+          "titulo": "CPU y GPU",
+          "url": "https://sensei.trueml.app/cpu-gpu/"
+        },
+        {
+          "id": "unidades",
+          "titulo": "Números grandes, unidades y estimaciones",
+          "url": "https://sensei.trueml.app/unidades/"
+        }
+      ]
     }
   ]
 }
