@@ -276,6 +276,152 @@
           "url": "https://dojo.trueml.app/ia-privada/entrega/"
         }
       ]
+    },
+    {
+      "id": "gpu-casa",
+      "nombre": "Tu GPU en casa",
+      "patron": "Híbrido: visión y LLM",
+      "url": "https://dojo.trueml.app/gpu-casa/",
+      "total": 8,
+      "estaciones": [
+        {
+          "num": 1,
+          "id": "identifica",
+          "titulo": "¿Qué GPU tengo y cuánto me cabe?",
+          "etapa": "orquestacion",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/identifica/"
+        },
+        {
+          "num": 2,
+          "id": "entorno",
+          "titulo": "WSL2, Docker y la GPU dentro del contenedor",
+          "etapa": "contenedor",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/entorno/"
+        },
+        {
+          "num": 3,
+          "id": "vram",
+          "titulo": "El presupuesto de VRAM",
+          "etapa": "modelo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/vram/"
+        },
+        {
+          "num": 4,
+          "id": "entrenar",
+          "titulo": "Entrenar en tu GPU",
+          "etapa": "modelo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/entrenar/"
+        },
+        {
+          "num": 5,
+          "id": "cuantizar",
+          "titulo": "El LLM que sí cabe",
+          "etapa": "modelo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/cuantizar/"
+        },
+        {
+          "num": 6,
+          "id": "servir",
+          "titulo": "Servirlo bajo carga",
+          "etapa": "api",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/servir/"
+        },
+        {
+          "num": 7,
+          "id": "calor",
+          "titulo": "Calor y throttling",
+          "etapa": "monitoreo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/calor/"
+        },
+        {
+          "num": 8,
+          "id": "red",
+          "titulo": "Tu GPU para toda la casa",
+          "etapa": "orquestacion",
+          "lista": true,
+          "url": "https://dojo.trueml.app/gpu-casa/red/"
+        }
+      ]
+    },
+    {
+      "id": "borde",
+      "nombre": "IA en el borde",
+      "patron": "Edge: el modelo en el dispositivo",
+      "url": "https://dojo.trueml.app/borde/",
+      "total": 8,
+      "estaciones": [
+        {
+          "num": 1,
+          "id": "conoce",
+          "titulo": "Conoce la caja",
+          "etapa": "orquestacion",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/conoce/"
+        },
+        {
+          "num": 2,
+          "id": "tensorrt",
+          "titulo": "Del modelo al borde",
+          "etapa": "modelo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/tensorrt/"
+        },
+        {
+          "num": 3,
+          "id": "camara",
+          "titulo": "La cámara en tiempo real",
+          "etapa": "api",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/camara/"
+        },
+        {
+          "num": 4,
+          "id": "memoria",
+          "titulo": "4 GB para todo",
+          "etapa": "monitoreo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/memoria/"
+        },
+        {
+          "num": 5,
+          "id": "contenedor",
+          "titulo": "Un contenedor ARM64",
+          "etapa": "contenedor",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/contenedor/"
+        },
+        {
+          "num": 6,
+          "id": "offline",
+          "titulo": "Sin internet",
+          "etapa": "orquestacion",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/offline/"
+        },
+        {
+          "num": 7,
+          "id": "ota",
+          "titulo": "Actualizar en campo",
+          "etapa": "orquestacion",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/ota/"
+        },
+        {
+          "num": 8,
+          "id": "vigila",
+          "titulo": "Vigilar lo que no ves",
+          "etapa": "monitoreo",
+          "lista": true,
+          "url": "https://dojo.trueml.app/borde/vigila/"
+        }
+      ]
     }
   ]
 }

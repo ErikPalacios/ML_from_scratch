@@ -3430,7 +3430,10 @@ La cadena sin el dueño terminó: las 16 estaciones, las dos revisiones y las do
 - **Todos los tiempos** de las dos hojas, salvo los de la Mac.
 
 **Fuera de la cadena, pendiente**:
-- **Publicar lo que `apps/trueml/sync.mjs` cambia en otras apps**: la portada, Sensei e IA Privada. Viene de la revisión A, y cada fase de la rama B revirtió esos cambios.
+- ~~**Publicar lo que `apps/trueml/sync.mjs` cambia en otras apps**~~: hecho el 2026-12-13.
+  - Se publicaron `apps/portada/data/dojo.json` y `apps/sensei/content/dojo.json`, con las ramas `gpu-casa` y `borde` en `ramas`.
+  - También `apps/ia-privada/content/datos/glosario-sensei.json`, con «Medir el desfase después» de Sensei: deriva, votación y mínimos cuadrados.
+  - Los tres sitios construidos quedan idénticos a los de antes: ni la portada ni Sensei pintan `ramas` todavía, e IA Privada no usa esos términos. Para que la portada y Sensei muestren las ramas, hace falta tocar sus `build.mjs`.
 - **Quitar la ruta de la Mac** que muestran `/ia-privada/modelo-local/` y `/ia-privada/cuantizacion/`. Es una tarjeta aparte que dejó la B5, y no había corrido al publicar esta revisión.
 
 ## Fase revisión B: lo que quedó (2026-12-13)
