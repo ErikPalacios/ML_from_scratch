@@ -17,7 +17,8 @@
       "camara": { "leccion": "sensei:latencia", "mas": ["imagenes", "colas"], "requisitos": ["percentiles", "cpu-gpu", "unidades"] },
       "memoria": { "leccion": "sensei:memoria", "mas": ["cpu-gpu", "sistema-operativo"], "requisitos": ["unidades", "programa-proceso", "percentiles"] },
       "contenedor": { "leccion": "sensei:e07-empaquetado", "mas": ["e08-cicd", "sistema-operativo"], "requisitos": ["programa-proceso", "red", "memoria"] },
-      "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"] }
+      "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"] },
+      "ota": { "leccion": "sensei:e10-rollout", "mas": ["e04-gate", "e12-monitoreo", "e01-datos"], "requisitos": ["ruido", "tiempo-hash", "aprendio"] }
     }
   }
 }

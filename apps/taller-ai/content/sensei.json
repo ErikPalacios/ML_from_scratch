@@ -1275,6 +1275,49 @@
           "url": "https://sensei.trueml.app/sistema-operativo/"
         }
       ]
+    },
+    {
+      "linea": "borde",
+      "num": 7,
+      "leccion": {
+        "id": "e10-rollout",
+        "titulo": "Rollout seguro",
+        "url": "https://sensei.trueml.app/e10-rollout/"
+      },
+      "mas": [
+        {
+          "id": "e04-gate",
+          "titulo": "Gate de evaluación y registry",
+          "url": "https://sensei.trueml.app/e04-gate/"
+        },
+        {
+          "id": "e12-monitoreo",
+          "titulo": "Monitoreo, drift y reentrenamiento",
+          "url": "https://sensei.trueml.app/e12-monitoreo/"
+        },
+        {
+          "id": "e01-datos",
+          "titulo": "Datos y etiquetas",
+          "url": "https://sensei.trueml.app/e01-datos/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "ruido",
+          "titulo": "Ruido, muestras y pruebas A/B",
+          "url": "https://sensei.trueml.app/ruido/"
+        },
+        {
+          "id": "tiempo-hash",
+          "titulo": "Tiempo, hashes e identificadores",
+          "url": "https://sensei.trueml.app/tiempo-hash/"
+        },
+        {
+          "id": "aprendio",
+          "titulo": "¿Aprendió de verdad?",
+          "url": "https://sensei.trueml.app/aprendio/"
+        }
+      ]
     }
   ]
 }

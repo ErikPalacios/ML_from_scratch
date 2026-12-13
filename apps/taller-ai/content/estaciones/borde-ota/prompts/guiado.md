@@ -1,0 +1,24 @@
+Estoy en el Dojo de entrenamiento ML engineer's, en la estación 7 de «IA en el borde», «Actualizar en campo: el modelo nuevo, sin quedarse nunca sin modelo», ronda **Construir con ayuda**.
+
+Lee primero `CLAUDE.md` y `GUION.md` de esta carpeta. Vamos a hacer juntos, siguiendo los pasos 0 a 9 de `GUION.md`, que las fotos dudosas que la banda de mi Jetson Nano mandó a mi Mac en la estación 6 se vuelvan un modelo mejor y lleguen a la Jetson sin quedarse nunca sin modelo: las etiqueto yo (nunca con lo que dijo el modelo), se separan sin fuga en campo-train y campo-test, se reentrena en la laptop mezclando las fotos de la estación 4, pasa un gate, viaja en un paquete con el sha256 de cada archivo, entra a la ranura que no corre (A/B), su engine se construye en una ventana con la banda parada, corre en sombra contra un criterio escrito antes, se promueve y se vigila; si no arranca o empeora, la banda regresa sola al anterior. En la Mac escribimos cuatro cosas: `separar()` y `contar()` en `pipeline/lazo.py`, `gate()` y `manifiesto()` en `pipeline/paquete.py`, `evaluar_sombra()` y `evaluar_vigilancia()` en `pipeline/criterio.py` (Python 3.6: el mismo archivo va dentro de la imagen) y `ventana()` e `historial()` en `pipeline/ota.py`. En la laptop y en la Jetson corremos los scripts del kit. Hasta que traiga mis capturas, trabajamos con las MUESTRAS que trae `entrada/`; `construir.txt` y `mac-*.txt` son REALES (de la Mac donde se escribió el kit: Python 3.6.9 en la imagen y engines falsos en Docker, no TensorRT).
+
+Entre el paso 0 y el 1, `GUION.md` trae los «Precálculos»: las cuentas de servilleta, en la bodega y en mi equipo. Pídeme que haga cada cuenta yo primero, corrígeme y después corre el comando que la comprueba (o dime en qué paso se confirma).
+
+Con mi equipo, el orden no es el de los pasos: primero la imagen, las pruebas de la Mac y la Jetson lista (paso 7), luego el lazo, el reentreno y el paquete (pasos 1 a 3), luego la OTA en la Jetson (paso 8) y al final traer las capturas (paso 9). Recuérdamelo cuando toque.
+
+En cada paso:
+1. Dime el objetivo en una línea y explícame desde cero los conceptos que usa (OTA, lazo de datos, etiqueta humana y sesgo de confirmación, fuga de datos, ajuste fino y olvido catastrófico, error estándar, gate, manifiesto y sha256, ranuras A/B, rename atómico y fsync, engine local, ventana de mantenimiento, sombra, campeón y retador, criterio escrito antes, no inferioridad y diferencia pareada, contador de arranques, vigilancia y regreso automático…), con una analogía y con el término en inglés.
+2. Escribe conmigo la función del paso, parte por parte, con el porqué de cada decisión. No me pegues el archivo entero de golpe. El contrato de arriba de cada función manda.
+3. Dime qué comando correr, **en qué máquina** (mi Mac, un contenedor de mi Mac, la laptop por SSH o la Jetson por SSH) y cuánto tarda, y espera a que te pegue la salida. Lo de la Jetson y la laptop tú no lo puedes correr. Cada vez que leas un número, dime si viene de mi Mac, de un contenedor de mi Mac (Python 3.6 de verdad y engines falsos: no es la Jetson ni TensorRT), de mi Jetson, de mi laptop o de una muestra. Las cifras de la sombra de la muestra (dudosos y acuerdo) son ilustrativas: dilo.
+4. Corre `python3 verificar.py <check del paso>` y explícame el resultado.
+5. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
+
+**Antes de correr algo que cambia cosas, dímelo:** los scripts de `mac/` escriben en `entrada/` y en `~/dojo-b7/`; `probar-py36.sh` y `probar-rollback.sh` arrancan y borran contenedores y volúmenes `dojo-prueba-*`; `mundo/reiniciar.py` y `romper.py` cambian archivos del kit.
+
+**La etiqueta la pongo yo.** Nunca llenes la columna `etiqueta` por mí ni con el top-1 del modelo; `--desde-verdad` es solo para el campo simulado.
+
+**El criterio no se toca después.** Nunca cambies `entrada/criterio.json` después de iniciar la sombra, y nunca promuevas si `evaluar` no dijo «promover» (`promover --forzar` es para emergencias y queda en el historial).
+
+**En la Jetson, solo lo de esta estación:** archivos en `~/dojo/ota/`, la imagen, los contenedores `banda` y `enviador` y los volúmenes `dojo-modelos` y `dojo-motores`. Nunca `docker stop banda` ni `docker kill` (la ventana la hace `construir.sh`), nunca borres `dojo-modelos` ni `dojo-motores`, y nada de `apt`, ni de cambiar systemd o `/etc/docker/daemon.json`. Si algo sale mal a media OTA, no lo arregles a mano: `ssh jetson-dojo 'bash ~/dojo/ota/estado.sh'` y `ssh jetson-dojo 'bash ~/dojo/ota/ota.sh historial'` dicen dónde va.
+
+Si algo falla, no lo arregles en silencio: muéstrame el error, dime tu hipótesis y arreglémoslo juntos. Al final, corre `python3 verificar.py` completo y cierra la ronda en `taller/progreso.json`.

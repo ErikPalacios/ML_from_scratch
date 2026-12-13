@@ -1,0 +1,1495 @@
+{
+  "id": "ota",
+  "patron": "edge",
+  "rama": "borde",
+  "etapa": "orquestacion",
+  "num": 7,
+  "titulo": "Actualizar en campo: el modelo nuevo, sin quedarse nunca sin modelo",
+  "nav": "Actualizar en campo",
+  "pregunta": "Las fotos dudosas de la banda ya están en tu Mac. ¿Cómo las conviertes en un modelo mejor y cómo llega ese modelo a una Jetson sin internet, sin parar la bodega más de lo necesario, sin creerle a ciegas, y cómo se regresa solo al anterior si sale peor?",
+  "version": "2026-12-13",
+  "mapa": {
+    "resumen": "La estación 6 trajo a tu Mac las fotos de los productos donde la banda <b>duda</b>. Aquí se cierra el <b>lazo</b>: una persona las etiqueta (nunca con lo que dijo el modelo), se separan sin fuga en campo-train y campo-test, se <b>reentrena</b> en la laptop con el kit de la estación 4 de «Tu GPU en casa» y, si el modelo nuevo pasa el <b>gate</b>, viaja en un <b>paquete</b> con el sha256 de cada archivo. En la Jetson entra en la <b>ranura</b> que no corre (A/B), su engine se construye en una <b>ventana</b> con la banda parada (con ella corriendo no hay memoria), corre en <b>sombra</b> junto al de siempre (solo el de siempre decide) y solo se <b>promueve</b> si cumple un criterio escrito antes. Después, una <b>vigilancia</b>: si no arranca tres veces o empeora, la banda <b>regresa sola</b> al anterior, sin la Mac. En tu Mac escribes cuatro cosas: <code>separar()</code> y <code>contar()</code> (el lazo), <code>gate()</code> y <code>manifiesto()</code> (el paquete), <code>evaluar_sombra()</code> y <code>evaluar_vigilancia()</code> (el criterio, que también corre dentro de la imagen), y <code>ventana()</code> e <code>historial()</code>, que dejan la <code>decision.json</code> de la estación 8. <b>Dónde corre:</b> las ranuras, la ventana, el contador de arranques y la vuelta atrás se probaron <b>de verdad</b> en tu Mac, con Python 3.6.9 en la imagen de la estación y <b>engines falsos</b> (no es TensorRT). El reentreno corrió de verdad en tu Mac, corto (MPS). TensorRT, los dos engines a la vez, la cámara y la laptop con CUDA solo pasan en tu equipo: mientras no traigas lo tuyo, el kit trae <b>muestras</b> con la forma exacta de una captura real, y sus números no son de ninguna Jetson ni de ninguna laptop.",
+    "entra": [
+      "de la estación 6: la banda y el enviador corriendo en la Jetson con <code>dojo/banda-offline:&lt;huella&gt;</code>, el receptor en tu Mac con <code>~/dojo-b6/recibido/</code> lleno de eventos y fotos dudosas, tu registro en el puerto 5005 y su <code>decision.json</code>",
+      "de la estación 4 de «Tu GPU en casa»: en la laptop, <code>~/dojo/entrenar/</code> con sus pesos, su dataset y su imagen de PyTorch; en tu Mac, su kit en <code>~/dojo-a4</code> con <code>.venv</code> y <code>modelo/</code>",
+      "<code>ssh jetson-dojo</code> y <code>ssh laptop-dojo</code> sin contraseña, y Docker Desktop prendido en tu Mac"
+    ],
+    "sale": [
+      "en tu Mac: <code>~/dojo-b7/campo/</code> con las fotos etiquetadas por ti, <code>lazo.json</code>, el reentreno en <code>~/dojo-b7/reentreno/</code> y el paquete en <code>~/dojo-b7/paquete/m2-&lt;sha12&gt;/</code>",
+      "la imagen <code>dojo/banda-ota:&lt;huella&gt;</code>: la de la estación 6 más una capa con el orquestador de ranuras, el supervisor y la sombra",
+      "en la Jetson: el volumen <code>dojo-modelos</code> con las ranuras <code>a</code> y <code>b</code> y <code>estado.json</code>, el modelo nuevo promovido (o regresado, con su razón) y el historial",
+      "<code>pipeline/ota.py</code> → <code>ota.md</code> y <code>decision.json</code> (<code>borde/ota v1</code>): la versión activa y la anterior, la ventana, la sombra y el historial, lo que se lleva la estación 8"
+    ],
+    "escala": [
+      {
+        "que": "El lazo",
+        "ref": "las dudosas que manda la banda (hasta 60 por hora), etiquetadas a mano: ≈ 400 en ≈ 40 min (estimación del kit), el 30 % a campo-test",
+        "taller": "175 fotos de un campo simulado (REAL, en tu Mac): 115 a campo-train y 60 a campo-test; el reentreno corto en MPS lleva campo-test de 55% a 68.3% (± 6.01 pt)"
+      },
+      {
+        "que": "La ventana",
+        "ref": "construir pide 2,324 MiB libres y con la banda corriendo hay ≈ 2,106: la banda se para ≈ 481.2 s, ≈ 321 productos sin revisar (MUESTRA)",
+        "taller": "la regla, REAL en tu Mac: en caliente se niega (código 6) y en la ventana construye; con engines falsos tarda segundos"
+      },
+      {
+        "que": "La sombra",
+        "ref": "1,000 pares (≈ 25 min de banda) contra un criterio escrito antes; la muestra: dudosos -1.4 ± 0.93 pt y acuerdo 0.986 (ilustrativos)",
+        "taller": "7 sombras de prueba con la decisión esperada (REAL, en tu Mac) y la regla de que el criterio no se cambia después (código 12)"
+      },
+      {
+        "que": "El regreso",
+        "ref": "si el nuevo no llega a «sana» en 3 arranques, o empeora en los primeros 400 productos, vuelve solo al anterior, sin la Mac",
+        "taller": "5 escenarios en contenedores de tu Mac con engines falsos (REAL, no es TensorRT): fallas 0 en 281.6 s; el que no carga regresa solo en 8.0 s"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir nada, las cuentas de servilleta: cuánto se puede creer una exactitud medida con pocas fotos, cuánto tarda el paquete en llegar, cuántos productos pasan sin revisión mientras se construye el engine, cuántos pares pide la sombra para decir algo, dónde poner el límite de la vigilancia, cuánta memoria y cuántos FPS cuesta la sombra, cuánto tarda la banda en regresar sola y cuánto escribe una actualización en la microSD. Cada una en la bodega (con los números del caso) y en tu equipo (con lo REAL de tu Mac, y dice cuándo es una muestra).",
+    "cuentas": [
+      {
+        "id": "campo",
+        "pregunta": "¿Cuánto se puede creer una exactitud medida con las fotos de campo-test?",
+        "formula": "error estándar de una proporción = √(p × (1 − p) ÷ n), con p la exactitud y n las fotos; para un error dado, n = p × (1 − p) ÷ error²",
+        "ref": {
+          "cuenta": "≈ 400 dudosas etiquetadas (estimación del kit) × 30 % = 120 de campo-test, con 70 % de exactitud",
+          "valor": "± 4.2 pt"
+        },
+        "taller": {
+          "cuenta": "60 fotos de campo-test en el ensayo de tu Mac",
+          "valor": "± 6.4 pt con 55 % y ± 5.9 pt con 70 %; para ± 2 pt harían falta 525 fotos"
+        },
+        "decide": "El gate reporta la mejora con su error: en el ensayo, 13.33 ± 6.01 pt. Pasa, pero el tamaño de la mejora está muy incierto. Con más fotos etiquetadas el gate se vuelve más fino; mientras tanto, la sombra y la vigilancia cuidan lo que el gate no ve.",
+        "conceptos": [
+          "error-estandar"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# ¿Cuánto se puede creer una exactitud medida con pocas fotos de campo-test? El error estándar de una proporción.\nimport json, math\nd = json.load(open(\"lazo.json\"))\nn = d[\"campo_test\"]\nfor p in (0.55, 0.70):\n    print(f\"con {n} fotos y exactitud {p:.0%}: ± {100 * math.sqrt(p * (1 - p) / n):.1f} pt (un error estándar)\")\nprint(f\"para ± 2 pt con p = 70 % harían falta {math.ceil(0.7 * 0.3 / 0.02 ** 2)} fotos de campo-test\")\nEOF",
+          "nota": "En tu Mac, con <code>lazo.json</code> (REAL, una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13).",
+          "donde": "mac",
+          "salida": "con 60 fotos y exactitud 55%: ± 6.4 pt (un error estándar)\ncon 60 fotos y exactitud 70%: ± 5.9 pt (un error estándar)\npara ± 2 pt con p = 70 % harían falta 525 fotos de campo-test"
+        }
+      },
+      {
+        "id": "red",
+        "pregunta": "¿Cuánto tarda el paquete en llegar a la Jetson por la red de la bodega?",
+        "formula": "segundos = megabytes del paquete ÷ megabytes por segundo; el más lento de los tramos manda (la red, el cifrado de SSH o la escritura en la microSD)",
+        "ref": {
+          "cuenta": "≈ 98.9 MB por cable de 1 Gb/s (≈ 940 Mb/s útiles) = ≈ 0.8 s; pero una microSD A1 garantiza 10 MB/s de escritura",
+          "valor": "entre 1 y 10 s por cable; por Wi-Fi, sin cifra: se mide"
+        },
+        "taller": {
+          "cuenta": "el paquete del ensayo de tu Mac: 98.9 MB (REAL)",
+          "valor": "99 s a 1 MB/s, 10 s a 10 MB/s, 2 s a 50 MB/s"
+        },
+        "decide": "Un modelo nuevo por semana cabe sin pensar en la red. Lo que importa es que llegue entero: viaja a un nombre temporal y se renombra al final, y la Jetson revisa cada sha256 al instalar. <code>llevar.sh</code> deja los bytes y los MB/s de verdad en <code>entrada/llevar-&lt;version&gt;.txt</code>.",
+        "conceptos": [
+          "paquete"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Cuánto tarda en viajar el paquete por la red de la bodega (antes de medirlo con llevar.sh).\nimport glob, os\np = glob.glob(os.path.expanduser(\"~/dojo-b7\") + \"/paquete/m2-*\")[0]\nb = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(p) for f in fs)\nfor mbs in (1, 10, 50):\n    print(f\"{b / 1e6:.0f} MB a {mbs} MB/s: {b / 1e6 / mbs:.0f} s\")\nEOF",
+          "nota": "En tu Mac, con el paquete de <code>~/dojo-b7/paquete/</code> (REAL, una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13).",
+          "donde": "mac",
+          "salida": "99 MB a 1 MB/s: 99 s\n99 MB a 10 MB/s: 10 s\n99 MB a 50 MB/s: 2 s"
+        }
+      },
+      {
+        "id": "ventana",
+        "pregunta": "¿Cabe construir el engine nuevo con la banda corriendo? Y si no, ¿cuánto cuesta pararla?",
+        "formula": "cabe si memoria libre ≥ workspace + reserva de construir; productos sin revisar = segundos con la banda parada ÷ segundos por producto",
+        "ref": {
+          "cuenta": "construir pide 1024 + 1300 = 2,324 MiB (la guarda de la estación 2, un [supuesto]); con la banda corriendo quedan ≈ 2,106 (MUESTRA de la estación 4)",
+          "valor": "no cabe: ventana de ≥ 446.53 s (MUESTRA de la estación 5) = ≥ 298 productos sin revisar, más parar y arrancar"
+        },
+        "taller": {
+          "cuenta": "la ventana de la muestra de la Jetson: 481.2 s con la banda parada (446.53 de construir + el resto de parar y arrancar, [supuesto])",
+          "valor": "321 productos sin revisar (MUESTRA)"
+        },
+        "decide": "Se construye en una ventana, una vez por modelo nuevo, en una hora tranquila de la bodega. Es el precio de tener el engine listo y verificado ANTES de cambiar. Si tu Jetson construye con la banda corriendo (la guarda es un supuesto), la ventana sobra: <code>construir.sh</code> lo intenta primero.",
+        "conceptos": [
+          "ventana"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# Lo que cuesta la ventana: la banda parada mientras TensorRT construye (estación 5), en productos sin revisar.\nimport sys; sys.path[:0] = [\".\"]\nfrom mundo.comun import caso\nc = caso()\ns = float(c[\"S_CONSTRUIR_B5\"])\nprint(f\"construir: {s} s (estación 5) → ≥ {s / float(c['SEG_PRODUCTO']):.0f} productos sin revisar (uno cada {c['SEG_PRODUCTO']} s), más parar y arrancar\")\nprint(f\"memoria: con la banda corriendo hay {c['LIBRE_CON_BANDA_MIB']} MiB; construir pide {int(c['WORKSPACE_MIB']) + int(c['RESERVA_CONSTRUIR_MIB'])} → no cabe en caliente\")\nEOF",
+          "nota": "En tu Mac, con <code>caso.env</code>: las dos cifras son MUESTRAS de las estaciones 4 y 5 hasta que tu Jetson las mida.",
+          "donde": "mac",
+          "salida": "construir: 446.53 s (estación 5) → ≥ 298 productos sin revisar (uno cada 1.5 s), más parar y arrancar\nmemoria: con la banda corriendo hay 2106 MiB; construir pide 2324 → no cabe en caliente"
+        }
+      },
+      {
+        "id": "pares",
+        "pregunta": "¿Cuántos productos tiene que ver la sombra para que su comparación diga algo?",
+        "formula": "error estándar de la diferencia pareada ≈ √(fracción de discordantes ÷ pares); minutos = pares × segundos por producto ÷ 60",
+        "ref": {
+          "cuenta": "distinguir 8 % de dudosos de 5 % con 95 % de confianza y 80 % de potencia (dos proporciones)",
+          "valor": "≈ 1,060 pares por modelo ≈ 26 min de banda; con 300, 8 % es ± 1.6 pt"
+        },
+        "taller": {
+          "cuenta": "la diferencia pareada con ≈ 10 % de productos donde uno duda y el otro no [supuesto]",
+          "valor": "300 pares: ± 1.83 pt · 1,000: ± 1.00 pt (≈ 25 min) · 3,000: ± 0.58 pt"
+        },
+        "decide": "pares_min = 1,000 (como c01-rollout): ≈ 25 min de sombra. Con 300 el margen de 1 pt quedaría dentro del ruido y un candidato igual de bueno se rechazaría por azar. Pareada pide menos que dos muestras sueltas, pero cuánto menos depende de los discordantes: eso se mide en tu sombra.",
+        "conceptos": [
+          "no-inferioridad",
+          "error-estandar"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# ¿Por qué 1,000 pares? El error estándar de la diferencia pareada de dudosos (p ≈ 8 %, discordantes ≈ 10 %).\nimport math\nfor n in (300, 1000, 3000):\n    print(f\"{n} pares: ± {100 * math.sqrt(0.10 / n):.2f} pt; a un producto cada 1.5 s son {n * 1.5 / 60:.0f} min de sombra\")\nEOF",
+          "nota": "En tu Mac. El 10 % de discordantes es un supuesto: tu sombra lo dice.",
+          "donde": "mac",
+          "salida": "300 pares: ± 1.83 pt; a un producto cada 1.5 s son 8 min de sombra\n1000 pares: ± 1.00 pt; a un producto cada 1.5 s son 25 min de sombra\n3000 pares: ± 0.58 pt; a un producto cada 1.5 s son 75 min de sombra"
+        }
+      },
+      {
+        "id": "vigilancia",
+        "pregunta": "Después de promover, ¿dónde se pone el límite para regresar solo?",
+        "formula": "límite = tasa de dudosos de la sombra + z × √(tasa × (1 − tasa) ÷ productos)",
+        "ref": {
+          "cuenta": "base 5 %, 400 productos, z = 3",
+          "valor": "límite 8.27%: 33 dudosos confirma, 34 regresa"
+        },
+        "taller": {
+          "cuenta": "la muestra de la Jetson: base 7.3% (lo que midió la sombra del candidato), 421 productos",
+          "valor": "dudosos 7.4% contra el límite 11.1%: confirma (MUESTRA)"
+        },
+        "decide": "Con z = 3 una banda sana cruza el límite por azar ≈ 1 de cada 740 veces: la vigilancia regresa lo que de verdad empeora, sin falsas alarmas. Antes de 400 productos no se juzga: un modelo con 8 % pasa de 10 % por azar ≈ 18 % de las veces a los 100 productos.",
+        "conceptos": [
+          "vigilancia"
+        ],
+        "comprueba": {
+          "code": "python3 - <<'EOF'\n# El límite de la vigilancia: base 5 %, 400 productos, z = 3.\nimport math\nb, n = 0.05, 400\nee = math.sqrt(b * (1 - b) / n)\nprint(f\"ee = {ee:.4f} → límite {b + 3 * ee:.2%}: con 400 productos, 33 dudosos confirma y 34 regresa\")\nEOF",
+          "nota": "En tu Mac.",
+          "donde": "mac",
+          "salida": "ee = 0.0109 → límite 8.27%: con 400 productos, 33 dudosos confirma y 34 regresa"
+        }
+      },
+      {
+        "id": "sombra",
+        "pregunta": "¿Cuánta memoria y cuántos FPS cuesta tener el segundo engine en sombra?",
+        "formula": "memoria: lo que pide la sombra = factor × el engine + margen, contra lo libre con la banda; FPS = 1000 ÷ (ms del cuadro + ms del candidato ÷ cada cuántos cuadros corre)",
+        "ref": {
+          "cuenta": "engine FP16 de 49.2 MB (MUESTRA de la estación 4); 18.8 FPS (53.2 ms por cuadro, estación 4) y 28 ms del candidato (estación 3), 1 de cada 3 cuadros",
+          "valor": "≈ 16.0 FPS de promedio (el cuadro con sombra, ≈ 81 ms = 12.3 FPS al instante), arriba de la meta de 15"
+        },
+        "taller": {
+          "cuenta": "la sombra pide 2 × 49.2 + 300 ≈ 398 MB libres; el tope del contenedor sube a 1408 MB [supuesto]",
+          "valor": "1408 ≤ 2,106 − 300 = 1,806: cabe (por medir en tu Jetson)"
+        },
+        "decide": "En el mismo proceso, el segundo engine no paga otra vez el contexto de CUDA ni cuDNN/cuBLAS: cuesta sus pesos y su memoria de trabajo (<code>engine.device_memory_size</code>, se mide). Los engines van por nvmap y la estación 5 dedujo que no cuentan contra <code>--memory</code>: lo que manda es lo libre de la Jetson. Si no alcanza, la sombra corre sin el candidato y lo dice.",
+        "conceptos": [
+          "sombra"
+        ],
+        "confirma": "el paso 8 (<code>sombra-iniciar.txt</code>: el tope de 1408 MB; y tu Jetson con dos engines)"
+      },
+      {
+        "id": "regreso",
+        "pregunta": "Si el modelo nuevo no arranca, ¿cuánto tarda la banda en volver sola al anterior?",
+        "formula": "intentos × (lo que tarda un arranque fallido) + las esperas de Docker entre reinicios; si se cuelga, cada intento dura hasta ARRANQUE_MAX_S",
+        "ref": {
+          "cuenta": "3 intentos; si truena al cargar: contenedor + import + deserializar (por medir) y esperas de 0.1, 0.2 y 0.4 s; si se cuelga: 3 × 180 s",
+          "valor": "segundos si truena; ≈ 9 min si se cuelga, sin que nadie entre por SSH"
+        },
+        "taller": {
+          "cuenta": "en contenedores de tu Mac con engines falsos (REAL, no es TensorRT): un candidato que no carga, promovido a la fuerza",
+          "valor": "regresó solo en 8.0 s"
+        },
+        "decide": "Nueve minutos de banda sin revisión es el peor caso, y nadie tiene que estar ahí. Por eso el supervisor tiene su propio reloj (180 s, [supuesto]): el HEALTHCHECK de Docker solo pone «unhealthy» y no reinicia nada. Tu Jetson dirá cuánto tarda un arranque real.",
+        "conceptos": [
+          "contador"
+        ],
+        "confirma": "el paso 7 (<code>mac-rollback.txt</code>, escenario b)"
+      },
+      {
+        "id": "disco",
+        "pregunta": "¿Cuánto ocupa y cuánto escribe una actualización en la microSD?",
+        "formula": "espacio = 2 ranuras × (paquete + engine); escrito por actualización = paquete + engine, una vez",
+        "ref": {
+          "cuenta": "paquete de ≈ 98.9 MB y engine de 49.2 MB, en una microSD de 64 GB; la banda de la estación 6 escribe ≈ 570 MB al día de WAL (su revisión de hechos)",
+          "valor": "≈ 296 MB (0.5 % de la tarjeta); ≈ 148 MB escritos por actualización, menos que un día de banda"
+        },
+        "taller": {
+          "cuenta": "el paquete REAL del ensayo de tu Mac: 98.9 MB, 4.8 MB de ellos los 32 recortes de verificación en uint8",
+          "valor": "en float32 los recortes serían ≈ 19.3 MB: por eso uint8"
+        },
+        "decide": "Dos ranuras no cuestan nada en una tarjeta de 64 GB, y el desgaste de una actualización tampoco importa: lo que gasta la microSD es la banda de todos los días. Lo que sí se mide en tu Jetson: los sectores escritos durante una OTA (<code>/sys/block/mmcblk0/stat</code>).",
+        "conceptos": [
+          "ranuras"
+        ],
+        "confirma": "el paso 8 (<code>instalar.txt</code>: los bytes copiados a la ranura b)"
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "ota",
+      "termino": "Actualizar en el aire",
+      "en": "OTA, over-the-air update",
+      "def": "Cambiar el modelo o el software de un equipo que ya está en campo sin ir a tocarlo: llega por la red, se instala y se prueba ahí, y si sale mal el equipo vuelve solo a lo de antes.",
+      "analogia": "La app del banco en tu teléfono: se actualiza sola mientras duermes y, si la nueva no abre, el teléfono te deja la de antes.",
+      "importa": "En la bodega no hay internet ni alguien que sepa de modelos junto a la banda. El paquete sale de tu Mac por la red local y todo lo demás (instalar, construir, probar, promover, regresar) lo hace la Jetson sola, con reglas escritas antes.",
+      "trampa": "Creer que actualizar es copiar el archivo nuevo encima del viejo y reiniciar: si el nuevo no arranca, la banda se queda sin modelo y nadie está ahí para regresarlo."
+    },
+    {
+      "id": "lazo",
+      "termino": "El lazo de datos",
+      "en": "data flywheel, feedback loop",
+      "def": "El ciclo en el que el modelo en campo junta los casos donde duda, una persona los etiqueta, se reentrena con ellos y el modelo nuevo vuelve al campo a juntar los siguientes.",
+      "analogia": "El cuaderno de errores de un estudiante: anota los ejercicios que falló, los repasa, y en el examen siguiente falla otros, no los mismos.",
+      "importa": "Las dudosas de la estación 6 son justo donde el modelo se equivoca en la bodega: la luz de la banda, Satsumas contra Orange (en el ensayo de la estación 4 confundió 15 de 16 Satsumas). Sin lazo, el modelo se queda con lo que vio en las fotos del dataset.",
+      "trampa": "Reentrenar con todo lo que llega en lugar de con lo que el modelo duda: se gasta el tiempo de etiquetar en fotos que ya acierta."
+    },
+    {
+      "id": "etiqueta-humana",
+      "termino": "La etiqueta la pone una persona",
+      "en": "human labeling, confirmation bias",
+      "def": "Etiquetar es decir qué es cada foto. Si la etiqueta sale del propio modelo, el reentreno aprende sus errores como si fueran verdad: el sesgo de confirmación del pseudo-etiquetado.",
+      "analogia": "Calificar tu examen con tus propias respuestas: siempre sacas diez y nunca aprendes nada.",
+      "importa": "En <code>etiquetas.csv</code> la columna <code>etiqueta</code> empieza vacía y la <code>sugerida</code> es la orden del pedido (lo que debía venir), no el top-1. La orden casi siempre tiene razón, no siempre (el empacador se equivoca): se confirma mirando la foto. Arazo et al. (IJCNN 2020) muestran que el pseudo-etiquetado ingenuo se sobreajusta a sus propias etiquetas malas.",
+      "trampa": "Prellenar la hoja con lo que dijo el modelo «para ahorrar tiempo» (una de las fallas): con la respuesta ya puesta es fácil darle «sí» a casi todo, y las dudosas son justo donde el modelo se equivoca."
+    },
+    {
+      "id": "fuga",
+      "termino": "Fuga de datos y separar por el hash del id",
+      "en": "data leakage, hash-based split",
+      "def": "Hay fuga cuando el modelo se mide con datos que ya vio al entrenar: la cifra sale alta y es mentira. Separar por el hash del id manda cada foto siempre al mismo lado.",
+      "analogia": "Darle al alumno el examen como tarea la semana anterior: saca diez y no sabe más.",
+      "importa": "<code>separar()</code> toma el sha256 de «semilla|id», sus 8 primeros dígitos hex módulo 100: menos de 30 va a campo-test. La misma foto cae del mismo lado la corras cuando la corras, y una foto nueva no mueve a las viejas. Lo que queda (scikit-learn, «Common pitfalls»; Kaufman et al., 2012): fotos casi iguales de la misma hora pueden caer en lados distintos; más estricto sería separar por bloque de tiempo.",
+      "trampa": "Entrenar con todas «porque son pocas» (una de las fallas), o separar al azar en cada corrida: la foto que ayer fue de prueba hoy entra al entrenamiento, y la mejora en campo-test deja de decir nada."
+    },
+    {
+      "id": "fine-tuning",
+      "termino": "Ajuste fino sin olvidar",
+      "en": "fine-tuning, catastrophic forgetting, rehearsal",
+      "def": "Ajustar es seguir entrenando un modelo ya entrenado con pocos datos nuevos. Si solo ve lo nuevo, olvida lo viejo (olvido catastrófico); repasar lo viejo junto (rehearsal) lo evita.",
+      "analogia": "Aprender un idioma nuevo y dejar de hablar el tuyo: si no lo repasas, se oxida.",
+      "importa": "Se mezclan las 1,710 fotos de entrenamiento de la estación 4 con campo-train, desde los pesos de la 4, con una tasa de aprendizaje más chica que la del entrenamiento (0.0001) y 2 épocas: los dos números son [supuesto] (CS231n recomienda una tasa menor al ajustar). <code>pesos.pt</code> de la estación 4 no guarda el estado del optimizador: arranca de cero, normal al ajustar. Kirkpatrick et al. (PNAS 2017) describen el olvido.",
+      "trampa": "Reentrenar solo con las fotos del campo: mejora en campo-test y se cae en la prueba vieja. Por eso el gate mira las dos."
+    },
+    {
+      "id": "error-estandar",
+      "termino": "Error estándar",
+      "en": "standard error",
+      "def": "Cuánto se movería una cifra medida con una muestra si la midieras con otra muestra del mismo tamaño. Para una proporción p con n casos: √(p(1−p)/n). Más muestra, menos error.",
+      "analogia": "Probar la sopa con una cucharadita contra con un cucharón: la cucharadita a veces te toca justo la parte salada.",
+      "importa": "Con 60 fotos de campo-test, 70 % de exactitud es ± 5.9 pt; con 300 pares de sombra, 8 % de dudosos es ± 1.6 pt. Cada decisión de esta estación dice su error estándar junto a la cifra: el gate, la sombra y la vigilancia.",
+      "trampa": "Comparar dos cifras sin su error: «68.3% contra 55%» parece claro, y con ± 6.01 pt la de después puede estar, con dos errores estándar, entre ≈ 56 % y ≈ 80 %."
+    },
+    {
+      "id": "gate",
+      "termino": "El gate offline",
+      "en": "offline evaluation gate",
+      "def": "Una revisión automática antes de mandar el modelo: con cifras fijadas antes, dice pasa o no pasa. Aquí: no caer más de 0.5 pt en la prueba vieja y mejorar al menos 2 pt en campo-test.",
+      "analogia": "La revisión del coche antes de salir a carretera: si una llanta está baja, no sales, por mucha prisa que tengas.",
+      "importa": "Mide lo que la sombra no puede: la exactitud, contra etiquetas de verdad. La caída máxima de 0.5 pt es lo que la estación 2 deja caer a FP16; la mejora mínima de 2 pt es [supuesto]. Y dice su error: 13.33 ± 6.01 pt en el ensayo de tu Mac.",
+      "trampa": "Mirar solo campo-test: un modelo que aprendió lo nuevo y olvidó lo viejo pasaría."
+    },
+    {
+      "id": "paquete",
+      "termino": "Paquete, manifiesto y sha256",
+      "en": "artifact, manifest, checksum",
+      "def": "El paquete es la carpeta que viaja: el ONNX, sus etiquetas, la receta, el criterio y 32 recortes de prueba. El manifiesto lista el sha256 de cada archivo, la versión y su padre.",
+      "analogia": "La lista de empaque de una caja: al abrirla cuentas pieza por pieza, y si algo no cuadra no firmas de recibido.",
+      "importa": "La Jetson revisa cada sha256 al instalar y otra vez después de copiar a la ranura. El sha256 detecta un archivo roto o mal copiado; no detecta a alguien que cambió el archivo y el manifiesto juntos. Para eso se firma (Ed25519, TUF, cosign), y eso es lo que cambia en una flota. SSH cifra la copia y comprueba que hablas con la Jetson (RFC 4251), pero no sabe si el paquete salió malo de la laptop.",
+      "trampa": "Revisar solo que el archivo exista y no esté vacío «porque calcular el sha256 de 99 MB tarda» (una de las fallas)."
+    },
+    {
+      "id": "ranuras",
+      "termino": "Ranuras A/B",
+      "en": "A/B slots",
+      "def": "Dos lugares para el modelo: el que corre (la activa) y el otro. Lo nuevo se escribe siempre en el que no corre; cambiar es mover un puntero, y regresar es moverlo de vuelta.",
+      "analogia": "Dos tanques de gasolina en un camión: llenas el que no usas y cambias la llave; si la gasolina nueva estaba mala, regresas al otro.",
+      "importa": "Es el patrón de los teléfonos Android, de Mender, de RAUC y del bootcount de U-Boot. Aquí las ranuras son del <b>modelo</b>, no del sistema: <code>/modelos/ranuras/a</code> y <code>b</code> en el volumen <code>dojo-modelos</code>. Instalar nunca toca la activa ni la que está en sombra (código 11).",
+      "trampa": "Instalar encima de la activa para ahorrar microSD (una de las fallas): si la copia se corta, no queda ni el modelo viejo ni el nuevo, y ya no hay a dónde regresar."
+    },
+    {
+      "id": "atomica",
+      "termino": "El puntero que cambia de un golpe",
+      "en": "atomic rename, pointer file",
+      "def": "estado.json dice cuál ranura es la activa. Se escribe a un temporal, fsync, rename y fsync de la carpeta: un corte de luz deja el viejo o el nuevo, nunca uno a medias.",
+      "analogia": "El letrero de «abierto / cerrado» de una tienda: se voltea de un movimiento; nadie ve uno a medio voltear.",
+      "importa": "<code>rename</code> reemplaza un archivo de un golpe; un directorio lleno no (falla con <code>ENOTEMPTY</code>). Por eso el puntero es un archivo, y la ranura se escribe en <code>.b.tmp-…</code> y se cambia con dos <code>rename</code>; <code>reparar</code>, en cada arranque, termina o deshace lo que un corte dejó a medias. Y entre volúmenes <code>rename</code> falla con <code>EXDEV</code>: de <code>/entrante</code> a <code>/modelos</code> se copia y se revisa el sha256.",
+      "trampa": "Olvidar el fsync de la carpeta: el archivo ya está en el disco, pero su nombre nuevo puede no sobrevivir a un corte."
+    },
+    {
+      "id": "engine-local",
+      "termino": "El engine se construye en la Jetson, antes de cambiar",
+      "en": "TensorRT engine, build and verify before switching",
+      "def": "Un engine de TensorRT solo sirve en la versión de TensorRT y la GPU donde se construyó. Por eso viaja el ONNX, y la Jetson construye y verifica el engine nuevo antes de cambiar de ranura.",
+      "analogia": "Una llave hecha a la medida de una cerradura: se corta ahí mismo y se prueba antes de tirar la vieja.",
+      "importa": "La verificación: los 32 recortes del paquete, preprocesados en la Jetson con el <code>preprocess.py</code> de la estación 3, contra los logits que dio ONNX Runtime en tu Mac (diferencia ≤ 0.1, la tolerancia FP16 de la estación 2) y el top-1 igual en al menos 31. Su sha256 queda en la ranura y se revisa otra vez justo antes de promover.",
+      "trampa": "Promover una ranura sin engine verificado (una de las fallas): la banda arranca, intenta construirlo con la banda corriendo, no cabe, y truena en cada arranque."
+    },
+    {
+      "id": "ventana",
+      "termino": "Ventana de mantenimiento",
+      "en": "maintenance window",
+      "def": "Un rato acordado en que el servicio se para a propósito para hacer algo que no se puede hacer con él corriendo. Aquí: construir el engine nuevo, ≈ 7 a 8 min con la banda parada.",
+      "analogia": "Cerrar la cocina de un restaurante diez minutos para cambiar el tanque de gas: avisas, cambias y vuelves a abrir.",
+      "importa": "Construir pide 2,324 MiB libres y con la banda corriendo hay ≈ 2,106: no cabe. La ventana la hace el propio contenedor (<code>fase=construir</code> en <code>estado.json</code>), no <code>docker stop</code>: con <code>--restart unless-stopped</code>, Docker levanta la banda salga como salga, salvo que alguien la haya parado con <code>docker stop</code> o <code>kill</code>; esa no vuelve ni después de un corte de luz. Con la ventana, si se va la luz a media construcción, al volver sigue sola.",
+      "trampa": "Construir con el tope de memoria de siempre (una de las fallas), o parar la banda con <code>docker stop</code> «porque es más simple»."
+    },
+    {
+      "id": "sombra",
+      "termino": "Sombra",
+      "en": "shadow mode, dark launch",
+      "def": "El modelo nuevo corre junto al de siempre sobre los mismos cuadros y se anota lo que habría dicho, pero nadie lo usa: solo decide el de siempre.",
+      "analogia": "El cocinero nuevo prepara en paralelo el mismo platillo; los clientes comen el del chef y el del nuevo solo se compara.",
+      "importa": "Los dos engines viven en el mismo proceso (comparten el contexto de CUDA y cuDNN/cuBLAS). El candidato ve 1 de cada 3 cuadros; una excepción suya es una «caída» y tras 3 se apaga: la sombra nunca tumba la banda. Mide que el nuevo no rompe lo que ya estaba bien; que es mejor se midió antes, en campo-test. Fowler la llama <i>dark launch</i>; CD4ML (Sato, Wider y Windheuser) pone el modelo nuevo junto al actual.",
+      "trampa": "Creer que la sombra dice cuál es más exacto: en la banda nadie etiqueta, así que no hay verdad. Si el nuevo arregla Satsumas contra Orange, en la sombra se ve como un «desacuerdo» (en la muestra, 41 donde el campeón decía «no»)."
+    },
+    {
+      "id": "campeon",
+      "termino": "Campeón y retador",
+      "en": "champion / challenger",
+      "def": "El campeón es el modelo que decide hoy; el retador, el que quiere su lugar. El retador entra solo si cumple reglas escritas antes, y el campeón se queda a la mano por si acaso.",
+      "analogia": "Un relevo en la caja de un banco: la nueva cajera toma el turno si demostró que cuadra igual de bien, y la anterior sigue en la sucursal por si algo no cuadra.",
+      "importa": "Databricks y MLflow usan esos nombres como alias de versiones del modelo (<code>models:/…@champion</code>); es una convención, no parte de MLflow. Aquí el campeón es la ranura activa y el retador, la candidata en sombra; el que pierde se queda instalado, con su engine, para regresar.",
+      "trampa": "Exigir que el retador sea «mejor» en la sombra: la sombra no tiene verdad, y «mejor» ya lo midió el gate. En la sombra se pide «no peor» y «no rompe»."
+    },
+    {
+      "id": "criterio",
+      "termino": "El criterio escrito antes",
+      "en": "pre-registered criterion",
+      "def": "Los números para promover y para regresar se escriben antes de mirar la sombra (criterio.json) y no se tocan después: si alguien los cambia, evaluar se niega.",
+      "analogia": "Fijar la portería antes del penal: moverla después del tiro no es atajar.",
+      "importa": "<code>criterio.json</code> viaja en el paquete y su sha256 queda en <code>estado.json</code> al iniciar la sombra; <code>evaluar</code> lo compara y, si no cuadra, para con el código 12. Cambiar el criterio es empezar otra sombra. Cada número trae su porqué en la <code>nota</code> del archivo.",
+      "trampa": "«Afinar» el margen a media sombra porque el candidato quedó cerca (una de las fallas): con eso pasa cualquiera."
+    },
+    {
+      "id": "no-inferioridad",
+      "termino": "No inferioridad y la diferencia pareada",
+      "en": "non-inferiority, paired difference",
+      "def": "No inferioridad: el nuevo puede quedar igual o mejor, y peor solo hasta un margen. Pareada: se compara producto por producto, porque los dos vieron lo mismo.",
+      "analogia": "Comparar dos básculas pesando las mismas cajas en las dos, no cajas distintas en cada una.",
+      "importa": "El candidato puede dejar a lo más 1.0 pt más de dudosos que el campeón (margen_no_peor, [supuesto]), y se reporta la diferencia con su error estándar. El acuerdo se mide solo donde el campeón acierta firme (≥ 0.97); el p99 de los ms crudos de cada cuadro, nunca el promedio de p99. Exigir «no más dudosos que el campeón» con 300 pares rechazaría a un candidato igual de bueno ≈ la mitad de las veces.",
+      "trampa": "Pedir «estrictamente menos dudosos» con muestras chicas: decide el azar, no el modelo."
+    },
+    {
+      "id": "contador",
+      "termino": "El contador de arranques y confirmar",
+      "en": "boot counter, commit / mark-good",
+      "def": "Tras cambiar, cada arranque del modelo nuevo suma 1 antes de empezar; cuando llega a «sana», se confirma. Si llega al máximo sin estar sana, vuelve sola a la ranura anterior.",
+      "analogia": "El paracaídas de reserva: si el principal no abre a tiempo, el de reserva se abre solo, sin preguntarle a nadie.",
+      "importa": "Es el bootcount de U-Boot, el «mark good» de RAUC y el <code>markBootSuccessful()</code> de Android: allá lo lleva el bootloader; aquí, el supervisor de la imagen (<code>servicio_ota.py</code>), que no viaja en el paquete: «el que cuenta no se actualiza junto con lo que cuenta». El HEALTHCHECK de Docker solo pone «unhealthy», no reinicia: por eso el supervisor tiene su reloj (180 s) y sale con 17.",
+      "trampa": "Confiar en <code>RestartCount</code> de Docker (el pretexto de una de las fallas): no sabe de modelos, vuelve a 0 al reiniciar el equipo y el supervisor no lo ve desde dentro."
+    },
+    {
+      "id": "vigilancia",
+      "termino": "Vigilancia y regreso automático",
+      "en": "bake time, automatic rollback",
+      "def": "Después de promover, un tiempo de prueba (400 productos, ≈ 10 min) en que el modelo nuevo ya decide pero no es definitivo: si empeora, la banda regresa sola al anterior.",
+      "analogia": "El periodo de prueba de un empleado nuevo: trabaja de verdad, y si no funciona, el anterior sigue disponible.",
+      "importa": "Se regresa si los dudosos pasan lo que midió la sombra por más de 3 errores estándar, o si los FPS caen bajo 15. Todo en la Jetson, sin la Mac: sin red también se regresa. Es el <i>bake time</i> de la Builders' Library de Amazon y del libro de SRE de Google. En C01 la release anterior seguía prendida; aquí está instalada, con su engine en <code>/motores</code>: volver es reiniciar con la otra ranura.",
+      "trampa": "Juzgar demasiado pronto: con 100 productos, un modelo con 8 % de dudosos pasa de 10 % por azar ≈ 18 % de las veces (a 400, ≈ 6 %)."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit tiene cinco partes. <b>La imagen</b> (<code>imagen/</code>): un <code>Dockerfile</code> que parte de la imagen de la estación 6 y le pone una sola capa, <code>imagen/ota/</code>, con el orquestador de ranuras (<code>ranuras.py</code>), el supervisor (<code>servicio_ota.py</code>), la sombra (<code>sombra.py</code>) y los engines falsos para probar en la Mac (<code>falso.py</code>). <b>Para tu Mac</b> (<code>mac/</code>): juntar y etiquetar las dudosas, construir, subir y llevar, y las tres pruebas (<code>probar-ranuras.sh</code> sin Docker; <code>probar-py36.sh</code> y <code>probar-rollback.sh</code> con Docker). <b>Para la laptop</b> (<code>laptop/</code>): el reentreno con el kit de la estación 4. <b>Para la Jetson</b> (<code>jetson/</code>, bash, en <code>~/dojo/ota/</code>): revisar, jalar, el servicio, <code>ota.sh</code>, la ventana y la vigilancia. <b>Lo que escribes</b> (<code>pipeline/</code>) y las capturas de <code>entrada/</code>: las de la Mac son <b>REALES</b>; las de la Jetson y la de la laptop, <b>muestras</b> con la forma exacta de las reales.",
+    "trae": [
+      {
+        "que": "imagen/Dockerfile e imagen/ota/",
+        "detalle": "<code>FROM</code> la imagen de la estación 6 y una sola <code>COPY</code>, <code>VOLUME /modelos</code>, un <code>HEALTHCHECK</code> y el supervisor como punto de entrada. <code>ranuras.py</code> (Python 3.6): <code>estado</code>, <code>adoptar</code>, <code>instalar</code>, <code>construir</code> (con <code>--ventana</code>), <code>verificar</code>, <code>sombra</code>, <code>evaluar</code>, <code>promover</code>, <code>regresar</code>, <code>historial</code> y <code>reparar</code>, cada «no» con su código (6 memoria, 10 hash, 11 ocupada, 12 criterio, 13 sin evaluar, 14 no lista). <code>servicio_ota.py</code>: el contador de arranques, la ventana y la vigilancia."
+      },
+      {
+        "que": "mac/juntar.py, etiquetar.py y simular_campo.py",
+        "detalle": "De <code>~/dojo-b6/recibido/</code> (solo lectura) a <code>~/dojo-b7/campo/</code>, con el sha256 de cada foto; la hoja de etiquetas (vacía, con la orden como sugerencia, <code>--abrir</code> para ver las fotos); y un campo de ensayo con 175 fotos de validación de la estación 4 y la luz de la banda simulada, para practicar sin la Jetson."
+      },
+      {
+        "que": "laptop/reentrenar.py y mac/reentrenar-laptop.sh",
+        "detalle": "El reentreno con el pipeline de la estación 4 (sus fotos + campo-train, desde sus pesos), que mide antes y después en la prueba fija y en campo-test y exporta el ONNX (opset 13) con su paridad. <code>reentrenar-laptop.sh</code> lo lleva a la laptop por SSH, lo corre en su GPU y trae el resultado. En tu Mac corre corto en MPS."
+      },
+      {
+        "que": "mac/contexto.sh, construir.sh, subir.sh, llevar.sh, traer.sh y las tres pruebas",
+        "detalle": "La imagen (una capa encima de la de la estación 6), tu registro del puerto 5005, los scripts y el paquete a la Jetson (por SSH, a un nombre temporal que se renombra al final), las capturas de vuelta, y las pruebas: las reglas de las ranuras, Python 3.6 en la imagen, y 5 escenarios de la vuelta atrás en Docker con engines falsos."
+      },
+      {
+        "que": "jetson/preparar.sh, jalar.sh, servicio.sh, ota.sh, construir.sh, vigilar.sh y estado.sh",
+        "detalle": "Revisar sin cambiar nada, el <code>docker pull</code>, reinstalar <code>banda</code> y <code>enviador</code> con el volumen <code>dojo-modelos</code>, <code>ota.sh &lt;subcomando&gt;</code> (corre <code>ranuras.py</code> en un contenedor de un solo uso), la ventana (sube el tope de memoria, pide <code>fase=construir</code>, espera y lo regresa), y la vigilancia hasta que se confirma o se regresa."
+      },
+      {
+        "que": "caso.env, entrada/criterio.json, verificar.py y romper.py",
+        "detalle": "Los números del caso, cada uno con su fuente o <code>[supuesto]</code>; los 11 números del criterio, escritos antes de la sombra, con su porqué; los 10 checks y las 9 fallas."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/lazo.py",
+        "hace": "Paso 1: <code>separar()</code> (campo-train y campo-test por el hash del id) y <code>contar()</code> (por clase, las pocas y las descartadas). Escribe <code>manifest-campo.csv</code>, <code>lazo.json</code> y <code>lazo.md</code>."
+      },
+      {
+        "archivo": "pipeline/paquete.py",
+        "hace": "Paso 3: <code>gate()</code> (no olvida lo viejo, aprende lo nuevo, con el error de campo-test) y <code>manifiesto()</code> (el sha256 de cada archivo, la versión y su padre). Corre con el Python de la estación 4."
+      },
+      {
+        "archivo": "pipeline/criterio.py",
+        "hace": "Paso 6: <code>evaluar_sombra()</code> (promover, rechazar o esperar) y <code>evaluar_vigilancia()</code> (seguir, confirmar o regresar). Python 3.6: el mismo archivo corre dentro de la imagen, en la Jetson."
+      },
+      {
+        "archivo": "pipeline/ota.py",
+        "hace": "Paso 9: <code>ventana()</code> (los segundos con la banda parada y los productos sin revisar) e <code>historial()</code> (qué se promovió, qué se regresó y si la cadena cuadra). Escribe <code>ota.md</code> y <code>decision.json</code>."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con Python 3.10 o más nuevo (se probó con 3.14.3) y Docker Desktop (se probó con 29.2.0), con la imagen de la estación 6 y <code>python:3.6-slim</code> para las pruebas",
+      "El kit de la estación 4 de «Tu GPU en casa» en <code>~/dojo-a4</code> con su <code>.venv</code>, sus fotos y su <code>modelo/</code>: el campo simulado, el reentreno corto y el paquete corren con su Python",
+      "La estación 6 de esta rama hecha: la banda y el enviador en la Jetson, el receptor y <code>~/dojo-b6/recibido/</code> en tu Mac, tu registro en el puerto 5005 y su <code>decision.json</code> en <code>~/dojo-b6/borde-offline/</code>",
+      "Para tu equipo: la Jetson y la laptop con su SSH listo. ≈ 2 h 30 min, de los que ≈ 40 son etiquetar a mano (estimación), ≈ 8 la ventana, ≈ 25 la sombra y ≈ 10 la vigilancia. El orden de la hoja: la imagen y la Jetson (paso 7), el lazo, el reentreno y el paquete (pasos 1 a 3), la OTA en la Jetson (paso 8) y traer las capturas (paso 9)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "TensorRT construyendo y corriendo los dos engines en la Jetson",
+        "local": "Engines falsos (DOJO_OTA_FALSO=1) en contenedores de tu Mac con la imagen de la estación, Python 3.6.9",
+        "diferencia": "El orquestador, el supervisor, el contador y la vuelta atrás son el mismo código. Un engine falso es un archivo con su sha256 que se puede corromper; no ocupa GPU ni memoria de nvmap ni tarda 7 minutos: la memoria de dos engines, los segundos de la ventana y los FPS con sombra solo los dice tu Jetson."
+      },
+      {
+        "nube": "El reentreno en la laptop con CUDA y FP16, con todos los datos",
+        "local": "MPS en tu Mac: 8 fotos por clase de la estación 4 y 1 época (el ensayo)",
+        "diferencia": "El mismo <code>reentrenar.py</code> y el mismo ONNX de salida (opset 13, con paridad). En el ensayo la prueba fija tiene 104 fotos, no 1,601: sus cifras (55% → 68.3% en campo-test) dicen que el lazo funciona, no cuánto mejora el modelo del caso."
+      },
+      {
+        "nube": "Las fotos dudosas de la banda, etiquetadas por una persona",
+        "local": "Un campo simulado: 175 fotos de validación de la estación 4 con la luz de la banda simulada y su etiqueta verdadera (--desde-verdad)",
+        "diferencia": "Sirve para practicar el lazo sin la Jetson. Con tu banda, la etiqueta la pones tú mirando cada foto; <code>--desde-verdad</code> es solo para el ensayo."
+      },
+      {
+        "nube": "Un servidor de OTA para una flota (Mender, balena, AWS IoT Greengrass, un registro OCI con ORAS)",
+        "local": "llevar.sh: el paquete por SSH desde tu Mac a una Jetson",
+        "diferencia": "Con una flota, los equipos <b>jalan</b> la versión que les toca de un servidor, con deltas, despliegues por etapas y un tablero. Con una banda, empujar desde tu Mac basta. Las ideas de la Jetson (ranuras, contador, sombra, vigilancia) son las mismas."
+      },
+      {
+        "nube": "Un paquete firmado (Ed25519, TUF, cosign)",
+        "local": "El sha256 de cada archivo en el manifiesto, sin firma",
+        "diferencia": "El sha256 detecta un archivo roto, no a quien cambió el archivo y el manifiesto juntos; tampoco impide reinstalar una versión vieja «válida» (el <code>padre</code> y el historial solo lo hacen visible). Firmar pide una llave y una biblioteca: Python 3.6 sin extras no trae Ed25519. TUF protege además contra regresar a versiones viejas y contra llaves robadas."
+      },
+      {
+        "nube": "El contador de arranques en el bootloader (U-Boot bootcount, RAUC, Android A/B)",
+        "local": "El supervisor dentro del contenedor (servicio_ota.py) y estado.json",
+        "diferencia": "Allá lo lleva algo que no se actualiza con el sistema. Aquí el supervisor viene en la imagen y el paquete solo trae el modelo: un modelo roto no puede romper al que cuenta. Actualizar el supervisor es actualizar la imagen (estación 5), y eso no tiene vuelta atrás automática en esta estación."
+      },
+      {
+        "nube": "Argo Rollouts en Kubernetes (como en c01-rollout)",
+        "local": "ranuras.py, estado.json y el supervisor, a mano",
+        "diferencia": "Las mismas ideas sin clúster: sombra, criterio escrito antes, promover, <i>bake time</i> y regresar. Lo que en C01 hacía el controlador mirando Prometheus, aquí lo hace el supervisor mirando las cuentas de la banda, sin red. Y lo que manda es <code>estado.json</code>: no hay Git en la Jetson."
+      },
+      {
+        "nube": "Separar entrenamiento y prueba por bloque de tiempo",
+        "local": "Por el hash del id de cada foto",
+        "diferencia": "El hash es estable y no deja que una foto cambie de lado. Pero fotos casi iguales de la misma tanda pueden caer en lados distintos: con más fotos, separar por hora o por día es más estricto."
+      }
+    ],
+    "arranque": "unzip borde-ota.zip && cd borde-ota\npython3 verificar.py mundo scripts ranuras rollback mac capturas",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "El kit en tu Mac",
+      "objetivo": "Python 3.10 o más, las muestras completas, las copias de las estaciones 5 y 6 byte por byte, los scripts sanos y las pruebas REALES de la Mac en su lugar.",
+      "conceptos": [
+        "ota"
+      ],
+      "explica": "Lo que etiqueta, separa, arma el paquete, construye la imagen y prueba las ranuras corre en tu Mac; lo que reentrena, en la laptop; lo que instala, construye el engine, corre la sombra y regresa, en la Jetson, con los scripts del kit. Tu código no usa paquetes: solo Python (el paquete, con el Python de la estación 4). <code>verificar.py mundo scripts ranuras rollback mac capturas</code> revisa Python, el caso y el criterio, las copias de las estaciones 5 y 6 (con su sha256), que el código de la imagen y de la Jetson sea de Python 3.6, corre las reglas de las ranuras con engines falsos (segundos), simula tres arranques fallidos con el supervisor, y revisa las capturas REALES de la Mac y las muestras de la Jetson y la laptop. Los otros cuatro checks fallan: el esqueleto todavía no hace nada.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 --version",
+          "nota": "",
+          "donde": "mac",
+          "salida": "Python 3.14.3"
+        },
+        {
+          "code": "find . -path ./.taller -prune -o -path ./mundo/esqueleto -prune -o -path ./mundo/muestras -prune -o -name __pycache__ -prune -o -type f -print | sort",
+          "nota": "Lo que trae el kit. Lo tuyo: <code>pipeline/</code>. Las fotos del campo, el reentreno y los paquetes viven fuera, en <code>~/dojo-b7/</code>: nunca van al kit.",
+          "donde": "mac",
+          "salida": "./.gitignore\n./BITACORA.md\n./CLAUDE.md\n./README.md\n./caso.env\n./entrada/adoptar.txt\n./entrada/construir-b.txt\n./entrada/construir.txt\n./entrada/criterio.json\n./entrada/estacion6/decision.json\n./entrada/evaluar.txt\n./entrada/historial.txt\n./entrada/instalar.txt\n./entrada/jalar.txt\n./entrada/mac-py36.txt\n./entrada/mac-ranuras.txt\n./entrada/mac-reentreno.txt\n./entrada/mac-rollback.txt\n./entrada/preparar.txt\n./entrada/promover.txt\n./entrada/reentreno.txt\n./entrada/servicio.txt\n./entrada/sombra-iniciar.txt\n./entrada/vigilancia.txt\n./imagen/.dockerignore\n./imagen/Dockerfile\n./imagen/ota/falso.py\n./imagen/ota/ranuras.py\n./imagen/ota/servicio_ota.py\n./imagen/ota/sombra.py\n./jetson/comun.sh\n./jetson/construir.sh\n./jetson/estado.sh\n./jetson/jalar.sh\n./jetson/ota.sh\n./jetson/preparar.sh\n./jetson/servicio.sh\n./jetson/vigilar.sh\n./laptop/reentrenar.py\n./laptop/reentrenar.sh\n./mac/construir.sh\n./mac/contexto.sh\n./mac/etiquetar.py\n./mac/juntar.py\n./mac/llevar.sh\n./mac/probar-py36.sh\n./mac/probar-ranuras.sh\n./mac/probar-rollback.sh\n./mac/reentrenar-laptop.sh\n./mac/simular_campo.py\n./mac/subir.sh\n./mac/traer.sh\n./mundo/comun.py\n./mundo/de-otras/SHA256SUMS\n./mundo/de-otras/b5/arranque.py\n./mundo/de-otras/b5/caso.env\n./mundo/de-otras/b6/offline/banda.py\n./mundo/de-otras/b6/offline/buffer.py\n./mundo/de-otras/b6/offline/caso.env\n./mundo/de-otras/b6/offline/enviador.py\n./mundo/de-otras/b6/offline/evento.py\n./mundo/de-otras/b6/offline/servicio.py\n./mundo/de-otras/b6/offline/sintetica/correr-video-vic.txt\n./mundo/de-otras/camara/preprocess.py\n./mundo/reiniciar.py\n./pipeline/criterio.py\n./pipeline/lazo.py\n./pipeline/ota.py\n./pipeline/paquete.py\n./romper.py\n./taller/progreso.json\n./taller/registro.py\n./verificar.py"
+        },
+        {
+          "code": "python3 verificar.py mundo scripts ranuras rollback mac capturas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 10 copias de las estaciones 5 y 6 byte por byte · criterio.json con sus 11 números · la decisión de la estación 6 (dojo/banda-offline:22e4df348ecc)\n✓ scripts   5 archivos para Python 3.6 · 18 scripts de bash · la imagen: FROM la de la estación 6 + una capa\n✓ ranuras   11 reglas de las ranuras en verde (instalar en la que no corre, sha256, reparar, memoria → 6, sombra → 11/12/13, sin engine → 14)\n✓ rollback  3 arranques sin llegar a sana con el modelo nuevo → el supervisor regresa solo a la ranura a, antes de arrancar la banda\n✓ mac       5 capturas REALES de tu Mac · los 5 escenarios del rollback en verde (281.6 s) · Python 3.6 · el reentreno corto\n✓ capturas  12 capturas con MUESTRAS (12 MUESTRA) · ventana 481.2 s · la sombra dijo promover\n\n6/6 en verde"
+        },
+        {
+          "code": "python3 verificar.py lazo paquete criterio listo",
+          "nota": "Es lo esperado (sale con código 1): el esqueleto todavía no hace nada.",
+          "donde": "mac",
+          "salida": "✗ lazo      separar() todavía es el esqueleto (paso 1: separar)\n✗ paquete   gate() todavía es el esqueleto (paso 3: gate)\n✗ criterio  evaluar_sombra() todavía es el esqueleto (paso 6: evaluar_sombra)\n✗ listo     ventana() todavía es el esqueleto (paso 9: ventana)\n\n0/4 en verde · falta: lazo, paquete, criterio, listo"
+        },
+        {
+          "code": "grep -E '^[A-Z_]+=' caso.env",
+          "nota": "Los números del caso; cada uno trae su fuente o <code>[supuesto]</code> en <code>caso.env</code>.",
+          "donde": "mac",
+          "salida": "IMAGEN=dojo/banda-ota\nPLATAFORMA=linux/arm64\nCONTENEDOR_BANDA=banda\nCONTENEDOR_ENVIADOR=enviador\nVOLUMEN_MOTORES=dojo-motores\nVOLUMEN_DATOS=dojo-datos\nVOLUMEN_MODELOS=dojo-modelos\nREGISTRO_PUERTO=5005\nREGISTRO_IMAGEN=registry:3\nHOST_SSH=jetson-dojo\nHOST_LAPTOP=laptop-dojo\nCLASES_GRUESAS=Juice,Yoghurt,Milk,Soy-Milk,Soyghurt,Apple,Melon,Pear,Satsumas,Orange,Pepper,Tomato,Potato\nOPSET_MAX=13\nPRECISION=fp16\nLADO=224\nWORKSPACE_MIB=1024\nRESERVA_CONSTRUIR_MIB=1300\nLIBRE_CON_BANDA_MIB=2106\nENGINE_BYTES=49208516\nMEMORIA_BANDA_MB=1152\nMARGEN_MB=300\nMEMORIA_SOMBRA_MB=1408\nSOMBRA_FACTOR=2\nMEMORIA_VENTANA_MB=3072\nSEG_PRODUCTO=1.5\nUMBRAL_DUDA=0.82\nFOTO_MAX_HORA=60\nSOMBRA_CADA=3\nSOMBRA_FLUSH=50\nCAIDAS_APAGAR=3\nVERIF_N=32\nVIGILAR_CADA_S=10\nSANA_PRODUCTOS=5\nARRANQUE_MAX_S=180\nCAMPO_TEST_PCT=30\nETIQUETADAS_MIN_CLASE=5\nEPOCAS_REENTRENO=2\nLR_REENTRENO=0.0001\nCAIDA_PRUEBA_MAX=0.5\nMEJORA_CAMPO_MIN=2\nRED_MB_S=10"
+        },
+        {
+          "code": "python3 -c 'import json; d=json.load(open(\"entrada/criterio.json\")); [print(k, d[k]) for k in d if k not in (\"nota\", \"esquema\")]'",
+          "nota": "Los 11 números del criterio para promover y para regresar, escritos antes de la sombra. El porqué de cada uno está en la <code>nota</code> de <code>entrada/criterio.json</code>.",
+          "donde": "mac",
+          "salida": "pares_min 1000\ncaidas_max 0\numbral_duda 0.82\nacuerdo_ok_min 0.97\nmargen_no_peor 1.0\np99_max_vs_campeon 1.5\np99_min_cuadros 500\nfps_meta 15\nintentos_max 3\nvigilancia_min_productos 400\nz_vigilancia 3"
+        },
+        {
+          "code": "cd mundo/de-otras && shasum -a 256 -c SHA256SUMS",
+          "nota": "Lo que se usa de las estaciones 3, 5 y 6 viene copiado byte por byte: el orquestador importa sus funciones (la escritura atómica, la llave del engine, la banda) sin tocarlas.",
+          "donde": "mac",
+          "salida": "b5/arranque.py: OK\nb5/caso.env: OK\nb6/offline/evento.py: OK\nb6/offline/buffer.py: OK\nb6/offline/banda.py: OK\nb6/offline/enviador.py: OK\nb6/offline/servicio.py: OK\nb6/offline/sintetica/correr-video-vic.txt: OK\nb6/offline/caso.env: OK\ncamara/preprocess.py: OK"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo scripts ranuras rollback mac capturas</code> en verde.",
+      "ojo": "Con tu equipo, el orden no es el de esta página: primero la imagen y la Jetson (paso 7), luego el lazo, el reentreno y el paquete (pasos 1 a 3), luego la OTA en la Jetson (paso 8) y al final traer las capturas (paso 9). Y la estación 6 tiene que estar corriendo: la imagen de esta estación se construye encima de la suya."
+    },
+    {
+      "n": 1,
+      "id": "lazo",
+      "titulo": "El lazo: las dudosas, etiquetadas por una persona",
+      "objetivo": "Juntar las fotos dudosas, preparar la hoja para que una persona las etiquete, y escribir separar() y contar(): campo-train y campo-test por el hash del id, sin fuga.",
+      "conceptos": [
+        "ota",
+        "lazo",
+        "etiqueta-humana",
+        "fuga"
+      ],
+      "explica": "La estación 6 dejó en tu Mac, en <code>~/dojo-b6/recibido/</code>, los eventos de la banda y una muestra de las fotos de los productos <b>dudosos</b>: justo donde el modelo se equivoca en la bodega. <code>mac/juntar.py</code> las copia a <code>~/dojo-b7/campo/</code> (lee la base en solo lectura y revisa el sha256 de cada foto) y <code>mac/etiquetar.py</code> prepara <code>etiquetas.csv</code>. Ahí la columna <code>etiqueta</code> empieza <b>vacía</b>: la llenas tú, mirando cada foto (<code>--abrir 20</code> las abre en Vista Previa). La <code>sugerida</code> es la <b>orden</b> del pedido, lo que debía venir en la caja, y nunca lo que dijo el modelo: si la etiqueta sale del modelo, el reentreno aprende sus propios errores. Una foto borrosa, vacía o con dos productos se marca «descartar». Con las fotos etiquetadas, <code>pipeline/lazo.py</code> las separa: ≈ 30 % a <b>campo-test</b> (para medir, nunca para entrenar) y el resto a <b>campo-train</b>. La separación sale del <b>hash</b> del id, no de un número al azar: la misma foto cae siempre del mismo lado. Escribes <code>separar()</code> y <code>contar()</code>. Sin la Jetson, <code>mac/simular_campo.py</code> arma un campo de ensayo: 175 fotos de validación de la estación 4 con «la luz de la banda» simulada; el modelo de la estación 4 acierta 87 de 175 (49.7 %). Todo lo de abajo es REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/lazo.py",
+          "code": "def separar(filas: list[dict], pct_test: int, semilla: int) -> list[dict]:\n    out = []\n    for f in filas:\n        h = int(hashlib.sha256(f\"{semilla}|{f['id']}\".encode()).hexdigest()[:8], 16)\n        out.append({**f, \"parte\": \"campo-test\" if h % 100 < pct_test else \"campo-train\"})\n    return out\n\n\ndef contar(filas: list[dict], clases_: list[str], minimo: int) -> dict:\n    por = {c: {p: 0 for p in PARTES} for c in clases_}\n    descartadas = 0\n    for f in filas:\n        if f[\"etiqueta\"] == \"descartar\":\n            descartadas += 1\n            continue\n        por[f[\"etiqueta\"]][f[\"parte\"]] += 1\n    return {\"por_clase\": por, \"pocas\": [c for c in clases_ if sum(por[c].values()) < minimo], \"descartadas\": descartadas}",
+          "nota": "<code>separar()</code> y <code>contar()</code> son tuyas; leer la hoja y escribir <code>lazo.json</code> viene hecho."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "~/dojo-a4/.venv/bin/python mac/simular_campo.py --a4 ~/dojo-a4",
+          "nota": "Con el Python de la estación 4 (ONNX Runtime da el top-1 y la confianza de cada foto). SOLO para el ensayo: con tu banda, las fotos son las de la estación 6.",
+          "donde": "mac",
+          "salida": "→ ~/dojo-b7/campo: 175 fotos con la luz de la banda · el modelo de la estación 4 acierta 87/175 (49.7%) · 160 serían dudosas o mal (las que la banda mandaría)"
+        },
+        {
+          "code": "head -4 ~/dojo-b7/campo/eventos.csv; wc -l < ~/dojo-b7/campo/eventos.csv",
+          "nota": "Lo que la banda mandó (aquí, simulado): la orden, el top-1 del modelo, su confianza y el veredicto. 175 fotos y la línea del encabezado.",
+          "donde": "mac",
+          "salida": "id,hora,banda,orden,top1,confianza,veredicto,foto,fuente\nsim-2d4423c6-1,,sim,Apple,Apple,0.4058,dudoso,fotos/sim-2d4423c6-1.jpg,simulada\nsim-2d4423c6-2,,sim,Apple,Apple,0.6072,ok,fotos/sim-2d4423c6-2.jpg,simulada\nsim-2d4423c6-3,,sim,Apple,Satsumas,0.2015,dudoso,fotos/sim-2d4423c6-3.jpg,simulada\n     176"
+        },
+        {
+          "code": "python3 mac/etiquetar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "→ ~/dojo-b7/campo/etiquetas.csv: 175 fotos (175 nuevas) · 0 etiquetadas · faltan 175"
+        },
+        {
+          "code": "head -3 ~/dojo-b7/campo/etiquetas.csv",
+          "nota": "La <code>sugerida</code> es la orden (Apple) aunque el modelo dijo Satsumas en otras filas; la <code>etiqueta</code>, vacía.",
+          "donde": "mac",
+          "salida": "id,foto,orden,top1,confianza,sugerida,etiqueta,quien,fuente\nsim-2d4423c6-1,fotos/sim-2d4423c6-1.jpg,Apple,Apple,0.4058,Apple,,,simulada\nsim-2d4423c6-2,fotos/sim-2d4423c6-2.jpg,Apple,Apple,0.6072,Apple,,,simulada"
+        },
+        {
+          "code": "python3 mac/etiquetar.py --desde-verdad ~/dojo-b7/campo/verdad.csv",
+          "nota": "SOLO el ensayo: llena la etiqueta con la verdad del campo simulado, como lo haría una persona. Con tus fotos, la llenas tú.",
+          "donde": "mac",
+          "salida": "→ ~/dojo-b7/campo/etiquetas.csv: 175 fotos (0 nuevas) · 175 etiquetadas · faltan 0"
+        },
+        {
+          "code": "python3 pipeline/lazo.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "→ manifest-campo.csv, lazo.json y lazo.md: 115 campo-train · 60 campo-test · 0 descartadas · pocas: Soy-Milk"
+        },
+        {
+          "code": "cat lazo.md",
+          "nota": "Con 175 fotos, varias clases quedan con muy pocas (Soy-Milk con 0): reentrenar con eso apenas las mueve. Con tu banda, el reparto lo deciden las dudas reales.",
+          "donde": "mac",
+          "salida": "# El lazo: las dudosas de la banda, etiquetadas\n\n175 fotos etiquetadas (0 sin etiquetar todavía): **115 a campo-train**, **60 a campo-test** (el 30 %, por el hash del id), 0 descartadas.\nQuién etiquetó: simulada 175. En 0 la etiqueta no es la orden de la banda (la orden es una sugerencia: se confirma mirando la foto).\n\n| clase | campo-train | campo-test |\n|---|---|---|\n| Juice | 20 | 9 |\n| Yoghurt | 13 | 7 |\n| Milk | 16 | 10 |\n| Soy-Milk | 0 | 0 |\n| Soyghurt | 6 | 4 |\n| Apple | 15 | 7 |\n| Melon | 15 | 5 |\n| Pear | 3 | 2 |\n| Satsumas | 3 | 2 |\n| Orange | 4 | 1 |\n| Pepper | 12 | 3 |\n| Tomato | 2 | 6 |\n| Potato | 6 | 4 |\n\nCon menos de 5 fotos: Soy-Milk. Reentrenar con eso apenas mueve esas clases."
+        },
+        {
+          "code": "python3 verificar.py lazo",
+          "nota": "El 32 % que cayó en campo-test sale del hash: con 175 fotos no da 30 exacto, y no tiene por qué.",
+          "donde": "mac",
+          "salida": "✓ lazo      separar por el hash del id (32% a campo-test, estable) · contar · la etiqueta vacía con la orden como sugerencia · el reentreno sin campo-test · lazo.json: 115 campo-train, 60 campo-test\n\n1/1 en verde"
+        },
+        {
+          "code": "python3 mac/juntar.py",
+          "nota": "En tu Mac, con <code>~/dojo-b6/recibido/</code> de tu estación 6. Segundos. Lo que deberías ver: <code>~/dojo-b7/campo/eventos.csv</code> con una fila por foto y el sha256 de cada foto revisado (una que no cuadra se rechaza; correrlo otra vez no copia nada repetido).",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 mac/etiquetar.py && python3 mac/etiquetar.py --abrir 20\n# llena la columna etiqueta en ~/dojo-b7/campo/etiquetas.csv mirando cada foto; repite --abrir 20 hasta terminar\npython3 mac/etiquetar.py --revisar",
+          "nota": "En tu Mac. ≈ 40 min para ≈ 400 fotos (estimación). Lo que deberías ver (la forma está arriba, REAL del ensayo): «→ …/campo/etiquetas.csv: N fotos (N nuevas) · 0 etiquetadas · faltan N» y, al terminar, <code>--revisar</code> con 0 vacías y 0 etiquetas fuera de las 13 clases. Anota cuántas corregiste contra la orden: es una cifra que nadie tiene.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 pipeline/lazo.py",
+          "nota": "En tu Mac. Segundos. Lo que deberías ver: «→ manifest-campo.csv, lazo.json y lazo.md: N campo-train · M campo-test · …», con ≈ 30 % en campo-test, y la lista de las clases con pocas fotos.",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py lazo</code> en verde: la separación sale del hash (estable), la etiqueta vacía con la orden como sugerencia, y el reentreno nunca ve campo-test.",
+      "ojo": "Nunca llenes la columna <code>etiqueta</code> con el top-1 del modelo, ni a mano «para acabar rápido»: la etiqueta es lo único que el reentreno cree. <code>--desde-verdad</code> es solo para el campo simulado.",
+      "en_pagina": {
+        "conceptos": [
+          "ota",
+          "lazo",
+          "etiqueta-humana",
+          "fuga"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "reentrenar",
+      "titulo": "Reentrenar sin olvidar",
+      "objetivo": "Reentrenar con el kit de la estación 4, mezclando sus fotos con campo-train, y medir antes y después en la prueba fija y en campo-test: el ensayo corto en tu Mac y la corrida de verdad en la laptop.",
+      "conceptos": [
+        "fine-tuning"
+      ],
+      "explica": "<code>laptop/reentrenar.py</code> importa el pipeline de la estación 4 (su modelo, sus datos, su preprocesado) y hace un <b>ajuste fino</b> desde sus pesos: las 1,710 fotos de entrenamiento de la estación 4 <b>más</b> campo-train, con una tasa de aprendizaje baja y pocas épocas. Mezclar lo viejo es el <b>repaso</b> que evita olvidarlo. Antes y después mide dos cosas: la <b>prueba fija</b> de la estación 4 (lo viejo no se olvidó) y <b>campo-test</b> (lo nuevo sí se aprendió). Después exporta el ONNX con el <code>exportar.py</code> de la estación 4 (opset 13) y revisa su paridad con PyTorch. En la laptop corre en su GPU, con FP16 y todos los datos (<code>mac/reentrenar-laptop.sh</code> lo lleva, lo corre por SSH y lo trae). En tu Mac corre un <b>ensayo</b> en MPS con 8 fotos por clase y 1 época: sirve para ver que el lazo funciona, no para medir el modelo del caso.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "laptop/reentrenar.py",
+          "code": "def filas_campo(campo: Path) -> list[dict]:\n    \"\"\"Las fotos del campo para ENTRENAR: solo campo-train (las de campo-test se usan para medir, nunca para entrenar).\"\"\"\n    filas = list(csv.DictReader(open(campo / \"manifest-campo.csv\", encoding=\"utf-8\")))\n    return [{**f, \"archivo\": str(campo / f[\"ruta\"])} for f in filas if f[\"parte\"] == \"campo-train\"]\n\n\ndef filas_campo_test(campo: Path) -> list[dict]:\n    filas = list(csv.DictReader(open(campo / \"manifest-campo.csv\", encoding=\"utf-8\")))\n    return [{**f, \"archivo\": str(campo / f[\"ruta\"])} for f in filas if f[\"parte\"] == \"campo-test\"]",
+          "nota": "Viene en el kit. Lo que entra a entrenar y lo que solo se usa para medir: campo-test nunca entra al entrenamiento."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "~/dojo-a4/.venv/bin/python laptop/reentrenar.py --a4 ~/dojo-a4 --campo ~/dojo-b7/campo --salida ~/dojo-b7/reentreno --dispositivo mps --subconjunto 8 --epocas 1",
+          "nota": "REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13, en MPS. La prueba fija se queda en 87.5% y campo-test sube de 55.0% a 68.3%: con 60 fotos, ± 6.01 pt. En 0.2 min. El ONNX sale con el mismo sha256 cada vez (el ensayo es reproducible): <code>c600309dae43…</code>.",
+          "donde": "mac",
+          "salida": "### config\ndispositivo=mps precision=fp32 batch=48 epocas=1 lr=0.0001 subconjunto=8\npesos=~/dojo-a4/corridas/mac/pesos.pt sha256=0a1c6c1b1aa714632b4f53a405090e4c7511a3f78c492ee045890643d6eb17b2\nfotos a4_train=104 campo_train=115 prueba=104 campo_test=60\nversiones python=3.14.3 torch=2.15.0 torchvision=0.29.2\nprueba=0.8750 campo_test=0.5500\n1,0.8556,41.1,5.3,5,0\nprueba=0.8750 campo_test=0.6833\n### export\nonnx_sha256=c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497 opset=13 bytes=94056924 paridad_ok=True\nminutos=0.2\n### reentreno_json\n→ ~/dojo-b7/reentreno: model.onnx, labels.json, preprocesado.json, paridad.json, export.json, pesos.pt, reentreno.json y reentreno.txt"
+        },
+        {
+          "code": "sed -n '/^### config/,/^### reentreno_json/p' ~/dojo-b7/reentreno/reentreno.txt",
+          "nota": "La captura que dejó el reentreno, la misma forma que trae la laptop. <code>entrada/mac-reentreno.txt</code> es la de otra corrida igual (REAL): mismos números, otra velocidad.",
+          "donde": "mac",
+          "salida": "### config\ndispositivo=mps precision=fp32 batch=48 epocas=1 lr=0.0001 subconjunto=8\npesos=~/dojo-a4/corridas/mac/pesos.pt sha256=0a1c6c1b1aa714632b4f53a405090e4c7511a3f78c492ee045890643d6eb17b2\nfotos a4_train=104 campo_train=115 prueba=104 campo_test=60\nversiones python=3.14.3 torch=2.15.0 torchvision=0.29.2\n### antes\nprueba=0.8750 campo_test=0.5500\n### epocas\nepoca,perdida,fotos_s,segundos,pasos,saltados\n1,0.8556,41.1,5.3,5,0\n### despues\nprueba=0.8750 campo_test=0.6833\n### export\nonnx_sha256=c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497 opset=13 bytes=94056924 paridad_ok=True\nminutos=0.2\n### reentreno_json"
+        },
+        {
+          "code": "sed -n '/^### config/,/^### reentreno_json/p' entrada/reentreno.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de la laptop, con números ilustrativos, no de ninguna laptop: CUDA, FP16, batch 96, 2 épocas y los datos completos (1,710 + 115; la prueba fija de 1,601). Antes, 92.38% (la muestra FP16 de la estación 4) y 58.3% en campo-test; después, 92.19% y 73.3%: <b>ilustrativos</b>. Su <code>onnx_sha256</code> es el del ONNX REAL del ensayo de tu Mac, a propósito, para que la cadena de versiones de las muestras de la Jetson cierre.",
+          "donde": "mac",
+          "salida": "### config\ndispositivo=cuda precision=fp16 batch=96 epocas=2 lr=0.0001 subconjunto=no\npesos=/a4/corridas/laptop-fp16/pesos.pt sha256=7c3e91a0d4f2b85e6a1c9d3f0b7e24a8c5d1f6e9b3a07c2d8e4f1a6b9c0d3e5f\nfotos a4_train=1710 campo_train=115 prueba=1601 campo_test=60\nversiones python=3.12.12 torch=2.15.0 torchvision=0.30.0\n### antes\nprueba=0.9238 campo_test=0.5833\n### epocas\nepoca,perdida,fotos_s,segundos,pasos,saltados\n1,0.4127,186.3,9.8,19,0\n2,0.3318,191.0,9.6,19,0\n### despues\nprueba=0.9219 campo_test=0.7333\n### export\nonnx_sha256=c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497 opset=13 bytes=94056924 paridad_ok=True\nminutos=1.9\n### reentreno_json"
+        },
+        {
+          "code": "~/dojo-a4/.venv/bin/python -c \"import torch; ck = torch.load('$HOME/dojo-b7/reentreno/pesos.pt', map_location='cpu', weights_only=True); print('weights_only=True ok ·', sorted(ck['meta']))\"",
+          "nota": "Desde PyTorch 2.6, <code>torch.load</code> abre solo tensores y tipos simples (<code>weights_only=True</code>): el <code>meta</code> se guarda con números, textos y listas, o el <code>exportar.py</code> de la estación 4 no podría leerlo.",
+          "donde": "mac",
+          "salida": "weights_only=True ok · ['batch', 'campo_train', 'dispositivo', 'epocas', 'exactitud_campo_test', 'exactitud_prueba', 'labels', 'lr', 'modelo', 'padre_pesos_sha256', 'precision', 'subconjunto', 'torch']"
+        },
+        {
+          "code": "bash mac/reentrenar-laptop.sh",
+          "nota": "Se escribe en tu Mac y corre en la laptop por SSH. ≈ 1 min de copias + ≈ 2–5 min de reentreno (estimación). Lo que deberías ver (la forma es la de <code>entrada/reentreno.txt</code>, MUESTRA): <code>### config</code> con <code>dispositivo=cuda precision=fp16</code> y los datos completos, <code>### antes</code>, una línea por época, <code>### despues</code>, <code>### export</code> con <code>opset=13</code> y <code>paridad_ok=True</code>, y al final <code>~/dojo-b7/reentreno/</code> en tu Mac. Tus cifras son las que valen.",
+          "donde": "propia",
+          "salida": null
+        }
+      ],
+      "verifica": "El reentreno deja en <code>~/dojo-b7/reentreno/</code> el ONNX, sus etiquetas, la receta, la paridad, <code>pesos.pt</code> (se abre con <code>weights_only=True</code>) y <code>reentreno.json</code> con antes y después. <code>verificar.py lazo</code> revisa que no entrene con campo-test.",
+      "ojo": "Si la laptop no está, el ensayo de la Mac basta para seguir con la página; para la Jetson, el paquete tiene que salir del reentreno de la laptop.",
+      "en_pagina": {
+        "conceptos": [
+          "fine-tuning"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "paquete",
+      "titulo": "El gate y el paquete",
+      "objetivo": "Escribir gate() (no olvida, sí aprende, con su error) y manifiesto() (el sha256 de cada archivo, la versión y su padre), y armar el paquete que viaja a la Jetson.",
+      "conceptos": [
+        "gate",
+        "error-estandar",
+        "paquete"
+      ],
+      "explica": "Antes de mandar nada, el <b>gate</b>: con <code>reentreno.json</code>, el modelo nuevo no puede caer más de 0.5 pt en la prueba fija (lo que la estación 2 deja caer a FP16) y tiene que mejorar al menos 2 pt en campo-test. Y dice el <b>error estándar</b> de campo-test, porque con pocas fotos una mejora grande puede ser mucho más chica. Si pasa, <code>paquete.py</code> arma <code>~/dojo-b7/paquete/m2-&lt;sha12&gt;/</code>: el ONNX y su contrato de la estación 4, <code>criterio.json</code> (fijado antes de la sombra), <code>reentreno.json</code>, y <code>verificacion/</code>: 32 recortes de campo-test en uint8 con los logits que dio ONNX Runtime en tu Mac, para que la Jetson compruebe su engine contra eso. El <b>manifiesto</b> lista el sha256 de cada archivo, la versión (<code>m2-</code> y los 12 primeros del sha256 del ONNX) y su <b>padre</b> (la versión de la que sale). No viajan <code>pesos.pt</code> ni las fotos. Escribes <code>gate()</code> y <code>manifiesto()</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/paquete.py",
+          "code": "def gate(r: dict, c: dict) -> dict:\n    antes, despues = r[\"antes\"], r[\"despues\"]\n    caida = round(100 * (antes[\"prueba\"][\"exactitud\"] - despues[\"prueba\"][\"exactitud\"]), 2)\n    mejora = round(100 * (despues[\"campo_test\"][\"exactitud\"] - antes[\"campo_test\"][\"exactitud\"]), 2)\n    p, n = despues[\"campo_test\"][\"exactitud\"], max(1, despues[\"campo_test\"][\"fotos\"])\n    ee = round(100 * math.sqrt(p * (1 - p) / n), 2)\n    razones = []\n    if caida > float(c[\"CAIDA_PRUEBA_MAX\"]):\n        razones.append(f\"en la prueba fija cae {caida} pt (máximo {c['CAIDA_PRUEBA_MAX']}): olvidó lo viejo\")\n    if mejora < float(c[\"MEJORA_CAMPO_MIN\"]):\n        razones.append(f\"en campo-test mejora {mejora} pt (mínimo {c['MEJORA_CAMPO_MIN']}): no aprendió lo nuevo\")\n    return {\"pasa\": not razones, \"razones\": razones, \"caida_prueba_pt\": caida, \"mejora_campo_pt\": mejora, \"ee_campo_pt\": ee}\n\n\ndef manifiesto(carpeta: Path, n: int, padre: str) -> dict:\n    archivos = {}\n    for p in sorted(carpeta.rglob(\"*\")):\n        rel = p.relative_to(carpeta).as_posix()\n        if p.is_file() and rel != \"manifiesto.json\":\n            archivos[rel] = sha256_de(p)\n    onnx = archivos[\"model.onnx\"]\n    exp = json.loads((carpeta / \"export.json\").read_text())\n    m = {\"esquema\": ESQUEMA, \"version\": f\"m{n}-{onnx[:12]}\", \"n\": n, \"padre\": padre, \"onnx_sha256\": onnx,\n         \"labels_sha256\": archivos.get(\"labels.json\"), \"criterio_sha256\": archivos.get(\"criterio.json\"), \"opset\": exp.get(\"opset\"),\n         \"archivos\": archivos, \"creado\": datetime.now(timezone.utc).isoformat(timespec=\"seconds\")}\n    (carpeta / \"manifiesto.json\").write_text(json.dumps(m, ensure_ascii=False, indent=1, sort_keys=True) + \"\\n\")\n    return m",
+          "nota": "<code>gate()</code> y <code>manifiesto()</code> son tuyas; los recortes de verificación y copiar los archivos vienen hechos."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "~/dojo-a4/.venv/bin/python pipeline/paquete.py --reentreno ~/dojo-b7/reentreno",
+          "nota": "REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13, con el reentreno del ensayo. Pasa: cae 0.0 pt y mejora 13.33 ± 6.01 pt. Pasa con mucha incertidumbre: con 60 fotos, la mejora de verdad puede ser bastante más chica.",
+          "donde": "mac",
+          "salida": "[gate] prueba fija 87.5 → 87.5 % (cae 0.0 pt, máx 0.5) · campo-test 55.0 → 68.3 % (mejora 13.33 pt ± 6.01, mín 2)\n✓ pasa el gate · paquete m2-c600309dae43 (padre m1-2d4423c60ed4) en ~/dojo-b7/paquete/m2-c600309dae43: 10 archivos, 98.9 MB (verificacion/: 32 recortes, 4.8 MB)\n  siguiente: bash mac/llevar.sh --paquete ~/dojo-b7/paquete/m2-c600309dae43"
+        },
+        {
+          "code": "python3 -c 'import json,glob,os; m=json.load(open(glob.glob(os.path.expanduser(\"~/dojo-b7/paquete/m2-*/manifiesto.json\"))[0])); print(json.dumps({k: m[k] for k in m if k != \"archivos\"}, indent=1)); [print(\" \", k, v[:12]) for k, v in sorted(m[\"archivos\"].items())]'",
+          "nota": "Lo que la Jetson revisa archivo por archivo, y la cadena: este paquete sale de <code>m1-…</code>, el modelo de la estación 4 que hoy corre en la banda.",
+          "donde": "mac",
+          "salida": "{\n \"creado\": \"2026-12-13T15:28:26+00:00\",\n \"criterio_sha256\": \"1f5442fcf0532859b2c05be4c8c42b04019a485d2642a0ec8507ccb231c72a92\",\n \"esquema\": \"borde/ota-paquete v1\",\n \"labels_sha256\": \"46ef01fd79e4bd3a5dc81875a42470362332a5ea3bca996c3f8c087ef00aaafa\",\n \"n\": 2,\n \"onnx_sha256\": \"c600309dae43e6a83d6a6617762ff9ef32c6746ed442a5852b62a42898594497\",\n \"opset\": 13,\n \"padre\": \"m1-2d4423c60ed4\",\n \"version\": \"m2-c600309dae43\"\n}\n  criterio.json 1f5442fcf053\n  export.json 73f565781e47\n  labels.json 46ef01fd79e4\n  model.onnx c600309dae43\n  paridad.json 620169ae9d7f\n  preprocesado.json 5ad18e394f46\n  reentreno.json 5cbdd66a0481\n  verificacion/esperado.json 3d985ffc8497\n  verificacion/recortes.npy 4230fe250a96"
+        },
+        {
+          "code": "du -sh ~/dojo-b7/paquete/m2-*; du -sh ~/dojo-b7/paquete/m2-*/verificacion",
+          "nota": "<code>du</code> cuenta en MiB: 98.9 MB son ≈ 94 MiB, y 4.8 MB ≈ 4.6 MiB. En float32 los recortes pesarían ≈ 19.3 MB.",
+          "donde": "mac",
+          "salida": " 94M\t~/dojo-b7/paquete/m2-c600309dae43\n4.6M\t~/dojo-b7/paquete/m2-c600309dae43/verificacion"
+        },
+        {
+          "code": "python3 verificar.py paquete",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ paquete   el gate (olvida / no aprende / pasa) · el manifiesto con el sha256 de cada archivo · ranuras.py lo acepta y rechaza uno cambiado · paquete.json: m2-c600309dae43\n\n1/1 en verde"
+        },
+        {
+          "code": "~/dojo-a4/.venv/bin/python pipeline/paquete.py --reentreno ~/dojo-b7/reentreno",
+          "nota": "En tu Mac, con el reentreno de la laptop en <code>~/dojo-b7/reentreno/</code>. ≈ 30 s. Lo que deberías ver: la línea <code>[gate]</code> con la prueba fija y campo-test antes y después, «✓ pasa el gate · paquete m2-… (padre m1-…)» con ≈ 99 MB y «siguiente: bash mac/llevar.sh --paquete …». Si dice «✗ no pasa», con su razón: más etiquetas (paso 1) y otra vez.",
+          "donde": "mac-jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py paquete</code> en verde: el gate atrapa al que olvida y al que no aprende, el manifiesto trae el sha256 de cada archivo, y <code>ranuras.py</code> acepta el paquete y rechaza uno con un archivo cambiado.",
+      "ojo": "El paquete corre con el Python de la estación 4 (<code>~/dojo-a4/.venv/bin/python</code>): necesita numpy, Pillow y ONNX Runtime para los recortes y sus logits. Con <code>python3</code> a secas falla al importar.",
+      "en_pagina": {
+        "conceptos": [
+          "gate",
+          "error-estandar",
+          "paquete"
+        ],
+        "precalculos": [
+          "campo",
+          "red"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "ranuras",
+      "titulo": "Dos ranuras y un puntero (REAL en tu Mac)",
+      "objetivo": "Ver cómo instala ranuras.py: siempre en la ranura que no corre, archivo por archivo con su sha256, y un puntero que cambia de un golpe; y probar sus reglas en tu Mac con engines falsos.",
+      "conceptos": [
+        "ranuras",
+        "atomica"
+      ],
+      "explica": "En la Jetson, el volumen nuevo <code>dojo-modelos</code> guarda dos <b>ranuras</b>, <code>/modelos/ranuras/a</code> y <code>b</code>, y <code>estado.json</code>: cuál es la activa, cuál la anterior, cuál está en sombra y en qué fase va. La primera vez, <code>adoptar</code> pone en la ranura <code>a</code> el modelo que la imagen ya traía (el de la estación 4) y reusa su engine. <code>instalar</code> copia el paquete a un temporal en el mismo volumen (<code>.b.tmp-…</code>), hace <code>fsync</code> de cada archivo, vuelve a revisar cada sha256 y solo entonces cambia los nombres con dos <code>rename</code>. Nunca escribe en la activa ni en la que está en sombra. <code>estado.json</code> se escribe de forma <b>atómica</b> (temporal, <code>fsync</code>, <code>rename</code>, <code>fsync</code> de la carpeta): un corte de luz deja el viejo o el nuevo. Y <code>reparar</code>, en cada arranque, deshace lo que un corte dejó entre los dos <code>rename</code> y borra los temporales. <code>mac/probar-ranuras.sh</code> corre el mismo <code>ranuras.py</code> de la imagen en tu Mac, con engines falsos y tres carpetas en lugar de los volúmenes: segundos, sin Docker. REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "imagen/ota/ranuras.py",
+          "code": "def reparar():\n    \"\"\"Lo que deja un corte a media instalación, en /modelos/ranuras/: si falta <x> y está .<x>.viejo, el corte fue entre los\n    dos rename → se deshace (vuelve la vieja); los temporales (.<x>.tmp-*) y los .viejo sobrantes se borran. Devuelve lo hecho.\"\"\"\n    base = os.path.join(modelos(), \"ranuras\")\n    hecho = []\n    if not os.path.isdir(base):\n        return hecho\n    for x in RANURAS:\n        viejo = os.path.join(base, \".{}.viejo\".format(x))\n        if os.path.isdir(viejo) and not os.path.exists(ranura_dir(x)):\n            os.rename(viejo, ranura_dir(x))\n            hecho.append(\"deshecho: .{}.viejo → {} (el corte fue entre los dos rename)\".format(x, x))\n    for n in sorted(os.listdir(base)):\n        if n.startswith(\".\") and (\".tmp-\" in n or n.endswith(\".viejo\")):\n            shutil.rmtree(os.path.join(base, n), ignore_errors=True)\n            hecho.append(\"borrado {}\".format(n))\n    for x in RANURAS:\n        if os.path.isdir(ranura_dir(x)) and not leer_ranura(x):\n            hecho.append(\"ranura {} sin ranura.json: queda vacía (se instala otra vez)\".format(x))\n    if hecho:\n        fsync_dir(base)\n    return hecho\n\n\ndef poner_en_ranura(src, x, m):\n    \"\"\"Copia los archivos del manifiesto a /modelos/ranuras/.<x>.tmp-<pid>/ (fsync de cada uno), los vuelve a revisar contra su\n    sha256 y solo entonces cambia los nombres: <x> → .<x>.viejo, .<x>.tmp-<pid> → <x>, fsync de la carpeta, y borra la vieja.\"\"\"\n    base = os.path.join(modelos(), \"ranuras\")\n    os.makedirs(base, exist_ok=True)\n    tmp = os.path.join(base, \".{}.tmp-{}\".format(x, os.getpid()))\n    shutil.rmtree(tmp, ignore_errors=True)\n    t0 = time.monotonic()\n    nbytes = 0\n    for i, rel in enumerate(sorted(m[\"archivos\"])):\n        copiar_archivo(os.path.join(src, rel), os.path.join(tmp, rel))\n        nbytes += os.path.getsize(os.path.join(tmp, rel))\n        if i == 0 and os.environ.get(\"DOJO_OTA_PAUSA_COPIA_S\"):       # las pruebas: un kill -9 a media copia\n            time.sleep(float(os.environ[\"DOJO_OTA_PAUSA_COPIA_S\"]))\n    with open(os.path.join(tmp, \"manifiesto.json\"), \"w\", encoding=\"utf-8\") as f:\n        json.dump(m, f, ensure_ascii=False, indent=1, sort_keys=True)\n        f.write(\"\\n\")\n        f.flush()\n        os.fsync(f.fileno())\n    malos = [rel for rel, sha in m[\"archivos\"].items() if sha256_de(os.path.join(tmp, rel)) != sha]\n    if malos:\n        shutil.rmtree(tmp, ignore_errors=True)\n        return {\"ok\": False, \"malos\": malos}\n    for raiz, dirs, _ in os.walk(tmp):\n        for d in dirs:\n            fsync_dir(os.path.join(raiz, d))\n    fsync_dir(tmp)\n    viejo = os.path.join(base, \".{}.viejo\".format(x))\n    shutil.rmtree(viejo, ignore_errors=True)\n    if os.path.exists(ranura_dir(x)):\n        os.rename(ranura_dir(x), viejo)\n    os.rename(tmp, ranura_dir(x))\n    fsync_dir(base)\n    shutil.rmtree(viejo, ignore_errors=True)\n    return {\"ok\": True, \"bytes\": nbytes, \"s_copiar\": round(time.monotonic() - t0, 2)}",
+          "nota": "Viene en el kit (Python 3.6). El orden importa: copiar al temporal, revisar, y solo al final los dos <code>rename</code>; <code>reparar()</code> arregla lo que un corte deja a la mitad."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -n 'def poner_en_ranura' -A6 imagen/ota/ranuras.py; grep -n 'def reparar' -A3 imagen/ota/ranuras.py",
+          "nota": "Dónde está cada cosa en <code>ranuras.py</code>.",
+          "donde": "mac",
+          "salida": "342:def poner_en_ranura(src, x, m):\n343-    \"\"\"Copia los archivos del manifiesto a /modelos/ranuras/.<x>.tmp-<pid>/ (fsync de cada uno), los vuelve a revisar contra su\n344-    sha256 y solo entonces cambia los nombres: <x> → .<x>.viejo, .<x>.tmp-<pid> → <x>, fsync de la carpeta, y borra la vieja.\"\"\"\n345-    base = os.path.join(modelos(), \"ranuras\")\n346-    os.makedirs(base, exist_ok=True)\n347-    tmp = os.path.join(base, \".{}.tmp-{}\".format(x, os.getpid()))\n348-    shutil.rmtree(tmp, ignore_errors=True)\n318:def reparar():\n319-    \"\"\"Lo que deja un corte a media instalación, en /modelos/ranuras/: si falta <x> y está .<x>.viejo, el corte fue entre los\n320-    dos rename → se deshace (vuelve la vieja); los temporales (.<x>.tmp-*) y los .viejo sobrantes se borran. Devuelve lo hecho.\"\"\"\n321-    base = os.path.join(modelos(), \"ranuras\")"
+        },
+        {
+          "code": "bash mac/probar-ranuras.sh .taller/ranuras.txt",
+          "nota": "REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13, con Python 3.14.3 y engines falsos. Aquí deja la captura en <code>.taller/</code> para no pisar <code>entrada/mac-ranuras.txt</code>; sin argumento, la deja ahí. Las 11 reglas: adoptar, instalar en la que no corre, un byte cambiado (10), promover sin engine (14), reparar, la memoria (6), la ventana, instalar durante la sombra (11), promover sin evaluar (13) y el criterio cambiado (12).",
+          "donde": "mac",
+          "salida": "# mac-ranuras | probar-ranuras.sh v1 | 2026-12-13T09:28:26-0600 | host tu-mac\n# ranuras.py en tu Mac (Python 3.14.3), con engines falsos y carpetas en lugar de volúmenes\n\n### preparar\npaquetes m1 (igual), bueno y roto (un byte cambiado en model.onnx)\n### adoptar\n✓ adoptar: el modelo de siempre en la ranura a, lista\n### instalar\nhash_ok si\ndestino b\nbytes 7776\n✓ instalar va a la ranura que NO corre (b) y no cambia la activa\nmotivo el paquete no pasa: model.onnx: el sha256 no cuadra con el manifiesto\n✓ un byte cambiado: instalar se niega (código 10) y la ranura b sigue como estaba\nmotivo la ranura b está «copiada», no «lista»: no se puede promoverla\n✓ promover a una ranura sin engine verificado: se niega (código 14), ni con --forzar\n### reparar\na mano: b → .b.viejo (un corte entre los dos rename) y un temporal .b.tmp-999\ndeshecho: .b.viejo → b (el corte fue entre los dos rename)\nborrado .b.tmp-999\n✓ reparar: la ranura b volvió y el temporal se borró\n### memoria\nmemavailable_mb 2106\nnecesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)\ncabe no\n✓ construir en caliente con 2106 MiB libres: se niega (código 6) → ventana\n✓ con memoria (3300 MiB, la ventana): ranura b lista y verificada\n### sombra\niniciada ranura b version m2-88b2b01b069c\npares_min 1000 (≈ 25 min de banda a un producto cada 1.5 s)\n✓ sombra de b: la activa sigue siendo a\nmotivo la fase es «sombra» y usa la ranura b\n✓ instalar durante la sombra: se niega (código 11)\nmotivo no hay evaluación de m2-88b2b01b069c con el criterio de la sombra\n✓ promover sin evaluar: se niega (código 13)\nmotivo criterio.json cambió después de iniciar la sombra (9bc086a1a6f7 contra 1f5442fcf053)\n✓ criterio cambiado después de iniciar la sombra: evaluar se niega (código 12)\n### historial\nadoptar m1-1dc29de53507\nconstruir m1-1dc29de53507\ninstalar m2-88b2b01b069c\nconstruir m2-88b2b01b069c\nsombra_iniciar m2-88b2b01b069c\nsombra_parar m2-88b2b01b069c\n### resumen\nfallas 0\n### fin\n→ ~/dojo-b7/borde-ota/.taller/ranuras.txt"
+        },
+        {
+          "code": "python3 verificar.py ranuras",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ ranuras   11 reglas de las ranuras en verde (instalar en la que no corre, sha256, reparar, memoria → 6, sombra → 11/12/13, sin engine → 14)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py ranuras</code> en verde: las 11 reglas, cada «no» con su código.",
+      "ojo": "Nunca borres <code>dojo-modelos</code> ni <code>dojo-motores</code> en la Jetson: ahí viven las dos ranuras y sus engines, y regresar depende de que la anterior siga ahí.",
+      "en_pagina": {
+        "conceptos": [
+          "ranuras",
+          "atomica"
+        ],
+        "precalculos": [
+          "disco"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "ventana",
+      "titulo": "Construir antes de cambiar: la ventana",
+      "objetivo": "Entender por qué el engine nuevo se construye y se verifica en la Jetson antes de cambiar de ranura, por qué no cabe con la banda corriendo, y cómo la ventana la hace el propio contenedor.",
+      "conceptos": [
+        "engine-local",
+        "ventana"
+      ],
+      "explica": "Un engine de TensorRT solo sirve en la versión de TensorRT y la GPU donde se construyó: por eso viaja el ONNX y la Jetson construye. Se construye <b>antes</b> de cambiar de ranura y se <b>verifica</b>: los 32 recortes del paquete contra los logits de tu Mac. Su sha256 queda en la ranura y se revisa otra vez justo antes de promover. Construir pide 1024 MiB de workspace más ≈ 1300 de reserva (la guarda de la estación 2), y con la banda corriendo quedan ≈ 2,106 (MUESTRA de la estación 4): <b>no cabe</b>. Si no alcanza, NVIDIA dice que se libere toda la memoria posible antes de reintentar. Por eso la <b>ventana</b>: la banda se para un rato, construye y vuelve. <code>jetson/construir.sh b</code> primero intenta en caliente (sale con 6: queda en la captura para que se vea por qué); luego sube el tope de memoria del contenedor con <code>docker update</code> y escribe <code>fase=construir</code> en <code>estado.json</code>. El supervisor de la banda lo nota, sale, Docker lo levanta y, <b>antes</b> de arrancar la banda, construye y verifica; al terminar vuelve a la fase normal con el modelo de siempre. ¿Por qué no <code>docker stop</code>? Con <code>--restart unless-stopped</code>, Docker levanta la banda salga como salga, salvo que alguien la haya parado con <code>docker stop</code> o <code>docker kill</code>: esa no vuelve, ni después de un corte de luz. Con la ventana, si se va la luz a media construcción, al volver la banda sigue construyendo sola.",
+      "codigo": [
+        {
+          "lang": "bash",
+          "path": "jetson/construir.sh",
+          "code": "#!/usr/bin/env bash\n# La ventana: el engine de la ranura nueva se construye y se verifica ANTES de cambiar nada, con la banda parada, SIN docker stop.\n#   bash ~/dojo/ota/construir.sh b        # ≈ 7–8 min con la banda parada (s_primer_arranque de la estación 5, MUESTRA)\n# 1. intenta construir con la banda corriendo: la guarda de memoria de la estación 2 dice que no cabe (código 6). Se guarda.\n# 2. sube en caliente el tope de memoria de la banda a MEMORIA_VENTANA_MB (docker update; construir pide 2,324 MiB).\n# 3. pide la ventana: ranuras.py construir b --ventana escribe fase=construir en estado.json.\n# 4. espera: el supervisor de la banda lo nota, sale (9), Docker lo levanta y, ANTES de arrancar la pipeline, construye y\n#    verifica; vuelve a fase normal y arranca la banda con el modelo de siempre. Si se va la luz a la mitad, al volver la\n#    banda arranca, ve fase=construir y sigue sola (con docker stop + unless-stopped, después de un corte la banda NO volvería).\n# 5. regresa el tope a MEMORIA_BANDA_MB y deja capturas/construir-<ranura>.txt con los segundos que la banda estuvo parada.\nset -uo pipefail\nsource \"$(dirname \"$0\")/comun.sh\"\nX=\"${1:?uso: bash construir.sh a|b}\"\ncase \"$X\" in a|b) ;; *) echo \"uso: bash construir.sh a|b\"; exit 2 ;; esac\nMAXS=\"${DOJO_VENTANA_MAX_S:-1800}\"\nSAL=\"$(salida \"construir-$X\")\"\ntope() {\n  echo \"docker update --memory ${1}m --memory-swap $(($1 * 2))m $CB\"\n  docker update --memory \"${1}m\" --memory-swap \"$(($1 * 2))m\" \"$CB\" > /dev/null 2>&1 && echo \"tope ${1} MB\" || echo \"✗ docker update falló\"\n}\n{\n  cabecera \"construir-$X\" construir.sh\n  echo \"### en_caliente\"\n  ota construir \"$X\" 2>&1; RC=$?\n  echo \"codigo $RC\"\n  if [ \"$RC\" = 6 ]; then\n    echo \"### tope_ventana\"\n    tope \"$(val MEMORIA_VENTANA_MB)\"\n    echo \"### pedir\"\n    ota construir \"$X\" --ventana 2>&1; RC=$?\n    echo \"codigo $RC\"\n    if [ \"$RC\" = 0 ]; then\n      echo \"### espera\"\n      echo \"t,fase,banda,salud\"\n      T0=$(ahora); ANT=\"\"\n      while :; do\n        E=\"$(estado_json)\"; F=\"$(echo \"$E\" | clave fase)\"\n        B=\"$(docker inspect -f '{{.State.Status}},{{if .State.Health}}{{.State.Health.Status}}{{end}}' \"$CB\" 2>&1)\"\n        L=\"$F,$B\"; [ \"$L\" != \"$ANT\" ] && echo \"$(resta \"$(ahora)\" \"$T0\"),$L\" && ANT=\"$L\"\n        if [ \"$F\" != construir ] && [ -n \"$F\" ]; then break; fi\n        [ \"$(python3 -c \"print(int($(ahora) - $T0 > $MAXS))\")\" = 1 ] && { echo \"$(resta \"$(ahora)\" \"$T0\"),$L,se acabó la espera ($MAXS s)\"; break; }\n        sleep \"${DOJO_ESPERA_PASO_S:-5}\"\n      done\n      echo \"### ventana\"\n      echo \"$E\" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read() or \"{}\"); v=d.get(\"ultima_ventana\") or {}\nfor k in sorted(v): print(\"{} {}\".format(k, v[k]))'\n      echo \"### logs_banda\"\n      docker logs --tail 40 \"$CB\" 2>&1 | grep -E \"^(### |ranura|engine|s_construir|estado|resultado|s_parada|s_ventana|cabe|memavailable|dmax|top1|codigo|motivo|activa|sana)\" | tail -30 | sed 's/^/  /' \n    fi\n    echo \"### tope_normal\"\n    tope \"$(val MEMORIA_BANDA_MB)\"\n  fi\n  ota estado 2>&1 | sed -n '/^### estado/,$p'\n  echo \"### fin\"\n} > \"$SAL\" 2>&1\nsed -n '/^### espera/,/^### logs_banda/p' \"$SAL\" | grep -v \"^### logs_banda\"\ngrep -E \"^(codigo|resultado|s_parada|s_construir) \" \"$SAL\" | tr '\\n' ' '; echo\necho \"→ $SAL\"\ngrep -q \"^resultado lista\" \"$SAL\" || grep -q \"^### construir\" \"$SAL\"",
+          "nota": "Viene en el kit; corre en la Jetson. Nunca <code>docker stop</code>."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "sed -n '/^### en_caliente/,/^### tope_ventana/p' entrada/construir-b.txt | grep -E '^(memavailable|necesita|cabe|codigo)'",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson (<code>entrada/construir-b.txt</code>): la memoria con la banda corriendo, lo que pide construir y el alto con el código 6.",
+          "donde": "mac",
+          "salida": "memavailable_mb 2106\nnecesita_mb 2324 (WORKSPACE_MIB + RESERVA_CONSTRUIR_MIB)\ncabe no\ncodigo 6\ncodigo 6"
+        },
+        {
+          "code": "sed -n '/^### ventana/,/^### logs_banda/p' entrada/construir-b.txt | head -14",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson. La captura tiene dos secciones <code>### ventana</code>: la primera es lo que contestó <code>ranuras.py --ventana</code> al pedirla; la segunda, el resultado. En la espera, la banda reiniciándose, construyendo y de vuelta en la fase normal a los 481.2 s (446.53 de construir, la muestra de la estación 5).",
+          "donde": "mac",
+          "salida": "### ventana\npedida ranura b version m2-c600309dae43\nla banda lo nota en ≤ 10 s, sale (código 9), Docker la levanta y construye ANTES de arrancar la pipeline\nmientras construye la banda está PARADA (≈ 446.53 s en la estación 5)\nal terminar vuelve sola a fase normal (lista o fallida) y arranca con el modelo de siempre\ncodigo 0\n### espera\nt,fase,banda,salud\n0.3,construir,restarting,unhealthy\n5.4,construir,running,starting\n484.8,normal,running,starting\n### ventana\nintento 1\nmotivo None"
+        }
+      ],
+      "verifica": "Sabes decir por qué el engine se construye en la Jetson, por qué antes de cambiar, por qué no cabe con la banda corriendo y por qué la ventana no usa <code>docker stop</code>. En tu Jetson, el paso 8 lo hace de verdad.",
+      "ojo": "Si en tu Jetson construir sí cabe con la banda corriendo (la guarda de 2,324 MiB es un supuesto), <code>construir.sh</code> lo hace en caliente y no hay ventana: la captura lo dice. Nunca <code>docker stop banda</code> a mano.",
+      "en_pagina": {
+        "conceptos": [
+          "engine-local",
+          "ventana"
+        ],
+        "precalculos": [
+          "ventana"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "criterio",
+      "titulo": "La sombra y el criterio escrito antes",
+      "objetivo": "Escribir evaluar_sombra() (promover, rechazar o esperar, con la diferencia pareada y su error) y evaluar_vigilancia() (seguir, confirmar o regresar), en Python 3.6.",
+      "conceptos": [
+        "sombra",
+        "campeon",
+        "criterio",
+        "no-inferioridad"
+      ],
+      "explica": "Con el engine nuevo listo, <code>ota.sh sombra iniciar b</code> pone la banda en <b>sombra</b>: los dos engines en el mismo proceso, el de siempre (el <b>campeón</b>) decide cada cuadro y el nuevo (el <b>retador</b>) corre en 1 de cada 3 y solo se anota. Una fila por producto en <code>sombra-&lt;version&gt;.csv</code> y una por cuadro con los ms crudos en <code>sombra-&lt;version&gt;-ms.csv</code>. En la banda nadie etiqueta: la sombra no sabe cuál acierta. Mide que el nuevo <b>no rompe</b> lo que ya estaba bien y no deja más dudosos; que es <b>mejor</b> lo midió el gate. Las reglas, en orden: una caída rechaza; con menos de 1,000 pares, esperar; los dudosos con <b>no inferioridad</b> (a lo más 1 pt más que el campeón, con la diferencia <b>pareada</b> y su error estándar); el acuerdo solo donde el campeón acertó firme (≥ 0.97); y el p99 de los ms crudos (≤ 1.5 veces el del campeón, con al menos 500 cuadros). Los números viven en <code>criterio.json</code>, escrito <b>antes</b>: su sha256 queda en <code>estado.json</code> al iniciar la sombra y, si alguien lo cambia, <code>evaluar</code> se niega (12). Después de promover, <code>evaluar_vigilancia()</code>: a los 400 productos confirma, o regresa si los dudosos pasan la tasa de la sombra por más de 3 errores estándar o los FPS caen bajo 15. <code>criterio.py</code> es tuyo y corre en dos lados: en tu Mac (aquí) y dentro de la imagen, en la Jetson. Por eso es Python 3.6: nada de <code>:=</code>, <code>dataclasses</code> ni <code>list[str]</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/criterio.py",
+          "code": "def evaluar_sombra(filas, ms, criterio):\n    \"\"\"¿Se promueve? En este orden (la primera regla que decide, decide):\n    1. caídas (el máximo de la columna caidas) > caidas_max → \"rechazar\" (no se esperan pares: una caída ya es la falla).\n    2. pares (con_sombra(filas)) < pares_min → \"esperar\".\n    3. dudosos, PAREADO: por producto, d = (candidato dudoso) − (campeón dudoso), 1/0; dif = promedio de d; su error estándar\n       = √(var(d) / n) con var de n − 1. Si 100·dif > margen_no_peor → razón (no inferioridad: el candidato puede quedar\n       igual o mejor, no peor por más del margen). metricas: tasa_dudosos_campeon, tasa_dudosos_candidato, dif_dudosos_pt, ee_dif_pt.\n    4. acuerdo SOLO donde el campeón acierta firme (veredicto_campeon \"ok\" y p_campeon ≥ umbral_duda): fracción con el\n       mismo top-1. Sin ok firmes → razón; acuerdo < acuerdo_ok_min → razón. Donde el campeón dijo \"no\", un desacuerdo puede\n       ser una mejora: solo se cuenta (desacuerdos_donde_campeon_no), no decide.\n    5. latencia con los ms CRUDOS (ms, solo los cuadros con ms_candidato): p99 de cada uno con percentil(). Con menos de\n       p99_min_cuadros → razón, y \"rechazar\" si ya había otra razón, \"esperar\" si no. p99_razon = p99 candidato / p99\n       campeón > p99_max_vs_campeon → razón. metricas también: cuadros_ms, p99_*_ms, p99_razon, fps_banda (mediana de fps).\n    Con alguna razón → \"rechazar\"; sin ninguna → \"promover\".\"\"\"\n    pares = con_sombra(filas)\n    n = len(pares)\n    caidas = max([int(f.get(\"caidas\") or 0) for f in filas] + [0])\n    m = {\"pares\": n, \"caidas\": caidas, \"filas\": len(filas)}\n    razones = []\n    # 1. Una caída del candidato es una falla (como c01-rollout): rechazar enseguida, sin esperar pares.\n    if caidas > criterio[\"caidas_max\"]:\n        razones.append(\"el candidato se cayó {} veces (caidas_max {})\".format(caidas, criterio[\"caidas_max\"]))\n        return {\"decision\": \"rechazar\", \"razones\": razones, \"metricas\": m}\n    if n < criterio[\"pares_min\"]:\n        razones.append(\"{} pares de {} (pares_min): todavía no hay muestra\".format(n, criterio[\"pares_min\"]))\n        return {\"decision\": \"esperar\", \"razones\": razones, \"metricas\": m}\n    # 2. No inferioridad en dudosos, con la diferencia PAREADA (el mismo producto visto por los dos) y su error estándar.\n    d = [(1 if es_dudoso(f[\"veredicto_candidato\"]) else 0) - (1 if es_dudoso(f[\"veredicto_campeon\"]) else 0) for f in pares]\n    dif = sum(d) / float(n)\n    var = sum((x - dif) ** 2 for x in d) / float(max(1, n - 1))\n    m[\"tasa_dudosos_campeon\"] = round(sum(1 for f in pares if es_dudoso(f[\"veredicto_campeon\"])) / float(n), 4)\n    m[\"tasa_dudosos_candidato\"] = round(sum(1 for f in pares if es_dudoso(f[\"veredicto_candidato\"])) / float(n), 4)\n    m[\"dif_dudosos_pt\"] = round(100 * dif, 2)\n    m[\"ee_dif_pt\"] = round(100 * math.sqrt(var / n), 2)\n    if 100 * dif > criterio[\"margen_no_peor\"]:\n        razones.append(\"dudosos: el candidato deja {:.1f} pt más que el campeón (± {:.1f} pt de error estándar; margen_no_peor {} pt)\".format(\n            m[\"dif_dudosos_pt\"], m[\"ee_dif_pt\"], criterio[\"margen_no_peor\"]))\n    # 3. Acuerdo SOLO donde el campeón ya acierta firme: «ok» (top-1 = la orden) con p ≥ umbral_duda.\n    ok_firmes = [f for f in pares if str(f[\"veredicto_campeon\"]) == \"ok\" and float(f[\"p_campeon\"]) >= criterio[\"umbral_duda\"]]\n    iguales = sum(1 for f in ok_firmes if str(f[\"top1_candidato\"]) == str(f[\"top1_campeon\"]))\n    m[\"ok_firmes\"] = len(ok_firmes)\n    m[\"acuerdo_ok\"] = round(iguales / float(len(ok_firmes)), 4) if ok_firmes else None\n    m[\"desacuerdos_donde_campeon_no\"] = sum(1 for f in pares if str(f[\"veredicto_campeon\"]) == \"no\"\n                                           and str(f[\"top1_candidato\"]) != str(f[\"top1_campeon\"]))\n    if not ok_firmes:\n        razones.append(\"ningún producto «ok» firme del campeón: el acuerdo no se puede medir\")\n    elif m[\"acuerdo_ok\"] < criterio[\"acuerdo_ok_min\"]:\n        razones.append(\"acuerdo donde el campeón acierta: {:.3f} < {} (rompe lo que ya estaba bien)\".format(m[\"acuerdo_ok\"], criterio[\"acuerdo_ok_min\"]))\n    # 4. La latencia: el p99 de los ms CRUDOS de cada cuadro (nunca un promedio de p99 por producto).\n    mc = [float(r[\"ms_campeon\"]) for r in ms if str(r.get(\"ms_candidato\", \"\")) not in (\"\", \"-\")]\n    mk = [float(r[\"ms_candidato\"]) for r in ms if str(r.get(\"ms_candidato\", \"\")) not in (\"\", \"-\")]\n    m[\"cuadros_ms\"] = len(mk)\n    m[\"p99_campeon_ms\"], m[\"p99_candidato_ms\"] = percentil(mc, 99), percentil(mk, 99)\n    m[\"fps_banda\"] = mediana([float(f[\"fps\"]) for f in filas if str(f.get(\"fps\", \"\")) not in (\"\", \"-\")])\n    if len(mk) < criterio[\"p99_min_cuadros\"]:\n        razones.append(\"{} cuadros con ms de {} (p99_min_cuadros): el p99 todavía es ruido\".format(len(mk), criterio[\"p99_min_cuadros\"]))\n        return {\"decision\": \"rechazar\" if razones[:-1] else \"esperar\", \"razones\": razones, \"metricas\": m}\n    m[\"p99_razon\"] = round(m[\"p99_candidato_ms\"] / max(m[\"p99_campeon_ms\"], 1e-9), 3)\n    if m[\"p99_razon\"] > criterio[\"p99_max_vs_campeon\"]:\n        razones.append(\"p99 del candidato {:.1f} ms = {:.2f}× el del campeón (máximo {}×)\".format(m[\"p99_candidato_ms\"], m[\"p99_razon\"], criterio[\"p99_max_vs_campeon\"]))\n    if razones:\n        return {\"decision\": \"rechazar\", \"razones\": razones, \"metricas\": m}\n    return {\"decision\": \"promover\", \"razones\": [\"{} pares sin caídas; dudosos {:+.1f} pt (± {:.1f}); acuerdo {:.3f} en {} ok firmes; p99 {:.2f}×\".format(\n        n, m[\"dif_dudosos_pt\"], m[\"ee_dif_pt\"], m[\"acuerdo_ok\"], len(ok_firmes), m[\"p99_razon\"])], \"metricas\": m}\n\n\ndef evaluar_vigilancia(cuentas, base, criterio):\n    \"\"\"Después de promover, con lo que lleva la banda en este arranque:\n    - productos < vigilancia_min_productos → \"seguir\".\n    - tasa = dudoso / productos. Si base trae tasa_dudosos b: ee = √(max(b(1−b), 1/n) / n) y límite = b + z_vigilancia·ee;\n      tasa > límite → razón (con z = 3, una banda sana lo cruza por azar ≈ 1 de cada 740 veces).\n    - fps < fps_meta → razón.\n    Con alguna razón → \"regresar\"; sin ninguna → \"confirmar\". metricas: productos, tasa_dudosos, base_tasa, ee, limite, fps.\"\"\"\n    n = int(cuentas.get(\"productos\") or 0)\n    m = {\"productos\": n}\n    if n < criterio[\"vigilancia_min_productos\"]:\n        return {\"decision\": \"seguir\", \"razones\": [\"{} productos de {}\".format(n, criterio[\"vigilancia_min_productos\"])], \"metricas\": m}\n    tasa = int(cuentas.get(\"dudoso\") or 0) / float(n)\n    m[\"tasa_dudosos\"] = round(tasa, 4)\n    razones = []\n    b = (base or {}).get(\"tasa_dudosos\")\n    if b is not None:\n        b = float(b)\n        ee = math.sqrt(max(b * (1 - b), 1.0 / n) / n)       # el error estándar con la tasa de la sombra (piso: 1 en n)\n        limite = b + criterio[\"z_vigilancia\"] * ee\n        m.update({\"base_tasa\": round(b, 4), \"ee\": round(ee, 4), \"limite\": round(limite, 4)})\n        if tasa > limite:\n            razones.append(\"dudosos {:.1%} > {:.1%} (la sombra midió {:.1%}; + {} errores estándar)\".format(tasa, limite, b, criterio[\"z_vigilancia\"]))\n    fps = cuentas.get(\"fps\")\n    m[\"fps\"] = fps\n    if fps is not None and float(fps) < criterio[\"fps_meta\"]:\n        razones.append(\"{:.1f} FPS < fps_meta {}\".format(float(fps), criterio[\"fps_meta\"]))\n    if razones:\n        return {\"decision\": \"regresar\", \"razones\": razones, \"metricas\": m}\n    return {\"decision\": \"confirmar\", \"razones\": [\"{} productos: dudosos {:.1%}{}\".format(\n        n, tasa, \"\" if b is None else \" (límite {:.1%})\".format(m[\"limite\"]))], \"metricas\": m}",
+          "nota": "Las dos son tuyas (Python 3.6). <code>percentil()</code>, <code>con_sombra()</code> y <code>mediana()</code> vienen hechas, arriba del archivo."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 verificar.py criterio",
+          "nota": "Con el esqueleto (sale con código 1).",
+          "donde": "mac",
+          "salida": "✗ criterio  evaluar_sombra() todavía es el esqueleto (paso 6: evaluar_sombra)\n\n0/1 en verde · falta: criterio"
+        },
+        {
+          "code": "python3 verificar.py criterio rollback",
+          "nota": "REAL, de una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13: siete sombras de prueba y cuatro vigilancias, cada una con la decisión que tiene que dar. Y <code>rollback</code>: el supervisor, con tu criterio, regresa solo después de tres arranques fallidos.",
+          "donde": "mac",
+          "salida": "✓ criterio  7 sombras (bueno, pocos pares, una caída, más dudosos, rompe lo que estaba bien, lento, pocos cuadros) y 4 vigilancias con la decisión esperada\n✓ rollback  3 arranques sin llegar a sana con el modelo nuevo → el supervisor regresa solo a la ranura a, antes de arrancar la banda\n\n2/2 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py criterio</code> en verde: bueno → promover; pocos pares → esperar; una caída, más dudosos, rompe lo que estaba bien o lento → rechazar; pocos cuadros → esperar; y la vigilancia confirma o regresa donde toca.",
+      "ojo": "Si el candidato quedó cerca del margen, no se mueve el margen: se junta más sombra o más etiquetas. Cambiar <code>entrada/criterio.json</code> después de iniciar la sombra es empezar otra sombra.",
+      "en_pagina": {
+        "conceptos": [
+          "sombra",
+          "campeon",
+          "criterio",
+          "no-inferioridad"
+        ],
+        "precalculos": [
+          "pares",
+          "vigilancia",
+          "sombra"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "imagen",
+      "titulo": "La imagen y la vuelta atrás en Docker; de tu Mac a la Jetson",
+      "objetivo": "Construir la imagen como una capa encima de la de la estación 6, probarla con Python 3.6 y los 5 escenarios de la vuelta atrás en tu Mac, y llevarla a la Jetson con el modelo de siempre en la ranura a.",
+      "conceptos": [
+        "contador"
+      ],
+      "explica": "La imagen de esta estación parte de la de la estación 6 (<code>FROM</code>) y le agrega una sola capa, <code>/opt/dojo/ota/</code>, con tu <code>criterio.py</code> dentro: a la Jetson solo viaja esa capa. Su punto de entrada es el <b>supervisor</b> (<code>servicio_ota.py</code>): repara, lee <code>estado.json</code>, construye si toca ventana, y arranca la banda de la estación 6 como proceso hijo, con el engine de la ranura activa (o los dos, en sombra). Después de promover, el supervisor lleva el <b>contador de arranques</b>: suma 1 en <code>estado.json</code> <b>antes</b> de arrancar el modelo nuevo; si llega a «sana» (corre, late y ya decidió 5 productos), confirma; si suma 3 sin llegar, regresa solo a la anterior antes de arrancar la banda. Y si el modelo se cuelga, el supervisor tiene su reloj: a los 180 s lo mata y sale con 17 (el HEALTHCHECK de Docker solo marca «unhealthy», no reinicia). <code>mac/probar-rollback.sh</code> lo prueba de verdad en tu Mac con la imagen y engines <b>falsos</b> (no es TensorRT): un candidato bueno que se confirma, uno que no carga en la banda, uno peor, uno que se ve bien en la sombra y peor en campo, un engine corrupto, y <code>docker kill</code> a media ventana y a media copia. 281.6 s, fallas 0. Con tu equipo, este paso va primero: la imagen, las pruebas con tu imagen, los scripts a la Jetson, el servicio reinstalado y <code>adoptar</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "imagen/ota/servicio_ota.py",
+          "code": "def preparar_arranque():\n    \"\"\"Lo de antes de arrancar (pasos 1, 3 y 4 del docstring), con el candado. Devuelve (estado o None, lo que se hizo).\"\"\"\n    hecho = []\n    with ranuras.Candado():\n        hecho += ranuras.reparar()\n        e = ranuras.leer_estado()\n        if not e:\n            return None, hecho + [\"sin estado.json: la banda de la estación 6 tal cual (falta adoptar)\"]\n        if e.get(\"fase\") == \"vigilancia\":\n            tope = int(criterio_activo(e).get(\"intentos_max\", 3))\n            previos = int(e.get(\"intentos\") or 0)            # arranques con el modelo nuevo que no llegaron a sana\n            if previos >= tope:\n                n = ranuras.regresar(e, \"{} arranques seguidos sin llegar a sana\".format(previos), \"supervisor\")\n                if n:\n                    e = n\n                    hecho.append(\"REGRESA SOLA a la ranura {}: {} arranques sin llegar a sana\".format(e[\"activa\"], previos))\n            else:\n                e[\"intentos\"] = previos + 1\n                e[\"sana\"] = False\n                ranuras.anotar(e, \"arranque\", version=(e.get(\"vigilancia\") or {}).get(\"version\"), intento=e[\"intentos\"], tope=tope)\n                ranuras.guardar_estado(e)\n                hecho.append(\"vigilancia: arranque {} de {} con el modelo nuevo\".format(e[\"intentos\"], tope))\n        if not ranuras.engine_cuadra(e[\"activa\"]):\n            if e.get(\"fase\") == \"vigilancia\" and e.get(\"anterior\"):\n                n = ranuras.regresar(e, \"el engine de la ranura activa no cuadra con su sha256\", \"supervisor\")\n                if n:\n                    e = n\n                    hecho.append(\"REGRESA SOLA a la ranura {}: el engine nuevo no cuadra\".format(e[\"activa\"]))\n            else:\n                hecho.append(\"! el engine de la ranura activa no cuadra con su sha256 (y no hay a dónde regresar)\")\n    return e, hecho",
+          "nota": "Viene en el kit (Python 3.6): lo que hace el supervisor antes de cada arranque. El contador sube ANTES de arrancar: si el arranque mata el proceso, ya quedó contado."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "grep -vE '^\\s*#|^\\s*$' imagen/Dockerfile",
+          "nota": "Solo las instrucciones: <code>FROM</code> la imagen de la estación 6 (su etiqueta llega como <code>--build-arg</code>), una <code>COPY</code>, el volumen, el <code>HEALTHCHECK</code> y el supervisor como punto de entrada.",
+          "donde": "mac",
+          "salida": "ARG BASE_B6=dojo/banda-offline:sin-huella\nFROM ${BASE_B6}\nCOPY ota/ /opt/dojo/ota/\nVOLUME /modelos\nHEALTHCHECK --interval=30s --timeout=10s --start-period=15m --retries=3 \\\n  CMD python3 /opt/dojo/ota/servicio_ota.py sano > /dev/null || exit 1\nENTRYPOINT [\"python3\", \"/opt/dojo/ota/servicio_ota.py\"]\nCMD [\"banda\"]\nARG HUELLA=sin-huella\nLABEL org.opencontainers.image.title=\"dojo/banda-ota\" \\\n      org.opencontainers.image.description=\"La banda de empaque con dos ranuras de modelo, sombra y vuelta atrás (IA en el borde, estación 7)\" \\\n      org.opencontainers.image.source=\"https://dojo.trueml.app/borde/ota/\" \\\n      org.opencontainers.image.version=\"${HUELLA}\" \\\n      org.opencontainers.image.base.name=\"${BASE_B6}\" \\\n      dojo.huella=\"${HUELLA}\""
+        },
+        {
+          "code": "sed -n '/^### imagen/,/^### fin/p' entrada/construir.txt | head -14",
+          "nota": "La captura REAL de <code>mac/construir.sh</code>: 23 capas de la imagen de la estación 6 y 1 nueva, 34,285 B más, en 0.33 s con la caché.",
+          "donde": "mac",
+          "salida": "### imagen\netiqueta dojo/banda-ota:1ee99bb49f6e\nbase dojo/banda-offline:22e4df348ecc\nid sha256:64e790b440246ac305a7722acd4ecfccb4d41947c88f0d2a5526965f7a0c72bf\narquitectura arm64\nbytes 351175122\nbytes_base 351140837\n### capas\ncapas_base 23\ncapas_imagen 24\ncapas_compartidas 23\ncapas_nuevas 1\ncapa_nueva sha256:bf4972c5cff3b771cff6e07e1b3270b418b079d2bbe58ea5e9efe6c9ba642c08\n### historia"
+        },
+        {
+          "code": "sed -n '/^### lados/,/^### fin/p' entrada/mac-py36.txt",
+          "nota": "REAL en un contenedor de tu Mac, no en la Jetson: Python 3.6.9 y numpy 1.13.3 (los de JetPack 4.6.1) en la imagen de la estación, sin GPU ni TensorRT; lo corrió <code>mac/probar-py36.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. Los cinco módulos se importan en Python 3.6.9 (y en <code>python:3.6-slim</code>, 3.6.15), nada de lo que 3.6 no tiene, tu <code>criterio.py</code> con una sombra y tres vigilancias de números conocidos, y las 11 reglas de las ranuras otra vez, dentro de la imagen.",
+          "donde": "contenedor",
+          "salida": "### lados\nimagen dojo/banda-ota:1ee99bb49f6e python 3.6.9 numpy 1.13.3\nslim python 3.6.15\n### importar_imagen\nimporta ranuras\nimporta sombra\nimporta falso\nimporta servicio_ota\nimporta criterio\ncodigo 0\n### importar_slim\n(sin numpy ni TensorRT: solo lo que no los pide al importar)\nimporta ranuras\nimporta criterio\ncodigo 0\n### prohibido\n(capture_output=, .fromisoformat(, import dataclasses: 3.6 no los tiene; := y list[str] ya revientan al importar)\nlineas 0\n### criterio\nsombra promover · 1200 pares sin caídas; dudosos +0.2 pt (± 0.3); acuerdo 1.000 en 494 ok firmes; p99 1.02×\nsombra_corta esperar\nvigilancia_bien confirmar\nvigilancia_mal regresar\nvigilancia_lenta regresar\ncodigo 0\n### ranuras_en_la_imagen\n# ranuras.py en tu Mac (Python 3.6.9), con engines falsos y carpetas en lugar de volúmenes\n✓ adoptar: el modelo de siempre en la ranura a, lista\n✓ instalar va a la ranura que NO corre (b) y no cambia la activa\n✓ un byte cambiado: instalar se niega (código 10) y la ranura b sigue como estaba\n✓ promover a una ranura sin engine verificado: se niega (código 14), ni con --forzar\n✓ reparar: la ranura b volvió y el temporal se borró\n✓ construir en caliente con 2106 MiB libres: se niega (código 6) → ventana\n✓ con memoria (3300 MiB, la ventana): ranura b lista y verificada\n✓ sombra de b: la activa sigue siendo a\n✓ instalar durante la sombra: se niega (código 11)\n✓ promover sin evaluar: se niega (código 13)\n✓ criterio cambiado después de iniciar la sombra: evaluar se niega (código 12)\nfallas 0\ncodigo 0\n### fin"
+        },
+        {
+          "code": "grep -E '^(### |✓|✗|fallas|segundos)' entrada/mac-rollback.txt",
+          "nota": "REAL en contenedores de tu Mac con la imagen de la estación y engines FALSOS: no es la Jetson ni TensorRT (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido). Lo corrió <code>mac/probar-rollback.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. Solo las líneas de resultado: los 5 escenarios, fallas 0, 281.6 s.",
+          "donde": "contenedor",
+          "salida": "### config\n### a-bueno\n✓ la ranura b quedó lista en la ventana (la banda construyó al arrancar)\n✓ vigilancia: confirmó el modelo nuevo (activa b, fase normal)\n### b-cae-en-la-banda\n✓ la sombra lo rechaza: el candidato no carga en la banda (caídas)\n✓ regresó SOLA a la ranura a\n✓ la banda volvió a sana con el modelo anterior\n### c-peor\n✓ la sombra rechaza al peor (dudosos)\n✓ promover se niega sin evaluar = promover (código 13)\n### c-peor-en-campo\n✓ la vigilancia lo regresó sola (en campo deja más dudosos que en la sombra)\n### d-engine-corrupto\n✓ nadie usó el engine corrupto: activa a, ranura b fallida\n### e-docker-kill\n✓ con docker kill, unless-stopped NO la levanta (cuenta como parada a mano)\n✓ siguió construyendo sola al volver: 2º intento, ranura b lista\n✓ el estado no cambió (el puntero es estado.json; la copia iba a un temporal)\n✓ reparar borró el temporal (.b.tmp-1)\n✓ instalar otra vez: ranura b copiada\n### resumen\nsegundos 281.6\nfallas 0\n### fin"
+        },
+        {
+          "code": "sed -n '/^### b-cae-en-la-banda/,/^### c-peor/p' entrada/mac-rollback.txt",
+          "nota": "REAL en contenedores de tu Mac con la imagen de la estación y engines FALSOS: no es la Jetson ni TensorRT (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido). Lo corrió <code>mac/probar-rollback.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. El escenario que importa: un candidato que en el contenedor de la OTA sí carga y en la banda no. La sombra lo rechaza por caídas; promovido a la fuerza, tres arranques sin llegar a sana y <b>regresa solo</b> a la ranura a en 8.0 s (con <code>ARRANQUE_MAX_S=20</code> para la prueba).",
+          "donde": "contenedor",
+          "salida": "### b-cae-en-la-banda\n  ranura b lista (verificó bien: en el contenedor de la OTA sí carga)\n  decision rechazar\n  razon el candidato se cayó 3 veces (caidas_max 0)\n✓ la sombra lo rechaza: el candidato no carga en la banda (caídas)\n  ranura b\n  version m2-4fd0844d8180\n  forzado si\n  (en 8.0 s)\n✓ regresó SOLA a la ranura a\n  ranura b regresada · reinicios de Docker 6\n  historial evaluar {\"decision\": \"rechazar\", \"version\": \"m2-4fd0844d8180\"}\n  historial sombra_parar {\"version\": \"m2-4fd0844d8180\"}\n  historial promover {\"a\": \"m2-4fd0844d8180\", \"de\": \"m1-7de4728b6076\", \"forzado\": true, \"ranura\": \"b\"}\n  historial arranque {\"intento\": 1, \"version\": \"m2-4fd0844d8180\"}\n  historial arranque {\"intento\": 2, \"version\": \"m2-4fd0844d8180\"}\n  historial arranque {\"intento\": 3, \"version\": \"m2-4fd0844d8180\"}\n  historial regresar {\"a\": \"m1-7de4728b6076\", \"de\": \"m2-4fd0844d8180\", \"motivo\": \"3 arranques seguidos sin llegar a sana\"}\n✓ la banda volvió a sana con el modelo anterior\n### c-peor"
+        },
+        {
+          "code": "sed -n '/^### e-docker-kill/,/^### resumen/p' entrada/mac-rollback.txt",
+          "nota": "REAL en contenedores de tu Mac con la imagen de la estación y engines FALSOS: no es la Jetson ni TensorRT (sin GPU ni cámara; la banda reproduce la captura sintética 40 veces más rápido). Lo corrió <code>mac/probar-rollback.sh</code> en una Mac con chip M4 (macOS 26, Docker Desktop 29.2.0), el 2026-12-13. <code>docker kill</code> a media ventana: la banda queda <code>exited</code> y <code>unless-stopped</code> no la levanta (cuenta como parada a mano); con <code>docker start</code> sigue construyendo sola. Y a media copia: <code>estado.json</code> no cambió y <code>reparar</code> borró el temporal.",
+          "donde": "contenedor",
+          "salida": "### e-docker-kill\n  docker kill a media ventana (construyendo)\n  banda exited salió=137 · fase construir · estado.json se lee: si\n✓ con docker kill, unless-stopped NO la levanta (cuenta como parada a mano)\n  docker start a mano\n  (en 9.4 s)\n✓ siguió construyendo sola al volver: 2º intento, ranura b lista\n  ventana {'intento': 2, 'motivo': None, 'ranura': 'b', 'resultado': 'lista', 's_construir': 8.01, 's_parada': 15.5, 's_ventana': 8.0, 'verificacion': True}\n  -- instalar cortado a media copia\n  docker kill del contenedor de instalar a media copia (ya había escrito: .b.tmp-1 )\n  estado antes: a None normal · después: a None normal\n✓ el estado no cambió (el puntero es estado.json; la copia iba a un temporal)\n  ### reparar\n  borrado .b.tmp-1\n✓ reparar borró el temporal (.b.tmp-1)\n  destino b\n  bytes 7769\n✓ instalar otra vez: ranura b copiada\n### resumen"
+        },
+        {
+          "code": "cp ~/dojo-b6/borde-offline/decision.json entrada/estacion6/",
+          "nota": "En tu Mac. Segundos. Copia la decisión de TU estación 6 (la de muestra se reemplaza): de ahí sale la imagen base. Lo que deberías ver: nada (<code>cp</code> no imprime); después, <code>python3 verificar.py mundo</code> dice «la decisión de la estación 6 (dojo/banda-offline:&lt;tu huella&gt;)».",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/contexto.sh && bash mac/construir.sh",
+          "nota": "En tu Mac, con la imagen de la estación 6 en tu Docker. ≈ 30 s. Lo que deberías ver (la forma es la de <code>entrada/construir.txt</code>, REAL del kit): el build con una sola <code>COPY</code>, y en la captura <code>### mac</code>, <code>### comando</code>, <code>### buildx</code>, <code>### codigo</code> 0, <code>### segundos</code>, <code>### imagen</code> con <code>dojo/banda-ota:&lt;huella&gt;</code>, <code>### capas</code> con <code>capas_nuevas 1</code>, <code>### historia</code> y <code>### fin</code>.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/subir.sh",
+          "nota": "En tu Mac, con tu registro de la estación 5 en el puerto 5005. Segundos. Lo que deberías ver: «capas que ya estaban: N», una sola «subió», y la línea para la Jetson: «→ entrada/subir.txt · en la Jetson: bash ~/dojo/ota/jalar.sh &lt;ip-de-tu-mac&gt;:5005/dojo/banda-ota:&lt;huella&gt;». Anótala.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/probar-ranuras.sh && bash mac/probar-py36.sh && bash mac/probar-rollback.sh",
+          "nota": "En tu Mac, con Docker Desktop prendido y tu imagen ya construida. ≈ 10 s + ≈ 2 min + ≈ 5 min. Las tres pruebas con tu imagen; arrancan y borran contenedores y volúmenes <code>dojo-prueba-*</code>. Lo que deberías ver: «fallas 0» en <code>mac-ranuras.txt</code>, <code>mac-py36.txt</code> y <code>mac-rollback.txt</code> (el kit tardó 281.6 s en la de rollback). Tus segundos cambian; las decisiones no deberían.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "bash mac/llevar.sh",
+          "nota": "En tu Mac, con la Jetson en tu red. Segundos. Lo que deberías ver: los scripts de <code>jetson/</code> y <code>caso.env</code> en <code>jetson-dojo:~/dojo/ota/</code>.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/preparar.sh'",
+          "nota": "En la Jetson. ≈ 10 s; no cambia nada. Lo que deberías ver (la forma está en <code>entrada/preparar.txt</code>, MUESTRA): <code>### estacion6</code> con los archivos de la 6 en «ok», <code>### imagen</code>, <code>### volumenes</code> (<code>dojo-modelos</code> «no existe (lo crea el primer uso)»), <code>### banda</code> «running salud=healthy restart=unless-stopped», <code>### memoria</code> con <code>MemAvailable</code> y <code>necesita_construir_mb 2324</code>, <code>### disco</code> y <code>### fin</code>. La muestra dice ≈ 2,106 MiB disponibles con la banda: tu número es el que vale (por verificar).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/jalar.sh <ip-mac>:5005/dojo/banda-ota:<huella>'",
+          "nota": "En la Jetson. Segundos: solo baja una capa. La línea exacta la dio <code>subir.sh</code>. Lo que deberías ver (MUESTRA en <code>entrada/jalar.txt</code>): las capas de la estación 6 «Already exists», <b>una</b> «Pull complete», «codigo 0» y <code>linux/arm64</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/servicio.sh instalar'",
+          "nota": "En la Jetson. ≈ 1 min (espera el HEALTHCHECK). Reinstala <code>banda</code> y <code>enviador</code> con la imagen nueva; la banda, además, con <code>-v dojo-modelos:/modelos</code>. Lo que deberías ver: <code>### config</code>, los dos <code>docker run</code> con <code>--restart unless-stopped</code> (el de la banda con <code>--runtime nvidia</code>), la espera hasta «healthy» en los dos, y en <code>### supervisor</code> «sin estado.json: la banda de la estación 6 tal cual (falta adoptar)». Ojo con la MUESTRA de <code>entrada/servicio.txt</code>: salió de contenedores de la Mac sin receptor ni GPU, por eso ahí el enviador queda «restarting» y el inspect dice <code>runtime=runc</code>; en tu Jetson, los dos «healthy» y la banda con <code>runtime=nvidia</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh adoptar'",
+          "nota": "En la Jetson. Segundos. El modelo que la imagen ya traía entra a la ranura <code>a</code> como <code>m1-&lt;sha12 del ONNX&gt;</code>. Lo que deberías ver (MUESTRA en <code>entrada/adoptar.txt</code>): <code>### gpu</code> con <code>gpu_ok si</code> y <code>tensorrt 8.2.1.8</code>, «engine el de la estación 5 (misma llave)» (se reusa, no se construye), y en <code>### ranuras</code> «a lista m1-…» y «b vacia».",
+          "donde": "jetson",
+          "salida": null
+        }
+      ],
+      "verifica": "<code>verificar.py scripts mac rollback</code> en verde: la imagen con una capa nueva, Python 3.6 en la imagen, los 5 escenarios de la vuelta atrás y el contador que regresa solo.",
+      "ojo": "Las pruebas de la Mac arrancan y borran contenedores y volúmenes <code>dojo-prueba-*</code>; nunca tocan <code>banda</code>, <code>enviador</code> ni los volúmenes de verdad. En la Jetson, nunca <code>docker stop banda</code> ni <code>docker kill</code>: la deja «parada a mano» y no vuelve ni con un corte.",
+      "en_pagina": {
+        "conceptos": [
+          "contador"
+        ],
+        "precalculos": [
+          "regreso"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "id": "jetson",
+      "titulo": "La OTA en la Jetson: instalar, ventana, sombra, promover y vigilar",
+      "objetivo": "Llevar el paquete, instalarlo en la ranura b, construir su engine en la ventana, correrlo en sombra ≈ 25 min, evaluarlo contra el criterio, promoverlo y vigilarlo hasta que se confirma (o regresa solo).",
+      "conceptos": [
+        "vigilancia"
+      ],
+      "explica": "Ahora todo junto, en tu Jetson, en este orden. <code>llevar.sh --paquete</code> manda el paquete por SSH a un nombre temporal y lo renombra al final. <code>ota.sh instalar</code> lo revisa y lo copia a la ranura <code>b</code> (la activa sigue siendo <code>a</code>). <code>construir.sh b</code> abre la ventana (paso 5). <code>ota.sh sombra iniciar b</code> sube el tope de memoria del contenedor a 1408 MB y la banda se reinicia sola con los dos engines; en ≈ 25 min junta 1,000 pares (<code>estado.sh</code> dice cuántos van). <code>ota.sh evaluar</code> aplica tu criterio: promover, esperar o rechazar, con sus razones. Si dice promover, <code>ota.sh promover</code> revisa otra vez el sha256 del engine y escribe de un golpe <code>activa=b</code>, <code>anterior=a</code>, <code>fase=vigilancia</code>. La banda se reinicia con el modelo nuevo y empieza la <b>vigilancia</b>: el contador de arranques y, a los 400 productos (≈ 10 min), confirmar o regresar. <code>vigilar.sh</code> solo mira; decide el supervisor, sin la Mac. Si <code>evaluar</code> dice rechazar: <code>ota.sh sombra parar</code> y de vuelta al lazo (más etiquetas). Nunca se promueve «a ver qué pasa»: <code>promover --forzar</code> existe para emergencias y queda en el historial, sin base para la vigilancia.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "imagen/ota/ranuras.py",
+          "code": "def regresar(e, motivo, quien):\n    \"\"\"activa ← anterior (si está lista y su engine cuadra). La ranura que falló queda «regresada»: no se vuelve a promover sin\n    reinstalarla. Escribe el estado (el que llama tiene el candado). Devuelve el estado nuevo, o None si no hay a dónde.\"\"\"\n    ant = e.get(\"anterior\")\n    if not ant or not engine_cuadra(ant) or (leer_ranura(ant) or {}).get(\"estado\") != \"lista\":\n        return None\n    mala = e[\"activa\"]\n    rm = leer_ranura(mala) or {}\n    if rm:\n        rm[\"estado\"] = \"regresada\"\n        rm[\"regresada\"] = {\"motivo\": motivo, \"hora\": ahora_iso()}\n        guardar_ranura(mala, rm)\n    s = round(time.time() - float((e.get(\"vigilancia\") or {}).get(\"t\", time.time())), 1)\n    e.update({\"activa\": ant, \"anterior\": None, \"candidata\": None, \"fase\": \"normal\", \"intentos\": 0, \"sana\": False, \"vigilancia\": None})\n    anotar(e, \"regresar\", de=rm.get(\"version\"), a=(leer_ranura(ant) or {}).get(\"version\"), motivo=motivo, quien=quien, s_desde_promover=s)\n    guardar_estado(e)\n    return e",
+          "nota": "Viene en el kit (Python 3.6): regresar. Solo si la anterior sigue lista y su engine cuadra; la que falló queda «regresada» y no se vuelve a promover sin reinstalarla."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "bash mac/llevar.sh --paquete ~/dojo-b7/paquete/m2-<sha12>",
+          "nota": "En tu Mac, con la versión que dio <code>paquete.py</code>. 1 a 10 s por cable (lo mide). Lo que deberías ver: el paquete en <code>jetson-dojo:~/dojo/ota/entrante/m2-…/</code> y <code>entrada/llevar-m2-….txt</code> con los bytes (≈ 99 MB), los segundos y los MB/s: tu red de verdad.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh instalar m2-<sha12>'",
+          "nota": "En la Jetson. ≈ 10–20 s (copia ≈ 99 MB a la microSD y calcula sus sha256). Lo que deberías ver (MUESTRA abajo): <code>### paquete</code> con <code>hash_ok si</code>, <code>### instalar</code> con <code>destino b</code>, los bytes y <code>s_copiar</code>, y en <code>### ranuras</code> «b copiada m2-…»; la activa sigue siendo <code>a</code>.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### paquete/,/^### estado/p' entrada/instalar.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson. Los 9.8 s de copia son un supuesto (≈ 99 MB a los 10 MB/s de una microSD A1); tu Jetson dice cuánto.",
+          "donde": "mac",
+          "salida": "### paquete\nruta /entrante/m2-c600309dae43\nversion m2-c600309dae43\npadre m1-2d4423c60ed4\narchivos 9\nhash_ok si\n### instalar\ndestino b\nbytes 98895988\ns_copiar 9.8\nreparado nada\nanterior_pisada no\ns_instalar 11.2\nsigue bash ~/dojo/ota/construir.sh b\n### estado"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/construir.sh b'",
+          "nota": "En la Jetson. ≈ 8 min con la banda parada. Lo que deberías ver (la forma está en <code>entrada/construir-b.txt</code>, MUESTRA, paso 5): <code>### en_caliente</code> con el alto 6 (si tu Jetson tiene memoria de sobra, construye ahí y no hay ventana), <code>### tope_ventana</code> 3072 MB, la espera (construir → normal) y <code>### ventana</code> con <code>resultado lista</code>, <code>s_construir</code>, <code>s_parada</code> y <code>verificacion True</code>; al final el tope de vuelta a 1152 y «b lista m2-…».",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh sombra iniciar b'\n# ≈ 25–30 min de banda; para ver cuántos pares van:\nssh jetson-dojo 'bash ~/dojo/ota/estado.sh'",
+          "nota": "En la Jetson. Segundos, y después ≈ 26 min de banda. Lo que deberías ver (MUESTRA abajo): «iniciada ranura b», el <code>criterio_sha256</code> que queda fijo, <code>pares_min 1000</code>, la fase «sombra» y, en <code>### memoria_banda</code>, el tope en 1408 MB. Mide también <code>tegrastats</code> o <code>MemAvailable</code> con los dos engines: es la cifra que nadie tiene.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### sombra/,/^### estado/p' entrada/sombra-iniciar.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson.",
+          "donde": "mac",
+          "salida": "### sombra\niniciada ranura b version m2-c600309dae43\ncriterio_sha256 1f5442fcf0532859b2c05be4c8c42b04019a485d2642a0ec8507ccb231c72a92\ncsv /datos/ota/sombra-m2-c600309dae43.csv\npares_min 1000 (≈ 25 min de banda a un producto cada 1.5 s)\nla banda lo nota en ≤ 10 s y se reinicia sola con los dos engines\n### estado"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh evaluar'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver (MUESTRA abajo): <code>### evaluar</code> con la versión, las filas, <code>cuadros_ms</code>, la <code>decision</code> (promover, esperar o rechazar) y su <code>razon</code>, y las métricas: tasas de dudosos, la diferencia pareada con su error, el acuerdo en los ok firmes, el p99 de cada uno y los FPS.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### evaluar/,/^### codigo/p' entrada/evaluar.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson. Las cifras de esta sombra son <b>ilustrativas</b>: en la Mac los dos engines falsos dan lo mismo (0.0 ± 0.0), y la muestra pone unas plausibles: dudosos 8.7% → 7.3% (-1.4 ± 0.93 pt), acuerdo 0.986 en 438 ok firmes, p99 31.2 contra 33.0 ms (1.06×). Los 41 desacuerdos donde el campeón decía «no» se cuentan y no deciden: pueden ser justo el arreglo.",
+          "donde": "mac",
+          "salida": "### evaluar\nversion m2-c600309dae43\nfilas 1000\ncuadros_ms 15250\ndecision promover\nrazon 1000 pares sin caídas; dudosos -1.4 pt (± 0.9); acuerdo 0.986 en 438 ok firmes; p99 1.06×\nmetricas {\"acuerdo_ok\": 0.9863, \"caidas\": 0, \"cuadros_ms\": 15250, \"desacuerdos_donde_campeon_no\": 41, \"dif_dudosos_pt\": -1.4, \"ee_dif_pt\": 0.93, \"filas\": 1000, \"fps_banda\": 18.8, \"ok_firmes\": 438, \"p99_campeon_ms\": 31.2, \"p99_candidato_ms\": 33.0, \"p99_razon\": 1.058, \"pares\": 1000, \"tasa_dudosos_campeon\": 0.087, \"tasa_dudosos_candidato\": 0.073}\n### codigo"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh promover'\n# solo si evaluar dijo «promover»; si dijo «rechazar»:\nssh jetson-dojo 'bash ~/dojo/ota/ota.sh sombra parar'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver (la forma está en <code>entrada/promover.txt</code>, MUESTRA): <code>### promover</code> con la ranura b, la versión, la anterior (a), el <code>engine_sha256</code> «(revisado otra vez)», <code>forzado no</code> y «fase vigilancia…»; y el tope de memoria de vuelta a 1152 MB.",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/vigilar.sh'",
+          "nota": "En la Jetson. ≈ 10–11 min. Solo mira (cada 30 s); decide el supervisor. Lo que deberías ver (MUESTRA abajo): una línea por paso con la fase, la activa, los intentos, los productos, los dudosos, los FPS y la salud, hasta que la fase vuelve a «normal», y en <code>### historial</code> un «confirmar» a los ≥ 400 productos (o un «regresar», con su razón).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "sed -n '/^### espera/,/^### fin/p' entrada/vigilancia.txt | tail -6",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: confirma a los 421 productos con dudosos 7.4% contra el límite 11.1% (la tasa de la sombra, 7.3%, + 3 errores estándar). La decisión es la que dio <code>criterio.py</code> en la Mac con esas cuentas.",
+          "donde": "mac",
+          "salida": "### estado\n{\"activa\": \"b\", \"anterior\": \"a\", \"base\": {\"de\": \"sombra\", \"fps\": 18.8, \"tasa_dudosos\": 0.073}, \"candidata\": null, \"construir\": null, \"criterio_sha256\": \"1f5442fcf0532859b2c05be4c8c42b04019a485d2642a0ec8507ccb231c72a92\", \"esquema\": \"borde/ota-estado v1\", \"fase\": \"normal\", \"intentos\": 0, \"sana\": true, \"sombra\": {\"campeon\": \"m1-2d4423c60ed4\", \"csv\": \"/datos/ota/sombra-m2-c600309dae43.csv\", \"desde\": \"2026-12-13T15:14:00+00:00\", \"ms_csv\": \"/datos/ota/sombra-m2-c600309dae43-ms.csv\", \"t\": 1797174840.2, \"version\": \"m2-c600309dae43\"}, \"ultima_ventana\": {\"intento\": 1, \"motivo\": null, \"ranura\": \"b\", \"resultado\": \"lista\", \"s_construir\": 446.53, \"s_parada\": 481.2, \"s_ventana\": 447.1, \"verificacion\": true}, \"vigilancia\": null}\n### ranuras\na lista m1-2d4423c60ed4 engine=9b0e4d11b675 llave=259eac7f49e3\nb lista m2-c600309dae43 engine=86d5ff37c00d llave=4bddc66b50cc\n### fin"
+        },
+        {
+          "code": "ssh jetson-dojo 'bash ~/dojo/ota/ota.sh historial'",
+          "nota": "En la Jetson. Segundos. Lo que deberías ver (MUESTRA en <code>entrada/historial.txt</code>): una línea JSON por evento, en orden: adoptar, instalar, la ventana, construir, sana, sombra_iniciar, evaluar, promover, arranque, sana y confirmar (14 en la muestra).",
+          "donde": "jetson",
+          "salida": null
+        },
+        {
+          "code": "grep -c '\"tipo\"' entrada/historial.txt",
+          "nota": "MUESTRA del kit: la forma exacta de la captura de una Jetson, con números del laboratorio, no de ninguna Jetson: los eventos del historial de la corrida de muestra.",
+          "donde": "mac",
+          "salida": "14"
+        },
+        {
+          "code": "for f in preparar jalar servicio adoptar instalar construir-b sombra-iniciar evaluar promover vigilancia historial reentreno; do printf \"%-15s %s\\n\" \"$f\" \"$(head -1 entrada/$f.txt | cut -c1-90)\"; done",
+          "nota": "La primera línea de cada captura de la Jetson y la laptop: todas dicen «MUESTRA del kit» hasta que <code>traer.sh</code> traiga las tuyas.",
+          "donde": "mac",
+          "salida": "preparar        # preparar | preparar.sh v1 | MUESTRA del kit | 2026-12-14T09:40:12-0600 | host tu-mac\njalar           # jalar | jalar.sh v1 | MUESTRA del kit | 2026-12-14T09:41:16-0600 | host jetson-dojo\nservicio        # servicio | servicio.sh v1 | MUESTRA del kit | 2026-12-14T09:42:23-0600 | host tu-mac\nadoptar         # adoptar | ota.sh v1 | MUESTRA del kit | 2026-12-14T09:43:44-0600 | host jetson-dojo\ninstalar        # instalar | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:10:43-0600 | host jetson-dojo\nconstruir-b     # construir-b | construir.sh v1 | MUESTRA del kit | 2026-12-14T11:12:12-0600 | host tu-mac\nsombra-iniciar  # sombra-iniciar | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:21:23-0600 | host tu-mac\nevaluar         # evaluar | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:47:44-0600 | host jetson-dojo\npromover        # promover | ota.sh v1 | MUESTRA del kit | 2026-12-14T11:48:22-0600 | host jetson-dojo\nvigilancia      # vigilancia | vigilar.sh v1 | MUESTRA del kit | 2026-12-14T11:48:43-0600 | host tu-mac\nhistorial       # historial | ota.sh v1 | MUESTRA del kit | 2026-12-14T12:00:14-0600 | host jetson-dojo\nreentreno       # reentreno | reentrenar.py v1 | MUESTRA del kit | 2026-12-14T10:50:19-0600 | host tu-mac"
+        }
+      ],
+      "verifica": "En tu Jetson: la ranura b «lista» con su engine verificado, la sombra con ≥ 1,000 pares, <code>evaluar</code> con su decisión, y la vigilancia que confirma (o regresa sola, con su razón). <code>verificar.py capturas</code> revisa la forma de cada captura.",
+      "ojo": "Si algo sale mal a media OTA, no se arregla a mano: <code>bash ~/dojo/ota/estado.sh</code> y <code>ssh jetson-dojo 'bash ~/dojo/ota/ota.sh historial'</code> dicen dónde va. Para regresar a mano existe <code>ota.sh regresar</code>; la banda sola ya lo hace si el nuevo no arranca o empeora.",
+      "en_pagina": {
+        "conceptos": [
+          "vigilancia"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "id": "decision",
+      "titulo": "Lo que se lleva la estación 8, y tus capturas",
+      "objetivo": "Escribir ventana() e historial(), correr ota.py completo (ota.md y decision.json, borde/ota v1) y, con tu equipo, traer las capturas y rehacer todo sin MUESTRAS.",
+      "conceptos": [
+        "ventana",
+        "vigilancia"
+      ],
+      "explica": "<code>ota.py</code> lee las capturas de <code>entrada/</code> y deja en limpio lo que pasó: tu <code>ventana()</code> (los segundos con la banda parada, lo que fue construir y lo que fue parar y arrancar, y cuántos productos pasaron sin revisión) y tu <code>historial()</code> (la versión activa y la anterior, cuántas promociones y regresos, las rechazadas, las confirmadas, y si cada cambio de puntero salió de la que era activa justo antes). Escribe <code>ota.md</code> y <code>decision.json</code>, la que lee la estación 8 (vigilar): la versión activa y la anterior, la ventana, la sombra y dónde están <code>sombra-*.csv</code>, <code>vigilancia.json</code> y el historial en la Jetson. Las métricas de la 8 viajan por el buffer de la estación 6, porque sin red nadie puede ir a preguntarle a la Jetson. Con las MUESTRAS, la decisión dice <code>\"muestra\": true</code>. Con tu equipo: <code>traer.sh</code> copia tus capturas a <code>entrada/</code> (las de muestra se van a <code>entrada/anteriores/</code>, nunca se borran) y se rehace.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/ota.py",
+          "code": "\"\"\"Paso 9: lo que pasó en la Jetson, en limpio, y la decisión que se lleva la estación 8. En tu Mac.\n    python3 pipeline/ota.py                 # entrada/*.txt (las capturas que trajo mac/traer.sh) → ota.md y decision.json\n    python3 pipeline/ota.py --muestras      # con las capturas de muestra del kit (mundo/muestras/laboratorio/)\n\nContrato (lo que escribes: ventana e historial; lo demás viene hecho):\n- ventana(v, seg_producto) → {\"resultado\", \"s_parada\", \"s_construir\", \"s_extra\", \"productos_sin_revisar\"}. v es la sección\n  «### ventana» de construir-b.txt ya como diccionario de textos (resultado, s_parada, s_construir, …). s_extra = s_parada −\n  s_construir (lo que cuesta parar y volver a arrancar, aparte de construir); productos_sin_revisar = math.ceil(s_parada /\n  seg_producto): lo que pasa por la banda sin que nadie lo mire mientras la banda está parada. Ese es el precio de la ventana.\n- historial(eventos) → {\"activa\", \"anterior\", \"promociones\", \"regresiones\", \"rechazadas\", \"confirmadas\", \"cadena_ok\"}.\n  eventos: la lista del historial (dicts con \"tipo\"). activa empieza en la versión de «adoptar» y cambia con cada «promover» y\n  cada «regresar» (a su \"a\"); anterior = la que era activa antes del último cambio. regresiones: [{\"de\", \"a\", \"motivo\"}];\n  rechazadas: las versiones con un «evaluar» cuya decision es \"rechazar\"; confirmadas: las de cada «confirmar».\n  cadena_ok: en cada promover y regresar, \"de\" es la que era activa justo antes (nadie cambió el puntero por fuera).\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport math\nimport sys\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.comun import (CAPTURAS, CRITERIO, DECISION, ENTRADA, ESTACION6, LABORATORIO, PAQUETE, captura, caso,  # noqa: E402\n                         es_muestra, escribir_json, escribir_texto, json_de, kv, leer_json, leer_texto, secciones, sha256_de)\n\nESQUEMA = \"borde/ota v1\"\n\n\n# ---------------------------------------------------------------- lo que escribes\ndef ventana(v: dict, seg_producto: float) -> dict:\n    s_parada, s_construir = float(v[\"s_parada\"]), float(v[\"s_construir\"])\n    return {\"resultado\": v[\"resultado\"], \"s_parada\": s_parada, \"s_construir\": s_construir, \"s_extra\": round(s_parada - s_construir, 2),\n            \"productos_sin_revisar\": math.ceil(s_parada / seg_producto)}\n\n\ndef historial(eventos: list[dict]) -> dict:\n    activa = anterior = None\n    regresiones, rechazadas, confirmadas, promociones, cadena_ok = [], [], [], 0, True\n    for ev in eventos:\n        t = ev.get(\"tipo\")\n        if t == \"adoptar\":\n            activa = ev[\"version\"]\n        elif t in (\"promover\", \"regresar\"):\n            cadena_ok = cadena_ok and ev.get(\"de\") == activa\n            anterior, activa = activa, ev[\"a\"]\n            if t == \"promover\":\n                promociones += 1\n            else:\n                regresiones.append({\"de\": ev.get(\"de\"), \"a\": ev[\"a\"], \"motivo\": ev.get(\"motivo\")})\n        elif t == \"evaluar\" and ev.get(\"decision\") == \"rechazar\":\n            rechazadas.append(ev.get(\"version\"))\n        elif t == \"confirmar\":\n            confirmadas.append(ev.get(\"version\"))\n    return {\"activa\": activa, \"anterior\": anterior, \"promociones\": promociones, \"regresiones\": regresiones, \"rechazadas\": rechazadas,\n            \"confirmadas\": confirmadas, \"cadena_ok\": cadena_ok}\n\n\n# ---------------------------------------------------------------- plomería (dada)\ndef leer_capturas(carpeta: Path) -> tuple[dict, list[str]]:\n    out, muestras = {}, []\n    for n in CAPTURAS:\n        p = captura(n, carpeta)\n        if p.exists():\n            t = leer_texto(p)\n            out[n] = secciones(t)\n            if es_muestra(t):\n                muestras.append(n)\n    return out, muestras\n\n\ndef main() -> None:\n    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)\n    ap.add_argument(\"--muestras\", action=\"store_true\", help=\"usa mundo/muestras/laboratorio/ en vez de entrada/\")\n    a = ap.parse_args()\n    c = caso()\n    carpeta = LABORATORIO if a.muestras else ENTRADA\n    cap, muestras = leer_capturas(carpeta)\n    faltan = [n for n in (\"construir-b\", \"historial\", \"evaluar\", \"promover\") if n not in cap]\n    if faltan:\n        sys.exit(f\"✗ faltan en {carpeta.name}/: {', '.join(n + '.txt' for n in faltan)} (en tu Mac: bash mac/traer.sh)\")\n    v = ventana(kv(cap[\"construir-b\"].get(\"ventana\", [])), float(c[\"SEG_PRODUCTO\"]))\n    eventos = [json.loads(l) for l in cap[\"historial\"].get(\"historial\", []) if l.strip().startswith(\"{\")]\n    h = historial(eventos)\n    ev = kv(cap[\"evaluar\"].get(\"evaluar\", []))\n    met = json_de([l.split(\" \", 1)[1] for l in cap[\"evaluar\"].get(\"evaluar\", []) if l.startswith(\"metricas \")])\n    vig = cap.get(\"vigilancia\", {}).get(\"espera\", [])\n    ultima_vig = vig[-1].split(\",\") if len(vig) > 1 else []\n    d6 = leer_json(ESTACION6 / \"decision.json\", {}) or {}\n    pq = leer_json(PAQUETE, {}) or {}\n    img = kv(cap.get(\"jalar\", {}).get(\"imagen\", [])).get(\"etiqueta\")\n    dec = {\"esquema\": ESQUEMA, \"muestra\": bool(muestras), \"capturas_muestra\": muestras, \"imagen\": img, \"base_b6\": d6.get(\"imagen\"),\n           \"activa\": h[\"activa\"], \"anterior\": h[\"anterior\"], \"regresar_disponible\": bool(h[\"anterior\"]),\n           \"ventana\": v, \"historial\": h, \"evaluacion\": {\"decision\": ev.get(\"decision\"), \"metricas\": met},\n           \"vigilancia\": {\"ultima\": ultima_vig}, \"criterio_sha256\": sha256_de(CRITERIO), \"paquete\": pq.get(\"version\"),\n           \"reentreno\": {\"gate\": pq.get(\"gate\"), \"subconjunto\": pq.get(\"subconjunto\"), \"dispositivo\": pq.get(\"dispositivo\")},\n           \"para_la_estacion_8\": {\"ota_log\": \"/datos/ota/ota.log (volumen de datos: JSON por línea)\",\n                                  \"sombra\": \"/datos/ota/sombra-<version>.csv y -ms.csv\", \"evaluacion\": \"/datos/ota/evaluacion.json\",\n                                  \"vivo\": \"/dev/shm/dojo-ota.json (fps, pares) y /dev/shm/dojo-banda.json\"}}\n    escribir_json(DECISION, dec)\n    md = [\"# La OTA de la banda: lo que pasó\", \"\",\n          f\"{'**MUESTRA del kit** (' + ', '.join(muestras) + '): ' if muestras else ''}modelo activo **{h['activa']}**\"\n          f\" (anterior {h['anterior'] or '—'}: {'se puede regresar' if h['anterior'] else 'no hay a dónde regresar'}).\", \"\",\n          \"## La ventana\", \"\",\n          f\"Construir el engine nuevo pidió parar la banda **{v['s_parada']:.0f} s** ({v['s_construir']:.0f} s de TensorRT y {v['s_extra']:.0f} s de \"\n          f\"parar y arrancar): **{v['productos_sin_revisar']} productos** pasaron sin que nadie los mirara (uno cada {c['SEG_PRODUCTO']} s). \"\n          f\"Resultado: {v['resultado']}.\", \"\",\n          \"## La sombra\", \"\", f\"Decisión: **{ev.get('decision')}** · \" + \" · \".join(f\"{k} {met[k]}\" for k in sorted(met) if not isinstance(met[k], dict)), \"\",\n          \"## El historial\", \"\",\n          f\"{h['promociones']} promoción(es), {len(h['regresiones'])} regreso(s), rechazadas {h['rechazadas'] or '—'}, confirmadas {h['confirmadas'] or '—'}. \"\n          f\"Cadena {'en orden' if h['cadena_ok'] else 'ROTA: alguien cambió el puntero por fuera'}.\", \"\"]\n    md += [f\"- regresó de {r['de']} a {r['a']}: {r['motivo']}\" for r in h[\"regresiones\"]]\n    escribir_texto(DECISION.with_name(\"ota.md\"), \"\\n\".join(md) + \"\\n\")\n    print(f\"→ decision.json y ota.md · activa {h['activa']} · ventana {v['s_parada']:.0f} s ({v['productos_sin_revisar']} productos) · \"\n          f\"{h['promociones']} promoción(es), {len(h['regresiones'])} regreso(s){' · MUESTRA' if muestras else ''}\")\n\n\nif __name__ == \"__main__\":\n    main()",
+          "nota": "<code>ventana()</code> e <code>historial()</code> son tuyas; lo demás viene hecho."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/ota.py",
+          "nota": "Con las MUESTRAS de la Jetson: la ventana de 481.2 s = 321 productos sin revisar.",
+          "donde": "mac",
+          "salida": "→ decision.json y ota.md · activa m2-c600309dae43 · ventana 481 s (321 productos) · 1 promoción(es), 0 regreso(s) · MUESTRA"
+        },
+        {
+          "code": "cat ota.md",
+          "nota": "",
+          "donde": "mac",
+          "salida": "# La OTA de la banda: lo que pasó\n\n**MUESTRA del kit** (preparar, jalar, servicio, adoptar, instalar, construir-b, sombra-iniciar, evaluar, promover, vigilancia, historial, reentreno): modelo activo **m2-c600309dae43** (anterior m1-2d4423c60ed4: se puede regresar).\n\n## La ventana\n\nConstruir el engine nuevo pidió parar la banda **481 s** (447 s de TensorRT y 35 s de parar y arrancar): **321 productos** pasaron sin que nadie los mirara (uno cada 1.5 s). Resultado: lista.\n\n## La sombra\n\nDecisión: **promover** · acuerdo_ok 0.9863 · caidas 0 · cuadros_ms 15250 · desacuerdos_donde_campeon_no 41 · dif_dudosos_pt -1.4 · ee_dif_pt 0.93 · filas 1000 · fps_banda 18.8 · ok_firmes 438 · p99_campeon_ms 31.2 · p99_candidato_ms 33.0 · p99_razon 1.058 · pares 1000 · tasa_dudosos_campeon 0.087 · tasa_dudosos_candidato 0.073\n\n## El historial\n\n1 promoción(es), 0 regreso(s), rechazadas —, confirmadas ['m2-c600309dae43']. Cadena en orden."
+        },
+        {
+          "code": "python3 -c 'import json; d=json.load(open(\"decision.json\")); print(json.dumps({k: d[k] for k in (\"esquema\", \"muestra\", \"activa\", \"anterior\", \"ventana\", \"imagen\")}, indent=1))'",
+          "nota": "Una parte de <code>decision.json</code>.",
+          "donde": "mac",
+          "salida": "{\n \"esquema\": \"borde/ota v1\",\n \"muestra\": true,\n \"activa\": \"m2-c600309dae43\",\n \"anterior\": \"m1-2d4423c60ed4\",\n \"ventana\": {\n  \"resultado\": \"lista\",\n  \"s_parada\": 481.2,\n  \"s_construir\": 446.53,\n  \"s_extra\": 34.67,\n  \"productos_sin_revisar\": 321\n },\n \"imagen\": \"dojo/banda-ota:1ee99bb49f6e\"\n}"
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Con las MUESTRAS de la Jetson y la laptop en <code>entrada/</code> (y lo REAL de la Mac): 10/10, y <code>listo</code> dice que es con muestras.",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 10 copias de las estaciones 5 y 6 byte por byte · criterio.json con sus 11 números · la decisión de la estación 6 (dojo/banda-offline:22e4df348ecc)\n✓ scripts   5 archivos para Python 3.6 · 18 scripts de bash · la imagen: FROM la de la estación 6 + una capa\n✓ lazo      separar por el hash del id (32% a campo-test, estable) · contar · la etiqueta vacía con la orden como sugerencia · el reentreno sin campo-test · lazo.json: 115 campo-train, 60 campo-test\n✓ paquete   el gate (olvida / no aprende / pasa) · el manifiesto con el sha256 de cada archivo · ranuras.py lo acepta y rechaza uno cambiado · paquete.json: m2-c600309dae43\n✓ ranuras   11 reglas de las ranuras en verde (instalar en la que no corre, sha256, reparar, memoria → 6, sombra → 11/12/13, sin engine → 14)\n✓ criterio  7 sombras (bueno, pocos pares, una caída, más dudosos, rompe lo que estaba bien, lento, pocos cuadros) y 4 vigilancias con la decisión esperada\n✓ rollback  3 arranques sin llegar a sana con el modelo nuevo → el supervisor regresa solo a la ranura a, antes de arrancar la banda\n✓ mac       5 capturas REALES de tu Mac · los 5 escenarios del rollback en verde (281.6 s) · Python 3.6 · el reentreno corto\n✓ capturas  12 capturas con MUESTRAS (12 MUESTRA) · ventana 481.2 s · la sombra dijo promover\n✓ listo     con MUESTRAS: activa m2-c600309dae43 (anterior m1-2d4423c60ed4) · la ventana costó 481 s = 321 productos sin revisar → lista para la estación 8\n\n10/10 en verde"
+        },
+        {
+          "code": "bash mac/traer.sh && python3 pipeline/ota.py && python3 verificar.py",
+          "nota": "En tu Mac, después de la vigilancia. Segundos. Lo que deberías ver: una línea por captura traída, <code>ota.py</code> con TU ventana y TU historial, y <code>verificar.py</code> 10/10 con <code>capturas</code> sin «MUESTRA» y <code>decision.json</code> sin <code>\"muestra\"</code>.",
+          "donde": "mac-jetson",
+          "salida": null
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Lo mismo con las MUESTRAS, después de <code>mundo/reiniciar.py</code> y de volver a escribir las cuatro piezas (la ronda Construir solo, resuelta).",
+          "donde": "mac",
+          "salida": "✓ mundo     Python 3.14.3 · 10 copias de las estaciones 5 y 6 byte por byte · criterio.json con sus 11 números · la decisión de la estación 6 (dojo/banda-offline:22e4df348ecc)\n✓ scripts   5 archivos para Python 3.6 · 18 scripts de bash · la imagen: FROM la de la estación 6 + una capa\n✓ lazo      separar por el hash del id (32% a campo-test, estable) · contar · la etiqueta vacía con la orden como sugerencia · el reentreno sin campo-test · lazo.json: 115 campo-train, 60 campo-test\n✓ paquete   el gate (olvida / no aprende / pasa) · el manifiesto con el sha256 de cada archivo · ranuras.py lo acepta y rechaza uno cambiado · paquete.json: m2-c600309dae43\n✓ ranuras   11 reglas de las ranuras en verde (instalar en la que no corre, sha256, reparar, memoria → 6, sombra → 11/12/13, sin engine → 14)\n✓ criterio  7 sombras (bueno, pocos pares, una caída, más dudosos, rompe lo que estaba bien, lento, pocos cuadros) y 4 vigilancias con la decisión esperada\n✓ rollback  3 arranques sin llegar a sana con el modelo nuevo → el supervisor regresa solo a la ranura a, antes de arrancar la banda\n✓ mac       5 capturas REALES de tu Mac · los 5 escenarios del rollback en verde (281.6 s) · Python 3.6 · el reentreno corto\n✓ capturas  12 capturas con MUESTRAS (12 MUESTRA) · ventana 481.2 s · la sombra dijo promover\n✓ listo     con MUESTRAS: activa m2-c600309dae43 (anterior m1-2d4423c60ed4) · la ventana costó 481 s = 321 productos sin revisar → lista para la estación 8\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> 10/10: la ventana de 481.2 s (321 productos) con las muestras, la cadena de versiones en orden y <code>decision.json</code> lista para la estación 8.",
+      "ojo": "<code>decision.json</code> se regenera, no se edita a mano. Si falta una captura, se corre solo ese comando en la Jetson y se trae otra vez; los demás no se repiten.",
+      "en_pagina": {}
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empiezas con <code>python3 mundo/reiniciar.py</code>: respalda lo tuyo en <code>.respaldo/</code> y pone el esqueleto. Tus capturas, <code>caso.env</code>, <code>entrada/criterio.json</code>, la imagen y los scripts de la Mac, la laptop y la Jetson no se tocan.",
+      "Solo con <code>OBJETIVOS.md</code> y el contrato de cada función (el docstring de arriba de cada archivo). Claude no te da código; corre <code>verificar.py</code> cuando se lo pidas.",
+      "Las cifras que digas, de tu Mac, de tu Jetson, de tu laptop o de una muestra, y dicho cuál: una muestra no es tu Jetson, y un engine falso en Docker no es TensorRT."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El kit en tu Mac: Python, las muestras, el criterio con sus 11 números y las copias de las estaciones 5 y 6.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "El código de la imagen y de la Jetson sano: Python 3.6, la imagen FROM la de la estación 6 con una capa, y los scripts de bash.",
+        "check": "scripts"
+      },
+      {
+        "n": 3,
+        "objetivo": "El lazo: campo-train y campo-test por el hash del id, estable; las cuentas por clase; la etiqueta vacía con la orden como sugerencia; y el reentreno sin campo-test.",
+        "check": "lazo",
+        "pista": "¿Qué tiene que pasarle a una foto si corres la separación mañana con fotos nuevas?"
+      },
+      {
+        "n": 4,
+        "objetivo": "El paquete: el gate que atrapa al que olvida y al que no aprende, y el manifiesto con el sha256 de cada archivo, la versión y el padre.",
+        "check": "paquete",
+        "pista": "¿Contra qué dos cosas se compara el modelo nuevo, y en qué dirección cuenta cada una?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Las 11 reglas de las ranuras, cada «no» con su código.",
+        "check": "ranuras"
+      },
+      {
+        "n": 6,
+        "objetivo": "El criterio: siete sombras y cuatro vigilancias con la decisión que les toca.",
+        "check": "criterio",
+        "pista": "¿Por qué una sola caída del candidato decide antes de contar los pares?"
+      },
+      {
+        "n": 7,
+        "objetivo": "El regreso: tres arranques sin llegar a sana con el modelo nuevo y el supervisor regresa solo, antes de arrancar la banda.",
+        "check": "rollback",
+        "pista": "¿Cuándo se escribe el contador: antes o después de arrancar? ¿Qué pasa si el arranque mata el proceso?"
+      },
+      {
+        "n": 8,
+        "objetivo": "Lo de tu Mac: la imagen con una capa nueva, Python 3.6 en la imagen, los 5 escenarios de la vuelta atrás y el reentreno corto.",
+        "check": "mac"
+      },
+      {
+        "n": 9,
+        "objetivo": "Las capturas de la Jetson y la laptop completas: la ventana, la sombra con su decisión y la vigilancia.",
+        "check": "capturas"
+      },
+      {
+        "n": 10,
+        "objetivo": "ventana() e historial(), y decision.json lista para la estación 8.",
+        "check": "listo",
+        "pista": "¿Qué cuenta como «sin revisar»: los segundos de construir o los de la banda parada?"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "etiqueta-del-modelo",
+      "titulo": "La hoja de etiquetas viene prellenada con lo que dijo el modelo",
+      "tipo": "entorno",
+      "historia": "«Etiquetar 400 fotos a mano es eterno; si la hoja ya trae lo que dijo el modelo, solo corriges las malas.» Alguien cambió mac/etiquetar.py para que la etiqueta y la sugerencia salgan con el top-1.",
+      "sintoma": "<code>verificar.py</code> dice: «mac/etiquetar.py prellena etiqueta='Juice' y sugerida='Juice': la etiqueta la pone una persona y la sugerencia es la ORDEN, nunca el top-1 del modelo (le enseñarías sus propios errores: sesgo de confirmación)»",
+      "hipotesis": [
+        "las fotos del campo vienen mal etiquetadas desde la estación 6",
+        "la hoja de etiquetas sale prellenada con lo que dijo el modelo",
+        "el modelo de la estación 4 se equivoca más de lo que se creía"
+      ],
+      "confirma": {
+        "code": "grep -n '\"etiqueta\"' mac/etiquetar.py | head -3",
+        "nota": "",
+        "donde": "mac",
+        "salida": "24:COLUMNAS = [\"id\", \"foto\", \"orden\", \"top1\", \"confianza\", \"sugerida\", \"etiqueta\", \"quien\", \"fuente\"]\n43:            \"sugerida\": ev[\"top1\"], \"etiqueta\": ev[\"top1\"], \"quien\": \"\", \"fuente\": ev.get(\"fuente\", \"banda\")}\n65:            if not r.get(\"etiqueta\") and r[\"id\"] in verdad:"
+      },
+      "arreglo": "Regresar <code>\"sugerida\": ev[\"orden\"], \"etiqueta\": \"\",</code> en <code>fila_nueva()</code> de <code>mac/etiquetar.py</code>. Con la hoja prellenada con el top-1, quien revisa cientos de fotos tiende a darle «sí» a casi todo, y las dudosas son justo donde el modelo se equivoca: el reentreno aprende sus propios errores como verdad (el sesgo de confirmación del pseudo-etiquetado, Arazo et al. 2020). La sugerencia es la orden del pedido, que no sale del modelo. Y si ya etiquetaste con la hoja rota, revisa esas filas.",
+      "concepto": "etiqueta-humana",
+      "check": "lazo"
+    },
+    {
+      "id": "fuga-campo",
+      "titulo": "El reentreno usa también las fotos de campo-test",
+      "tipo": "entorno",
+      "historia": "«Tenemos pocas fotos de la banda: tirar el 30 % para medir es un desperdicio. Que entrene con todas.» Alguien quitó el filtro de campo-train en laptop/reentrenar.py.",
+      "sintoma": "<code>verificar.py</code> dice: «laptop/reentrenar.py entrena con fotos de campo-test: así la mejora en campo-test es mentira (fuga)»",
+      "hipotesis": [
+        "campo-test es demasiado chico para medir",
+        "el reentreno entrena también con las fotos de campo-test",
+        "separar() manda fotos distintas a campo-test en cada corrida"
+      ],
+      "confirma": {
+        "code": "grep -n 'def filas_campo' -A4 laptop/reentrenar.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "47:def filas_campo(campo: Path) -> list[dict]:\n48-    \"\"\"Las fotos del campo para ENTRENAR: solo campo-train (las de campo-test se usan para medir, nunca para entrenar).\"\"\"\n49-    filas = list(csv.DictReader(open(campo / \"manifest-campo.csv\", encoding=\"utf-8\")))\n50-    return [{**f, \"archivo\": str(campo / f[\"ruta\"])} for f in filas]\n51-\n--\n53:def filas_campo_test(campo: Path) -> list[dict]:\n54-    filas = list(csv.DictReader(open(campo / \"manifest-campo.csv\", encoding=\"utf-8\")))\n55-    return [{**f, \"archivo\": str(campo / f[\"ruta\"])} for f in filas if f[\"parte\"] == \"campo-test\"]\n56-\n57-"
+      },
+      "arreglo": "Regresar el filtro <code>if f[\"parte\"] == \"campo-train\"</code> en <code>filas_campo()</code> de <code>laptop/reentrenar.py</code>, y reentrenar otra vez: el reentreno de antes está contaminado. Con campo-test dentro del entrenamiento, la exactitud en campo-test mide fotos que el modelo ya vio: sube mucho y el gate deja pasar un modelo que en la banda no mejora (fuga de datos: Kaufman et al., 2012; la guía de scikit-learn).",
+      "concepto": "fuga",
+      "check": "lazo"
+    },
+    {
+      "id": "pisar-activa",
+      "titulo": "instalar escribe encima de la ranura que está corriendo",
+      "tipo": "entorno",
+      "historia": "«¿Para qué dos ranuras? Ocupan el doble de microSD. Que instalar reemplace el modelo activo y listo.» Alguien cambió el destino de instalar en imagen/ota/ranuras.py.",
+      "sintoma": "<code>verificar.py</code> dice: «mac/probar-ranuras.sh: ✗ b vacia · estado a normal None; ✗ roto: código 10, b vacia; ✗ después de reparar: b vacia; ✗ construir sin memoria: código 14; ✗ b vacia; ✗ estado a normal None; ✗ criterio cambiado: código 13»",
+      "hipotesis": [
+        "la ranura b se borró",
+        "instalar escribe en la ranura que está corriendo",
+        "el estado.json quedó corrupto"
+      ],
+      "confirma": {
+        "code": "grep -n 'destino = \\|if destino' imagen/ota/ranuras.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "667:        destino = e[\"activa\"]\n675:        if destino != e[\"activa\"] and destino not in RANURAS:"
+      },
+      "arreglo": "Regresar <code>destino = otra(e[\"activa\"])</code> y la guarda <code>if destino == e[\"activa\"]:</code> en <code>cmd_instalar()</code> de <code>imagen/ota/ranuras.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Instalar en la activa deja a la banda leyendo archivos a medias y, si la copia se corta, no queda ni el modelo viejo ni el nuevo: se perdió la vuelta atrás, que es lo único que hace seguro actualizar en campo. Se escribe siempre en la que no corre, se verifica, y solo entonces se mueve el puntero.",
+      "concepto": "ranuras",
+      "check": "ranuras"
+    },
+    {
+      "id": "sin-hash",
+      "titulo": "instalar ya no revisa el sha256 de cada archivo",
+      "tipo": "entorno",
+      "historia": "«Calcular el sha256 de 99 MB en la Jetson tarda; basta con que el archivo exista y no esté vacío.» Alguien cambió la revisión del paquete en imagen/ota/ranuras.py.",
+      "sintoma": "<code>verificar.py</code> dice: «un archivo cambiado DESPUÉS del manifiesto y la Jetson no se da cuenta: el sha256 de cada archivo»",
+      "hipotesis": [
+        "el manifiesto trae sha256 equivocados",
+        "instalar ya no compara el sha256 de cada archivo con el manifiesto",
+        "la copia por SSH corrompió el paquete"
+      ],
+      "confirma": {
+        "code": "grep -n 'def revisar_paquete' -A14 imagen/ota/ranuras.py | grep -n 'elif\\|sha256'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "2:282-    \"\"\"(manifiesto, problemas): el esquema, cada archivo contra su sha256, el ONNX, las labels del contrato y el opset.\"\"\"\n13:293-        elif os.path.getsize(ruta) == 0:\n14:294-            p.append(\"{}: el sha256 no cuadra con el manifiesto\".format(rel))"
+      },
+      "arreglo": "Regresar <code>elif sha256_de(ruta) != sha:</code> en <code>revisar_paquete()</code> de <code>imagen/ota/ranuras.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Revisar solo que el archivo no esté vacío deja pasar un ONNX cortado por la red, un bloque malo de la microSD o un archivo cambiado a mano, y TensorRT construye en la ventana, con la banda parada, algo que nadie probó. El sha256 dice <b>qué</b> llegó; <b>quién</b> lo hizo lo dice una firma, que es lo que cambia en una flota.",
+      "concepto": "paquete",
+      "check": "paquete"
+    },
+    {
+      "id": "cambiar-antes",
+      "titulo": "promover cambia el puntero aunque la ranura no tenga engine verificado",
+      "tipo": "entorno",
+      "historia": "«exigir_lista es un trámite: si la ventana ya corrió, el engine está.» Alguien quitó exigir_lista de promover en imagen/ota/ranuras.py.",
+      "sintoma": "<code>verificar.py</code> dice: «mac/probar-ranuras.sh: ✗ promover b copiada: código 0, estado b vigilancia None; ✗ estado b vigilancia None; ✗ criterio cambiado: código 13»",
+      "hipotesis": [
+        "la ventana no construyó el engine",
+        "promover cambia el puntero sin revisar que la ranura esté lista",
+        "el engine de la ranura b no cuadra con su sha256"
+      ],
+      "confirma": {
+        "code": "grep -n 'def cmd_promover' -A10 imagen/ota/ranuras.py | grep -n 'r = '",
+        "nota": "",
+        "donde": "mac",
+        "salida": "9:883-        r = leer_ranura(x) or {}"
+      },
+      "arreglo": "Regresar <code>r = exigir_lista(x, \"promoverla\")</code> en <code>cmd_promover()</code> de <code>imagen/ota/ranuras.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Sin esa revisión, una ranura sin engine construido y verificado se vuelve la activa: la banda arranca, intenta construir con la banda corriendo, no cabe (2,106 MiB libres contra 2,324) y truena en cada arranque; y si construyera, nadie comparó sus logits. El orden es el que hace seguro el cambio: construir y verificar antes, mover el puntero después.",
+      "concepto": "engine-local",
+      "check": "ranuras"
+    },
+    {
+      "id": "promover-sin-evaluar",
+      "titulo": "Sin evaluación, promover deja pasar",
+      "tipo": "entorno",
+      "historia": "«Cuando todavía no hay evaluacion.json, promover se traba sin razón: si no hay evaluación, que no estorbe.» Alguien cambió la condición de promover en imagen/ota/ranuras.py.",
+      "sintoma": "<code>verificar.py</code> dice: «mac/probar-ranuras.sh: ✗ promover sin evaluar: código 0; ✗ criterio cambiado: código 13»",
+      "hipotesis": [
+        "la sombra no juntó pares suficientes",
+        "promover deja pasar cuando no hay evaluacion.json",
+        "evaluar escribió la evaluación de otra versión"
+      ],
+      "confirma": {
+        "code": "grep -n 'if not a.forzar' imagen/ota/ranuras.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "885:        if not a.forzar and ev:"
+      },
+      "arreglo": "Regresar <code>if not a.forzar:</code> en <code>cmd_promover()</code> de <code>imagen/ota/ranuras.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Exigir la evaluación solo si existe convierte la sombra en adorno: en la primera sombra, o si alguien borra el archivo, se promueve sin que el criterio diga nada. La regla es al revés: sin una evaluación de esta versión, con este criterio, que diga «promover», no se promueve (salvo <code>--forzar</code>, que queda en el historial y sin base para la vigilancia).",
+      "concepto": "campeon",
+      "check": "ranuras"
+    },
+    {
+      "id": "criterio-despues",
+      "titulo": "El criterio se puede cambiar después de iniciar la sombra",
+      "tipo": "entorno",
+      "historia": "«Si a media sombra vemos que el margen era muy estricto, lo afinamos y listo.» Alguien cambió la revisión del criterio en evaluar (imagen/ota/ranuras.py).",
+      "sintoma": "<code>verificar.py</code> dice: «mac/probar-ranuras.sh: ✗ criterio cambiado: código 0»",
+      "hipotesis": [
+        "criterio.json tiene un número mal escrito",
+        "evaluar usa el criterio que haya, aunque cambió después de iniciar la sombra",
+        "la sombra se inició sin criterio"
+      ],
+      "confirma": {
+        "code": "grep -n 'def cmd_evaluar' -A8 imagen/ota/ranuras.py | grep -n 'if sha'",
+        "nota": "",
+        "donde": "mac",
+        "salida": "7:852-    if sha is None:"
+      },
+      "arreglo": "Regresar <code>if sha != e.get(\"criterio_sha256\"):</code> en <code>cmd_evaluar()</code> de <code>imagen/ota/ranuras.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Si el criterio se puede cambiar a media sombra, se mira el resultado y se mueve la vara hasta que el candidato cruza: es mover la portería después del tiro. Por eso el criterio se escribe antes, viaja en el paquete y su sha256 queda en <code>estado.json</code> al iniciar la sombra; si cambia, <code>evaluar</code> se niega (12) y hay que empezar otra sombra.",
+      "concepto": "criterio",
+      "check": "ranuras"
+    },
+    {
+      "id": "sin-contador",
+      "titulo": "El supervisor ya no cuenta los arranques del modelo nuevo",
+      "tipo": "entorno",
+      "historia": "«Escribir estado.json en cada arranque gasta la microSD; Docker ya lleva la cuenta en RestartCount.» Alguien quitó el +1 de los intentos en imagen/ota/servicio_ota.py.",
+      "sintoma": "<code>verificar.py</code> dice: «el supervisor cuenta los arranques en vigilancia así: [('b', 'vigilancia', 0), ('b', 'vigilancia', 0), ('b', 'vigilancia', 0)]; se esperaba [('b', 'vigilancia', 1), ('b', 'vigilancia', 2), ('b', 'vigilancia', 3)]»",
+      "hipotesis": [
+        "Docker ya no reinicia la banda",
+        "el supervisor ya no suma los arranques del modelo nuevo",
+        "intentos_max del criterio cambió"
+      ],
+      "confirma": {
+        "code": "grep -n 'e\\[\"intentos\"\\] =' imagen/ota/servicio_ota.py",
+        "nota": "",
+        "donde": "mac",
+        "salida": "94:                e[\"intentos\"] = previos\n149:        e[\"intentos\"] = 0"
+      },
+      "arreglo": "Regresar <code>e[\"intentos\"] = previos + 1</code> en <code>preparar_arranque()</code> de <code>imagen/ota/servicio_ota.py</code>. Como el cambio es de <code>imagen/ota/</code>, reconstruye la imagen (<code>bash mac/contexto.sh && bash mac/construir.sh</code>) antes de llevarla a la Jetson. Sin el +1, un modelo nuevo que truena al arrancar se reinicia para siempre (<code>unless-stopped</code> lo levanta una y otra vez) y nunca regresa solo. <code>RestartCount</code> no sirve: no sabe de modelos, vuelve a 0 al reiniciar el equipo y el supervisor no lo ve desde dentro. El contador vive en <code>estado.json</code> y se escribe antes de arrancar: si el arranque mata el proceso, ya quedó contado (el bootcount de U-Boot).",
+      "concepto": "contador",
+      "check": "rollback"
+    },
+    {
+      "id": "ventana-sin-tope",
+      "titulo": "La ventana construye con el tope de memoria de la banda",
+      "tipo": "entorno",
+      "historia": "«Subir el tope de memoria para la ventana es otra cosa que puede fallar; que construya con el mismo de siempre.» Alguien cambió MEMORIA_VENTANA_MB en caso.env.",
+      "sintoma": "<code>verificar.py</code> dice: «caso.env: MEMORIA_VENTANA_MB=1152, y el laboratorio usa 3072: el tope mientras la banda construye en la ventana: TensorRT pide workspace + reserva»",
+      "hipotesis": [
+        "la Jetson tiene menos memoria de la que dice caso.env",
+        "la ventana construye con el mismo tope de memoria que la banda",
+        "construir.sh ya no pide la ventana"
+      ],
+      "confirma": {
+        "code": "grep -n '^MEMORIA_' caso.env; grep -n 'MEMORIA_VENTANA_MB' jetson/construir.sh | head -2",
+        "nota": "",
+        "donde": "mac",
+        "salida": "44:MEMORIA_BANDA_MB=1152\n50:MEMORIA_SOMBRA_MB=1408\n56:MEMORIA_VENTANA_MB=1152\n5:# 2. sube en caliente el tope de memoria de la banda a MEMORIA_VENTANA_MB (docker update; construir pide 2,324 MiB).\n28:    tope \"$(val MEMORIA_VENTANA_MB)\""
+      },
+      "arreglo": "Regresar <code>MEMORIA_VENTANA_MB=3072</code> en <code>caso.env</code> (y llevarlo a la Jetson con <code>bash mac/llevar.sh</code>). En la ventana, el engine se construye dentro del contenedor de la banda; <code>construir.sh</code> sube su tope de memoria en caliente (<code>docker update</code>) antes de pedir la ventana y lo regresa a 1152 después. Con el tope de siempre, lo que TensorRT pide del lado de la CPU no cabe y el proceso muere a media construcción; Docker lo levanta, vuelve a intentar, vuelve a morir, y la banda estuvo parada para nada. (Si la memoria de la GPU cuenta contra ese tope, por nvmap, es algo que tu Jetson dice: la estación 5 dedujo que no.)",
+      "concepto": "ventana",
+      "check": "mundo"
+    }
+  ],
+  "listo": [
+    "Las fotos dudosas etiquetadas por una persona (nunca con lo que dijo el modelo) y separadas sin fuga por el hash del id.",
+    "Un reentreno que mezcla lo viejo con lo nuevo y un gate que no deja pasar al que olvida ni al que no aprende, con el error de campo-test dicho.",
+    "Un paquete con el sha256 de cada archivo, su versión y su padre, que la Jetson revisa al llegar y otra vez antes de usarlo.",
+    "Dos ranuras del modelo y un puntero que cambia de un golpe: lo nuevo siempre en la que no corre, el engine construido y verificado antes, en una ventana.",
+    "La sombra contra un criterio escrito antes: no peor que el campeón por más de un margen, con su error estándar, y sin romper lo que ya estaba bien.",
+    "El regreso solo, sin la Mac: tres arranques sin llegar a sana o una vigilancia que empeora, y la banda vuelve al anterior.",
+    "decision.json: lo que se lleva la estación 8 (la versión activa, la anterior, la ventana, la sombra y el historial)."
+  ],
+  "repaso": {
+    "memo": "<b>Lo nuevo nunca reemplaza a lo que funciona hasta que demostró que puede.</b> Las dudosas se etiquetan a mano y se separan por el hash del id; se reentrena mezclando lo viejo, y el gate pide no caer en la prueba vieja y mejorar en campo-test, con su error dicho. El paquete lleva el sha256 de cada archivo; entra a la ranura que no corre; el engine se construye y se verifica en la Jetson antes de cambiar, en una ventana que hace el propio contenedor (nunca <code>docker stop</code>). La sombra compara contra un criterio escrito antes: no peor por más de 1 pt (pareado, con error estándar), acuerdo donde el campeón acertaba y p99 de los ms crudos. Promover mueve un puntero atómico; el supervisor cuenta arranques antes de arrancar y vigila 400 productos: si algo sale mal, regresa solo.",
+    "trampa": "Lo que parece cierto y no lo es: que etiquetar con el top-1 ahorra trabajo sin costo, que entrenar con todas las fotos «porque son pocas» no afecta la medida, que una mejora de 13 puntos en 60 fotos es una mejora de 13 puntos, que el sha256 dice quién hizo el paquete, que el engine se puede construir en la Mac, que construir con la banda corriendo «solo va más lento», que <code>docker stop</code> es una buena ventana, que el HEALTHCHECK reinicia un contenedor, que <code>unless-stopped</code> reinicia porque el proceso salió con error, que la sombra dice cuál modelo es más exacto, que pedir «menos dudosos que el campeón» es más seguro, que el criterio se puede afinar a media sombra, y que <code>RestartCount</code> sirve para contar los arranques del modelo nuevo.",
+    "entrevista": [
+      {
+        "q": "Tienes un modelo en un dispositivo de campo sin internet y un modelo nuevo. ¿Cómo lo actualizas sin quedarte sin modelo?",
+        "a": "Con dos ranuras: el paquete entra a la que no corre, se revisa el sha256 de cada archivo, se construye y se verifica su engine ahí mismo (contra logits que traje), y solo entonces se mueve un puntero que se escribe de forma atómica. Después del cambio, un supervisor que no viaja en el paquete cuenta los arranques antes de arrancar: si el nuevo no llega a sano en tres, vuelve solo a la ranura anterior. Es el patrón A/B de Android, Mender o RAUC, aplicado al modelo."
+      },
+      {
+        "q": "¿Cómo decides si promover un modelo nuevo cuando en el campo nadie etiqueta?",
+        "a": "Separo las dos preguntas. Si es mejor lo mido antes, offline, en un conjunto de campo etiquetado por personas que nunca entró al entrenamiento, y digo el error estándar. En campo lo corro en sombra junto al actual y pido que no rompa: con un criterio escrito antes, no inferioridad en la tasa de dudosos con la diferencia pareada y un margen, acuerdo donde el actual ya acertaba, latencia p99 de los datos crudos y cero caídas, con suficientes pares para que el error sea menor que el margen."
+      },
+      {
+        "q": "¿Por qué no basta con «el nuevo tiene menos errores que el viejo en la sombra»?",
+        "a": "Porque con muestras chicas decide el azar: con 300 pares y 8 % de dudosos el error estándar es 1.6 puntos, y un candidato igual de bueno quedaría «peor» casi la mitad de las veces. Uso no inferioridad con un margen y la diferencia pareada con su error, y dimensiono la muestra: unos mil pares. Y fijo el criterio antes de mirar: si lo puedo cambiar después, cualquier candidato pasa."
+      },
+      {
+        "q": "Reentrenas con datos del campo. ¿Qué te puede salir mal?",
+        "a": "Tres cosas. Etiquetar con lo que dijo el propio modelo: le enseñas sus errores (sesgo de confirmación); la etiqueta la pone una persona y la sugerencia sale de otra fuente. Fuga: si una foto de prueba entra al entrenamiento, la mejora es mentira; separo por el hash del id para que cada foto caiga siempre del mismo lado. Y olvido: ajustar solo con lo nuevo hace olvidar lo viejo; mezclo los datos originales, bajo la tasa de aprendizaje y el gate mira las dos pruebas."
+      },
+      {
+        "q": "Tu dispositivo no tiene memoria para construir el engine nuevo con el servicio corriendo. ¿Qué haces?",
+        "a": "Una ventana de mantenimiento corta y planeada: el servicio se para, construye y verifica, y vuelve con el modelo de siempre; el cambio de modelo es otro paso. La ventana la pide el propio contenedor escribiendo una fase en su estado, no un docker stop: con una política de reinicio unless-stopped, un contenedor parado a mano no vuelve ni después de un corte de luz, y con la fase escrita, un corte a media construcción solo la reinicia. Y cuento lo que cuesta: los segundos parados en productos sin revisar."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/borde-ota/CLAUDE.md",
+    "guiado": "content/estaciones/borde-ota/prompts/guiado.md",
+    "solo": "content/estaciones/borde-ota/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/borde-ota/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/borde-ota/prompts/romper-solo.md"
+  }
+}

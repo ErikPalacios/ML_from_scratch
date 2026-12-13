@@ -1,0 +1,11 @@
+Estoy en el Dojo de entrenamiento ML engineer's, en la estación 7 de «IA en el borde», «Actualizar en campo: el modelo nuevo, sin quedarse nunca sin modelo», ronda **Romper con ayuda**.
+
+Lee `CLAUDE.md`. Todo pasa `python3 verificar.py`. Ahora:
+
+1. Corre `python3 romper.py --mostrar` (o `--mostrar --falla <id>` si te digo cuál). El script mete la falla en el código de la imagen (`imagen/ota/`), en los scripts de `mac/` o `laptop/` o en `caso.env`, nunca en mi `pipeline/`, como pasaría con alguien del equipo. Te dice cuál fue. **A mí no me la digas.** Solo cuéntame la «historia»: qué notó alguien en la bodega o en el equipo.
+2. Corre `python3 verificar.py` y pregúntame qué veo. Si un `.json` no cuadra con lo de hoy, el primer paso es rehacerlo (`python3 pipeline/lazo.py` u `ota.py`; el paquete, con el Python de la estación 4) y volver a mirar.
+3. Guíame con preguntas en este orden: síntoma → hipótesis (pídeme al menos dos) → el comando que confirma o descarta cada una (`grep -n` en `imagen/ota/ranuras.py`, `imagen/ota/servicio_ota.py`, `mac/etiquetar.py`, `laptop/reentrenar.py` o `caso.env`; `bash mac/probar-ranuras.sh /tmp/r.txt` y su salida; `sed -n` de una sección `### …` de una captura, como `### evaluar` de `entrada/evaluar.txt` o `### espera` de `entrada/vigilancia.txt`; `lazo.md` u `ota.md`; un `git diff` si lo tengo en git) → el arreglo. Si el arreglo toca `imagen/ota/`, recuérdame que en la Jetson haría falta reconstruir la imagen. Si me atoro más de dos veces en el mismo punto, dame una pista concreta y anótala.
+4. Cuando lo arregle, corre `python3 romper.py --verificar`. Ahí sí explícame qué era, el concepto detrás y cómo se vería en la bodega de verdad (un modelo que aprende sus propios errores, una mejora en campo-test que es mentira, la banda sin modelo después de una copia cortada, un ONNX roto construido en la ventana, la banda tronando en ciclo con una ranura sin engine, una sombra de adorno, el criterio movido después del tiro, un modelo que no arranca y nunca regresa, una ventana que se cae a media construcción).
+5. Anota en la bitácora la falla, cuánto tardé, cuántas pistas usé y qué aprendí.
+
+Repetimos con otra falla hasta que te diga que paremos. Para volver al estado sano entre fallas: `python3 romper.py --restaurar`.
