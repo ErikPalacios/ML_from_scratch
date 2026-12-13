@@ -1187,3 +1187,177 @@ Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de text
 - Los tiempos de la laptop de `CLAUDE.md`, el README y la página.
 
 **Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-servir-solucion/corridas/`, copiar las capturas y cargas reales a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`, llenar las 4 cifras pendientes del recuadro de IA Privada 3) y revisar los supuestos de arriba y los de `caso.env`.
+
+## Fase A7: lo que quedó (2026-12-12)
+
+**Publicado**: los commits afc3933 (la estación), 5b5bad3 (vacío) y c43c976 están en `main`. El BUILD es 7d998c1aadca, con `check.mjs` en «todo bien» y 20 de 20 pruebas del tablero. Se verificó en vivo el 2026-12-12:
+- el BUILD de <https://dojo.trueml.app/sw.js> es el de `dist/sw.js` (7d998c1aadca);
+- <https://dojo.trueml.app/gpu-casa/calor/> es idéntica a `dist/gpu-casa/calor/index.html`, con 8 cajas de «Salida pendiente» (m7 copiar, w7 pl, m7 pl, m7 base, m7 ventilada, m7 ajustada, m7 estable y m7 verificar), y la portada de la rama la enlaza;
+- el zip <https://dojo.trueml.app/kits/gpu-casa-calor.zip> baja (393,892 bytes), es idéntico al de `dist/` y, recién descomprimido, pasa `python3 verificar.py mundo scripts entrada` (3/3, sin venv). Pesa más que el de A6 porque trae 3 registros de MUESTRA de 20 min, uno por segundo.
+
+**Un tropiezo con el deploy, para las fases siguientes**: el push de afc3933 no llegó a Vercel. Ningún proyecto registró deploy de ese commit. El commit vacío 5b5bad3 sí llegó, pero Vercel lo canceló: el proyecto `taller-ai-engineer` tiene un paso que omite el build cuando el commit no toca `apps/taller-ai`. Por esa misma regla salen «Canceled» los commits de solo `docs/`, como el de «lo que quedó» de A6, y no pasa nada. Lo que sí desplegó fue c43c976, que agrega una línea a `kits/gpu-casa-calor-solucion/corridas/LEEME.md`: toca la app, pero no entra a `dist`. **Si el BUILD en vivo no cambia en ≈ 5 min, revisa con `vercel ls taller-ai-engineer`** y empuja un cambio real dentro de `apps/taller-ai`, no un commit vacío.
+
+Antes del push se revisó que ninguna otra rama tuviera commits de `apps/taller-ai` sin merge: ninguna, y `main` no había cambiado desde 6175c3c.
+
+**Lo que se construyó** (`apps/taller-ai`):
+- **Kit** `kits/gpu-casa-calor/`. En la Mac usa solo la biblioteca estándar de Python, sin venv.
+  - `laptop/registrador.sh`: corre en Ubuntu de WSL, con saltos de línea LF y shellcheck limpio. Cada segundo escribe una línea, con el reloj de WSL: `t,tokens,pasos,<gpu>`.
+    - `tokens` es `llamacpp:tokens_predicted_total` o `vllm:generation_tokens_total`, leído de `/metrics`.
+    - `pasos` es `llamacpp:n_decode_total`.
+    - `<gpu>` son 10 campos de `nvidia-smi.exe` de Windows, porque dentro de WSL faltan: `timestamp,temperature.gpu,clocks.sm,clocks.max.sm,power.draw,power.limit,utilization.gpu,pstate,fan.speed,clocks_event_reasons.active`.
+    - Si el driver no conoce `clocks_event_reasons`, pregunta con `--help-query-gpu` y usa `clocks_throttle_reasons`.
+    - Subcomandos: `marcar <fase>`, para que las fases las marque la laptop con el mismo reloj; `parar`; y un modo sin sensores para la Mac.
+  - `laptop/motor.sh` v3: `arrancar <llama|vllm>-<lugares>`, publicado solo en `127.0.0.1:8000`, con `--metrics`. El kit va en `~/dojo/calor`.
+  - `laptop/bajar.sh`: baja el GGUF.
+  - `windows/pl.ps1`: en ASCII, para PowerShell 5.1 como administrador.
+    - Guarda `-q -d POWER` y `-q -d TEMPERATURE` (las temperaturas de freno de la tarjeta).
+    - Intenta `nvidia-smi -pl` con **5 W menos** que el límite actual, desde Windows y desde WSL, y vuelve a leer `power.limit`.
+    - Si el límite cambió, lo regresa (`### restaurar`).
+    - Lo deja en `C:\dojo-calor\pl.txt`.
+  - `mac/calor.sh <corrida> "<nota>"`: ≈ 27 min por corrida.
+    - Secuencia: 30 s de reposo, el motor arrancando, 20 min de carga cerrada por el túnel 8700 → 8000, y 5 min de enfriar.
+    - Trae `registro.txt`, `captura.txt` y `carga.json` a `entrada/<corrida>/`.
+  - `mac/ensayo.sh`: `llama-server` de Homebrew con `-np 4`, 90 s, y el registrador sin sensores.
+  - `CRITERIO.md`, escrito antes de medir, y `caso.env`.
+  - `mundo/`: las 48 preguntas de A6 (con su sha256), `informe-a6.json` de MUESTRA (`llama-8`, atiende a 8) y 10 **muestras** marcadas «MUESTRA del kit». Las muestras salen de un modelo térmico con semilla: 3 corridas de laptop, el intento de `-pl` y los rotos.
+  - `verificar.py`: 9 checks (mundo, scripts, entrada, curva, grafica, estable, criterio, mac, listo).
+  - `romper.py`: 6 fallas (`fuente-wsl`, `pl-silencioso`, `corrida-corta`, `criterio-despues`, `registro-mezclado`, `reloj-mac`).
+  - El esqueleto: funciones por escribir en `curva.py`, `grafica.py` y `estable.py`.
+- **Solución** `kits/gpu-casa-calor-solucion/`:
+  - `pipeline/curva.py`: filas, frenos decodificados de la máscara, la tasa de un contador que se reinicia, ventanas de 30 s, y los puntos a los 10 s y en los minutos 1, 10 y 20. Escribe `curva.json` y `curva.md`.
+  - `pipeline/grafica.py`: `curva.svg` hecho solo con la biblioteca estándar. Dibuja tokens/s y temperatura contra minutos, y tokens/s contra temperatura.
+  - `pipeline/estable.py`: lee `pl.txt`, aplica el criterio y escribe `estable.json` y `estable.md`.
+  - `hacer_muestras.py`, `hacer_esqueleto.py`, `mezclar.py`, `probar.sh`, `probar-fallas.sh` y `contenido.py`.
+  - `corridas/LEEME.md`: cómo meter la corrida del dueño.
+  - `corridas/mac-ensayo/`: el ensayo real de la Mac.
+- **Página** `/gpu-casa/calor/`: 4 precálculos (raya, frenos, saltos, escala), 17 conceptos, 8 pasos, 9 objetivos del Solo, 6 fallas y 4 prompts.
+
+**Probado en la Mac** (M4, Python 3.14.3, llama.cpp 1.1.0 de Homebrew, build 12774):
+- `verificar.py`: 9/9 con la solución; con el esqueleto, 4/9 (mundo, scripts, entrada, criterio), y cada check que falla dice en qué paso se escribe. Las 6 fallas rompen su check y, al arreglarlas, vuelve a 9/9.
+- **El ensayo real** (4 lugares, 90 s): 27 de 27 preguntas bien y 4,593 tokens en 99 s. A los 10 s da 38.3 tokens/s (pasos × 4) y en el minuto 1, 39.1 (el contador).
+  - **Lo que descubrió**: `llamacpp:tokens_predicted_total` se queda quieto y salta cuando *termina* cada respuesta. En ventanas de 10 s brinca entre 0 y 70 tokens/s.
+  - `llamacpp:n_decode_total` sube en cada paso. Por eso el registrador anota los dos: el punto de 10 s usa pasos × lugares, los minutos usan el contador, y la curva va en ventanas de 30 s.
+  - Sobre toda la carga, los dos coinciden: 46.2 contra 48.3 tokens/s.
+- **Con las MUESTRAS** (no son de ninguna laptop), la configuración estable es «ventilada»:
+
+  | Corrida | Retiene del minuto 1 | Temperatura (últimos 5 min) | Tokens/s sostenidos | Resultado |
+  |---|---|---|---|---|
+  | base | 82.6 % (186.4 → 173.4 → 119.4 → 143.3) | 87 °C | — | no pasa |
+  | ventilada | 91.7 % | 83 °C | 166.9 | **gana** |
+  | ajustada | 97.1 % | 75 °C | 132.6 | pasa |
+
+- **No se probó**: nada con CUDA. `registrador.sh`, `motor.sh`, `calor.sh` y `pl.ps1` no han corrido contra la laptop.
+
+**Revisión de hechos** (2026-12-12; notas en la carpeta de la sesión, `a7-revision-hechos.md`):
+- **`nvidia-smi`** (<https://docs.nvidia.com/deploy/nvidia-smi/index.html>):
+  - El renombre a «clocks event reasons» llegó con el driver 530, y `clocks_throttle_reasons.*` volvió como alias en el 535.
+  - `-l 1` equivale a `-lms 1000`.
+  - En Turing, `power.draw` es instantáneo; `power.draw.average` sale N/A.
+  - `clocks.sm` es alias de `clocks.current.sm`.
+  - `fan.speed` solo existe en productos «with dedicated fans»: en una laptop sale N/A.
+  - Los sufijos de `clocks_event_reasons.*` con el prefijo nuevo no tienen una lista oficial publicada. Por eso el registrador solo pide `.active`, y la corrida revisa los demás con `--help-query-gpu`.
+- **Los bits de NVML**: GpuIdle 0x1, ApplicationsClocksSetting 0x2, SwPowerCap 0x4, HwSlowdown 0x8, SyncBoost 0x10, SwThermalSlowdown 0x20, HwThermalSlowdown 0x40, HwPowerBrakeSlowdown 0x80 y DisplayClockSetting 0x100.
+  - El driver 615 agrega «Board Limit» y «Reliability Violation» sin un valor hex oficial: el kit los muestra como «otro 0x…».
+  - Si salen 0x8 u 0x80 con la GPU fría, el sospechoso es la alimentación (la laptop no tiene batería), no el calor.
+- **`-pl`**: pide root y aplica «on supported devices from Kepler family».
+  - El error en laptops («Changing power management limit is not supported for GPU: … Treating as warning and moving on. All done.») sale **del foro de NVIDIA**, y así se cita.
+  - `-lgc`: «Supported on Volta+. Requires root».
+  - Dynamic Boost pide Ampere en la página de Linux, así que en la 2060 el límite lo pone el firmware del fabricante.
+  - Desde WSL, NVIDIA no soporta cambiar estados de la GPU.
+- **Windows**: según Microsoft, el modo de energía toca la CPU; la GPU y las temperaturas quedan en manos del fabricante. No hay comando documentado para leer o cambiar ese modo (el *overlay*): el registro guarda `powercfg /getactivescheme` y el dueño anota el modo en la nota.
+- **Métricas**: `llamacpp:tokens_predicted_total` es un Counter y `llamacpp:predicted_tokens_seconds` un Gauge promedio, que no se usa. El `max_tokens` de la petición gana sobre `-n`, así que se fija en cada petición. En vLLM, `vllm:generation_tokens_total`.
+- **Sin fuente oficial, y dicho así**:
+  - las temperaturas de freno de la RTX 2060 Mobile: el dueño las lee con `-q -d TEMPERATURE`;
+  - que una HP baje la potencia sin batería;
+  - el umbral de 85 °C;
+  - el formato exacto de `timestamp`: lo cita una página de Dell, no NVIDIA.
+
+**Decisiones sin el dueño** (regla 9):
+- **El criterio** (antes de medir, `CRITERIO.md`) — estable si cumple las tres:
+  - en el minuto 20 escribe ≥ 85 % de lo del minuto 1 (la cifra del caso; el contador, en minutos enteros);
+  - el p95 de la temperatura de los últimos 5 min es ≤ 85 °C **[supuesto]**;
+  - 0 errores.
+
+  Gana la que sostiene más tokens/s en los últimos 5 min. Si la diferencia es menor de 5 %, gana la más fría. Si ninguna pasa, se dice y la raya no se baja.
+- **Las corridas**:
+  - `base`: como la dejó A6, en la mesa;
+  - `ventilada`: levantada 2 o 3 cm, o en una base con ventilador;
+  - `ajustada`: ventilada y con `AJUSTADA_A_LA_VEZ=4` (llama-8 pasa a llama-4, y el cliente manda 4 a la vez).
+
+  El modo de energía de Windows no se toca en estas corridas: se anota.
+- **`pl.ps1` pide 5 W menos**, no el mismo límite, que no probaría nada. Se juzga por el `power.limit` que se vuelve a leer, no por el mensaje (la falla `pl-silencioso`).
+- **Un solo reloj**: las fases las marca la laptop (la falla `reloj-mac`), y `curva.json` anota cuánto se separan el reloj de Windows y el de WSL (`deriva_s`).
+- **El túnel 8700** (A6 usa el 8500). No se tocó `ramas.json`: la estación aparece porque existe `content/estaciones/gpu-casa-calor.json`.
+
+**Para la estación 8** (la red de la casa): la configuración que diga `estable.md` con las corridas reales (con las muestras, `ventilada`: `llama-8`, 8 a la vez, la laptop levantada). Si la estable es `ajustada`, el gateway de la 8 limita a 4 a la vez y forma a los demás. Un corte de luz apaga la laptop, porque no tiene batería: que WSL y el motor arranquen solos sigue siendo de la 8.
+
+### Hoja de corrida para el dueño (estación 7, ≈ 1 h 45 min con la laptop: 3 corridas de ≈ 27 min más preparar y enfriar)
+
+Pega cada salida tal cual, con su encabezado `### nombre`, en un archivo de texto (`laptop.log`). Casi todo va en la **Mac**; la laptop recibe los comandos por SSH. Un solo paso va en **Windows** (PowerShell como administrador). Pide la estación 2 hecha (`ssh laptop-dojo` entra y `docker run --gpus all` ve la GPU) y la 6 (su `informe.json`, la imagen del motor que eligió y el GGUF). Se usa el pipeline de la **solución**: el del kit es el esqueleto.
+
+0. **Preparar** · **Mac** · ≈ 5 min. No se pega nada.
+   ```bash
+   cd ~/Documents/ML_from_scratch && git pull
+   cp -R apps/taller-ai/kits/gpu-casa-calor ~/dojo-a7
+   cp -R apps/taller-ai/kits/gpu-casa-calor-solucion/pipeline ~/dojo-a7/pipeline
+   cd ~/dojo-a7
+   cp ~/dojo-a6/informe.json entrada/informe-a6.json     # la decisión real de la estación 6
+   mkdir -p modelos && cp ~/dojo-a6/modelos/Qwen3-4B-Q4_K_M.gguf modelos/ 2>/dev/null || bash laptop/bajar.sh q4
+   bash mac/ensayo.sh
+   python3 verificar.py mundo scripts curva grafica estable criterio mac
+   ```
+   - Lo que deberías ver al final: 7/7 en verde. `entrada` puede fallar con tu `informe-a6.json` real si la estación 6 eligió otro motor que `llama-8`: los registros de `entrada/` son MUESTRAS hasta el paso 4.
+   - Antes del paso 1: en Windows, cierra lo que use la GPU (juegos, videos, pestañas con video). Deja la laptop **conectada** (no tiene batería) y **en la mesa**, como la usas siempre. Anota la temperatura del cuarto si tienes un termómetro (si no, «sin termómetro»). Anota también el modo de energía de Windows (Configuración → Sistema → Energía): no lo cambies en estas corridas.
+1. **`### m7 copiar`** · **Mac** · segundos (o ≈ 3 min si tiene que bajar el GGUF en la laptop).
+   ```bash
+   ssh laptop-dojo 'mkdir -p ~/dojo/calor/modelos'
+   tar -czf - caso.env laptop windows | ssh laptop-dojo 'tar -xzf - -C ~/dojo/calor'
+   ssh laptop-dojo 'cp ~/dojo/servir/modelos/Qwen3-4B-Q4_K_M.gguf ~/dojo/calor/modelos/ 2>/dev/null || bash ~/dojo/calor/laptop/bajar.sh q4'
+   ssh laptop-dojo 'ls ~/dojo/calor ~/dojo/calor/laptop ~/dojo/calor/modelos'
+   ```
+   - Lo que deberías ver: `caso.env`, `laptop` (`bajar.sh`, `motor.sh`, `registrador.sh`), `windows` y `modelos/Qwen3-4B-Q4_K_M.gguf`.
+2. **`### w7 pl`** · **Windows de la laptop, PowerShell como administrador** (clic derecho → Ejecutar como administrador) · segundos.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu-24.04\home\<tu-usuario>\dojo\calor\windows\pl.ps1
+   ```
+   - Cambia `<tu-usuario>` por tu usuario de Ubuntu (`ssh laptop-dojo whoami`). Lo que deberías ver: «Listo: C:\dojo-calor\pl.txt (N lineas). Admin: True». Si dice `Admin: False`, ciérralo y ábrelo como administrador.
+3. **`### m7 pl`** · **Mac** · segundos.
+   ```bash
+   scp laptop-dojo:/mnt/c/dojo-calor/pl.txt entrada/pl.txt
+   awk '/^### /{s=($2 ~ /^(quien|pl-pedido|pl-windows|pl-wsl|limites-despues|temperatura)$/)} s' entrada/pl.txt
+   ```
+   - Lo que deberías ver (reportado en el foro de NVIDIA para laptops, no documentado por NVIDIA): en `pl-windows`, «Changing power management limit is not supported for GPU: …», «Treating as warning and moving on.», «All done.»; en `pl-wsl`, un error (inferencia de la guía de CUDA en WSL: los estados modificables no se soportan); en `limites-despues`, el **mismo** `power.limit` que en `pl-pedido` (`antes=`). Si `power.limit` SÍ cambió, debe aparecer `### restaurar` (el script lo regresó): avísalo. Y tus temperaturas: GPU Shutdown / Slowdown / Max Operating Temp.
+4. **`### m7 base`** · **Mac** · ≈ 27 min (30 s de reposo, el motor arrancando, 20 min de carga, 5 de enfriar).
+   ```bash
+   caffeinate -i bash mac/calor.sh base "en la mesa, <temperatura del cuarto> °C, modo <el que tengas>"
+   ```
+   - Lo que deberías ver (lo imprime el script): `== 1)` a `== 7)`, una línea por minuto con «0 con error», «→ …/carga.json: N/N bien …» y «✓ entrada/base/: captura.txt carga.json registro.txt». La temperatura y el reloj son lo que se mide: no hay cifra esperada.
+   - Si se va la luz: al volver, `ssh laptop-dojo 'bash ~/dojo/calor/laptop/registrador.sh parar'`, pega lo que diga en `### m7 base` y repite la corrida.
+5. **`### m7 ventilada`** · **Mac** · ≈ 27 min. Antes: levanta la parte de atrás de la laptop 2 a 3 cm (dos libros) o ponla en una base con ventilador, y espera a que la GPU baje a la temperatura con la que empezó base (≈ 5 a 10 min; `ssh laptop-dojo 'cd /mnt/c && nvidia-smi.exe --query-gpu=temperature.gpu --format=csv,noheader'`).
+   ```bash
+   caffeinate -i bash mac/calor.sh ventilada "levantada 3 cm, <temperatura del cuarto> °C, modo <el mismo>"
+   ```
+6. **`### m7 ajustada`** · **Mac** · ≈ 27 min. Igual de levantada; espera a que se enfríe otra vez.
+   ```bash
+   caffeinate -i bash mac/calor.sh ajustada "levantada, 4 a la vez, <temperatura del cuarto> °C, modo <el mismo>"
+   ```
+   - Lo que deberías ver: «== 1) el motor en la laptop: llama-4 (4 a la vez)» (si la estación 6 eligió llama-8) y «✓ entrada/ajustada/…».
+7. **`### m7 estable`** y **`### m7 verificar`** · **Mac** · ≈ 5 s.
+   ```bash
+   python3 pipeline/curva.py && python3 pipeline/grafica.py && python3 pipeline/estable.py
+   python3 verificar.py
+   ```
+   - Lo que deberías ver: 9/9, `curva.md` y `estable.md` sin «MUESTRA» en la primera línea, y `listo` diciendo «tu laptop» con la configuración estable (o «NINGUNA», si ninguna pasa: también es un resultado). **El criterio no se mueve** al ver la curva.
+8. **Manda a la sesión**: `laptop.log`, `entrada/pl.txt`, las 3 carpetas de `entrada/` (`registro.txt`, `captura.txt`, `carga.json`), `curva.md`, `curva.svg` y `estable.md`.
+
+**Supuestos que confirma la corrida**:
+- `nvidia-smi.exe` (Windows, driver ≥ 580) acepta los 10 campos del registrador con `clocks_event_reasons.active`; `fan.speed` sale `[N/A]`; `utilization.gpu` y `power.draw` salen con número.
+- `nvidia-smi -pl` en la laptop: «not supported» (o «Insufficient Permissions» si no fue admin) y `power.limit` igual, desde Windows y desde WSL.
+- Las temperaturas de freno de la tarjeta (Slowdown, Max Operating) y si `TEMP_MAX_C=85` (el supuesto) queda abajo de la Max Operating Temp.
+- En CUDA (imagen `server-cuda12-v1.1.1`), `llamacpp:tokens_predicted_total` también salta al terminar cada respuesta y `llamacpp:n_decode_total` existe y sube en cada paso.
+- Si la laptop se frena y por qué: solo `sw_power_cap` (0x4), también `sw_thermal_slowdown` (0x20), o un freno de hardware (0x8/0x80) con la GPU fría (sospecha de la alimentación sin batería). Un bit «otro 0x…» se investiga antes de nombrarlo.
+- Que levantar la laptop baja la temperatura y sube la retención; y cuál queda estable (las muestras dicen `ventilada`).
+- El desfase entre el reloj de Windows y el de WSL en 25 min (`deriva_s` en `curva.json`).
+- Los tiempos (≈ 27 min por corrida) de `CLAUDE.md`, el README y la página.
+
+**Después de la corrida** (la sesión que la reciba): pegar `laptop.log` en `kits/gpu-casa-calor-solucion/corridas/`, copiar `pl.txt` y las 3 carpetas de `entrada/` a `corridas/` como referencia, seguir `corridas/LEEME.md` (rehacer la página con `contenido.py`: las 8 cajas pendientes y las cifras de la curva) y revisar los supuestos de arriba y los de `caso.env` (`TEMP_MAX_C`, `AJUSTADA_A_LA_VEZ`, `MINUTOS`).
