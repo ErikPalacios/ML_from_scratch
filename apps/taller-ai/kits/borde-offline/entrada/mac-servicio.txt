@@ -1,0 +1,57 @@
+# servicio | servicio.sh v1 | 2026-12-13T07:28:28-0600 | host tu-mac
+
+### config
+imagen dojo/banda-offline:22e4df348ecc
+receptor http://dojo-b6-receptor:8765
+token ~/dojo-b6/prueba-py36/jetson/offline/secretos/token permisos 600
+volumen dojo-b6-datos
+### comandos
+docker run -d --name dojo-b6-banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network dojo-b6-red --memory 1152m -v dojo-b6-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc banda --fuente sintetica --ritmo 10
+docker run -d --name dojo-b6-enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network dojo-b6-red --memory 128m -v dojo-b6-datos:/datos --mount type=bind,src=~/dojo-b6/prueba-py36/jetson/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://dojo-b6-receptor:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador
+### systemd
+sin systemd (no es la Jetson): en la Jetson, docker.service «enabled» arranca dockerd con Linux
+### espera
+t,banda,salud_banda,enviador,salud_enviador
+0.0,running,starting,running,starting
+6.4,running,healthy,running,healthy
+### inspect
+/dojo-b6-banda restart=unless-stopped log=json-file max-file=3 max-size=10m red=dojo-b6-red runtime=runc memoria=1207959552 reinicios=0
+  monta volume dojo-b6-datos → /datos rw=true
+  monta volume 2437006d391aeee20690a1b3f16a1e5137885c57403378e5655f9065032e27c1 → /motores rw=true
+  env DOJO_BANDA=b1
+/dojo-b6-enviador restart=unless-stopped log=json-file max-file=3 max-size=10m red=dojo-b6-red runtime=runc memoria=134217728 reinicios=0
+  monta volume dojo-b6-datos → /datos rw=true
+  monta bind ~/dojo-b6/prueba-py36/jetson/offline/secretos/token → /run/secretos/token rw=false
+  monta volume 26e61441952ee0e97d6051678232848cdb03cf91e0f761f2f690451346b4a809 → /motores rw=true
+  env DOJO_RECEPTOR=http://dojo-b6-receptor:8765
+  env DOJO_BANDA=b1
+### linea
+t,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-13T13:28:35+0000,ok,41,3,38,,
+### logs_banda
+### banda
+version banda.py v1
+host c677dd37d7ca
+banda b1
+arranque 72090aa3ecfd44b4af53610eff8ea9e1
+fuente sintetica
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=0 pendientes=0 arranques=1 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=500 (max_page_count 128000)
+fotos umbral_duda=0.82 cada=2 max_hora=60 max_mb=200 reserva_mb=1024
+desde /opt/dojo/offline/sintetica/correr-video-vic.txt (40 productos por vuelta)
+ritmo x10.0
+### corre
+### logs_enviador
+13:28:29 ### enviador
+13:28:29 version enviador.py v1
+13:28:29 host 30aa4d1a9248
+13:28:29 receptor http://dojo-b6-receptor:8765
+13:28:29 token /run/secretos/token (43 caracteres, de un archivo)
+13:28:29 datos /datos · sqlite 3.22.0
+13:28:29 lote 50 · cada 2.0 s · timeout 10.0 s · espera_max 60.0 s
+13:28:29 atraso_al_arrancar 0
+13:28:29 ### corre
+### fin

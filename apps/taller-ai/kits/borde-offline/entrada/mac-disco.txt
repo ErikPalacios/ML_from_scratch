@@ -1,0 +1,82 @@
+# disco-lleno | disco-lleno.sh v1 | 2026-12-13T07:31:57-0600 | host tu-mac
+
+### config
+disco volumen tmpfs dojo-lleno de 16 MB
+caso UMBRAL_DUDA=1.01 FOTO_CADA=1 FOTO_MAX_HORA=1000000 BUFFER_MAX_MB=100000 DISCO_RESERVA_MB=8 RESERVA_ARCHIVO_MB=1 PURGA_LOTE=200 
+receptor http://dojo-b6-receptor:8765
+### linea
+t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-13T13:32:02+0000,llenando,?,10689,10689,0,,
+2026-12-13T13:32:07+0000,llenando,?,21511,21512,-1,,
+2026-12-13T13:32:13+0000,llenando,?,29198,29198,0,,
+2026-12-13T13:32:18+0000,llenando,?,29198,29198,0,,
+2026-12-13T13:32:23+0000,llenando,?,29198,29198,0,,
+2026-12-13T13:32:29+0000,llenando,?,29198,29198,0,,
+# lleno 2026-12-13T07:32:29-0600 · arranca el enviador de prueba
+2026-12-13T13:32:34+0000,vaciando,ok,29281,28682,599,2026-12-13T13:32:29.417+00:00,
+2026-12-13T13:32:39+0000,vaciando,ok,38692,840,37852,2026-12-13T13:32:29.417+00:00,
+2026-12-13T13:32:45+0000,vaciando,ok,48853,1966,46887,2026-12-13T13:32:29.417+00:00,
+2026-12-13T13:32:50+0000,vaciando,ok,59045,3055,55990,2026-12-13T13:32:29.417+00:00,
+2026-12-13T13:32:55+0000,vaciando,ok,69183,2624,66559,2026-12-13T13:32:29.417+00:00,
+2026-12-13T13:33:00+0000,vaciando,ok,79244,624,78620,2026-12-13T13:33:00.219+00:00,
+2026-12-13T13:33:06+0000,vaciando,ok,89366,1646,87720,2026-12-13T13:33:00.219+00:00,
+2026-12-13T13:33:11+0000,vaciando,ok,99460,2786,96674,2026-12-13T13:33:00.219+00:00,
+2026-12-13T13:33:16+0000,vaciando,ok,109522,3906,105616,2026-12-13T13:33:00.219+00:00,
+### tiempos
+llenar_s 31.8
+primer_perdido_s 15.8
+perdidos_al_llenarse 7600
+perdidos_con_enviador 2176
+estado_banda running exit=0
+tracebacks 0
+### despues
+{"contar": {"arranques": 1, "buffer_mb": 15.65, "enviados": 108616, "eventos": 23687, "fotos": 0, "fotos_mb": 0.0, "fotos_pendientes": 0, "guardados": 109987, "libre_mb": 0.3, "mas_viejo_pendiente_s": 0.7, "pendientes": 1371, "purgados": 86300, "rechazados": 0, "reserva": false, "ultimos_arranques": [{"arranque": "b81beb12", "eventos": 23687, "huecos": 0, "inicio": "2026-12-13T13:31:57.425+00:00", "seq_max": 119763, "seq_min": 96077}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 25600000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### logs_banda
+### banda
+version banda.py v1
+host f5ce03000675
+banda lleno
+arranque b81beb1271e044c7b78e40aa4a48dc14
+fuente sintetica
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=0 pendientes=0 arranques=1 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=100000 (max_page_count 25600000)
+fotos umbral_duda=1.01 cada=1 max_hora=1000000 max_mb=200 reserva_mb=8
+desde /opt/dojo/offline/sintetica/correr-video-vic.txt (40 productos por vuelta)
+ritmo lo más rápido posible
+### corre
+! fotos pausadas: reserva: quedan 8 MB libres y DISCO_RESERVA_MB es 8
+! fotos pausadas: disco lleno
+! disco lleno en el producto 17018: hice lugar {"eventos_enviados": 0, "fotos_enviadas": 0, "fotos_sin_enviar": 50, "reserva": 1}
+! evento perdido por disco lleno (seq 29199 queda como hueco; 1 en total): la banda sigue decidiendo
+buffer eventos=23791 pendientes=775 fotos=0 buffer_mb=15.65 libre_mb=0.3
+--- (los avisos «!» por tipo: cuántas veces)
+  98 ! evento perdido por d
+   2 ! fotos pausadas: rese
+   2 ! fotos pausadas: disc
+   2 ! disco lleno en el pr
+--- (los resúmenes, cada 5 s:)
+resumen s=45 productos=53547 guardados=43771 ok=40160 no=13387 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1189.75 fotos_pausadas
+resumen s=50 productos=63199 guardados=53423 ok=47399 no=15800 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1263.80 fotos_pausadas
+resumen s=55 productos=72822 guardados=63046 ok=54619 no=18203 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1323.85 fotos_pausadas
+resumen s=60 productos=82490 guardados=72714 ok=61869 no=20621 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1374.65 fotos_pausadas
+resumen s=65 productos=92035 guardados=82259 ok=69025 no=23010 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1415.75 fotos_pausadas
+resumen s=70 productos=101626 guardados=91850 ok=76219 no=25407 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=352 eventos_por_s=1451.64 fotos_pausadas
+resumen s=75 productos=111115 guardados=101339 ok=83335 no=27780 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=353 eventos_por_s=1481.38 fotos_pausadas
+final s=80 productos=119867 guardados=110091 ok=89900 no=29967 dudoso=0 fotos=367 perdidos_disco=9776 bytes_evento_medio=353 eventos_por_s=1505.83 fotos_pausadas
+### logs_enviador
+13:32:29 lote 50 · cada 2.0 s · timeout 10.0 s · espera_max 60.0 s
+13:32:29 atraso_al_arrancar 29198
+13:32:29 ### corre
+13:32:34 resumen aceptados=100 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=2 atraso=29134 fotos_pendientes=0
+13:32:41 resumen aceptados=37902 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=759 atraso=3879 fotos_pendientes=0
+13:32:46 resumen aceptados=51038 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=1022 atraso=347 fotos_pendientes=0
+13:32:53 resumen aceptados=60439 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=1211 atraso=3940 fotos_pendientes=0
+13:32:58 resumen aceptados=73024 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=1464 atraso=942 fotos_pendientes=0
+13:33:04 resumen aceptados=83150 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=1668 atraso=3915 fotos_pendientes=0
+13:33:09 resumen aceptados=96212 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=1930 atraso=374 fotos_pendientes=0
+13:33:16 resumen aceptados=105616 duplicados=0 rechazados=0 fotos=0 fallas=0 lotes=2119 atraso=3900 fotos_pendientes=0
+13:33:18 fin aceptados=110091 duplicados=0 fallas=0
+### fin

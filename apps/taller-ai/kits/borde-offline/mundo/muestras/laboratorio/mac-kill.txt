@@ -1,0 +1,40 @@
+# mac-kill | probar-py36.sh v1 | 2026-12-13T07:30:50-0600 | host tu-mac
+
+### antes
+eventos 997 aceptados 997 duplicados_ignorados 30 rechazados 0 fotos 63/63
+arranque py36 873e5aea recibidos 120 seq 1..120 huecos 0
+arranque b1 72090aa3 recibidos 877 seq 1..877 huecos 0
+### morir
+(marca /datos/.morir-antes-de-confirmar: el enviador manda un lote, la Mac lo guarda, y el enviador se mata con SIGKILL
+ ANTES de marcarlo como enviado; Docker lo reinicia (--restart unless-stopped) y el lote sale otra vez)
+reinicio_enviador si (RestartCount 0 → 1)
+estado running exit=0 reinicios=1
+13:30:53 ! (prueba) la Mac confirmó 13 eventos; muero con SIGKILL ANTES de marcarlos como enviados
+13:30:59 la Mac ya tenía 13 de este lote (duplicados ignorados): b1-b40488bc-9…
+eventos 1066 aceptados 1066 duplicados_ignorados 43 rechazados 0 fotos 75/75
+### kill9_banda
+(kill -9 al proceso de banda.py DENTRO del contenedor: docker-init sale con 137 y Docker la reinicia)
+docker exec dojo-b6-banda kill -9 7
+reinicio_banda si (RestartCount 0 → 1)
+arranque 72090aa3 eventos 880 seq 1..880 huecos 0
+arranque b40488bc eventos 77 seq 1..77 huecos 0
+arranque aae59129 eventos 31 seq 1..31 huecos 0
+### docker_kill
+(docker kill marca el contenedor como «parado a mano»: con unless-stopped NO vuelve solo)
+despues_de_docker_kill exited exit=137 reinicios=1
+despues_de_docker_start running reinicios=0
+### kill_escrituras
+(una banda --rapido en su propio volumen; 5 veces: docker kill -s KILL a media escritura, integrity_check, docker start)
+ronda 1 integrity_check ok guardados 26201 arranques 1 temporales 0
+ronda 2 integrity_check ok guardados 41116 arranques 2 temporales 0
+ronda 3 integrity_check ok guardados 57850 arranques 3 temporales 0
+ronda 4 integrity_check ok guardados 83442 arranques 4 temporales 0
+ronda 5 integrity_check ok guardados 107204 arranques 5 temporales 0
+### despues
+eventos 1230 aceptados 1230 duplicados_ignorados 43 rechazados 0 fotos 106/106
+arranque py36 873e5aea recibidos 120 seq 1..120 huecos 0
+arranque b1 72090aa3 recibidos 880 seq 1..880 huecos 0
+arranque b1 b40488bc recibidos 77 seq 1..77 huecos 0
+arranque b1 aae59129 recibidos 31 seq 1..31 huecos 0
+arranque b1 5ce6e15d recibidos 122 seq 1..122 huecos 0
+### fin

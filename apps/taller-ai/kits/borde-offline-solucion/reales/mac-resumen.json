@@ -1,0 +1,114 @@
+{
+    "version": "receptor.py v1",
+    "hora": "2026-12-13T13:33:34+0000",
+    "sqlite": "3.34.1",
+    "eventos": 112073,
+    "ultima_hora": 112073,
+    "aceptados": 112073,
+    "duplicados_ignorados": 43,
+    "rechazados": 1,
+    "lotes": 2330,
+    "veredictos": {
+        "no": 27990,
+        "ok": 84083
+    },
+    "fotos_anunciadas": 535,
+    "fotos_recibidas": 168,
+    "fotos_bytes": 693528,
+    "fotos_duplicadas": 0,
+    "rechazos_http": {
+        "401": 3,
+        "413": 1,
+        "400": 3,
+        "404": 1,
+        "403": 2
+    },
+    "arranques": [
+        {
+            "banda": "py36",
+            "arranque": "873e5aea48304abd905b045c1d770241",
+            "recibidos": 120,
+            "seq_min": 1,
+            "seq_max": 120,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168504.937,
+            "ultimo": 1797168504.965
+        },
+        {
+            "banda": "b1",
+            "arranque": "72090aa3ecfd44b4af53610eff8ea9e1",
+            "recibidos": 880,
+            "seq_min": 1,
+            "seq_max": 880,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168511.225,
+            "ultimo": 1797168651.795
+        },
+        {
+            "banda": "b1",
+            "arranque": "b40488bc201c4cb8ab88fa74edc29a3f",
+            "recibidos": 77,
+            "seq_min": 1,
+            "seq_max": 77,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168651.795,
+            "ultimo": 1797168663.134
+        },
+        {
+            "banda": "b1",
+            "arranque": "aae5912920fd48aab1155d2c700b5a74",
+            "recibidos": 31,
+            "seq_min": 1,
+            "seq_max": 31,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168665.149,
+            "ultimo": 1797168669.194
+        },
+        {
+            "banda": "b1",
+            "arranque": "5ce6e15d77324feda111b81141d542ae",
+            "recibidos": 136,
+            "seq_min": 1,
+            "seq_max": 136,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168673.218,
+            "ultimo": 1797168696.867
+        },
+        {
+            "banda": "b1",
+            "arranque": "26a357cf170b4c0fa682d72f74b3506f",
+            "recibidos": 738,
+            "seq_min": 1,
+            "seq_max": 738,
+            "huecos": [],
+            "n_huecos": 0,
+            "primero": 1797168698.875,
+            "ultimo": 1797168812.46
+        },
+        {
+            "banda": "lleno",
+            "arranque": "b81beb1271e044c7b78e40aa4a48dc14",
+            "recibidos": 110091,
+            "seq_min": 1,
+            "seq_max": 119867,
+            "huecos": [
+                [
+                    29199,
+                    36819
+                ],
+                [
+                    36856,
+                    39010
+                ]
+            ],
+            "n_huecos": 9776,
+            "primero": 1797168749.414,
+            "ultimo": 1797168797.086
+        }
+    ]
+}

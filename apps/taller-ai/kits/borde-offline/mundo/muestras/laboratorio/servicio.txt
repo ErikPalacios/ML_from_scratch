@@ -1,0 +1,76 @@
+# servicio | servicio.sh v1 | MUESTRA del kit | 2026-12-14T09:31:10-0600 | host jetson-dojo
+
+### config
+imagen dojo/banda-offline:22e4df348ecc
+receptor http://192.168.1.7:8765
+token /home/dojo/dojo/offline/secretos/token permisos 600
+volumen dojo-datos
+### comandos
+docker run -d --name banda --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --runtime nvidia -v dojo-motores:/motores -v /tmp:/tmp --ipc=host --cap-add SYS_PTRACE -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro -e DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit --memory 1152m -v dojo-datos:/datos -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc banda
+docker run -d --name enviador --restart unless-stopped --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --init --network host --memory 128m -v dojo-datos:/datos --mount type=bind,src=/home/dojo/dojo/offline/secretos/token,dst=/run/secretos/token,readonly -e DOJO_RECEPTOR=http://192.168.1.7:8765 -e DOJO_BANDA=b1 dojo/banda-offline:22e4df348ecc enviador
+### systemd
+docker enabled
+containerd enabled
+### espera
+t,banda,salud_banda,enviador,salud_enviador
+0.2,running,starting,running,starting
+30.9,running,healthy,running,healthy
+### inspect
+/banda restart=unless-stopped log=json-file max-file=3 max-size=10m red=host runtime=nvidia memoria=1207959552 reinicios=0
+  monta volume dojo-motores → /motores rw=true
+  monta bind /tmp → /tmp rw=true
+  monta bind /etc/nv_tegra_release → /etc/nv_tegra_release rw=false
+  monta volume dojo-datos → /datos rw=true
+  env DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit
+  env DOJO_BANDA=b1
+/enviador restart=unless-stopped log=json-file max-file=3 max-size=10m red=host runtime=runc memoria=134217728 reinicios=0
+  monta volume dojo-datos → /datos rw=true
+  monta bind /home/dojo/dojo/offline/secretos/token → /run/secretos/token rw=false
+  env DOJO_RECEPTOR=http://192.168.1.7:8765
+  env DOJO_BANDA=b1
+### linea
+t,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-14T15:31:41+0000,ok,21,1,20,2026-12-14T15:31:40.512+00:00,
+### logs_banda
+argus_socket listo en 0 s
+### gpu
+gpu_ok si
+tensorrt 8.2.1.8
+compute_capability 5.3
+tarjeta NVIDIA Jetson Nano Developer Kit
+### engine
+llave 259eac7f49e3
+engine_ruta /motores/resnet50-fp16-259eac7f49e3.engine
+### arranque
+engine reusado
+llave 259eac7f49e3
+s_arranque 4.83
+engine_ruta /motores/resnet50-fp16-259eac7f49e3.engine
+### banda
+version banda.py v1
+host jetson-dojo
+banda b1
+arranque 8c41e07f2b9d4a6e9f13c5d7a2b4e6f8
+fuente camara
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=0 pendientes=0 arranques=1 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=500 (max_page_count 128000)
+fotos umbral_duda=0.82 cada=2 max_hora=60 max_mb=200 reserva_mb=1024
+engine /motores/resnet50-fp16-259eac7f49e3.engine
+modelo 5f0bd4d5a7a1 · llave 259eac7f49e3
+cadena nvarguscamerasrc sensor-id=0 → nvvidconv → tubo (1280×720 @ 30)
+pre letterbox · orden (del guion)
+### corre
+### logs_enviador
+### enviador
+version enviador.py v1
+host jetson-dojo
+receptor http://192.168.1.7:8765
+token /run/secretos/token (43 caracteres, de un archivo)
+datos /datos · sqlite 3.22.0
+lote 50 · cada 2.0 s · timeout 10.0 s · espera_max 60.0 s
+atraso_al_arrancar 0
+### corre
+### fin

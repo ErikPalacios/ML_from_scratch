@@ -1,0 +1,59 @@
+# despues-del-corte | despues-del-corte.sh v1 | MUESTRA del kit | 2026-12-10T21:19:30-0600 | host jetson-dojo
+
+### boot
+uptime_s 112.84
+boot_id 6b0e2f4c-91a7-4d2e-8f3b-0c5a7e9d1b24
+-1 3f9a1c0e7b2d4e6f8a0c2e4f6a8b0d2e Mon 2026-12-14 09:12:03 CST—Mon 2026-12-14 10:42:31 CST
+ 0 6b0e2f4c91a74d2e8f3b0c5a7e9d1b24 Thu 2026-12-10 21:17:38 CST—Thu 2026-12-10 21:19:30 CST
+### antes
+{"contar": {"arranques": 1, "buffer_mb": 13.6, "enviados": 2599, "eventos": 2602, "fotos": 161, "fotos_mb": 1.26, "fotos_pendientes": 1, "guardados": 2602, "libre_mb": 36398.7, "mas_viejo_pendiente_s": 2.1, "pendientes": 3, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "8c41e07f", "eventos": 2602, "huecos": 0, "inicio": "2026-12-14T15:31:12.204+00:00", "seq_max": 2602, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+t,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-14T16:42:21+0000,ok,2602,3,2599,2026-12-14T16:42:19.770+00:00,
+### contenedores
+banda estado=exited salud=unhealthy reinicios=0 restart=no desde=2026-12-14T16:31:12.188201117Z vida_s= desde_boot_s=?
+enviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-11T03:18:52.402917311Z vida_s=38 desde_boot_s=74.5
+### camara
+argus_socket socket
+### systemd
+docker enabled active
+containerd enabled active
+nvargus-daemon enabled active
+failed_to_start 0
+### buffer
+{"contar": {"arranques": 1, "buffer_mb": 13.9, "enviados": 2603, "eventos": 2603, "fotos": 162, "fotos_mb": 1.27, "fotos_pendientes": 1, "guardados": 2603, "libre_mb": 36397.2, "mas_viejo_pendiente_s": 1.0, "pendientes": 0, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "8c41e07f", "eventos": 2603, "huecos": 0, "inicio": "2026-12-14T15:31:12.204+00:00", "seq_max": 2603, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### ext4
+[    5.873521] EXT4-fs (mmcblk0p1): recovery complete
+[    5.881207] EXT4-fs (mmcblk0p1): mounted filesystem with ordered data mode. Opts: (null)
+### logs_banda
+argus_socket listo en 0 s
+### gpu
+gpu_ok si
+tensorrt 8.2.1.8
+compute_capability 5.3
+tarjeta NVIDIA Jetson Nano Developer Kit
+### engine
+llave 259eac7f49e3
+engine_ruta /motores/resnet50-fp16-259eac7f49e3.engine
+### arranque
+engine reusado
+llave 259eac7f49e3
+s_arranque 4.83
+engine_ruta /motores/resnet50-fp16-259eac7f49e3.engine
+### banda
+version banda.py v1
+host jetson-dojo
+banda b1
+arranque 8c41e07f2b9d4a6e9f13c5d7a2b4e6f8
+fuente camara
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=0 pendientes=0 arranques=1 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=500 (max_page_count 128000)
+fotos umbral_duda=0.82 cada=2 max_hora=60 max_mb=200 reserva_mb=1024
+engine /motores/resnet50-fp16-259eac7f49e3.engine
+modelo 5f0bd4d5a7a1 · llave 259eac7f49e3
+cadena nvarguscamerasrc sensor-id=0 → nvvidconv → tubo (1280×720 @ 30)
+pre letterbox · orden (del guion)
+### corre
+### fin

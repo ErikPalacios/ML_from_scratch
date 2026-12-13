@@ -1,0 +1,99 @@
+# sin-red | sin-red.sh v1 | MUESTRA del kit | 2026-12-14T10:02:00-0600 | host jetson-dojo
+
+### config
+sin_red_s 300
+receptor http://192.168.1.7:8765
+cortar sudo nmcli networking off
+reconectar sudo nmcli networking on
+vaciar_max_s 120
+### antes
+{"contar": {"arranques": 1, "buffer_mb": 7.41, "enviados": 1178, "eventos": 1180, "fotos": 52, "fotos_mb": 0.41, "fotos_pendientes": 0, "guardados": 1180, "libre_mb": 36412.6, "mas_viejo_pendiente_s": 0.9, "pendientes": 2, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "8c41e07f", "eventos": 1180, "huecos": 0, "inicio": "2026-12-14T15:31:12.204+00:00", "seq_max": 1180, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### linea
+t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-14T16:02:00+0000,antes,ok,1180,0,1180,2026-12-14T16:01:59.220+00:00,
+2026-12-14T16:02:05+0000,antes,ok,1183,1,1182,2026-12-14T16:02:04.220+00:00,
+2026-12-14T16:02:10+0000,antes,ok,1186,2,1184,2026-12-14T16:02:09.220+00:00,
+2026-12-14T16:02:15+0000,antes,ok,1190,0,1190,2026-12-14T16:02:14.220+00:00,
+2026-12-14T16:02:20+0000,antes,ok,1193,1,1192,2026-12-14T16:02:19.220+00:00,
+2026-12-14T16:02:25+0000,antes,ok,1196,2,1194,2026-12-14T16:02:24.220+00:00,
+# corte 2026-12-14T10:02:30-0600
+2026-12-14T16:02:30+0000,sin_red,ok,1200,2,1198,2026-12-14T16:02:29.640+00:00,
+2026-12-14T16:02:40+0000,sin_red,ok,1206,8,1198,2026-12-14T16:02:29.640+00:00,
+2026-12-14T16:02:50+0000,sin_red,no,1213,15,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:00+0000,sin_red,no,1220,22,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:10+0000,sin_red,no,1226,28,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:20+0000,sin_red,no,1233,35,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:30+0000,sin_red,no,1240,42,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:40+0000,sin_red,no,1246,48,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:03:50+0000,sin_red,no,1253,55,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:00+0000,sin_red,no,1260,62,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:10+0000,sin_red,no,1266,68,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:20+0000,sin_red,no,1273,75,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:30+0000,sin_red,no,1280,82,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:40+0000,sin_red,no,1286,88,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:04:50+0000,sin_red,no,1293,95,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:00+0000,sin_red,no,1300,102,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:10+0000,sin_red,no,1306,108,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:20+0000,sin_red,no,1313,115,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:30+0000,sin_red,no,1320,122,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:40+0000,sin_red,no,1326,128,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:05:50+0000,sin_red,no,1333,135,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:00+0000,sin_red,no,1340,142,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:10+0000,sin_red,no,1346,148,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:20+0000,sin_red,no,1353,155,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:30+0000,sin_red,no,1360,162,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:40+0000,sin_red,no,1366,168,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:06:50+0000,sin_red,no,1373,175,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:00+0000,sin_red,no,1380,182,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:10+0000,sin_red,no,1386,188,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:20+0000,sin_red,no,1393,195,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:02:40.117+00:00 sin_red URLError: [Errno 101] Network is unreachab
+# reconexion 2026-12-14T10:07:30-0600
+2026-12-14T16:07:30+0000,vaciando,no,1400,202,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:32+0000,vaciando,no,1401,203,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:34+0000,vaciando,no,1402,204,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:36+0000,vaciando,no,1404,206,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:38+0000,vaciando,no,1405,207,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:40+0000,vaciando,no,1406,208,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:42+0000,vaciando,no,1408,210,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:44+0000,vaciando,no,1409,211,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:46+0000,vaciando,no,1410,212,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:48+0000,vaciando,no,1412,214,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:50+0000,vaciando,no,1413,215,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:52+0000,vaciando,no,1414,216,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:54+0000,vaciando,no,1416,218,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:56+0000,vaciando,no,1417,219,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:07:58+0000,vaciando,no,1418,220,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:00+0000,vaciando,no,1420,222,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:02+0000,vaciando,no,1421,223,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:04+0000,vaciando,no,1422,224,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:06+0000,vaciando,no,1424,226,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:08+0000,vaciando,no,1425,227,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:10+0000,vaciando,no,1426,228,1198,2026-12-14T16:02:29.640+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:12+0000,vaciando,ok,1428,1,1427,2026-12-14T16:08:12.088+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:19+0000,despues,ok,1432,2,1430,2026-12-14T16:08:18.301+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:24+0000,despues,ok,1436,1,1435,2026-12-14T16:08:23.301+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+2026-12-14T16:08:29+0000,despues,ok,1439,0,1439,2026-12-14T16:08:28.301+00:00,2026-12-14T16:07:07.904+00:00 sin_red URLError: [Errno 101] Network is unreachab
+### tiempos
+corte_s 300.6
+vaciar_s 41.7
+atraso_normal 2
+### escrituras
+disco mmcblk0
+segundos 389
+bytes_escritos 3679872
+eventos_guardados 259
+bytes_por_evento 14208
+mb_dia 818 (a 57600 eventos/día; incluye todo lo que se escribió en ese disco)
+### despues
+{"contar": {"arranques": 1, "buffer_mb": 12.9, "enviados": 1438, "eventos": 1439, "fotos": 141, "fotos_mb": 1.1, "fotos_pendientes": 0, "guardados": 1439, "libre_mb": 36405.1, "mas_viejo_pendiente_s": 0.4, "pendientes": 1, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "8c41e07f", "eventos": 1439, "huecos": 0, "inicio": "2026-12-14T15:31:12.204+00:00", "seq_max": 1439, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### receptor
+{"version": "receptor.py v1", "hora": "2026-12-14T10:08:30+0000", "sqlite": "3.51.0", "eventos": 1438, "ultima_hora": 2390, "aceptados": 1438, "duplicados_ignorados": 0, "rechazados": 0, "lotes": 129, "veredictos": {"ok": 1036, "no": 402}, "fotos_anunciadas": 141, "fotos_recibidas": 141, "fotos_bytes": 1155072, "fotos_duplicadas": 0, "rechazos_http": {}, "arranques": [{"banda": "b1", "arranque": "8c41e07f2b9d4a6e9f13c5d7a2b4e6f8", "recibidos": 1438, "seq_min": 1, "seq_max": 1438, "huecos": [], "n_huecos": 0, "primero": 1797269472.31, "ultimo": 1797271355.88}]}
+### logs_enviador
+16:02:40 ✗ sin envío (sin_red: URLError: [Errno 101] Network is unreachable) · falla 1 seguida · espero 0.7 s · atraso 9
+16:03:40 resumen aceptados=1189 duplicados=0 rechazados=0 fotos=52 fallas=6 lotes=88 atraso=48 fotos_pendientes=1
+16:04:40 resumen aceptados=1189 duplicados=0 rechazados=0 fotos=52 fallas=7 lotes=88 atraso=88 fotos_pendientes=2
+16:05:40 resumen aceptados=1189 duplicados=0 rechazados=0 fotos=52 fallas=8 lotes=88 atraso=128 fotos_pendientes=4
+16:06:40 resumen aceptados=1189 duplicados=0 rechazados=0 fotos=52 fallas=9 lotes=88 atraso=168 fotos_pendientes=5
+16:07:40 ✗ sin envío (sin_red: URLError: [Errno 101] Network is unreachable) · falla 10 seguida · espero 41.2 s · atraso 208
+16:07:42 ✓ volvió la red: 50 eventos confirmados tras 10 fallas · atraso 206
+### fin

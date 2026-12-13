@@ -32,7 +32,9 @@ Las decisiones (y por qué):
     más viejo en lotes chicos (PURGA_LOTE filas por transacción, con checkpoint entre lotes), (3b) solo si no había nada
     mandado: borra fotos que no se han mandado (los eventos valen más que sus fotos), (4) reintenta una vez sin foto, y
     (5) si aun así no cabe, el evento se pierde y queda su hueco en seq. Nunca se borra un evento que no se ha mandado.
-    La reserva se vuelve a crear cuando statvfs dice que hay lugar.
+    La reserva es para BORRAR y para que el enviador marque lo confirmado, no para eventos nuevos: mientras está suelta, la banda
+    solo guarda si hay lugar sin tocarla (lo libre del disco + las páginas vacías de la base ≥ 2 × RESERVA_ARCHIVO_MB). Se
+    vuelve a crear cuando statvfs dice que sobra lugar.
 
 Escrito para Python 3.6: sin dataclasses, sin «from __future__ import annotations», sin :=, sin UPSERT (SQLite 3.24+).
 """
@@ -193,7 +195,7 @@ class Buffer(object):
         borrar (en SQLite, borrar escribe). Se crea si no está y statvfs dice que hay lugar de sobra. → ¿está?"""
         if os.path.exists(self.reserva):
             return True
-        if libre_mb(self.carpeta) < max(self.reserva_mb, 4 * self.reserva_archivo_mb):
+        if libre_mb(self.carpeta) < 4 * self.reserva_archivo_mb:     # solo si sobra: no se come lo que acaba de liberarse
             return False
         try:
             escribir_atomico(self.reserva, b"\0" * int(self.reserva_archivo_mb * 1048576))
@@ -251,6 +253,21 @@ class Buffer(object):
                 pass
         return total / 1048576.0 + self._fotos_mb()
 
+    def _libre_base_mb(self):
+        """Las páginas vacías de buffer.db (freelist): lo borrado deja páginas que SQLite reusa sin crecer el archivo (statvfs
+        no las ve: el archivo no se achica)."""
+        try:
+            n = self.db.execute("PRAGMA freelist_count").fetchone()[0]
+            return n * self.db.execute("PRAGMA page_size").fetchone()[0] / 1048576.0
+        except sqlite3.OperationalError:
+            return 0.0
+
+    def _cabe_sin_reserva(self):
+        """¿Se puede guardar sin comerse la reserva? Si la reserva está (o se pudo volver a crear), sí."""
+        if os.path.exists(self.reserva) or self.poner_reserva():
+            return True
+        return libre_mb(self.carpeta) + self._libre_base_mb() >= 2 * self.reserva_archivo_mb
+
     def _motivo_sin_foto(self, n_bytes):
         """None si la foto cabe; si no, por qué no. Se pregunta en cada foto: las fotos vuelven solas cuando hay lugar."""
         libre = libre_mb(self.carpeta)
@@ -265,15 +282,18 @@ class Buffer(object):
         → {"guardado", "id", "seq", "foto", "motivo", "purgados"}."""
         if self.arranque is None:
             raise RuntimeError("primero nuevo_arranque()")
-        r = self._intento(evento, seq, foto_jpeg)
-        if r["guardado"] or r["motivo"] != "lleno":
-            if r["guardado"] and not os.path.exists(self.reserva):
-                self.poner_reserva()
-            return r
-        # No cupo: se hace lugar (sin tocar lo que falta mandar) y un reintento sin foto.
+        if self._cabe_sin_reserva():
+            r = self._intento(evento, seq, foto_jpeg)
+            if r["guardado"] or r["motivo"] != "lleno":
+                return r
+        # No cupo (o solo cabría usando la reserva): se hace lugar (sin tocar lo que falta mandar) y un reintento sin foto.
         self.fotos_pausadas = "disco lleno"
         liberado = self.hacer_lugar()
-        r = self._intento(evento, seq, None)
+        if self._cabe_sin_reserva():
+            r = self._intento(evento, seq, None)
+        else:
+            r = {"guardado": False, "id": ev_mod.hacer_id(self.banda, self.arranque, seq), "seq": int(seq), "motivo": "lleno",
+                 "error": "la reserva está suelta y no hay lugar sin ella"}
         r["purgados"] = liberado
         if not r["guardado"]:
             self.perdidos_disco += 1
@@ -434,8 +454,13 @@ class Buffer(object):
             for i, err in (rechazados or {}).items():
                 self.db.execute("UPDATE eventos SET enviado = ?, error = ? WHERE id = ?", (ahora, str(err)[:200], i))
             self.db.execute("COMMIT")
+            if not os.path.exists(self.reserva):
+                # Disco apretado: pasar el WAL a la base ya (PASSIVE: sin esperar a nadie). Así el WAL vuelve a empezar desde
+                # el principio en vez de crecer hasta el checkpoint automático (1000 páginas ≈ 4 MB), que no cabría.
+                self.db.execute("PRAGMA wal_checkpoint(PASSIVE)")
         except sqlite3.OperationalError:
-            self.db.execute("ROLLBACK")
+            if self.db.in_transaction:          # con SQLITE_FULL, SQLite a veces ya deshizo la transacción solo
+                self.db.execute("ROLLBACK")
             raise
 
     def contar_intento(self, ids):

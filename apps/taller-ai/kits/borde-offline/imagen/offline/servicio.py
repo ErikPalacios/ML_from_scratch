@@ -69,7 +69,7 @@ def banda(args):
     if fuente == "sintetica":
         exec_py("banda.py", args)
     if fuente == "camara":
-        espera = float(buffer_caso().get("ARGUS_ESPERA_S", 60))
+        espera = float(os.environ.get("DOJO_ARGUS_ESPERA_S") or buffer_caso().get("ARGUS_ESPERA_S", 60))
         t0 = time.time()
         while not es_socket(ARGUS) and time.time() - t0 < espera:
             time.sleep(1)

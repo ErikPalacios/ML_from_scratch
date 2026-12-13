@@ -37,7 +37,7 @@ SAL="$(salida despues-del-corte)"
   echo "boot_id $(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo '-')"
   command -v journalctl > /dev/null && journalctl --list-boots 2>/dev/null | tail -2
   echo "### antes"
-  if [ -f "$CAPT/antes-del-corte.txt" ]; then sed -n '/^### antes/,/^### fin/p' "$CAPT/antes-del-corte.txt" | grep -vE "^### (antes|fin)"
+  if [ -f "$CAPT/antes-del-corte.txt" ]; then sed -n "/^### antes/,/^### fin/p" "$CAPT/antes-del-corte.txt" | grep -v "^### "
   else echo "sin --antes (no se puede comparar lo guardado)"; fi
   echo "### contenedores"
   for c in "$CB" "$CE"; do
@@ -56,7 +56,9 @@ SAL="$(salida despues-del-corte)"
     echo "failed_to_start $(journalctl -u docker -b 2>/dev/null | grep -ci 'failed to start container')"
   else echo "sin systemd (no es la Jetson)"; fi
   echo "### buffer"
-  svc revisar
+  R="$(svc revisar)"
+  [ -z "$R" ] && { sleep 5; R="$(svc revisar)"; }      # recién arrancado: una segunda vuelta
+  echo "${R:-✗ servicio.py revisar no respondió (código $?)}"
   echo "### ext4"
   (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -iE "EXT4-fs.*(recover|orphan|error|mounted)" | tail -8
   echo "### logs_banda"

@@ -1,0 +1,45 @@
+{
+  "entrega": {
+    "recibidos": 1438,
+    "vaciar_s": 41.7,
+    "atraso_max": 228
+  },
+  "cortes": {
+    "desde_boot_s": 74.6,
+    "arranque_nuevo": "3e7a9c1d"
+  },
+  "disco": {
+    "orden": [
+      "fotos_pausadas",
+      "hizo_lugar",
+      "perdido"
+    ],
+    "perdidos_al_llenarse": 14873.0
+  },
+  "cuentas": {
+    "medido": {
+      "json_bytes": 320.0,
+      "base_bytes_por_evento": 469.0,
+      "escritos_por_evento_mac": 18844.0,
+      "escritos_por_evento_jetson": 14208.0,
+      "muestra_jetson": true
+    },
+    "cuentas": {
+      "eventos_dia": 57600,
+      "json_bytes": 320.0,
+      "eventos_mb_dia": 18.4,
+      "video_mb_dia": 43200,
+      "veces": 2344,
+      "fotos_dia_max": 1440,
+      "fotos_mb_dia": 11.2,
+      "dias_fotos": 17.8,
+      "buffer_mb_dia": 27.0,
+      "dias_buffer": 18.5,
+      "escritura_mb_dia_mac": 1085,
+      "amplificacion_mac": 59,
+      "alcanza": true,
+      "escritura_mb_dia_jetson": 818,
+      "amplificacion_jetson": 44
+    }
+  }
+}

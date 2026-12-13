@@ -232,13 +232,14 @@ class Enviador(object):
             latido()
             try:
                 n, mas = self.vuelta()
-                if self.fallas_seguidas:
-                    decir("✓ volvió la red: {} eventos confirmados tras {} fallas · atraso {}".format(
-                        n, self.fallas_seguidas, self.buf.contar()["pendientes"]))
-                    self.estado(forzar=True)
+                volvio = self.fallas_seguidas
                 self.fallas_seguidas, self.alto_dicho = 0, None
                 if n:
                     self.ultimo_ok = ev_mod.hora_iso()
+                if volvio:
+                    decir("✓ volvió la red: {} eventos confirmados tras {} fallas · atraso {}".format(
+                        n, volvio, self.buf.contar()["pendientes"]))
+                    self.estado(forzar=True)       # ya con fallas_seguidas = 0: estado.sh ve «red ok» enseguida
                 if self.a.una_vez and not mas:          # --una-vez: hasta vaciar el atraso, y sale
                     self.estado(forzar=True)
                     return 0

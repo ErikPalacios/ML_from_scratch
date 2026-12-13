@@ -190,7 +190,9 @@ class Banda(object):
         self.inicio = time.monotonic()
         self.proximo_resumen = self.inicio + float(caso.get("RESUMEN_CADA_S", 60))
         self.parar = False
+        self.perdido_dicho = 0.0
         self.pausa_antes = None
+        self.dicho = {}          # motivo → cuándo se avisó (reloj monotónico)
         self.n = 0
         self.seq = 0          # el contador de este arranque: uno por producto decidido, ANTES de guardar (si no cabe, hueco)
 
@@ -232,15 +234,28 @@ class Banda(object):
                 self.cuentas["fotos_no_guardadas"] += 1
         if foto is not None and self.muestreo.candidato(ev):
             self.cuentas["candidatos_tomados"] += 1
-        if self.buf.fotos_pausadas != self.pausa_antes:
-            decir("! fotos {}".format("pausadas: " + self.buf.fotos_pausadas if self.buf.fotos_pausadas else "otra vez activas"))
-            self.pausa_antes = self.buf.fotos_pausadas
-        if r.get("purgados"):
-            decir("! disco lleno en el producto {}: hice lugar {}".format(self.n, json.dumps(r["purgados"], sort_keys=True)))
+        # Solo cuando cambia el motivo (no los MB que quedan: «reserva: quedan 3 MB…» y «…2 MB…» son el mismo motivo), y cada
+        # motivo a lo más una vez por minuto: con el disco lleno, «reserva» y «disco lleno» se turnan en cada vuelta de hacer_lugar.
+        motivo = (self.buf.fotos_pausadas or "").split(":")[0] or None
+        if motivo != self.pausa_antes:
+            ahora = time.monotonic()
+            if ahora - self.dicho.get(motivo, -1e9) >= 60:
+                decir("! fotos {}".format("pausadas: " + self.buf.fotos_pausadas if self.buf.fotos_pausadas else "otra vez activas"))
+                self.dicho[motivo] = ahora
+            self.pausa_antes = motivo
+        if r.get("purgados") and any(r["purgados"].values()):     # solo si de verdad liberó algo; también una vez por minuto
+            ahora = time.monotonic()
+            if ahora - self.dicho.get("lugar", -1e9) >= 60:
+                decir("! disco lleno en el producto {}: hice lugar {}".format(self.n, json.dumps(r["purgados"], sort_keys=True)))
+                self.dicho["lugar"] = ahora
         if not r["guardado"]:
             self.cuentas["perdidos_disco"] += 1
-            decir("! evento perdido por disco lleno (seq {} queda como hueco; {} en total): la banda sigue decidiendo".format(
-                self.seq, self.cuentas["perdidos_disco"]))
+            p = self.cuentas["perdidos_disco"]
+            # El primero, uno de cada 100 y uno por minuto: con el disco lleno, una línea por evento llenaría también los logs.
+            if p == 1 or p % 100 == 0 or time.monotonic() - self.perdido_dicho >= 60:
+                decir("! evento perdido por disco lleno (seq {} queda como hueco; {} en total): la banda sigue decidiendo".format(
+                    self.seq, p))
+                self.perdido_dicho = time.monotonic()
         self.vivo(r)
         if self.a.verboso:
             decir("evento {} {} {} foto={}".format(r.get("id", "-"), ev["veredicto"], ev["confianza"], r.get("foto")))

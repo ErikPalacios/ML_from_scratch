@@ -34,6 +34,9 @@ sed -e 's/^DISCO_RESERVA_MB=.*/DISCO_RESERVA_MB=8/' -e 's/^BUFFER_MAX_MB=.*/BUFF
     "$AQUI/caso.env" > "$AQUI/caso-lleno.env"
 CASO=(-v "$AQUI/caso-lleno.env:/opt/dojo/offline/caso.env:ro")
 linea() { docker run --rm "${MONTA[@]}" "${CASO[@]}" "$IMG" linea 2>&1 | sed "s/,/,$1,/"; }
+# Los eventos perdidos hasta ahora: el mayor «N en total» (del «! evento perdido», que sale el primero, uno de cada 100 y uno
+# por minuto) o «perdidos_disco=N» (del resumen, cada RESUMEN_CADA_S).
+perdidos() { docker logs "$B" 2>&1 | sed -nE 's/.*\(seq [0-9]+ queda como hueco; ([0-9]+) en total\).*/\1/p; s/.*perdidos_disco=([0-9]+).*/\1/p' | sort -n | tail -1 | grep . || echo 0; }
 SAL="$(salida disco-lleno)"
 {
   cabecera disco-lleno disco-lleno.sh
@@ -47,27 +50,34 @@ SAL="$(salida disco-lleno)"
   T0=$(ahora); PERDIO=""
   while [ "$(python3 -c "print(int($(ahora) - $T0 < $LLENAR_MAX_S))")" = 1 ]; do
     sleep 5; linea llenando
-    if docker logs "$B" 2>&1 | grep -q "^! evento perdido"; then [ -z "$PERDIO" ] && PERDIO=$(ahora); fi
+    # (sin «grep -q»: con pipefail, grep -q cierra el tubo antes y docker logs sale con SIGPIPE: el if daría falso)
+    if [ -z "$PERDIO" ] && [ "$(perdidos)" != 0 ]; then PERDIO=$(ahora); fi
     [ -n "$PERDIO" ] && [ "$(python3 -c "print(int($(ahora) - $PERDIO > 15))")" = 1 ] && break
   done
   echo "# lleno $(fecha) · arranca el enviador de prueba"
   T_LLENO=$(ahora)
   docker run -d --name "$E" "${MONTA[@]}" "${CASO[@]}" --network "${DOJO_RED_ENVIADOR:-host}" --mount "type=bind,src=$TOKEN,dst=/run/secretos/token,readonly" \
     -e "DOJO_RECEPTOR=$URL" "$IMG" enviador --banda lleno > /dev/null
-  P0="$(docker logs "$B" 2>&1 | grep -c '^! evento perdido')"
+  P0="$(perdidos)"
   while [ "$(python3 -c "print(int($(ahora) - $T_LLENO < $VACIAR_S))")" = 1 ]; do sleep 5; linea vaciando; done
-  P1="$(docker logs "$B" 2>&1 | grep -c '^! evento perdido')"
+  P1="$(perdidos)"
   echo "### tiempos"
   echo "llenar_s $(resta "$T_LLENO" "$T0")"
   echo "primer_perdido_s ${PERDIO:+$(resta "$PERDIO" "$T0")}"
   echo "perdidos_al_llenarse $P0"
   echo "perdidos_con_enviador $((P1 - P0))"
-  docker stop -t 10 "$B" > /dev/null 2>&1; docker stop -t 10 "$E" > /dev/null 2>&1
+  echo "estado_banda $(docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}}' "$B")"
+  echo "tracebacks $(docker logs "$B" 2>&1 | grep -c Traceback)"
   echo "### despues"
-  docker run --rm "${MONTA[@]}" "${CASO[@]}" "$IMG" revisar 2>&1
+  # Antes de parar los contenedores: con DOJO_LLENO_TMPFS el volumen es memoria y se vacía cuando ningún contenedor lo usa.
+  docker exec "$E" python3 /opt/dojo/offline/servicio.py revisar 2>&1
+  docker stop -t 10 "$B" > /dev/null 2>&1; docker stop -t 10 "$E" > /dev/null 2>&1
   echo "### logs_banda"
-  docker logs "$B" 2>&1 | grep -vE "^resumen" | head -40
-  echo "--- (solo los cambios; los resúmenes, cada 5 s:)"
+  # La cabecera y la PRIMERA línea de cada tipo de aviso (con el disco lleno, pausar fotos y hacer lugar se repiten en ciclo).
+  docker logs "$B" 2>&1 | grep -vE "^(resumen|final) " | awk '!/^! / || !visto[substr($0, 1, 22)]++' | head -40
+  echo "--- (los avisos «!» por tipo: cuántas veces)"
+  docker logs "$B" 2>&1 | grep "^! " | cut -c1-22 | sort | uniq -c | sort -rn
+  echo "--- (los resúmenes, cada 5 s:)"
   docker logs "$B" 2>&1 | grep -E "^(resumen|final)" | tail -8
   echo "### logs_enviador"
   docker logs "$E" 2>&1 | tail -12

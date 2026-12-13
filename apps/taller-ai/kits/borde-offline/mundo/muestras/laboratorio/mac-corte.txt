@@ -1,0 +1,37 @@
+# despues-del-corte | despues-del-corte.sh v1 | 2026-12-13T07:31:56-0600 | host tu-mac
+
+### boot
+cut: /proc/uptime: No such file or directory
+uptime_s 
+boot_id -
+### antes
+{"contar": {"arranques": 4, "buffer_mb": 4.93, "enviados": 1123, "eventos": 1123, "fotos": 105, "fotos_mb": 0.42, "fotos_pendientes": 0, "guardados": 1123, "libre_mb": 202284.3, "mas_viejo_pendiente_s": 0.0, "pendientes": 0, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "b40488bc", "eventos": 77, "huecos": 0, "inicio": "2026-12-13T13:30:50.387+00:00", "seq_max": 77, "seq_min": 1}, {"arranque": "aae59129", "eventos": 31, "huecos": 0, "inicio": "2026-12-13T13:31:03.051+00:00", "seq_max": 31, "seq_min": 1}, {"arranque": "5ce6e15d", "eventos": 135, "huecos": 0, "inicio": "2026-12-13T13:31:12.374+00:00", "seq_max": 135, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+t,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-13T13:31:33+0000,ok,1123,0,1123,2026-12-13T13:31:29.310+00:00,
+### contenedores
+dojo-b6-banda estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.683606548Z vida_s=20 desde_boot_s=46771.9
+dojo-b6-enviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.77241609Z vida_s=21 desde_boot_s=46771.0
+### camara
+argus_socket no existe
+### systemd
+sin systemd (no es la Jetson)
+### buffer
+{"contar": {"arranques": 5, "buffer_mb": 5.13, "enviados": 1244, "eventos": 1251, "fotos": 128, "fotos_mb": 0.51, "fotos_pendientes": 0, "guardados": 1251, "libre_mb": 202283.9, "mas_viejo_pendiente_s": 1.0, "pendientes": 7, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "aae59129", "eventos": 31, "huecos": 0, "inicio": "2026-12-13T13:31:03.051+00:00", "seq_max": 31, "seq_min": 1}, {"arranque": "5ce6e15d", "eventos": 136, "huecos": 0, "inicio": "2026-12-13T13:31:12.374+00:00", "seq_max": 136, "seq_min": 1}, {"arranque": "26a357cf", "eventos": 127, "huecos": 0, "inicio": "2026-12-13T13:31:36.800+00:00", "seq_max": 127, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### ext4
+### logs_banda
+### banda
+version banda.py v1
+host c677dd37d7ca
+banda b1
+arranque 26a357cf170b4c0fa682d72f74b3506f
+fuente sintetica
+datos /datos
+sqlite 3.22.0 · synchronous FULL
+buffer guardados=1124 pendientes=1 arranques=5 reserva=si
+limpiados temporales=0 fotos_sin_fila=0
+topes buffer_max_mb=500 (max_page_count 128000)
+fotos umbral_duda=0.82 cada=2 max_hora=60 max_mb=200 reserva_mb=1024
+desde /opt/dojo/offline/sintetica/correr-video-vic.txt (40 productos por vuelta)
+ritmo x10.0
+### corre
+### fin

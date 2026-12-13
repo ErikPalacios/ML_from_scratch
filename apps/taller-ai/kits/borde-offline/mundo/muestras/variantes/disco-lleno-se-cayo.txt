@@ -1,0 +1,81 @@
+# disco-lleno | disco-lleno.sh v1 | MUESTRA del kit | 2026-12-14T11:05:10-0600 | host jetson-dojo
+
+### config
+disco /dev/loop0 64 MB ext4 -m 0 en /mnt/dojo-lleno (archivo /home/dojo/dojo/offline/lleno.img)
+caso DISCO_RESERVA_MB=8 BUFFER_MAX_MB=100000 RESERVA_ARCHIVO_MB=1 PURGA_LOTE=200 UMBRAL_DUDA=1.01 FOTO_CADA=1 FOTO_MAX_HORA=1000000 
+receptor http://192.168.1.7:8765
+### linea
+t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-14T17:05:15+0000,llenando,?,6685,6685,0,,
+2026-12-14T17:05:20+0000,llenando,?,13240,13240,0,,
+2026-12-14T17:05:25+0000,llenando,?,19665,19665,0,,
+2026-12-14T17:05:30+0000,llenando,?,25961,25961,0,,
+2026-12-14T17:05:35+0000,llenando,?,32127,32127,0,,
+2026-12-14T17:05:40+0000,llenando,?,38163,38163,0,,
+2026-12-14T17:05:45+0000,llenando,?,44069,44069,0,,
+2026-12-14T17:05:50+0000,llenando,?,49846,49846,0,,
+2026-12-14T17:05:55+0000,llenando,?,55492,55492,0,,
+2026-12-14T17:06:00+0000,llenando,?,61009,61009,0,,
+2026-12-14T17:06:05+0000,llenando,?,66396,66396,0,,
+2026-12-14T17:06:10+0000,llenando,?,71653,71653,0,,
+2026-12-14T17:06:15+0000,llenando,?,76781,76781,0,,
+2026-12-14T17:06:20+0000,llenando,?,81778,81778,0,,
+2026-12-14T17:06:25+0000,llenando,?,86646,86646,0,,
+2026-12-14T17:06:30+0000,llenando,?,91384,91384,0,,
+2026-12-14T17:06:35+0000,llenando,?,95992,95992,0,,
+2026-12-14T17:06:40+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:06:45+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:06:50+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:06:55+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:00+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:05+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:10+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:15+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:20+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:25+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:30+0000,llenando,?,98231,98231,0,,
+2026-12-14T17:07:35+0000,llenando,?,98231,98231,0,,
+# lleno 2026-12-14T11:07:35-0600 · arranca el enviador de prueba
+2026-12-14T17:07:40+0000,vaciando,ok,98231,95931,2300,2026-12-14T17:07:39.402+00:00,
+2026-12-14T17:07:45+0000,vaciando,ok,98231,93631,4600,2026-12-14T17:07:44.402+00:00,
+2026-12-14T17:07:50+0000,vaciando,ok,98231,91331,6900,2026-12-14T17:07:49.402+00:00,
+2026-12-14T17:07:55+0000,vaciando,ok,98231,89031,9200,2026-12-14T17:07:54.402+00:00,
+2026-12-14T17:08:00+0000,vaciando,ok,98231,86731,11500,2026-12-14T17:07:59.402+00:00,
+2026-12-14T17:08:05+0000,vaciando,ok,98231,84431,13800,2026-12-14T17:08:04.402+00:00,
+2026-12-14T17:08:10+0000,vaciando,ok,98231,82131,16100,2026-12-14T17:08:09.402+00:00,
+2026-12-14T17:08:15+0000,vaciando,ok,98231,79831,18400,2026-12-14T17:08:14.402+00:00,
+2026-12-14T17:08:20+0000,vaciando,ok,98231,77531,20700,2026-12-14T17:08:19.402+00:00,
+2026-12-14T17:08:25+0000,vaciando,ok,98231,75231,23000,2026-12-14T17:08:24.402+00:00,
+2026-12-14T17:08:30+0000,vaciando,ok,98231,72931,25300,2026-12-14T17:08:29.402+00:00,
+2026-12-14T17:08:35+0000,vaciando,ok,98231,70631,27600,2026-12-14T17:08:34.402+00:00,
+### tiempos
+llenar_s 145.3
+primer_perdido_s 
+perdidos_al_llenarse 0
+perdidos_con_enviador 0
+estado_banda exited exit=1
+tracebacks 6
+### despues
+{"contar": {"arranques": 1, "buffer_mb": 51.2, "enviados": 27600, "eventos": 98231, "fotos": 0, "fotos_mb": 0.0, "fotos_pendientes": 0, "guardados": 98231, "libre_mb": 3.1, "mas_viejo_pendiente_s": 61.0, "pendientes": 70631, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "1d9f6c2a", "eventos": 98231, "huecos": 0, "inicio": "2026-12-14T17:05:11.300+00:00", "seq_max": 98231, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### logs_banda
+### banda
+version banda.py v1
+host 6e1f0a2b3c4d
+banda lleno
+arranque 1d9f6c2a7b3e4f50a1c2d3e4f5a6b7c8
+fuente sintetica
+### corre
+! fotos pausadas: reserva: quedan 8 MB libres y DISCO_RESERVA_MB es 8
+Traceback (most recent call last):
+  File "/opt/dojo/offline/banda.py", line 450, in <module>
+    sys.exit(main())
+  File "/opt/dojo/offline/buffer.py", line 331, in guardar
+    self.db.execute("INSERT INTO eventos (id, arranque, seq, json, foto, creado) VALUES (?, ?, ?, ?, ?, ?)",
+sqlite3.OperationalError: database or disk is full
+### logs_enviador
+### enviador
+version enviador.py v1
+receptor http://192.168.1.7:8765
+atraso_al_arrancar 98231
+### corre
+### fin

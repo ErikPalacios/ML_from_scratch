@@ -1,0 +1,36 @@
+== la red, el token y el receptor (python:3.6-slim)
+✓ en ~/dojo-b6/prueba-py36/jetson/offline (sin Jetson)
+   receptor en http://dojo-b6-receptor:8765 (red 172.27.0.0/16)
+== 1/8 las versiones y pruebas_py36.py (≈ 1 min)
+ok 21/21 codigo 0 
+== 2/8 servicio.py banda sin GPU ni cámara (≈ 20 s)
+codigo 8 codigo 8 codigo 3 codigo 3 
+== 3/8 jetson/servicio.sh instalar (≈ 40 s: el HEALTHCHECK corre cada 30 s)
+  env DOJO_RECEPTOR=http://dojo-b6-receptor:8765
+  env DOJO_BANDA=b1
+→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/servicio.txt
+== 4/8 jetson/sin-red.sh 60 (≈ 2 min)
+corte_s 61.2
+vaciar_s 11.1
+== 5/8 matar procesos (≈ 2 min)
+reinicio_enviador si (RestartCount 0 → 1)
+reinicio_banda si (RestartCount 0 → 1)
+despues_de_docker_kill exited exit=137 reinicios=1
+ronda 1 integrity_check ok guardados 26201 arranques 1 temporales 0
+ronda 2 integrity_check ok guardados 41116 arranques 2 temporales 0
+ronda 3 integrity_check ok guardados 57850 arranques 3 temporales 0
+ronda 4 integrity_check ok guardados 83442 arranques 4 temporales 0
+ronda 5 integrity_check ok guardados 107204 arranques 5 temporales 0
+== 6/8 jetson/despues-del-corte.sh (docker kill + docker start; ≈ 1 min)
+→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/antes-del-corte.txt · ahora desconecta la corriente de la Jetson (el cable), espera 10 s y conéctala
+dojo-b6-banda estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.683606548Z vida_s=20 desde_boot_s=46771.9
+dojo-b6-enviador estado=running salud=healthy reinicios=0 restart=unless-stopped desde=2026-12-13T13:31:36.77241609Z vida_s=21 desde_boot_s=46771.0
+→ ~/dojo-b6/prueba-py36/jetson/offline/capturas/despues-del-corte.txt
+== 7/8 jetson/disco-lleno.sh en un tmpfs de 16 MB (≈ 2–4 min)
+llenar_s 31.8
+primer_perdido_s 15.8
+perdidos_al_llenarse 7600
+perdidos_con_enviador 2176
+== 8/8 seguridad (≈ 20 s)
+salud_sin_token 200 resumen_sin_token 401 token_equivocado 401 token_no_ascii 401 cuerpo_enorme 413 json_roto 400 forma_mala 400 evento_malo 200 foto_sha_mala 400 ruta_rara 404 otra_red_salud 403 otra_red_con_token 403 
+✓ las capturas en <repo>/apps/taller-ai/kits/borde-offline-solucion/reales: mac-arranque.txt mac-corte.txt mac-disco.txt mac-kill.txt mac-py36.txt mac-red.txt mac-resumen.json mac-seguridad.txt mac-servicio.txt 

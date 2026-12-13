@@ -1,0 +1,44 @@
+# preparar | preparar.sh v1 | MUESTRA del kit | 2026-12-14T09:30:05-0600 | host jetson-dojo
+
+### docker
+docker 20.10.7 linux/arm64
+systemd docker enabled active
+systemd containerd enabled active
+### imagen
+imagen dojo/banda-offline:22e4df348ecc
+id sha256:4c1e9a07d2b35f6e8a90c7d1b2e4f6a8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0
+arquitectura linux/arm64
+bytes 851733018
+### info
+python 3.6.9
+sqlite 3.22.0
+arranque_b5 si
+huella_b5 9948ce17f47b
+decision_b5 dojo/banda:9948ce17f47b muestra
+### volumenes
+volumen dojo-motores /var/lib/docker/volumes/dojo-motores/_data
+volumen dojo-datos no existe (servicio.sh lo crea)
+### token
+token /home/dojo/dojo/offline/secretos/token permisos 600 bytes 44
+### receptor
+url http://192.168.1.7:8765
+salud ok
+### disco
+/dev/mmcblk0p1   59G   21G   36G  37% /
+montaje /dev/mmcblk0p1 ext4 rw,relatime
+datos_libre_mb 36864
+### camara
+argus_socket socket
+nvargus-daemon enabled active
+NetworkManager-wait-online enabled
+### reloj
+Local time: Mon 2026-12-14 09:30:06 CST
+Universal time: Mon 2026-12-14 15:30:06 UTC
+RTC time: Mon 2026-12-14 15:30:07
+Time zone: America/Mexico_City (CST, -0600)
+System clock synchronized: no
+systemd-timesyncd.service active: yes
+RTC in local TZ: no
+rtc /dev/rtc0
+rtc /dev/rtc1
+### fin

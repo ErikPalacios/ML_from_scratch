@@ -29,6 +29,11 @@ else
 fi
 VACIAR="$(val VACIAR_MAX_S)"; SAL="$(salida sin-red)"
 muestra() { echo "$(svc linea)" | sed "s/,/,$1,/"; }
+# Lo que se escribe a la microSD mientras tanto: /sys/block/<disco>/stat, campo 7 = sectores de 512 B escritos desde el boot.
+# El disco es el de /var/lib/docker (donde vive el volumen dojo-datos). Cuenta TODO lo que se escribió ahí (logs, journal…).
+DISCO="$(basename "$(findmnt -no SOURCE -T /var/lib/docker 2> /dev/null)" 2> /dev/null | sed -E 's/p?[0-9]+$//')"
+sectores() { [ -n "$DISCO" ] && [ -r "/sys/block/$DISCO/stat" ] && awk '{print $7}' "/sys/block/$DISCO/stat"; }
+guardados() { svc linea | cut -d, -f3; }
 {
   cabecera sin-red sin-red.sh
   echo "### config"
@@ -39,6 +44,7 @@ muestra() { echo "$(svc linea)" | sed "s/,/,$1,/"; }
   echo "vaciar_max_s $VACIAR"
   echo "### antes"
   svc revisar
+  S0="$(sectores)"; G0="$(guardados)"; T0=$(ahora)
   echo "### linea"
   echo "t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error"
   # El atraso «normal» (la banda genera mientras el enviador espera ENVIO_CADA_S): vacío = volver a eso.
@@ -61,6 +67,20 @@ muestra() { echo "$(svc linea)" | sed "s/,/,$1,/"; }
   echo "corte_s $(resta "$T_VUELTA" "$T_CORTE")"
   echo "vaciar_s ${T_VACIO:+$(resta "$T_VACIO" "$T_VUELTA")}"
   echo "atraso_normal $NORMAL"
+  S1="$(sectores)"; G1="$(guardados)"; T1=$(ahora)
+  echo "### escrituras"
+  if [ -n "$S0" ] && [ -n "$S1" ]; then
+    python3 -c "
+s, g, t, dia = ($S1 - $S0) * 512, max(1, ${G1:-0} - ${G0:-0}), $T1 - $T0, $(val HORAS_DIA) * 3600 / $(val SEG_PRODUCTO)
+print('disco $DISCO')
+print('segundos {:.0f}'.format(t))
+print('bytes_escritos {}'.format(s))
+print('eventos_guardados {}'.format(g))
+print('bytes_por_evento {:.0f}'.format(s / g))
+print('mb_dia {:.0f} (a {:.0f} eventos/día; incluye todo lo que se escribió en ese disco)'.format(s / g * dia / 1e6, dia))"
+  else
+    echo "disco sin_dato (no encontré /sys/block/<disco>/stat del disco de /var/lib/docker${DISCO:+: $DISCO})"
+  fi
   echo "### despues"
   svc revisar
   echo "### receptor"

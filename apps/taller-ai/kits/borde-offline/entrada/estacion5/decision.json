@@ -1,0 +1,53 @@
+{
+  "esquema": "borde/contenedor v1",
+  "muestra": true,
+  "para": "estaciones 6 (offline) y 7 (ota)",
+  "imagen": "dojo/banda:9948ce17f47b",
+  "etiqueta": "9948ce17f47b",
+  "config_id": "sha256:943f0f0c9295d056c6f882903e17c8e8c9d0de46821d0895c98cefcf945f942f",
+  "base": "nvcr.io/nvidia/l4t-base:r32.7.1",
+  "base_digest": "sha256:a374d81695f172fcda9da8db23f60d8bc35948762f71f3ee69564b4f6be5ef1c",
+  "plataforma": "linux/arm64",
+  "contenedor": "banda",
+  "volumen": "dojo-motores",
+  "llave_engine": "259eac7f49e3",
+  "tensorrt": "8.2.1.8",
+  "s_primer_arranque": 446.53,
+  "s_reuso": 4.71,
+  "docker_run": [
+    "--init",
+    "--network",
+    "host",
+    "-v",
+    "/home/dojo/dojo/contenedor/capturas:/capturas",
+    "--runtime",
+    "nvidia",
+    "-v",
+    "dojo-motores:/motores",
+    "-v",
+    "/tmp/argus_socket:/tmp/argus_socket",
+    "--ipc=host",
+    "--cap-add",
+    "SYS_PTRACE",
+    "-v",
+    "/etc/nv_tegra_release:/etc/nv_tegra_release:ro",
+    "-e",
+    "DOJO_TARJETA=NVIDIA Jetson Nano Developer Kit",
+    "--memory",
+    "1152m"
+  ],
+  "memoria_mb": 1152,
+  "sobrecosto_pct": 0.6,
+  "fps_dentro": 18.69,
+  "envio": {
+    "save": true,
+    "registro": true
+  },
+  "docker_jetson": "20.10.21",
+  "huellas": {
+    "imagen-revisada.json": "499ee766f4ae0bb7ecc233e25a9046343534f7c2cb13d66c57b5387268ae2185",
+    "arranques.json": "e27e922c53d8b3558ea36db5c6825ec608bcaaf79d909324839b33d7d78ce9c1",
+    "contenedor.json": "c72fd8655a9a6d2036320f7a0bdfbfd9ebc5a7cdb4807f0edb7c5ba6a7d9e5f5"
+  },
+  "margen_mb": 300
+}

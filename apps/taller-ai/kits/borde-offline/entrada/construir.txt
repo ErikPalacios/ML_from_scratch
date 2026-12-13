@@ -1,0 +1,68 @@
+# construir | construir.sh v1 (estación 6) | 2026-12-13T07:27:59-0600 | host tu-mac
+
+### mac
+uname_m arm64
+docker_servidor 29.2.0 linux/arm64
+### comando
+docker buildx build --platform linux/arm64 --provenance=false --sbom=false --load --progress=plain --build-arg BASE_B5=dojo/banda:9948ce17f47b --build-arg HUELLA=22e4df348ecc -t dojo/banda-offline:22e4df348ecc -f ~/dojo-b6/contexto/Dockerfile ~/dojo-b6/contexto
+### buildx
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.56kB done
+#1 WARN: UndefinedVar: Usage of undefined variable '$BASE_B5' (line 30)
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/dojo/banda:9948ce17f47b
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 260B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 24.44kB done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/dojo/banda:9948ce17f47b@sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd
+#5 resolve docker.io/dojo/banda:9948ce17f47b@sha256:fc47e69e75bbfb85c7ff30146ab458cc5ec7af78dd4a3935b6604dba412159bd done
+#5 CACHED
+
+#6 [2/2] COPY offline/ /opt/dojo/offline/
+#6 DONE 0.0s
+
+#7 exporting to image
+#7 exporting layers 0.0s done
+#7 exporting manifest sha256:53574760bf96c87f328dea98412c4aae72faf7e7e6f65eb5986d39ed007a4e85 done
+#7 exporting config sha256:9cb9b734bc666186d5b93bfe8f46d3d8db955f8f90174d5c08afa8e54da491ce done
+#7 naming to docker.io/dojo/banda-offline:22e4df348ecc done
+#7 unpacking to docker.io/dojo/banda-offline:22e4df348ecc 0.0s done
+#7 DONE 0.1s
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - UndefinedVar: Usage of undefined variable '$BASE_B5' (line 30)
+### codigo
+0
+### segundos
+0.39
+### imagen
+etiqueta dojo/banda-offline:22e4df348ecc
+base dojo/banda:9948ce17f47b
+id sha256:53574760bf96c87f328dea98412c4aae72faf7e7e6f65eb5986d39ed007a4e85
+arquitectura arm64
+bytes 351140837
+bytes_base 351069636
+### capas
+capas_base 22
+capas_imagen 23
+capas_compartidas 22
+capas_nuevas 1
+capa_nueva sha256:9e3c900fbbca9336fb876eaa39f26da8869bbf30f2c54c9c7f159d3324b6717d
+### historia
+0B	LABEL org.opencontainers.image.title=dojo/ba…
+0B	ARG HUELLA=22e4df348ecc
+0B	CMD ["banda"]
+0B	ENTRYPOINT ["python3" "/opt/dojo/offline/ser…
+0B	HEALTHCHECK &{["CMD-SHELL" "python3 /opt/doj…
+0B	VOLUME [/datos]
+### fin

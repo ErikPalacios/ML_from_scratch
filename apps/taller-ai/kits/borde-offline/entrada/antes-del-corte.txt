@@ -1,0 +1,8 @@
+# antes-del-corte | despues-del-corte.sh v1 | MUESTRA del kit | 2026-12-14T10:42:20-0600 | host jetson-dojo
+
+### antes
+{"contar": {"arranques": 1, "buffer_mb": 13.6, "enviados": 2599, "eventos": 2602, "fotos": 161, "fotos_mb": 1.26, "fotos_pendientes": 1, "guardados": 2602, "libre_mb": 36398.7, "mas_viejo_pendiente_s": 2.1, "pendientes": 3, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "8c41e07f", "eventos": 2602, "huecos": 0, "inicio": "2026-12-14T15:31:12.204+00:00", "seq_max": 2602, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### linea
+t,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-14T16:42:21+0000,ok,2602,3,2599,2026-12-14T16:42:19.770+00:00,2026-12-14T16:07:36.904+00:00 sin_red URLError: [Errno 101] Network is unreachable
+### fin

@@ -1,0 +1,75 @@
+# mac-py36 | probar-py36.sh v1 | 2026-12-13T07:28:18-0600 | host 192
+
+### lados
+jetson_imagen python 3.6.9 sqlite 3.22.0
+jetson_py36 python 3.6.9 sqlite 3.22.0
+receptor python 3.6.15 sqlite 3.34.1
+### pruebas
+### version
+python 3.6.9
+sqlite 3.22.0
+ok sqlite 3.22 (el de la Jetson) · 3.22.0
+upsert no existe (near "ON": syntax error)
+ok UPSERT no existe en 3.22 (por eso INSERT OR IGNORE)
+### guardar
+limpiados {'temporales': 0, 'fotos_sin_fila': 0}
+ids b1-64e46fff-1 … b1-64e46fff-10
+ok ids «<banda>-<arranque8>-<seq>»
+ok los 10 se guardaron y 3 con foto
+revisar {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}
+ok WAL + synchronous FULL + integrity ok
+ok validar() acepta lo guardado
+contar {"enviados": 4, "fotos": 3, "guardados": 10, "pendientes": 6, "reserva": true}
+ok confirmar marca 4 y quedan 6
+ok la reserva está
+limpiados_al_reabrir {'temporales': 1, 'fotos_sin_fila': 1}
+ok al reabrir borra la foto sin fila y el temporal
+max_page_count 128000
+ok max_page_count se pone en cada abrir
+### escrituras
+eventos 2000
+json_bytes 320
+escritos_bytes 37687296
+bytes_por_evento 18844
+commits_por_s 7328
+dia_mb 1085 (a 57600 eventos/día)
+base_bytes 937984
+base_bytes_por_evento 469
+ok escribe más que el JSON (WAL + páginas + fsync)
+### disco_lleno
+libre_mb_al_empezar 6.91 · reserva True
+fotos_pausadas seq 138 · reserva: quedan 3 MB libres y DISCO_RESERVA_MB es 3
+primer_perdido seq 13428 · purgados {"eventos_enviados": 0, "fotos_enviadas": 0, "fotos_sin_enviar": 0, "reserva": 0}
+guardados 13427 perdidos 5 fotos 0 libre_mb 2.0 reserva False
+ok guardar nunca truena con el disco lleno
+ok primero se pausan las fotos, luego se pierden eventos
+ok la reserva se soltó
+confirmar_con_disco_lleno ok (6713 ids)
+ok confirmar cabe con el disco lleno (gracias a la reserva soltada)
+hizo_lugar seq 13433 · {"eventos_enviados": 2000, "fotos_enviadas": 0, "fotos_sin_enviar": 0, "reserva": 0} · guardado True
+hizo_lugar seq 13465 · {"eventos_enviados": 2000, "fotos_enviadas": 0, "fotos_sin_enviar": 0, "reserva": 0} · guardado True
+hizo_lugar seq 13569 · {"eventos_enviados": 0, "fotos_enviadas": 0, "fotos_sin_enviar": 0, "reserva": 0} · guardado True
+despues guardados 13627 pendientes 6914 purgados 4000 aceptados_de_200 200
+integrity_check ok
+ok después de confirmar, vuelve a aceptar · 200 de 200
+ok integrity_check ok después de llenarse
+ok ningún pendiente se borró
+### envio
+13:28:19 version enviador.py v1
+13:28:19 host 4bd916b4b9d0
+13:28:19 receptor http://dojo-b6-receptor:8765
+13:28:19 token /run/secretos/token (43 caracteres, de un archivo)
+13:28:19 datos /datos/pruebas · sqlite 3.22.0
+13:28:19 lote 50 · cada 2.0 s · timeout 10.0 s · espera_max 60.0 s
+13:28:19 atraso_al_arrancar 120
+13:28:24 fin aceptados=120 duplicados=0 fallas=0
+ok el enviador manda los 120 y sale con 0 · código 0
+['13:28:25 fin aceptados=0 duplicados=30 fallas=0']
+ok el reenvío de 30 vuelve como duplicados
+[]
+ok sin red: sale con 2 y lo dice (no truena) · código 2
+arranque 873e5aea
+### resultado
+ok 21/21
+codigo 0
+### fin

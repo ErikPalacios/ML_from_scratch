@@ -1,0 +1,51 @@
+# sin-red | sin-red.sh v1 | 2026-12-13T07:28:50-0600 | host 192.168.1.7
+
+### config
+sin_red_s 60
+receptor http://dojo-b6-receptor:8765
+cortar docker network disconnect dojo-b6-red dojo-b6-enviador
+reconectar docker network connect dojo-b6-red dojo-b6-enviador
+vaciar_max_s 120
+### antes
+{"contar": {"arranques": 1, "buffer_mb": 2.3, "enviados": 126, "eventos": 135, "fotos": 25, "fotos_mb": 0.1, "fotos_pendientes": 2, "guardados": 135, "libre_mb": 202346.0, "mas_viejo_pendiente_s": 1.4, "pendientes": 9, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "72090aa3", "eventos": 135, "huecos": 0, "inicio": "2026-12-13T13:28:29.108+00:00", "seq_max": 135, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### linea
+t,fase,red,guardados,pendientes,enviados,ultimo_ok,ultimo_error
+2026-12-13T13:28:51+0000,antes,ok,136,10,126,,
+2026-12-13T13:28:56+0000,antes,ok,168,17,151,,
+2026-12-13T13:29:01+0000,antes,ok,200,6,194,2026-12-13T13:29:00.592+00:00,
+2026-12-13T13:29:06+0000,antes,ok,232,12,220,2026-12-13T13:29:00.592+00:00,
+2026-12-13T13:29:11+0000,antes,ok,264,7,257,2026-12-13T13:29:00.592+00:00,
+2026-12-13T13:29:16+0000,antes,ok,296,1,295,2026-12-13T13:29:00.592+00:00,
+# corte 2026-12-13T07:29:21-0600
+2026-12-13T13:29:22+0000,sin_red,ok,329,8,321,2026-12-13T13:29:00.592+00:00,
+2026-12-13T13:29:32+0000,sin_red,ok,393,72,321,2026-12-13T13:29:00.592+00:00,
+2026-12-13T13:29:42+0000,sin_red,no,457,136,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:29:32.863+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:29:52+0000,sin_red,no,519,198,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:29:32.863+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:02+0000,sin_red,no,583,262,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:29:32.863+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:13+0000,sin_red,no,646,325,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+# reconexion 2026-12-13T07:30:23-0600
+2026-12-13T13:30:23+0000,vaciando,no,711,390,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:25+0000,vaciando,no,725,404,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:27+0000,vaciando,no,738,417,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:29+0000,vaciando,no,752,431,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:32+0000,vaciando,no,766,445,321,2026-12-13T13:29:20.838+00:00,2026-12-13T13:30:07.345+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:34+0000,vaciando,ok,779,3,776,2026-12-13T13:30:33.645+00:00,2026-12-13T13:30:24.548+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:39+0000,despues,ok,812,11,801,2026-12-13T13:30:33.645+00:00,2026-12-13T13:30:24.548+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:44+0000,despues,ok,844,5,839,2026-12-13T13:30:33.645+00:00,2026-12-13T13:30:24.548+00:00 sin_red URLError: [Errno -3] T
+2026-12-13T13:30:49+0000,despues,ok,876,12,864,2026-12-13T13:30:33.645+00:00,2026-12-13T13:30:24.548+00:00 sin_red URLError: [Errno -3] T
+### tiempos
+corte_s 61.2
+vaciar_s 11.1
+atraso_normal 17
+### escrituras
+disco sin_dato (no encontré /sys/block/<disco>/stat del disco de /var/lib/docker)
+### despues
+{"contar": {"arranques": 1, "buffer_mb": 4.63, "enviados": 877, "eventos": 878, "fotos": 60, "fotos_mb": 0.24, "fotos_pendientes": 0, "guardados": 878, "libre_mb": 202341.1, "mas_viejo_pendiente_s": 0.1, "pendientes": 1, "purgados": 0, "rechazados": 0, "reserva": true, "ultimos_arranques": [{"arranque": "72090aa3", "eventos": 878, "huecos": 0, "inicio": "2026-12-13T13:28:29.108+00:00", "seq_max": 878, "seq_min": 1}]}, "revisar": {"filas_sin_foto": 0, "fk": 0, "fotos_sin_fila": 0, "integrity_check": "ok", "journal_mode": "wal", "max_page_count": 128000, "quick_check": "ok", "sqlite": "3.22.0", "synchronous": "FULL", "temporales": 0, "user_version": 1}}
+### receptor
+{"version": "receptor.py v1", "hora": "2026-12-13T13:30:49+0000", "sqlite": "3.34.1", "eventos": 997, "ultima_hora": 997, "aceptados": 997, "duplicados_ignorados": 30, "rechazados": 0, "lotes": 45, "veredictos": {"no": 220, "ok": 777}, "fotos_anunciadas": 63, "fotos_recibidas": 63, "fotos_bytes": 258357, "fotos_duplicadas": 0, "rechazos_http": {}, "arranques": [{"banda": "py36", "arranque": "873e5aea48304abd905b045c1d770241", "recibidos": 120, "seq_min": 1, "seq_max": 120, "huecos": [], "n_huecos": 0, "primero": 1797168504.937, "ultimo": 1797168504.965}, {"banda": "b1", "arranque": "72090aa3ecfd44b4af53610eff8ea9e1", "recibidos": 877, "seq_min": 1, "seq_max": 877, "huecos": [], "n_huecos": 0, "primero": 1797168511.225, "ultimo": 1797168649.78}]}
+### logs_enviador
+13:29:32 ✗ sin envío (sin_red: URLError: [Errno -3] Temporary failure in name resolution) · falla 1 seguida · espero 0.5 s · atraso 75
+13:29:32 resumen aceptados=321 duplicados=0 rechazados=0 fotos=60 fallas=1 lotes=23 atraso=75 fotos_pendientes=0
+13:30:33 ✓ volvió la red: 50 eventos confirmados tras 5 fallas · atraso 405
+13:30:33 resumen aceptados=371 duplicados=0 rechazados=0 fotos=60 fallas=5 lotes=24 atraso=405 fotos_pendientes=0
+### fin

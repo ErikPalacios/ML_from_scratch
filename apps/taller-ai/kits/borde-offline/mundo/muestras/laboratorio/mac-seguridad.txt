@@ -1,0 +1,39 @@
+# mac-seguridad | probar-py36.sh v1 | 2026-12-13T07:33:18-0600 | host tu-mac
+
+### red_permitida
+(desde un contenedor en dojo-b6-red, la red permitida: --red 172.27.0.0/16)
+salud_sin_token 200 ok
+resumen_sin_token 401 {"error": "sin token o con otro token"}
+token_equivocado 401 {"error": "sin token o con otro token"}
+token_no_ascii 401 {"error": "sin token o con otro token"}
+cuerpo_enorme 413 {"error": "el cuerpo pesa 2000000 bytes y el máximo es 1048576"}
+json_roto 400 {"error": "se esperaba {\"banda\": \"…\", \"eventos\": [...]} (JSONDecodeError)"}
+forma_mala 400 {"error": "se esperaba {\"banda\": \"…\", \"eventos\": [...]} (KeyError)"}
+evento_malo 200 {"aceptados": [], "duplicados": [], "rechazados": [{"id": "b1-x-1", "errores": ["falta «ba
+foto_sha_mala 400 {"error": "la foto llegó incompleta o distinta (X-Sha256 no cuadra)"}
+ruta_rara 404 {"error": "no hay /../../etc/passwd"}
+### otra_red
+(desde un contenedor en dojo-b6-otra: otra red privada que NO está en --red)
+otra_red_salud 403 {"error": "tu IP (172.28.0.3) no está en las redes permitidas"}
+otra_red_con_token 403 {"error": "tu IP (172.28.0.3) no está en las redes permitidas"}
+### token
+env_enviador DOJO_RECEPTOR=http://dojo-b6-receptor:8765 DOJO_BANDA=b1 
+token_en_env 0
+montaje bind → /run/secretos/token rw=false
+escribir sh: 1: cannot create /run/secretos/token: Read-only file system
+permisos_host 600
+### escuchar_todo
+(receptor.py --escuchar 0.0.0.0:8765 sin --todas-las-interfaces)
+✗ --escuchar 0.0.0.0:8765: escuchar en todas las interfaces abre el puerto también en las redes que no son tu casa (el Wi-Fi de un café, una VPN). Usa la IP de tu Mac en tu red: ipconfig getifaddr en0
+### log_receptor
+2026-12-13T13:33:23 172.27.0.5 "GET /resumen HTTP/1.1" 401 -
+2026-12-13T13:33:23 172.27.0.5 "GET /resumen HTTP/1.1" 401 -
+2026-12-13T13:33:23 172.27.0.5 "GET /resumen HTTP/1.1" 401 -
+2026-12-13T13:33:23 172.27.0.5 "POST /eventos HTTP/1.1" 413 -
+2026-12-13T13:33:23 172.27.0.5 "POST /eventos HTTP/1.1" 400 -
+2026-12-13T13:33:23 172.27.0.5 "POST /eventos HTTP/1.1" 400 -
+2026-12-13T13:33:23 172.27.0.5 "PUT /fotos/b1-0123abcd-1.jpg HTTP/1.1" 400 -
+2026-12-13T13:33:23 172.27.0.5 "GET /../../etc/passwd HTTP/1.1" 404 -
+2026-12-13T13:33:28 172.28.0.3 "GET /salud HTTP/1.1" 403 -
+2026-12-13T13:33:28 172.28.0.3 "GET /resumen HTTP/1.1" 403 -
+### fin
