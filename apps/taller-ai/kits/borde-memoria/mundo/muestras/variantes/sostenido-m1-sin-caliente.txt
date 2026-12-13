@@ -19,7 +19,7 @@ temp_inicio_max 45
 reposo_s 60
 simulado no
 ### enfriar
-espero_s 120
+espero_s 0
 temp_al_empezar 58.5
 esperar no (--sin-esperar)
 ### reposo

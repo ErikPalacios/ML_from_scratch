@@ -26,6 +26,7 @@ for f in "$TMP"/*; do
   if [ -f "$KIT/entrada/$n" ]; then mv "$KIT/entrada/$n" "$KIT/entrada/anteriores/${n%.*}-$SELLO.${n##*.}"; fi
   mv "$f" "$KIT/entrada/$n"
   case "$n" in
+    *.tegrastats.txt) printf '%-34s %s líneas crudas de tegrastats\n' "$n" "$(grep -c ' RAM ' "$KIT/entrada/$n")" ;;
     *.csv) printf '%-34s %s filas · %s\n' "$n" "$(grep -c '^[0-9]' "$KIT/entrada/$n")" "$(grep -q '^# fin' "$KIT/entrada/$n" && echo 'cerrado' || echo 'SIN «# fin»: se cortó')" ;;
     *) printf '%-34s %s · %s\n' "$n" "$(head -1 "$KIT/entrada/$n" | cut -d'|' -f1,3 | cut -c1-40)" "$(grep -q '^### fin' "$KIT/entrada/$n" && echo completa || echo 'SIN ### fin: se cortó')" ;;
   esac

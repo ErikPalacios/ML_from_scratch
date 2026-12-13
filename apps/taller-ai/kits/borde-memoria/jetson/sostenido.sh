@@ -144,6 +144,8 @@ restaurar() {
     echo; cat "$TMP/captura"; } > "$CAPT"
   rm -rf "$TMP"
   echo "$([ "$ABORTADA" = no ] && echo ✓ || echo ✗) $CAPT$([ -f "$AQUI/capturas/sostenido-$ETQ.csv" ] && echo " y sostenido-$ETQ.csv") · abortada: $ABORTADA"
+  # Abortada por temperatura: código 3, para que un «&&» no siga con la siguiente corrida sobre una Jetson caliente.
+  [ "$rc" = 0 ] && [ "$ABORTADA" != no ] && rc=3
   exit "$rc"
 }
 trap restaurar EXIT

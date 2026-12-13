@@ -61,7 +61,7 @@ n,t_s,mb,ms,memavailable_mb,swapfree_mb,pswpin,pswpout,escrito_mb
 45,235.42,2880,13979.7,283,1088,21988,245760,1029.7
 46,247.55,2944,12122.6,282,1024,24247,262144,1098.0
 ### alto
-motivo completo: se pidieron los 3000 MiB
+motivo completo: 2944 MiB en trozos de 64 (lo más cerca de 3000 sin pasarse)
 pedidos_mb 2944
 ### despues
 memavailable_mb 1460

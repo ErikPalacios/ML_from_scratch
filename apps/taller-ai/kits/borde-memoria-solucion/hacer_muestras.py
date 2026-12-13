@@ -214,7 +214,7 @@ def presion(config: str, r: random.Random) -> str:
             ms = 45
         t += ms / 1000 + 0.01
         trozos.append(f"{n},{t:.2f},{pedidos},{ms:.1f},{avail:.0f},{swapfree:.0f},{pin},{pout},{escrito + r.uniform(0, 0.4):.1f}")
-    motivo = motivo or "completo: se pidieron los 3000 MiB"
+    motivo = motivo or f"completo: {pedidos} MiB en trozos de {paso} (lo más cerca de 3000 sin pasarse)"
     fps_d = {"zram": 26.9, "archivo": 9.4, "sin-swap": 27.8}[config]
     p99 = {"zram": 61.8, "archivo": 1890.0, "sin-swap": 40.1}[config]
     antes = [f"swaps Filename\t\t\t\tType\t\tSize\tUsed\tPriority", *[f"swaps {l}" for l in swaps],
@@ -321,7 +321,7 @@ def sostenido(etq: str, d3: dict, r: random.Random, *, caliente: float | None = 
                [f"sudo sh -c echo 0 > {fan}/temp_control", f"sudo sh -c echo {255 if ven == 'si' else 0} > {fan}/target_pwm"]
     cambios += ([f"sudo jetson_clocks --restore {conf}"] if clocks else []) + ["sudo nvpmodel -m 0", f"sudo sh -c echo 0 > {fan}/target_pwm",
                                                                                f"sudo sh -c echo 1 > {fan}/temp_control", "sudo dmesg"]
-    espero = 0 if t_emp < 45 else 120
+    espero = 0 if t_emp < 45 or caliente is not None else 120   # con --sin-esperar no espera
     alarmas = ["[ 4821.337102] tegra210-emc 7001b000.external-memory-controller: Enabling 2x refresh."] if tmax - 1.5 >= 70 else ["(ninguna)"]
     s = [f"# sostenido | sostenido.sh v1 | {lab} | modo {modo} | ventilador {ven} | clocks {'si' if clocks else 'no'} | 10 min | {MUESTRA} | "
          f"{fecha(epoch - EPOCH0 + 700)} | host {HOST}", "",

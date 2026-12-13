@@ -230,7 +230,7 @@ def main():
         if len(guardados) % 8 == 0:
             print("  {} MiB · el último trozo {:.0f} ms · swap usado {:.0f} MiB".format(
                 pedidos, ms, (mi.get("SwapTotal", 0) - mi.get("SwapFree", 0)) / 1024.0), file=sys.stderr, flush=True)
-    motivo = motivo or "completo: se pidieron los {} MiB".format(a.mb)
+    motivo = motivo or "completo: {} MiB en trozos de {} (lo más cerca de {} sin pasarse)".format(pedidos, a.paso, a.mb)
     time.sleep(a.sostener_s)
     t_fin = time.time()
     del guardados[:]

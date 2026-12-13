@@ -50,8 +50,9 @@ done
 echo "· swap: $(tail -n +2 /proc/swaps | awk '{printf "%s %s kB prio %s; ", $1, $3, $5}')"
 echo "· swappiness $(cat /proc/sys/vm/swappiness) · MemAvailable $(awk '/MemAvailable/ {printf "%.0f MiB", $2 / 1024}' /proc/meminfo)"
 T="$(systemctl get-default 2>/dev/null)"
-[ "$T" = multi-user.target ] && ok "arranca sin escritorio (multi-user.target)" \
-  || mal "arranca con «${T:-?}»: el escritorio se come ≈ 800 MB; sudo systemctl set-default multi-user.target y reinicia (estación 1)"
+if ! command -v systemctl > /dev/null; then echo "· sin systemctl (¿un contenedor?): no sé con qué arranca"
+elif [ "$T" = multi-user.target ]; then ok "arranca sin escritorio (multi-user.target)"
+else mal "arranca con «${T:-?}»: el escritorio se come ≈ 800 MB; sudo systemctl set-default multi-user.target y reinicia (estación 1)"; fi
 L="$(df -m --output=avail /var 2>/dev/null | tail -1 | tr -d ' ')"
 [ -n "$L" ] && [ "$L" -gt 4096 ] && ok "$L MB libres en /var (el archivo de swap de la prueba pide 2 GB + 1 GB de holgura)" || mal "solo ${L:-?} MB libres en /var: el archivo de swap de la prueba no cabe"
 if pgrep -f "camara.py|gst-launch-1.0" > /dev/null; then mal "algo usa la cámara ahora (ps aux | grep -E 'camara.py|gst-launch'): ciérralo"; else ok "la cámara está libre"; fi
