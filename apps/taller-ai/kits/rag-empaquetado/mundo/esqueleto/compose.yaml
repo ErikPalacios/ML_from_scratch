@@ -1,0 +1,21 @@
+# Pasos 2 a 4: el RAG completo en contenedores. Lo escribes tú.
+#
+# Contrato (lo revisan python verificar.py indice, llm, listo, red y secretos):
+# - name: rag-c11. Tres servicios:
+#   - llm: la imagen ${IMG_LLM} de .env (llama-server, por digest), con env_file llm.env (sus banderas en LLAMA_ARG_*
+#     y su llave), ./modelo/llm montado en /modelos de solo lectura, un usuario que no es root, un límite de memoria
+#     (mem_limit) que sale del precálculo «memoria», un healthcheck (curl a http://127.0.0.1:8080/health) y SIN
+#     puerto publicado.
+#   - indexar: tu imagen (dojo-rag/api:1, build: .) con command python pipeline/indexar.py; monta ./almacen y
+#     ./modelo/e5 de solo lectura y el volumen de índices en /app/indices (lo único que escribe). Corre una vez.
+#   - api: la misma imagen, con env_file rag.env; monta ./almacen, ./modelo/e5 y ./modelo/reranker de solo lectura
+#     y el volumen de índices también de solo lectura; publica solo 127.0.0.1:9932; espera a que llm esté sano
+#     (service_healthy) y a que indexar termine bien (service_completed_successfully).
+# - platform: ${PLATAFORMA} en los tres (la de tu Mac, de .env).
+# - Dos redes: una interna (internal: true, sin salida a internet) para los tres, y otra para publicar el puerto de
+#   la API. Un volumen con nombre para los índices.
+# - Los secretos solo en llm.env y rag.env: nada de llaves escritas en este archivo.
+#
+# Se levanta con docker compose up -d --wait (y se baja con docker compose down; down -v borra también el índice).
+name: rag-c11
+services: {}

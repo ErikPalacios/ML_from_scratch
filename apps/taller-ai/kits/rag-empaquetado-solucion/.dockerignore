@@ -1,0 +1,8 @@
+# Paso 1: lo que entra al build context. Primero todo fuera; después, solo lo que la imagen copia.
+# Así nunca entran modelo/ (≈ 3.9 GB), almacen/, indices/, corridas/, .venv/ ni las llaves de llm.env y rag.env.
+*
+!requirements.txt
+!config.yaml
+!pipeline/*.py
+!mundo/comun.py
+!mundo/modelos.json

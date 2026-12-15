@@ -1,0 +1,63 @@
+# Pasos 2 a 4: el RAG completo en contenedores. Tres servicios: el LLM (llama-server), indexar (arma el índice una
+# vez, en su volumen) y la API (FastAPI con el retrieval, el prompt y las citas). Lo que no es secreto sale de .env
+# (la plataforma y la imagen del LLM, por digest); los secretos, de llm.env y rag.env, que nunca entran a una imagen.
+name: rag-c11
+
+x-rag: &rag                      # indexar y la API son la misma imagen con otro comando
+  image: dojo-rag/api:1
+  build: .
+  platform: ${PLATAFORMA:?falta PLATAFORMA en .env}
+
+services:
+  llm:
+    image: ${IMG_LLM:?falta IMG_LLM en .env}
+    platform: ${PLATAFORMA}
+    env_file: llm.env            # LLAMA_ARG_*: las banderas de llama-server (modelo, contexto, slots) y su llave
+    user: "10001"                # la imagen corre como root si no se le dice
+    volumes:
+      - ./modelo/llm:/modelos:ro # los pesos, de solo lectura: el contenedor no los baja ni los cambia
+    networks: [interna]          # sin puerto publicado: solo la API le habla
+    mem_limit: 4g                # pesos, su copia para la CPU, caché KV de 8,192 tokens y el archivo mapeado ≈ 2.3 GiB (precálculo «memoria»)
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  indexar:
+    <<: *rag
+    command: ["python", "pipeline/indexar.py"]
+    volumes:
+      - ./almacen:/app/almacen:ro
+      - ./modelo/e5:/app/modelo/e5:ro
+      - indices:/app/indices     # lo único que escribe: el índice nuevo y el alias
+    tmpfs:
+      - /app/cache:uid=10001     # la caché de embeddings: se tira al terminar
+    networks: [interna]
+    restart: "no"                # corre una vez y termina: código 0 = el índice quedó
+
+  api:
+    <<: *rag
+    env_file: rag.env            # LLM_URL (por el nombre del servicio: http://llm:8080/v1), LLM_CLAVE y LLM_ALIAS
+    volumes:
+      - ./almacen:/app/almacen:ro                # el corpus, el directorio y las llaves de hoy: se revocan sin reconstruir
+      - ./modelo/e5:/app/modelo/e5:ro
+      - ./modelo/reranker:/app/modelo/reranker:ro
+      - indices:/app/indices:ro                  # la API nunca escribe el índice
+    networks: [interna, afuera]
+    ports:
+      - "127.0.0.1:9932:9932"    # solo esta Mac; sin el 127.0.0.1, cualquiera en tu red pregunta
+    depends_on:
+      llm: {condition: service_healthy}
+      indexar: {condition: service_completed_successfully}
+    restart: unless-stopped      # el healthcheck viene en la imagen (GET /listo)
+
+networks:
+  interna:
+    internal: true               # sin salida a internet: aquí viven el LLM y el índice
+  afuera: {}                     # solo para publicar el puerto de la API
+
+volumes:
+  indices: {}

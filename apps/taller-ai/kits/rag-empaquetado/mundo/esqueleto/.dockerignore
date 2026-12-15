@@ -1,0 +1,6 @@
+# Paso 1: lo que entra al build context (lo que Docker le manda al constructor antes de leer el Dockerfile).
+#
+# Contrato (lo revisa python verificar.py imagen):
+# - Entran requirements.txt, config.yaml, pipeline/*.py, mundo/comun.py y mundo/modelos.json.
+# - No entran modelo/ (≈ 3.9 GB), almacen/, indices/, cache/, corridas/, .venv/, .taller/, ni llm.env y rag.env
+#   (llevan llaves). Lo más seguro: primero todo fuera (*) y después, con !, solo lo que la imagen copia.

@@ -1,0 +1,1031 @@
+{
+  "id": "empaquetado",
+  "patron": "llm",
+  "rama": "rag",
+  "etapa": "contenedor",
+  "num": 10,
+  "titulo": "Empaquetado (Docker)",
+  "nav": "Empaquetado (Docker)",
+  "pregunta": "¿Cómo metes el asistente en contenedores sin que cambie lo que contesta: una imagen que solo lleva el código, el índice como un dato en su volumen, el LLM con un límite de memoria que sale de una cuenta, una API que solo recibe preguntas cuando está lista de verdad, y las llaves fuera de todo lo que se copia?",
+  "version": "2026-12-14",
+  "mapa": {
+    "resumen": "Hasta aquí, el asistente corría en tu Mac: tu Python, tus paquetes, tus carpetas, tus variables. Esta estación lo mete en <b>contenedores</b>, que es como se mueve a cualquier otra máquina (el CI, el clúster de C11) sin que cambie lo que contesta. La API va en una <b>imagen</b> que solo lleva el código y sus bibliotecas, con la base fijada por <b>digest</b>, las bibliotecas en su propia <b>capa</b>, un <b>usuario sin privilegios</b> y un <b>.dockerignore</b> que deja fuera los modelos y las llaves. El <b>índice</b> es un dato: lo construye un <b>trabajo de una vez</b> en un <b>volumen</b>, y no lo vuelve a construir si el corpus no cambió (<b>idempotente</b>). El <b>LLM</b> corre en la imagen oficial de llama.cpp con los pesos montados de solo lectura y un <b>límite de memoria</b> que sale de la cuenta de la caché KV. La API arranca solo cuando el LLM está sano y el índice terminó, y su <b>healthcheck</b> le pregunta a <code>/listo</code>, que revisa lo que de verdad falla (la llave, la dirección del LLM, la ventana, el índice vigente y abierto). El LLM vive en una <b>red interna</b> sin salida, la API solo escucha en tu Mac y las <b>llaves llegan al arrancar</b>. Al final, el examen de la estación 9 compara el contenedor con tu Mac.",
+    "entra": [
+      "lo que dejaron las estaciones 5 a 9, ya hecho en <code>pipeline/</code>: el índice (BM25 y vectores de e5), el retrieval con el reranker, la API con citas y el examen con su juez",
+      "la API, que ahora lee la dirección y la llave del LLM del entorno (<code>LLM_URL</code>, <code>LLM_CLAVE</code>, <code>LLM_ALIAS</code>) y tiene <code>GET /listo</code>, que llama a tu <code>listo.py</code>",
+      "dos imágenes base por digest: la de llama.cpp (el servidor del LLM) y <code>python:3.13-slim</code>",
+      "Docker Desktop en tu Mac: Linux en una máquina virtual ARM, sin acceso a la GPU"
+    ],
+    "sale": [
+      "<code>Dockerfile</code> y <code>.dockerignore</code>: la imagen <code>dojo-rag/api:1</code>, sin modelos, índice ni llaves",
+      "<code>pipeline/indexar.py</code>: el trabajo que construye el índice en su volumen, con su huella, y mueve el alias",
+      "<code>pipeline/listo.py</code>: lo que decide si la API puede recibir preguntas",
+      "<code>compose.yaml</code>: el LLM, el índice y la API, con sus límites, sus redes, su orden de arranque y sus llaves; lo que la estación 11 lleva a Kubernetes"
+    ],
+    "escala": [
+      {
+        "que": "La imagen",
+        "ref": "la misma, construida en el CI para linux/amd64 y subida a un registry con su digest",
+        "taller": "<code>dojo-rag/api:1</code> en tu Docker, linux/arm64, 465 MB"
+      },
+      {
+        "que": "El LLM",
+        "ref": "vLLM en la GPU de la plataforma de modelos, compartido por varios equipos",
+        "taller": "llama.cpp en CPU, en un contenedor con 4 GiB: primer token ≈ 1921 ms con 1138 tokens (en tu Mac con Metal, ≈ 729)"
+      },
+      {
+        "que": "El índice",
+        "ref": "≈ 11.5 GB de vectores, construido en un job aparte y guardado en un disco que montan las réplicas",
+        "taller": "152 chunks en un volumen de Docker, construido en 11.5 s"
+      },
+      {
+        "que": "Dónde corre",
+        "ref": "Kubernetes: varias réplicas de la API detrás de un balanceador (estación 11)",
+        "taller": "un compose con una réplica de cada cosa"
+      },
+      {
+        "que": "Las llaves",
+        "ref": "un gestor de secretos que las rota y las inyecta al arrancar",
+        "taller": "<code>llm.env</code> y <code>rag.env</code>, fuera de la imagen y de git"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de escribir el Dockerfile, tres cuentas de servilleta: qué entra a la imagen, cuánta memoria pide el LLM y si una CPU alcanza para el primer token.",
+    "cuentas": [
+      {
+        "id": "imagen",
+        "pregunta": "¿Qué va dentro de la imagen y qué no?",
+        "formula": "lo que cambia con el código va en la imagen; lo que cambia con otro ritmo (los datos, los modelos, las llaves) se monta o llega al arrancar. Peso de la carpeta = modelos + entorno virtual + lo demás",
+        "ref": {
+          "cuenta": "7.5 M chunks × 384 dimensiones × 4 bytes de vectores, más un modelo de ≈ 16 GB en la plataforma",
+          "valor": "≈ 11.5 GB de índice y ≈ 16 GB de pesos: dentro de la imagen, cada corpus nuevo sería una imagen de > 27 GB"
+        },
+        "taller": {
+          "cuenta": "los cuatro modelos y el entorno virtual de tu carpeta",
+          "valor": "≈ 4.1 GB que no deben entrar; la imagen ocupa 465 MB en disco: 357 MB de capas (Debian y Python ≈ 159 MB, las bibliotecas 198 MB) más su copia comprimida"
+        },
+        "decide": "La imagen lleva el código y sus bibliotecas, y nada más. Los modelos se montan de solo lectura, el índice vive en un volumen que llena un trabajo aparte y las llaves llegan con <code>env_file</code>. Así la misma imagen sirve con cualquier índice, y un corpus nuevo no pide imagen nueva.",
+        "conceptos": [
+          "imagen",
+          "contexto",
+          "volumen"
+        ],
+        "comprueba": {
+          "code": "python -c \"import json, os; …\"   # lo que pesa tu carpeta",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: los modelos que usa la pila: e5 487 + reranker 136 + LLM 805 = 1428 MB; con el juez, modelo/ pesa 3925 MB; .venv/ 186 MB\ndojo: sin .dockerignore, un COPY . . metería ≈ 4.1 GB a la imagen\nC11:  los vectores de 7.5 M chunks × 384 × 4 bytes = 11.5 GB (estación 5): con el índice adentro, cada corpus nuevo sería una imagen nueva de > 11.5 GB"
+        }
+      },
+      {
+        "id": "memoria",
+        "pregunta": "¿Cuánta memoria le das al contenedor del LLM?",
+        "formula": "memoria ≈ pesos + caché KV + buffers de cálculo; caché KV = tokens de contexto × capas × 2 (K y V) × cabezas KV × dimensión por cabeza × bytes por número",
+        "ref": {
+          "cuenta": "un modelo de 8 B en FP16 (32 capas, 8 cabezas KV de 128) con 8 peticiones de 8,192 tokens (supuestos)",
+          "valor": "≈ 16 GB de pesos + 8 GiB de caché ≈ 25 GB: una GPU de 48 GB de la plataforma, no un contenedor en una máquina compartida"
+        },
+        "taller": {
+          "cuenta": "Qwen3 0.6B en Q8_0 (28 capas, 8 cabezas KV de 128) con 8,192 tokens de contexto",
+          "valor": "≈ 610 MiB de la copia de los pesos reacomodada para la CPU + 896 MiB de caché KV + ≈ 36 MiB de buffers ≈ 1.5 GiB propios, más 767 MiB del archivo de pesos mapeado ≈ 2.3 GiB. Un límite de 4 GiB deja margen; con 32,768 tokens, la caché sola son 3.5 GiB"
+        },
+        "decide": "El límite sale de la cuenta, con margen, y se mide. Sin límite, un LLM que crece se come la memoria de toda la máquina virtual; con uno que no alcanza, el kernel lo mata a la primera petición larga. Subir el contexto es subir la memoria en la misma proporción. Y la cuenta incluye lo que el servidor guarda por su cuenta: llama-server trae una caché de prompts en RAM de hasta 8,192 MiB por omisión (<code>--cache-ram</code>), que en un contenedor de 4 GiB lo mata a media corrida; <code>llm.env</code> la apaga.",
+        "conceptos": [
+          "oom"
+        ],
+        "comprueba": {
+          "code": "python -c \"n_ctx, capas, kv, dim, b = 8192, 28, 8, 128, 2; …\"",
+          "nota": "Medido en el paso 3, dentro del contenedor.",
+          "donde": "mac",
+          "salida": "dojo: caché KV = 8,192 tokens × 28 capas × 2 (K y V) × 8 cabezas × 128 × 2 bytes = 896 MiB\ndojo: + copia de los pesos reacomodada para la CPU ≈ 610 MiB + buffers ≈ 36 MiB → ≈ 1.51 GiB propios\ndojo: + el archivo de pesos mapeado, 767 MiB → ≈ 2.26 GiB contra el límite: 4 GiB deja margen\ndojo: con 32,768 tokens de contexto, la caché sola sería 3.5 GiB\nC11:  (supuesto: un modelo de 8 B en FP16 con 32 capas y 8 cabezas KV, 8 peticiones de 8,192) pesos ≈ 16 GB + caché KV 8 GiB ≈ 25 GB: una GPU de 48 GB, en la plataforma, no en este compose"
+        }
+      },
+      {
+        "id": "cpu",
+        "pregunta": "¿Alcanza una CPU para el primer token?",
+        "formula": "primer token ≈ tokens del prompt ÷ velocidad de prefill (tokens por segundo)",
+        "ref": {
+          "cuenta": "≈ 4,000 tokens de prompt en los ≈ 2,200 ms que le quedan al LLM de los 2,500 del primer token (estación 8)",
+          "valor": "≥ ≈ 1,800 tokens/s de prefill: una GPU"
+        },
+        "taller": {
+          "cuenta": "1138 tokens, medidos en tu Mac (Metal) y en el contenedor (CPU)",
+          "valor": "≈ 1,561 tokens/s con Metal contra ≈ 592 en el contenedor: con 4,000 tokens, ≈ 6.8 s solo de prefill"
+        },
+        "decide": "Docker en una Mac no ve la GPU: el mismo modelo, en el contenedor, es ≈ 2.6 veces más lento en el primer token. Para el dojo alcanza (los prompts son cortos); para C11 el LLM no va en este compose: va en la plataforma de modelos, con GPU, y la API solo cambia su <code>LLM_URL</code>.",
+        "conceptos": [
+          "plataforma"
+        ],
+        "comprueba": {
+          "code": "python .taller/ttft.py …   # en tu Mac y dentro del contenedor",
+          "nota": "Medido en el paso 3.",
+          "donde": "mac",
+          "salida": "tu Mac (llama-server con Metal): prompt de 1138 tokens · primer token mediana 729 ms (718–766)\n Network rag-c11_afuera Creating \n Network rag-c11_afuera Created \n Container rag-c11-api-run-3b8799ed0872 Creating \n Container rag-c11-api-run-3b8799ed0872 Created \nel contenedor (llama-server en CPU): prompt de 1138 tokens · primer token mediana 1921 ms (1863–2083)"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "contenedor",
+      "termino": "Contenedor",
+      "en": "container",
+      "def": "Un proceso de Linux aislado: ve su sistema de archivos (el de su imagen), su red y sus límites de memoria y CPU, pero comparte el kernel (en tu Mac, el de la máquina virtual Linux de Docker). Arranca en segundos.",
+      "analogia": "Como un contenedor de barco: por dentro lleva lo que sea, por fuera tiene siempre la misma forma, y cualquier grúa (cualquier máquina con Docker) lo sube igual.",
+      "importa": "La API funcionaba en tu Mac porque tu Mac tenía Python 3.14, tus paquetes, tus carpetas y tus variables. En el contenedor, todo lo que necesita está escrito: corre igual en tu Mac, en el CI y en el clúster de C11, y si falla, falla igual en todos lados.",
+      "trampa": "Creer que «ya está en Docker» significa que ya está listo para producción. Un contenedor que corre como root, que trae sus llaves adentro o que dice estar sano sin estarlo es igual de frágil, solo que más fácil de copiar."
+    },
+    {
+      "id": "imagen",
+      "termino": "Imagen",
+      "en": "container image",
+      "def": "El paquete del que sale un contenedor: archivos en capas (Linux base, Python, bibliotecas, tu código) y su configuración (usuario, comando, healthcheck). Es de solo lectura: lo que escribe el contenedor no llega a ella.",
+      "analogia": "Como el molde de una galleta: de un molde salen todas las galletas iguales, y si quieres otra forma haces otro molde, no le cambias la forma a una galleta ya horneada.",
+      "importa": "Lo que va en la imagen viaja a todos lados y no cambia sin reconstruir. Por eso se decide con cuidado qué va adentro (el código y sus bibliotecas) y qué no (los modelos, el índice, las llaves, el corpus). En el dojo la imagen de la API pesa 465 MB; los modelos, que no van adentro, ≈ 3.9 GB.",
+      "trampa": "Meter en la imagen algo que cambia con otro ritmo que el código (el índice cambia con el corpus; las llaves, cuando se rotan): cada cambio pide una imagen nueva, y la imagen vieja sigue teniendo lo viejo."
+    },
+    {
+      "id": "capas",
+      "termino": "Capas y caché de build",
+      "en": "layers, build cache",
+      "def": "Cada RUN, COPY o ADD del Dockerfile produce una capa (lo demás solo cambia la configuración). En el siguiente build, Docker reusa las capas hasta la primera que cambió: esa y las que vienen después se rehacen.",
+      "analogia": "Como un pastel de varios pisos: si cambias el betún de arriba, no horneas otra vez los pisos de abajo; si cambias el de abajo, rehaces todo lo que está encima.",
+      "importa": "Instalar las bibliotecas tarda; copiar el código, nada. Si el Dockerfile copia primero requirements.txt, instala, y después copia el código, un cambio de código reusa la capa de las bibliotecas y el build tarda ≈ 2 s. Al revés, cada cambio reinstala todo.",
+      "trampa": "Copiar toda la carpeta (COPY . .) antes del pip install: cualquier archivo que cambie (un README, una bitácora) invalida la caché de las bibliotecas."
+    },
+    {
+      "id": "digest",
+      "termino": "Digest",
+      "en": "image digest",
+      "def": "El sha256 del contenido de una imagen. Una etiqueta (python:3.13-slim) es un nombre que su dueño puede mover a otra imagen mañana; un digest (python:3.13-slim@sha256:168d…) nombra siempre los mismos bytes.",
+      "analogia": "Como la diferencia entre «el libro de cocina de la abuela» y «el libro con ISBN 978-…, tercera edición»: el primero puede ser otro mañana; el segundo, no.",
+      "importa": "Con etiqueta, el mismo Dockerfile construye hoy una imagen y en un mes otra (con otro Python, otras bibliotecas del sistema): un bug puede aparecer sin que nadie cambie nada. Con digest, el build se repite y el cambio de base es un cambio explícito, que pasa por el gate.",
+      "trampa": "Fijar el digest de la base y dejar las bibliotecas sin versión en requirements.txt: la mitad de la imagen sigue moviéndose sola."
+    },
+    {
+      "id": "contexto",
+      "termino": "Build context y .dockerignore",
+      "en": "build context, .dockerignore",
+      "def": "La carpeta que le das a docker build; los COPY solo toman archivos de ahí. .dockerignore dice qué de ella queda fuera: lo que no está en el contexto no puede entrar a la imagen ni por error.",
+      "analogia": "Como la maleta que le das al que te va a hacer la mudanza: lo que no metes, no se puede perder ni romper. Y si le das toda la casa, tarda en cargarla aunque solo vaya a usar la sala.",
+      "importa": "En el dojo, la carpeta tiene 4.1 GB (los modelos y el entorno virtual) y además las llaves de llm.env y rag.env. Sin .dockerignore, un COPY . . descuidado se lleva todo eso a una capa, llaves incluidas: quien tenga la imagen, tiene las llaves.",
+      "trampa": "Hacer un .dockerignore de «lo que no va» y olvidar algo nuevo. Más seguro al revés: ignorar todo (*) y abrir solo lo que la imagen necesita (!requirements.txt, !pipeline/*.py…)."
+    },
+    {
+      "id": "no-root",
+      "termino": "Usuario sin privilegios",
+      "en": "non-root user",
+      "def": "Un usuario con un número de usuario (UID) distinto de 0 con el que corre el proceso del contenedor. Por defecto, un contenedor corre como root (UID 0).",
+      "analogia": "Como darle al de la limpieza una llave del piso que limpia, y no la llave maestra del edificio: si la pierde, el daño se queda en ese piso.",
+      "importa": "Si alguien logra ejecutar código en la API (una biblioteca con una vulnerabilidad, por ejemplo), con root puede escribir en todo lo montado, y root dentro del contenedor está a un error de configuración de ser root en la máquina. Con UID 10001 y los montajes de solo lectura, casi no puede tocar nada.",
+      "trampa": "Poner USER con un nombre (USER rag) en vez de un número: Kubernetes no puede comprobar que un nombre no sea root sin abrir la imagen, y con runAsNonRoot se niega a arrancarla."
+    },
+    {
+      "id": "compose",
+      "termino": "Docker Compose",
+      "en": "Docker Compose",
+      "def": "Un archivo (compose.yaml) que describe varios contenedores que trabajan juntos (los servicios), sus redes, sus volúmenes y el orden en que arrancan; docker compose up los levanta todos con un comando.",
+      "analogia": "Como la partitura de una orquesta: cada músico (servicio) tiene su parte, y la partitura dice quién entra primero y quién espera a quién.",
+      "importa": "El RAG no es un proceso: es el LLM, el trabajo que construye el índice y la API, y cada uno pide cosas distintas (memoria, red, qué archivos ve). Escrito en compose, cualquiera lo levanta igual, y lo que dice (imágenes, límites, redes) es lo mismo que después se traduce a Kubernetes.",
+      "trampa": "Usar compose como si fuera producción. En C11, el compose sirve para desarrollar y para el CI; en producción, lo mismo vive en Kubernetes (estación 11), con varias réplicas, un balanceador y un gestor de secretos."
+    },
+    {
+      "id": "volumen",
+      "termino": "Volumen",
+      "en": "volume",
+      "def": "Un espacio de disco que maneja Docker, fuera de cualquier contenedor, y que uno o varios contenedores montan en una carpeta. Sobrevive cuando el contenedor se borra; se borra solo a propósito (docker compose down -v).",
+      "analogia": "Como un locker del gimnasio: tú te vas y vuelves, otro puede usar la misma regadera, pero tus cosas siguen en el locker hasta que lo vacías.",
+      "importa": "El índice es un dato: cambia con el corpus, no con el código. En un volumen, el trabajo de indexar lo escribe y la API lo lee, sin reconstruir la imagen cuando llega un corpus nuevo. En C11 son ≈ 11.5 GB de vectores: dentro de la imagen, cada corpus sería una imagen nueva de ese tamaño.",
+      "trampa": "Montar el índice de solo lectura en la API y olvidar que un volumen nuevo hereda el dueño de la carpeta de la imagen: si /app/indices no existe en la imagen (o es de root), el trabajo de indexar, que corre como 10001, no puede escribir."
+    },
+    {
+      "id": "trabajo",
+      "termino": "Trabajo de una vez",
+      "en": "one-off job, init job",
+      "def": "Un servicio que hace una cosa y termina con un código de salida (0 si salió bien), en vez de quedarse escuchando. compose puede hacer que otro espere a que termine bien (service_completed_successfully).",
+      "analogia": "Como el que acomoda las sillas antes del concierto: llega, acomoda, se va; el concierto no empieza hasta que terminó.",
+      "importa": "Construir el índice no es trabajo de la API: si cada réplica lo construyera al arrancar, tardaría en estar lista y cada una podría construir uno distinto. Un trabajo aparte lo construye una vez y la API arranca cuando ya está.",
+      "trampa": "Un trabajo que no es idempotente: si cada vez que corre construye un índice nuevo, levantar la pila dos veces construye dos índices iguales y gasta minutos (en C11, horas) para nada."
+    },
+    {
+      "id": "idempotente",
+      "termino": "Idempotente",
+      "en": "idempotent",
+      "def": "Que hacerlo dos veces deja lo mismo que hacerlo una. Para el trabajo del índice: si ya está el índice de este corpus y este modelo (la misma huella), no hace nada.",
+      "analogia": "Como el botón del elevador: picarlo cinco veces no trae cinco elevadores.",
+      "importa": "docker compose up corre el trabajo cada vez. Con la huella (la versión y el sha256 del corpus, el modelo y su revisión), la segunda vez tarda 0.0 s en vez de reconstruir. En C11, volver a embeber todo son ≈ 158 h (estación 5): un trabajo que no es idempotente no se puede volver a correr.",
+      "trampa": "Decidir si hay que reconstruir por la fecha o por el nombre del archivo: el corpus de hoy puede tener la versión de ayer con un chunk corregido. Por eso la huella lleva el sha256 del contenido."
+    },
+    {
+      "id": "healthcheck",
+      "termino": "Healthcheck",
+      "en": "healthcheck",
+      "def": "Un comando que Docker corre cada tanto dentro del contenedor; si falla varias veces seguidas, queda «unhealthy». Durante su start_period (60 s en el dojo) las fallas no cuentan: dice «starting».",
+      "analogia": "Como el semáforo de la puerta de un baño de avión: verde es «se puede pasar»; no dice qué tan limpio está, solo lo que alguien decidió revisar.",
+      "importa": "Es lo que usan compose y Kubernetes para saber si mandarle tráfico a un contenedor o esperar. Si revisa algo que no importa (que el proceso responda), el semáforo está en verde con el LLM caído.",
+      "trampa": "Confiar en un «healthy» viejo: Docker solo cambia el estado después de varias revisiones fallidas (en el dojo, 3 cada 5 s). Durante ≈ 15 s, un contenedor que ya no sirve sigue diciendo que sí."
+    },
+    {
+      "id": "listo",
+      "termino": "Vivo contra listo",
+      "en": "liveness vs readiness",
+      "def": "Vivo (liveness): el proceso responde. Listo (readiness): puede atender una petición de verdad: modelos cargados, índice abierto y vigente, y su LLM contesta con la llave correcta y la ventana que hace falta.",
+      "analogia": "Como la diferencia entre que un restaurante tenga la luz prendida y que tenga cocinero, gas e ingredientes: con la luz prendida, la gente entra y se sienta a esperar un plato que no va a llegar.",
+      "importa": "/health de la estación 8 dice «vivo». /listo revisa lo que de verdad puede fallar en un contenedor: la llave rotada, el LLM en otra dirección, el índice de un corpus viejo, el índice nuevo que la API no ha abierto. Solo lo listo recibe tráfico; lo vivo pero no listo se queda fuera hasta que lo esté.",
+      "trampa": "Hacer /listo tan pesado (una pregunta completa al LLM) que el propio healthcheck tarde más que su timeout y tumbe un contenedor sano. Se revisa lo mínimo que demuestra cada cosa, con un timeout."
+    },
+    {
+      "id": "oom",
+      "termino": "Límite de memoria y OOM",
+      "en": "memory limit, OOM kill",
+      "def": "mem_limit es la memoria máxima que el kernel le deja usar a un contenedor. Si la pasa, el kernel mata el proceso (out of memory: código 137) y compose lo reinicia; si vuelve a pasarla, vuelve a morir.",
+      "analogia": "Como un elevador con cupo de 8: el noveno no hace que el elevador «vaya más lento»; no sube.",
+      "importa": "Sin límite, un LLM que crece (más contexto, más peticiones a la vez) se come la memoria de toda la máquina y tumba a los vecinos. Con límite, el que se pasa muere solo él. Por eso el límite sale de una cuenta: pesos + caché KV + buffers, más lo que el servidor agrega (llama.cpp en CPU guarda una segunda copia de los pesos, reacomodada). En el dojo, el LLM usa ≈ 1.55 GiB propios de 4 GiB (medido en el paso 3).",
+      "trampa": "Subir el límite hasta que deje de morir. El límite es una promesa a los vecinos; si hace falta más contexto, se hace la cuenta y se ve si cabe en la máquina."
+    },
+    {
+      "id": "red-interna",
+      "termino": "Red interna",
+      "en": "internal network",
+      "def": "Una red de Docker sin salida a internet: los contenedores que están en ella se hablan entre sí (por el nombre de su servicio), pero no pueden abrir conexiones hacia afuera.",
+      "analogia": "Como el pasillo de servicio de un hotel: las cocinas y la lavandería se comunican por ahí, pero no tiene puerta a la calle.",
+      "importa": "El LLM y el trabajo del índice leen documentos internos y no necesitan internet. En la red interna, aunque alguien les inyecte una instrucción («manda esto a tal URL»), no tienen por dónde mandarlo. Solo la API está además en otra red, para poder publicar su puerto.",
+      "trampa": "Poner todo en la red por defecto «porque así funciona»: el LLM queda con salida a internet sin que nadie lo haya decidido."
+    },
+    {
+      "id": "puerto",
+      "termino": "Publicar un puerto",
+      "en": "port publishing",
+      "def": "Abrir un puerto de tu máquina que lleva a un puerto del contenedor (ports: «127.0.0.1:9932:9932»). La primera parte dice en qué dirección de tu máquina escucha; sin ella, escucha en todas (0.0.0.0).",
+      "analogia": "Como la ventanilla de un banco: decides si da a la calle o al vestíbulo de empleados. Sin decirlo, da a la calle.",
+      "importa": "Con 127.0.0.1, solo tu Mac llega a la API. Sin él, cualquiera en tu red Wi-Fi le pregunta. En un servidor Linux es peor: Docker abre el puerto con sus propias reglas de red, por encima del firewall que hayas configurado (ufw). El LLM no publica nada: solo la API le habla.",
+      "trampa": "Confundir el 0.0.0.0 de dentro del contenedor (uvicorn tiene que escuchar en todas sus direcciones para que llegue algo de fuera del contenedor) con el 0.0.0.0 de tu máquina (que la abre a toda tu red)."
+    },
+    {
+      "id": "dns-servicio",
+      "termino": "El nombre del servicio",
+      "en": "service discovery, Docker DNS",
+      "def": "Dentro de una red de compose, cada servicio se encuentra por su nombre: la API llama al LLM en http://llm:8080. Docker resuelve ese nombre a la dirección del contenedor, aunque cambie cada vez que se recrea.",
+      "analogia": "Como llamar a «recepción» desde el teléfono de un hotel: no necesitas saber en qué extensión está hoy.",
+      "importa": "127.0.0.1 dentro de un contenedor es el mismo contenedor: ahí no hay ningún LLM. La URL que funciona en tu Mac no funciona en el contenedor; la que funciona en el contenedor no existe en tu Mac. Por eso la URL llega por variable de entorno, no escrita en el código.",
+      "trampa": "Escribir localhost en una configuración «porque en mi máquina sí jala». Es la falla más común al pasar algo a contenedores."
+    },
+    {
+      "id": "secretos",
+      "termino": "Secretos al arrancar",
+      "en": "runtime secrets",
+      "def": "Las llaves y contraseñas llegan al contenedor cuando arranca (variables de entorno desde un env_file, o un gestor de secretos), nunca dentro de la imagen ni escritas en compose.yaml.",
+      "analogia": "Como la combinación de una caja fuerte: no se graba en la puerta de fábrica; se la dices al que la abre, el día que la abre.",
+      "importa": "Una imagen se copia a registries, a CIs, a laptops; una llave adentro viaja con ella y no se puede rotar sin reconstruir. Afuera, rotarla es cambiar un archivo y recrear el contenedor. Y las llaves de las personas (tokens.json) ni siquiera van en variables: se leen del almacén montado, así revocar una no pide reiniciar nada.",
+      "trampa": "Rotar una llave que viven dos servicios en uno solo: el LLM queda sano y cada pregunta de la API recibe 401. En C11, la llave sale de un solo lugar (el gestor de secretos) para los dos."
+    },
+    {
+      "id": "plataforma",
+      "termino": "Plataforma",
+      "en": "platform, linux/arm64 vs linux/amd64",
+      "def": "El sistema operativo y el procesador para los que está compilada una imagen. Tu Mac con chip Apple corre Docker en Linux para ARM (linux/arm64); casi todos los servidores en la nube son Intel o AMD (linux/amd64).",
+      "analogia": "Como un enchufe: el aparato puede ser idéntico, pero si es de otra norma no entra, o entra con un adaptador que lo hace más lento.",
+      "importa": "Una imagen de otra plataforma o no corre, o corre emulada, varias veces más lenta. Por eso se construye para la plataforma donde va a correr, y una imagen para la nube se construye para linux/amd64 (o para las dos). Y aun sin emular, otra plataforma da otros números: con las mismas versiones de onnxruntime, el reranker int8 puntúa un poco distinto en Linux que en macOS, y los chunks casi empatados cambian de orden (en el examen del dojo, 31 de 51 preguntas reciben otros chunks u otro orden).",
+      "trampa": "Medir la latencia en una imagen emulada y concluir que el código es lento."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el marketplace ficticio del caso el <b>23 de noviembre a las 16:00</b>, con lo que dejaron las estaciones 2 a 9: el corpus de <b>152 chunks de 105 documentos</b>, el directorio de <b>14 personas</b> con su llave, el golden set <b>golden-v2</b>, las calificaciones para el juez y, ya hecho en <code>pipeline/</code>, el retrieval, la <b>API con citas</b> y el <b>examen</b> de la estación 9. Nuevo: la API lee la dirección y la llave del LLM del entorno y tiene <code>GET /listo</code>; <code>mundo/imagenes.py</code> baja las dos imágenes base por digest; y vienen <code>llm.env</code> y <code>rag.env</code>, con la misma llave para el LLM en su contenedor y para la API. Tú escribes el empaque: <code>Dockerfile</code>, <code>.dockerignore</code>, <code>compose.yaml</code>, <code>indexar.py</code> y <code>listo.py</code>.",
+    "trae": [
+      {
+        "que": "mundo/entrada/",
+        "detalle": "El corpus, el directorio, el golden set y las calificaciones de las estaciones anteriores."
+      },
+      {
+        "que": "Los modelos",
+        "detalle": "<code>mundo/modelos.json</code> con e5, el reranker, Qwen3 0.6B (el LLM de la API) y Qwen3 4B (el juez), cada uno con su revisión y su sha256; <code>mundo/modelos.py</code> los baja una vez (≈ 3.9 GB). Si ya hiciste la estación 9, <code>DOJO_MODELOS=/ruta/a/su/modelo</code> los enlaza sin bajarlos otra vez."
+      },
+      {
+        "que": "Las imágenes",
+        "detalle": "<code>mundo/imagenes.py</code> baja <code>ghcr.io/ggml-org/llama.cpp:server-b12767</code> y <code>python:3.13-slim</code>, cada una por su digest, y escribe en <code>.env</code> la plataforma de tu Docker (linux/arm64 en una Mac con chip Apple)."
+      },
+      {
+        "que": "Los servidores de tu Mac",
+        "detalle": "<code>mundo/servidor.py</code> arranca el LLM (9931) y el juez (9933) en tu Mac, con Metal; <code>mundo/api.py</code>, la API fuera de Docker (9932). Sirven para medir contra el contenedor y para la base del examen."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 8 checks de la estación (de <code>mundo</code> a <code>examen</code>; <code>--rapido</code> corre todos menos el examen) y las 6 fallas: el LLM en localhost, la llave rotada en un solo lado, el contexto que no cabe, el corpus nuevo, config.yaml sin reconstruir y otra API en el puerto."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "Dockerfile",
+        "hace": "Paso 1: la base por digest, las bibliotecas antes del código, el usuario 10001 y sus carpetas, el HEALTHCHECK a /listo y uvicorn en 0.0.0.0:9932."
+      },
+      {
+        "archivo": ".dockerignore",
+        "hace": "Paso 1: todo fuera, y solo entra lo que la imagen necesita."
+      },
+      {
+        "archivo": "pipeline/indexar.py",
+        "hace": "Paso 2: huella(), actual() e indexar(): construir solo si cambió la huella, y mover el alias."
+      },
+      {
+        "archivo": "pipeline/listo.py",
+        "hace": "Paso 4: revisar() con cuatro revisiones (modelos, índice, LLM, llaves) que nunca lanzan."
+      },
+      {
+        "archivo": "compose.yaml",
+        "hace": "Pasos 2 a 4: indexar y su volumen; el LLM con su límite y su healthcheck; la API con su orden de arranque, su puerto, sus redes y sus llaves."
+      }
+    ],
+    "requisitos": [
+      "Docker Desktop (se probó con Docker 29.2 y Compose 5.0) con 8 GB o más para su máquina virtual, y ≈ 2.5 GB libres para las imágenes y la caché de build",
+      "Python 3.12 o más nuevo en tu Mac (se probó con 3.14.3) y ≈ 4 GB para los modelos",
+      "llama.cpp 1.1.0 o más nuevo en tu Mac (<code>brew install llama.cpp</code>) para el juez y la base del examen",
+      "Internet para el <code>pip install</code>, las imágenes y los modelos, una vez; después, nada",
+      "Las estaciones 8 y 9 ayudan, pero no hacen falta: el kit trae su API y su examen"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Un registry de imágenes (ECR, Artifact Registry) donde el CI sube cada imagen con su digest",
+        "local": "la imagen se queda en tu Docker, con el nombre <code>dojo-rag/api:1</code>",
+        "diferencia": "En C11 la API se despliega por digest, no por etiqueta: así se sabe qué bytes corren. Subir a un registry es un <code>docker push</code> más; el contenido de la imagen es el mismo."
+      },
+      {
+        "nube": "vLLM en la GPU de la plataforma de modelos (estación 7, la de IA Privada)",
+        "local": "llama.cpp en CPU, en un contenedor de la pila",
+        "diferencia": "El LLM del dojo cabe en 4 GiB y corre en CPU: primer token ≈ 2.6 veces más lento que en tu Mac. En C11 la API solo cambia <code>LLM_URL</code>; el contenedor del LLM no existe en su compose."
+      },
+      {
+        "nube": "Kubernetes con varias réplicas de la API, un balanceador y readiness probes",
+        "local": "un compose con una réplica de cada servicio y su healthcheck",
+        "diferencia": "Las mismas ideas con otro nombre: el healthcheck a /listo es la readiness probe, depends_on es el orden de arranque y mem_limit es el límite del pod. La estación 11 lo lleva a Kubernetes."
+      },
+      {
+        "nube": "Un gestor de secretos que rota las llaves y las inyecta al arrancar",
+        "local": "<code>llm.env</code> y <code>rag.env</code>, fuera de la imagen y de git",
+        "diferencia": "Rotar es cambiar el archivo y recrear el contenedor. En C11 el mismo secreto lo leen los dos servicios del mismo lugar, así no se puede rotar en uno solo."
+      },
+      {
+        "nube": "El índice en un disco de red que montan las réplicas, construido por un job",
+        "local": "un volumen de Docker que llena el servicio <code>indexar</code>",
+        "diferencia": "La misma regla: el índice es un dato, se construye aparte y la API lo monta de solo lectura. Cambiarlo sin reiniciar la API es la estación 11."
+      }
+    ],
+    "arranque": "unzip rag-empaquetado.zip && cd rag-empaquetado\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/imagenes.py\npython mundo/modelos.py\npython mundo/crear.py",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el mundo",
+      "objetivo": "Docker funcionando, las dos imágenes base por digest, los cuatro modelos con su sha256 y el almacén del 23 a las 16:00.",
+      "conceptos": [
+        "contenedor",
+        "plataforma",
+        "digest"
+      ],
+      "explica": "Son los paquetes de las estaciones anteriores y dos cosas nuevas: Docker y las imágenes. <code>mundo/imagenes.py</code> pregunta a Docker su plataforma (la de su máquina virtual, no la de macOS) y la escribe en <code>.env</code>, y baja las dos imágenes base por su digest: la de llama.cpp, que corre el LLM, y la de Python, que es la base de tu Dockerfile. <code>mundo/modelos.py</code> baja los cuatro modelos y <code>mundo/crear.py</code> arma el almacén y el índice de tu Mac (el de la API fuera de Docker; el contenedor va a construir el suyo).",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\nllama-server --version\ndocker version && docker compose version",
+          "nota": "Desde aquí, cada terminal nueva necesita <code>source .venv/bin/activate</code>. Docker Desktop tiene que estar abierto.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.1.0 (build 12774, commit 171527522)\nDocker 29.2.0 (linux/arm64)\nDocker Compose version v5.0.2"
+        },
+        {
+          "code": "python mundo/imagenes.py",
+          "nota": "La etiqueta (<code>server-b12767</code>) es para leerla; el digest es lo que se baja. La imagen de llama.cpp trae el servidor compilado para CPU.",
+          "donde": "mac",
+          "salida": "  .env: PLATAFORMA=linux/arm64 (la de la máquina virtual de Docker en tu Mac)\n  bajando ghcr.io/ggml-org/llama.cpp:server-b12767 por digest…\n  bajando python:3.13-slim por digest…\n  ✓ ghcr.io/ggml-org/llama.cpp:server-b12767 @ sha256:b24873ae66a4… · linux/arm64 · 292 MB comprimida\n  ✓ python:3.13-slim @ sha256:168d3a5d10f2… · linux/arm64 · 43 MB comprimida\n✓ listo. Para el FROM de tu Dockerfile: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7\n  siguiente: python mundo/crear.py"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "Una sola vez, con internet (≈ 3.9 GB). Si un sha256 no coincide, el archivo no se guarda.",
+          "donde": "mac",
+          "salida": "✓ 4 modelos en modelo/ (3925 MB), cada archivo con el sha256 del catálogo"
+        },
+        {
+          "code": "python mundo/crear.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ 23 nov 16:00 (Ciudad de México): corpus-2026-11-22 con 152 chunks de 105 documentos · 14 personas en el directorio · golden-v2 con 65 preguntas\n  en tu Mac, la estación 5 dejó indices/c11-e5-2026-11-22/ y el alias c11 apunta a él (el contenedor hará el suyo en un volumen)\n  68 respuestas calificadas por personas para calibrar al juez (19 reprobadas)\n  siguiente: python verificar.py mundo"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo: Docker 29.2.0 · Compose 5.0.2 · linux/arm64 · llama.cpp e imagen de Python por digest · 4 modelos con su sha256 · llama-server 1.1.0"
+        },
+        {
+          "code": "python verificar.py imagen",
+          "nota": "Es lo esperado: tus cinco archivos todavía son el esqueleto. Cada check se pone en verde en su paso.",
+          "donde": "mac",
+          "salida": "✗ imagen: el Dockerfile todavía no tiene un FROM\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde.",
+      "ojo": "<code>modelo/</code>, <code>almacen/</code>, <code>indices/</code> y <code>corridas/</code> no van en el .zip, ni en git, ni en ninguna imagen. Y <code>llm.env</code>/<code>rag.env</code> tampoco en git: traen llaves."
+    },
+    {
+      "n": 1,
+      "id": "imagen",
+      "titulo": "La imagen de la API",
+      "objetivo": "Un Dockerfile que construye <code>dojo-rag/api:1</code> con el código y sus bibliotecas, sin modelos, índice ni llaves, que corre sin privilegios y que dice si está lista.",
+      "conceptos": [
+        "imagen",
+        "capas",
+        "digest",
+        "contexto",
+        "no-root",
+        "healthcheck"
+      ],
+      "explica": "El <b>.dockerignore</b> va primero: con <code>*</code> no entra nada al build context, y con <code>!</code> se abre solo lo necesario (requirements.txt, config.yaml, los <code>.py</code> de pipeline/ y dos archivos de mundo/). El <b>Dockerfile</b> parte de <code>python:3.13-slim</code> por digest; copia <code>requirements.txt</code> y corre <code>pip install</code> antes de copiar el código, así un cambio de código reusa la capa de las bibliotecas; crea el usuario 10001 y le da <code>/app/indices</code> y <code>/app/cache</code> (un volumen nuevo hereda el dueño de esa carpeta); y termina con <code>USER 10001</code>, un <b>HEALTHCHECK</b> que le pregunta a <code>/listo</code> con el Python que ya trae la imagen (la base slim no trae curl) y el <code>CMD</code> en forma exec (con corchetes: uvicorn es el proceso 1 y recibe el aviso de apagado). uvicorn escucha en <code>0.0.0.0</code>: dentro del contenedor, 127.0.0.1 solo lo ve el propio contenedor.",
+      "codigo": [
+        {
+          "lang": "text",
+          "path": ".dockerignore",
+          "code": "# Paso 1: lo que entra al build context. Primero todo fuera; después, solo lo que la imagen copia.\n# Así nunca entran modelo/ (≈ 3.9 GB), almacen/, indices/, corridas/, .venv/ ni las llaves de llm.env y rag.env.\n*\n!requirements.txt\n!config.yaml\n!pipeline/*.py\n!mundo/comun.py\n!mundo/modelos.json",
+          "nota": "Todo fuera; solo entra lo que se abre con «!»."
+        },
+        {
+          "lang": "text",
+          "path": "Dockerfile",
+          "code": "# Paso 1: la imagen de la API del RAG. Lleva el código y sus bibliotecas, y nada más: ni los modelos (se montan de\n# solo lectura), ni el índice (es un dato: lo arma el servicio indexar en su volumen), ni las llaves (llegan por\n# env_file al arrancar). Así la misma imagen sirve con cualquier índice y en cualquier máquina.\n# La base va por digest: lo que se construye hoy se construye igual en seis meses.\nFROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\n# Primero las bibliotecas (cambian poco) y después el código (cambia seguido): un cambio en pipeline/ reusa esta capa.\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n# Un usuario sin privilegios, con UID fijo. Las carpetas donde se montan los volúmenes se crean aquí, ya suyas: un\n# volumen nuevo copia el dueño de la carpeta de la imagen (si no, indexar no podría escribir el índice).\nRUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin rag \\\n    && mkdir -p /app/indices /app/cache && chown 10001 /app/indices /app/cache\nCOPY mundo/comun.py mundo/modelos.json mundo/\nCOPY config.yaml .\nCOPY pipeline/ pipeline/\nUSER 10001\nEXPOSE 9932\n# Lista de verdad: /listo revisa el índice, los modelos, el LLM con su llave y las llaves de las personas.\nHEALTHCHECK --interval=5s --timeout=4s --start-period=60s --retries=3 \\\n    CMD [\"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:9932/listo', timeout=3)\"]\n# Forma exec: uvicorn es el proceso 1 y recibe el SIGTERM de docker stop. 0.0.0.0: escucha en la red del contenedor.\nCMD [\"uvicorn\", \"api:app\", \"--app-dir\", \"pipeline\", \"--host\", \"0.0.0.0\", \"--port\", \"9932\", \"--no-access-log\"]",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "docker build --no-cache -t dojo-rag/api:1 .",
+          "nota": "Desde cero, 22.60 s: casi todo es <code>pip install</code>.",
+          "donde": "mac",
+          "salida": "sha256:a6bdce9206a09fea4d3f45fc35674d819d01390e8ab72d51ebb26d7a7b548932\nreal 22.60"
+        },
+        {
+          "code": "docker image ls dojo-rag/api:1\ndocker history dojo-rag/api:1",
+          "nota": "465 MB en disco: Docker cuenta las capas descomprimidas (357 MB) y también su copia comprimida (108 MB). Por capas: Debian y Python ≈ 159 MB, las bibliotecas 198 MB (onnxruntime y numpy son casi todo), tu código ≈ 200 kB.",
+          "donde": "mac",
+          "salida": "dojo-rag/api:1 · 465MB\npython:3.13-slim · 204MB\n197kB\tCOPY pipeline/ pipeline/ # buildkit\n12.3kB\tCOPY config.yaml . # buildkit\n24.6kB\tCOPY mundo/comun.py mundo/modelos.json mundo…\n61.4kB\tRUN /bin/sh -c useradd --uid 10001 --no-crea…\n198MB\tRUN /bin/sh -c pip install --no-cache-dir -r…\n12.3kB\tCOPY requirements.txt . # buildkit\n8.19kB\tWORKDIR /app\n16.4kB\tRUN /bin/sh -c set -eux;  for src in idle3 p…\n43.8MB\tRUN /bin/sh -c set -eux;   savedAptMark=\"$(a…\n4.98MB\tRUN /bin/sh -c set -eux;  apt-get update;  a…\n110MB\t# debian.sh --arch 'arm64' out/ 'trixie' '@1…"
+        },
+        {
+          "code": "docker run --rm --entrypoint sh dojo-rag/api:1 -c 'id; ls /app; …'",
+          "nota": "Corre como 10001, y <code>/app/indices</code> y <code>/app/cache</code> existen vacías y son suyas.",
+          "donde": "mac",
+          "salida": "uid=10001(rag) gid=10001(rag) groups=10001(rag)\ncache\nconfig.yaml\nindices\nmundo\npipeline\nrequirements.txt\nrag /app/indices\nrag /app/cache\narchivos adentro: 0"
+        },
+        {
+          "code": "echo '# un cambio de código' >> pipeline/prueba.py\ndocker build --progress=plain -t dojo-rag/api:1 .",
+          "nota": "Un cambio de código: 1.68 s. Los pasos 1 a 7 salen de la caché (CACHED); solo se rehace el 8, la copia de <code>pipeline/</code>.",
+          "donde": "mac",
+          "salida": "#1 DONE 0.0s\n#2 DONE 0.0s\n#3 DONE 0.0s\n#4 DONE 0.0s\n#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22\n#5 DONE 0.0s\n#6 [4/8] RUN pip install --no-cache-dir -r requirements.txt\n#6 CACHED\n#7 [2/8] WORKDIR /app\n#7 CACHED\n#8 [3/8] COPY requirements.txt .\n#8 CACHED\n#9 [5/8] RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin rag     && mkd\n#9 CACHED\n#10 [6/8] COPY mundo/comun.py mundo/modelos.json mundo/\n#10 CACHED\n#11 [7/8] COPY config.yaml .\n#11 CACHED\n#12 [8/8] COPY pipeline/ pipeline/\n#12 DONE 0.0s\n#13 DONE 1.4s\nreal 1.68"
+        },
+        {
+          "code": "python verificar.py imagen",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ imagen: python:3.13-slim por digest · bibliotecas antes del código · USER 10001 · HEALTHCHECK a /listo · 465MB sin modelos, índice ni llaves · linux/arm64"
+        }
+      ],
+      "verifica": "<code>verificar.py imagen</code> en verde: la base por digest, las bibliotecas antes del código, USER numérico, HEALTHCHECK a /listo, CMD exec en 0.0.0.0:9932, un .dockerignore que deja fuera modelos, llaves y entornos, y la imagen con tus archivos de hoy adentro (el mismo sha256), sin nada de más.",
+      "ojo": "El check compara el sha256 de tus archivos con los de dentro de la imagen: si cambias código o <code>config.yaml</code> y no reconstruyes, el contenedor sigue corriendo lo de antes. <code>docker compose up</code> no reconstruye solo; <code>docker compose up --build</code>, sí.",
+      "en_pagina": {
+        "conceptos": [
+          "imagen",
+          "capas",
+          "digest",
+          "contexto",
+          "no-root",
+          "healthcheck"
+        ],
+        "precalculos": [
+          "imagen"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "indice",
+      "titulo": "El índice, un dato en su volumen",
+      "objetivo": "<code>indexar.py</code> y el servicio <code>indexar</code>: construir el índice una vez en un volumen, no volver a construirlo si el corpus no cambió, y que la API lo monte de solo lectura.",
+      "conceptos": [
+        "volumen",
+        "trabajo",
+        "idempotente"
+      ],
+      "explica": "La <b>huella</b> de un índice es lo que decide si sirve hoy: la versión y el sha256 del corpus, el modelo de embeddings y su revisión, y la dimensión. <code>actual()</code> lee la del índice al que apunta el alias c11; <code>indexar()</code> la compara con la de hoy: si es igual, no hace nada; si otro índice del volumen ya la tiene (el corpus volvió a una versión anterior), regresa el alias a él; si no, construye uno nuevo al lado con el código de la estación 5, le escribe su <code>huella.json</code> y mueve el alias. Nunca toca el que está sirviendo. En <code>compose.yaml</code>, <code>indexar</code> es la misma imagen con otro comando, monta el almacén y e5 de solo lectura, escribe en el volumen <code>indices</code> y tira su caché de embeddings al terminar (<code>tmpfs</code>).",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/indexar.py",
+          "code": "\"\"\"Paso 2: el índice es un dato, no parte de la imagen. Lo corre el servicio «indexar» de compose.yaml, una vez y\nantes de la API: arma el índice en el volumen de índices (o no hace nada si ya está el de este corpus y este modelo) y\napunta el alias c11. La API lo monta de solo lectura.\n\nContrato:\n- huella() → dict con lo que decide qué índice sirve hoy: {\"corpus\": la versión de almacen/corpus/vigente.json,\n  \"corpus_sha256\": el sha256 de ese archivo, \"modelo\": config embeddings.modelo, \"revision\": la del catálogo\n  (mundo/modelos.json), \"dimension\": config indice.dimension}. Dos índices con la misma huella son el mismo índice.\n- actual() → (nombre, huella) del índice al que apunta el alias c11, o (None, None) si no hay alias, si el índice no\n  está sano (construir.revisar) o si no tiene huella. La huella de cada índice vive en indices/<nombre>/huella.json.\n- indexar() → (nombre, construido): si actual() tiene la misma huella que huella(), no construye nada y devuelve\n  (ese nombre, False). Si otro índice sano del volumen ya tiene esa huella (el corpus volvió a una versión de antes),\n  mueve el alias a él sin construir: (ese, False). Si no, construye uno nuevo al lado (construir.construir con el\n  modelo de config), le escribe su huella.json y mueve el alias (alias.apuntar, que antes lo revisa): (el nuevo, True).\n  Nunca toca ni borra el que está sirviendo.\n- python pipeline/indexar.py: corre indexar(), imprime una línea y sale con código 0. Si algo falla, con código 1: así\n  compose no arranca la API con un índice a medias (depends_on con condition: service_completed_successfully).\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nimport time\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport alias  # noqa: E402\nimport construir  # noqa: E402\nfrom _comun import ALMACEN, INDICES, config, escribir_json, leer_json, modelos, sha256_archivo  # noqa: E402\n\nCORPUS = ALMACEN / \"corpus\" / \"vigente.json\"\n\n\ndef huella() -> dict:\n    cfg = config()\n    clave = cfg[\"embeddings\"][\"modelo\"]\n    return {\"corpus\": leer_json(CORPUS)[\"version\"], \"corpus_sha256\": sha256_archivo(CORPUS), \"modelo\": clave,\n            \"revision\": modelos()[clave][\"revision\"], \"dimension\": cfg[\"indice\"][\"dimension\"]}\n\n\ndef actual() -> tuple[str | None, dict | None]:\n    nombre = alias.resolver(\"c11\")\n    if not nombre or construir.revisar(nombre):\n        return None, None\n    h = leer_json(INDICES / nombre / \"huella.json\")\n    return (nombre, h) if h else (None, None)\n\n\ndef indexar() -> tuple[str, bool]:\n    h = huella()\n    nombre, h_actual = actual()\n    if nombre and h_actual == h:\n        return nombre, False\n    for p in sorted(INDICES.iterdir()) if INDICES.exists() else []:\n        if p.is_dir() and leer_json(p / \"huella.json\") == h and not construir.revisar(p.name):\n            alias.apuntar(\"c11\", p.name)\n            return p.name, False\n    nuevo = construir.construir(h[\"modelo\"])\n    escribir_json(INDICES / nuevo / \"huella.json\", h)\n    alias.apuntar(\"c11\", nuevo)\n    return nuevo, True\n\n\nif __name__ == \"__main__\":\n    t = time.perf_counter()\n    antes = alias.resolver(\"c11\")\n    try:\n        nombre, construido = indexar()\n    except (Exception, SystemExit) as e:  # noqa: BLE001 — cualquier falla sale con código 1, con su motivo\n        print(f\"✗ no pude indexar: {e}\", file=sys.stderr)\n        sys.exit(1)\n    h = leer_json(INDICES / nombre / \"huella.json\")\n    if construido:\n        print(f\"✓ construí {nombre} en {time.perf_counter() - t:.1f} s ({h['corpus']}, {h['modelo']}) y el alias c11 apunta a él\")\n    elif nombre != antes:\n        print(f\"✓ el alias c11 vuelve a {nombre}, que ya tenía este corpus ({h['corpus']}); no construí nada ({time.perf_counter() - t:.1f} s)\")\n    else:\n        print(f\"✓ ya está: el alias c11 apunta a {nombre}, con el mismo corpus ({h['corpus']}, sha256 {h['corpus_sha256'][:12]}…) \"\n              f\"y el mismo modelo ({h['modelo']}); no construí nada ({time.perf_counter() - t:.1f} s)\")",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "compose.yaml",
+          "code": "name: rag-c11\n\nx-rag: &rag                      # indexar y la API son la misma imagen con otro comando\n  image: dojo-rag/api:1\n  build: .\n  platform: ${PLATAFORMA:?falta PLATAFORMA en .env}\n\nservices:\n  indexar:\n    <<: *rag\n    command: [\"python\", \"pipeline/indexar.py\"]\n    volumes:\n      - ./almacen:/app/almacen:ro\n      - ./modelo/e5:/app/modelo/e5:ro\n      - indices:/app/indices     # lo único que escribe: el índice nuevo y el alias\n    tmpfs:\n      - /app/cache:uid=10001     # la caché de embeddings: se tira al terminar\n    networks: [interna]\n    restart: \"no\"                # corre una vez y termina: código 0 = el índice quedó\nvolumes:\n  indices: {}",
+          "nota": "Lo de este paso: la imagen compartida, el servicio indexar y el volumen."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "docker compose run --rm indexar",
+          "nota": "Desde cero: 11.5 s en el contenedor (los 152 chunks pasan por e5 en CPU).",
+          "donde": "mac",
+          "salida": " Network rag-c11_interna Creating \n Network rag-c11_interna Created \n Volume rag-c11_indices Creating \n Volume rag-c11_indices Created \n Container rag-c11-indexar-run-09c1f0e172ba Creating \n Container rag-c11-indexar-run-09c1f0e172ba Created \n✓ construí c11-e5-2026-11-22 en 11.5 s (corpus-2026-11-22, e5) y el alias c11 apunta a él"
+        },
+        {
+          "code": "docker compose run --rm indexar",
+          "nota": "Otra vez: la huella es la misma y no construye nada.",
+          "donde": "mac",
+          "salida": " Container rag-c11-indexar-run-7ffe75a3dce3 Creating \n Container rag-c11-indexar-run-7ffe75a3dce3 Created \n✓ ya está: el alias c11 apunta a c11-e5-2026-11-22, con el mismo corpus (corpus-2026-11-22, sha256 0d9a7efa5aae…) y el mismo modelo (e5); no construí nada (0.0 s)"
+        },
+        {
+          "code": "docker volume ls\ndocker run --rm -v rag-c11_indices:/i:ro … ls -ln /i; cat …/huella.json",
+          "nota": "El volumen vive fuera de cualquier contenedor. Todo es del usuario 10001.",
+          "donde": "mac",
+          "salida": "rag-c11_indices (local)\n-rw-r--r-- 1 10001 10001  192 Dec 15 01:05 alias.json\ndrwxr-xr-x 2 10001 10001 4096 Dec 15 01:05 c11-e5-2026-11-22\n{\n \"corpus\": \"corpus-2026-11-22\",\n \"corpus_sha256\": \"0d9a7efa5aaefc784fb4129f1d8b975fdfe29429781746eb3d3a36a9bee30a90\",\n \"dimension\": 384,\n \"modelo\": \"e5\",\n \"revision\": \"614241f622f53c4eeff9890bdc4f31cfecc418b3\"\n}"
+        },
+        {
+          "code": "python verificar.py indice",
+          "nota": "El check usa un volumen de prueba: desde cero, otra vez, con un corpus que cambió un chunk (construye otro y mueve el alias) y de vuelta al de hoy (el alias regresa sin construir).",
+          "donde": "mac",
+          "salida": "✓ indice: desde cero: c11-e5-2026-11-22 · otra vez: no construye nada · con otro corpus: c11-e5-2026-11-23 y el alias se mueve · de vuelta: el alias regresa a c11-e5-2026-11-22 sin construir · de solo lectura en la API, que espera a indexar"
+        }
+      ],
+      "verifica": "<code>verificar.py indice</code> en verde: construye desde cero, no construye otra vez con el mismo corpus, construye al lado con otro y no borra el anterior, regresa sin construir, y la API monta el mismo volumen de solo lectura y espera a que indexar termine bien.",
+      "ojo": "La API de esta estación abre el índice una vez, al arrancar. Si el alias se mueve con la API arriba, ella sigue sirviendo el índice anterior hasta reiniciarla: <code>/listo</code> lo detecta y dice que no. Cambiar de índice sin cortar el servicio es la estación 11.",
+      "en_pagina": {
+        "conceptos": [
+          "volumen",
+          "trabajo",
+          "idempotente"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 3,
+      "id": "llm",
+      "titulo": "El LLM en su contenedor",
+      "objetivo": "El servicio <code>llm</code>: la imagen oficial de llama.cpp con los pesos de solo lectura, sin root, sin puerto, con un límite de memoria que sale de la cuenta y un healthcheck.",
+      "conceptos": [
+        "oom",
+        "plataforma"
+      ],
+      "explica": "La imagen de llama.cpp no se construye: se usa por digest (<code>${IMG_LLM}</code> en <code>.env</code>). llama-server lee su configuración de variables <code>LLAMA_ARG_*</code> (el modelo, el contexto, cuántas peticiones a la vez, sin modo de razonamiento y sin la caché de prompts en RAM) y su llave de <code>LLAMA_API_KEY</code>; todas llegan de <code>llm.env</code>. Los pesos se montan de solo lectura en <code>/modelos</code>. La imagen corre como root si no se le dice: <code>user: \"10001\"</code>. No publica puerto: solo la API le habla, por la red interna. <code>mem_limit: 4g</code> sale del precálculo «memoria». Su healthcheck le pregunta a <code>/health</code> (sin llave): para el LLM, «vivo» basta, porque quien revisa que de verdad conteste con la llave es el <code>/listo</code> de la API.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "compose.yaml",
+          "code": "services:\n  llm:\n    image: ${IMG_LLM:?falta IMG_LLM en .env}\n    platform: ${PLATAFORMA}\n    env_file: llm.env            # LLAMA_ARG_*: las banderas de llama-server (modelo, contexto, slots) y su llave\n    user: \"10001\"                # la imagen corre como root si no se le dice\n    volumes:\n      - ./modelo/llm:/modelos:ro # los pesos, de solo lectura: el contenedor no los baja ni los cambia\n    networks: [interna]          # sin puerto publicado: solo la API le habla\n    mem_limit: 4g                # pesos, su copia para la CPU, caché KV de 8,192 tokens y el archivo mapeado ≈ 2.3 GiB (precálculo «memoria»)\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"http://127.0.0.1:8080/health\"]\n      interval: 5s\n      timeout: 3s\n      retries: 3\n      start_period: 60s\n    restart: unless-stopped",
+          "nota": "Lo de este paso: el servicio llm."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "docker compose up -d --wait llm\ndocker compose ps llm",
+          "nota": "Sano en 5.76 s: carga 805 MB de pesos y reserva la caché KV. Sin puertos.",
+          "donde": "mac",
+          "salida": " Container rag-c11-llm-1 Healthy \nreal 5.76\nllm · Up 5 seconds (healthy) · puertos:"
+        },
+        {
+          "code": "docker stats --no-stream rag-c11-llm-1\ndocker compose exec llm … /sys/fs/cgroup/memory.stat",
+          "nota": "La cuenta del precálculo, medida: 1585 MiB propios (pesos reacomodados para la CPU, caché KV y buffers) y 773 MiB del archivo del modelo mapeado, que el kernel puede soltar si falta. <code>docker stats</code> suma las dos.",
+          "donde": "mac",
+          "salida": "rag-c11-llm-1 2.308GiB / 4GiB\nanon 1585 MiB\nfile 773 MiB\nmemory.max 4096 MiB"
+        },
+        {
+          "code": "docker compose exec llm sh -c 'curl … /props; curl … /v1/models; curl … /health'",
+          "nota": "Sin llave, <code>/v1/models</code> da 401; <code>/health</code> contesta a cualquiera. Por eso su healthcheck no prueba la llave.",
+          "donde": "mac",
+          "salida": "model_path: /modelos/Qwen3-0.6B-Q8_0.gguf · n_ctx: 8192\nsin llave: HTTP 401\n/health sin llave: HTTP 200"
+        },
+        {
+          "code": "python mundo/servidor.py arrancar llm",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ llm arriba (pid 30255) en http://127.0.0.1:9931 con Qwen3-0.6B-Q8_0.gguf · log en .taller/servidor.log"
+        },
+        {
+          "code": "python .taller/ttft.py 'tu Mac'\ndocker compose run --rm --no-deps … api … 'el contenedor'",
+          "nota": "El mismo modelo con el mismo prompt: 729 ms con Metal, 1921 ms en el contenedor. Docker en una Mac no ve la GPU.",
+          "donde": "mac",
+          "salida": "tu Mac (llama-server con Metal): prompt de 1138 tokens · primer token mediana 729 ms (718–766)\n Network rag-c11_afuera Creating \n Network rag-c11_afuera Created \n Container rag-c11-api-run-3b8799ed0872 Creating \n Container rag-c11-api-run-3b8799ed0872 Created \nel contenedor (llama-server en CPU): prompt de 1138 tokens · primer token mediana 1921 ms (1863–2083)"
+        },
+        {
+          "code": "docker compose exec llm cat /sys/fs/cgroup/memory.peak",
+          "nota": "El pico, después de las preguntas largas: lo que el límite tiene que aguantar.",
+          "donde": "mac",
+          "salida": "pico de memoria: 2407 MiB de 4096\nreinicios: 0 · OOMKilled: false"
+        },
+        {
+          "code": "python verificar.py llm",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ llm: llama.cpp:server-b12767 por digest · Qwen3-0.6B-Q8_0.gguf de solo lectura · usuario 10001 · ventana 8192 · sin puerto · 1.58 GiB de memoria propia, de 4 GiB · sano"
+        }
+      ],
+      "verifica": "<code>verificar.py llm</code> en verde: la imagen por digest, sus variables desde llm.env, los pesos de solo lectura (desde dentro no se puede escribir), sin root, sin puerto, con un límite de 2 a 6 GiB que no está por llenarse, sano y con la ventana de 8,192.",
+      "ojo": "Esta estación se probó primero con la caché de prompts prendida, con 3 GiB y luego con 4: las dos veces, en el examen del paso 5, el kernel mató al LLM (<code>docker events</code>: <code>oom</code> y <code>die 137</code>) y varias preguntas seguidas salieron vacías. El healthcheck no lo vio a tiempo y compose lo reinició solo; lo vio el examen. Además, Docker en una Mac corre una máquina virtual Linux: <code>docker stats</code> muestra lo que usa cada contenedor dentro de esa máquina, y como límite su <code>mem_limit</code> (o, sin límite, toda la memoria de la máquina virtual, que Docker Desktop reparte en Settings → Resources). Si a la máquina virtual le das 4 GB, el LLM de 4 GiB y la API no caben juntos; y si le das casi toda la memoria de tu Mac, tu Mac se queda sin ella (con 16 GB, 8 para Docker es un buen punto).",
+      "en_pagina": {
+        "conceptos": [
+          "oom",
+          "plataforma"
+        ],
+        "precalculos": [
+          "memoria",
+          "cpu"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "listo",
+      "titulo": "Lista de verdad: orden, red y llaves",
+      "objetivo": "<code>listo.py</code> y el servicio <code>api</code>: arranca cuando el LLM está sano y el índice terminó, solo recibe preguntas cuando está lista, solo escucha en tu Mac, y las llaves llegan al arrancar.",
+      "conceptos": [
+        "listo",
+        "compose",
+        "dns-servicio",
+        "red-interna",
+        "puerto",
+        "secretos"
+      ],
+      "explica": "<code>revisar()</code> hace cuatro revisiones en orden y nunca lanza: <b>modelos</b> (e5 y el reranker con su tamaño), <b>índice</b> (el alias con su huella, que sea la de hoy y que sea el que la API tiene abierto: si no, «reiníciala»), <b>LLM</b> (lista sus modelos con la llave y el tiempo de <code>empaque.timeout_s</code>, y su ventana es de al menos <code>ventana_min</code>; un 401 dice «la llave no es la del servidor») y <b>llaves</b> (tokens.json y el directorio se leen). <code>GET /listo</code> da 200 o 503 con el detalle. En <code>compose.yaml</code>, la API monta el almacén de solo lectura (las llaves de las personas se revocan sin reconstruir), arranca después del LLM sano y de indexar terminado, publica solo <code>127.0.0.1:9932</code>, está en la red interna (para hablarle al LLM por su nombre, <code>http://llm:8080</code>) y en otra con salida (para publicar su puerto), y recibe <code>LLM_URL</code>, <code>LLM_CLAVE</code> y <code>LLM_ALIAS</code> de <code>rag.env</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/listo.py",
+          "code": "\"\"\"Paso 4: «listo» de verdad. GET /listo (en api.py) llama revisar(): la API dice que está lista solo si puede contestar\nuna pregunta de verdad. Lo usan el HEALTHCHECK de la imagen y el depends_on de compose; GET /health solo dice que el\nproceso está vivo.\n\nContrato:\n- revisar() → (ok, detalle). detalle = {nombre: {\"ok\": bool, \"msg\": str}} con estas cuatro revisiones, en este orden:\n  - \"modelos\": los archivos de e5 y del reranker del catálogo están en modelo/ con su tamaño (el sha256 lo revisa\n    embeber al cargar).\n  - \"indice\": el alias c11 apunta a un índice sano cuya huella.json es la de hoy (indexar.actual() contra\n    indexar.huella(): el mismo corpus y el mismo modelo); si el corpus cambió y nadie reindexó, no está lista. Y\n    el índice que la API tiene abierto es ese: api._recuperador() lo abre la primera vez (con e5 y el reranker,\n    ≈ 7 s: así esa carga no la paga la primera persona) y después lo guarda; si el alias se movió después, la API\n    sigue sirviendo el viejo hasta que se reinicie, y no está lista.\n  - \"llm\": el LLM contesta GET /v1/models CON la llave (/health no pide llave: con la llave equivocada dice ok y\n    cada pregunta falla con 401) y su ventana (llm.ventana()) es de al menos config empaque.ventana_min tokens.\n  - \"llaves\": almacen/tokens.json y almacen/directorio.json se pueden leer y no están vacíos.\n  ok = todas en verde. revisar() nunca lanza: cada problema es un ok False con su mensaje. El LLM se consulta con\n  timeout de empaque.timeout_s (2 s): un healthcheck que se cuelga es peor que uno que dice que no.\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport indexar  # noqa: E402\nimport llm as llm_  # noqa: E402\nfrom _comun import ALMACEN, MODELO, TOKENS, config, leer_json, modelos  # noqa: E402\n\n\ndef _indice() -> tuple[bool, str]:\n    nombre, h = indexar.actual()\n    if not nombre:\n        return False, \"el alias c11 no apunta a un índice sano con huella: corre el servicio indexar\"\n    hoy = indexar.huella()\n    if h != hoy:\n        dif = [k for k in hoy if h.get(k) != hoy[k]]\n        return False, f\"{nombre} es de otro {'/'.join(dif)} ({h.get('corpus')}; hoy: {hoy['corpus']}): hay que reindexar\"\n    import api  # dentro de uvicorn es el mismo módulo que está sirviendo\n\n    abierto = api._recuperador().buscador.nombre\n    if abierto != nombre:\n        return False, f\"la API sirve {abierto} y el alias apunta a {nombre}: reiníciala para que abra el nuevo\"\n    return True, f\"{nombre} ({h['corpus']}, {h['modelo']}), abierto\"\n\n\ndef _modelos() -> tuple[bool, str]:\n    cat = modelos()\n    for clave in (config()[\"embeddings\"][\"modelo\"], \"reranker\"):\n        for nombre, a in cat[clave][\"archivos\"].items():\n            p = MODELO / clave / nombre\n            if not p.exists() or p.stat().st_size != a[\"bytes\"]:\n                return False, f\"falta modelo/{clave}/{nombre} (o no es el del catálogo)\"\n    return True, \"e5 y el reranker en modelo/\"\n\n\ndef _llm() -> tuple[bool, str]:\n    e = config()[\"empaque\"]\n    c = llm_.Cliente(timeout=e[\"timeout_s\"])\n    try:\n        ids = c.modelos()\n        v = c.ventana()\n    except llm_.NoAutorizado:\n        return False, f\"{c.url} contesta 401: la llave (LLM_CLAVE) no es la del servidor\"\n    except llm_.ErrorLLM as x:\n        return False, f\"{c.url}: {x}\"\n    if v < e[\"ventana_min\"]:\n        return False, f\"{c.url}: la ventana es de {v} tokens y el prompt necesita {e['ventana_min']}\"\n    return True, f\"{c.url} · {', '.join(ids)} · ventana {v}\"\n\n\ndef _llaves() -> tuple[bool, str]:\n    t, d = leer_json(TOKENS, {}), leer_json(ALMACEN / \"directorio.json\", {})\n    if not t or not d:\n        return False, \"no puedo leer almacen/tokens.json o almacen/directorio.json\"\n    return True, f\"{len(t)} llaves · {len(d.get('personas', {}))} personas\"\n\n\ndef revisar() -> tuple[bool, dict]:\n    detalle = {}\n    for nombre, fn in ((\"modelos\", _modelos), (\"indice\", _indice), (\"llm\", _llm), (\"llaves\", _llaves)):\n        try:\n            ok, msg = fn()\n        except Exception as x:  # noqa: BLE001 — un healthcheck no truena: dice qué falló\n            ok, msg = False, f\"{type(x).__name__}: {x}\"\n        detalle[nombre] = {\"ok\": ok, \"msg\": msg}\n    return all(x[\"ok\"] for x in detalle.values()), detalle\n\n\nif __name__ == \"__main__\":\n    ok, d = revisar()\n    for k, x in d.items():\n        print(f\"{'✓' if x['ok'] else '✗'} {k}: {x['msg']}\")\n    sys.exit(0 if ok else 1)",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "compose.yaml",
+          "code": "# Pasos 2 a 4: el RAG completo en contenedores. Tres servicios: el LLM (llama-server), indexar (arma el índice una\n# vez, en su volumen) y la API (FastAPI con el retrieval, el prompt y las citas). Lo que no es secreto sale de .env\n# (la plataforma y la imagen del LLM, por digest); los secretos, de llm.env y rag.env, que nunca entran a una imagen.\nname: rag-c11\n\nx-rag: &rag                      # indexar y la API son la misma imagen con otro comando\n  image: dojo-rag/api:1\n  build: .\n  platform: ${PLATAFORMA:?falta PLATAFORMA en .env}\n\nservices:\n  llm:\n    image: ${IMG_LLM:?falta IMG_LLM en .env}\n    platform: ${PLATAFORMA}\n    env_file: llm.env            # LLAMA_ARG_*: las banderas de llama-server (modelo, contexto, slots) y su llave\n    user: \"10001\"                # la imagen corre como root si no se le dice\n    volumes:\n      - ./modelo/llm:/modelos:ro # los pesos, de solo lectura: el contenedor no los baja ni los cambia\n    networks: [interna]          # sin puerto publicado: solo la API le habla\n    mem_limit: 4g                # pesos, su copia para la CPU, caché KV de 8,192 tokens y el archivo mapeado ≈ 2.3 GiB (precálculo «memoria»)\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"http://127.0.0.1:8080/health\"]\n      interval: 5s\n      timeout: 3s\n      retries: 3\n      start_period: 60s\n    restart: unless-stopped\n\n  indexar:\n    <<: *rag\n    command: [\"python\", \"pipeline/indexar.py\"]\n    volumes:\n      - ./almacen:/app/almacen:ro\n      - ./modelo/e5:/app/modelo/e5:ro\n      - indices:/app/indices     # lo único que escribe: el índice nuevo y el alias\n    tmpfs:\n      - /app/cache:uid=10001     # la caché de embeddings: se tira al terminar\n    networks: [interna]\n    restart: \"no\"                # corre una vez y termina: código 0 = el índice quedó\n\n  api:\n    <<: *rag\n    env_file: rag.env            # LLM_URL (por el nombre del servicio: http://llm:8080/v1), LLM_CLAVE y LLM_ALIAS\n    volumes:\n      - ./almacen:/app/almacen:ro                # el corpus, el directorio y las llaves de hoy: se revocan sin reconstruir\n      - ./modelo/e5:/app/modelo/e5:ro\n      - ./modelo/reranker:/app/modelo/reranker:ro\n      - indices:/app/indices:ro                  # la API nunca escribe el índice\n    networks: [interna, afuera]\n    ports:\n      - \"127.0.0.1:9932:9932\"    # solo esta Mac; sin el 127.0.0.1, cualquiera en tu red pregunta\n    depends_on:\n      llm: {condition: service_healthy}\n      indexar: {condition: service_completed_successfully}\n    restart: unless-stopped      # el healthcheck viene en la imagen (GET /listo)\n\nnetworks:\n  interna:\n    internal: true               # sin salida a internet: aquí viven el LLM y el índice\n  afuera: {}                     # solo para publicar el puerto de la API\n\nvolumes:\n  indices: {}",
+          "nota": "El archivo completo: la API, sus redes y su orden de arranque, junto con lo de los pasos 2 y 3."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "docker compose up -d --build --wait\ndocker compose ps -a",
+          "nota": "La pila completa en 23.46 s: indexar termina (código 0), el LLM ya estaba sano y la API arranca y queda sana.",
+          "donde": "mac",
+          "salida": " Image dojo-rag/api:1 Building \n Image dojo-rag/api:1 Building \n Image dojo-rag/api:1 Built \n Container rag-c11-indexar-1 Exited \n Container rag-c11-llm-1 Healthy \n Container rag-c11-indexar-1 Exited \n Container rag-c11-llm-1 Healthy \n Container rag-c11-api-1 Healthy \nreal 23.46\napi · Up 22 seconds (healthy) · 127.0.0.1:9932->9932/tcp\nindexar · Exited (0) 22 seconds ago · \nllm · Up 51 seconds (healthy) ·"
+        },
+        {
+          "code": "curl -s 127.0.0.1:9932/listo | python -m json.tool",
+          "nota": "",
+          "donde": "mac",
+          "salida": "{\n    \"status\": \"ok\",\n    \"donde\": \"contenedor\",\n    \"revisiones\": {\n        \"modelos\": {\n            \"ok\": true,\n            \"msg\": \"e5 y el reranker en modelo/\"\n        },\n        \"indice\": {\n            \"ok\": true,\n            \"msg\": \"c11-e5-2026-11-22 (corpus-2026-11-22, e5), abierto\"\n        },\n        \"llm\": {\n            \"ok\": true,\n            \"msg\": \"http://llm:8080/v1 · qwen3-0.6b · ventana 8192\"\n        },\n        \"llaves\": {\n            \"ok\": true,\n            \"msg\": \"14 llaves · 14 personas\"\n        }\n    }\n}"
+        },
+        {
+          "code": "python pipeline/preguntar.py --persona elena.cruz@marketplace.test \"¿En cuánto tiempo se reembolsa un cobro duplicado?\"",
+          "nota": "La misma API de la estación 8, ahora en el contenedor: el reranker y el LLM corren en CPU.",
+          "donde": "mac",
+          "salida": "[fin] citas: [2] jira:SOP-10#000 · stop\n      buscar 53 ms · reranker 811 ms · prompt 25 ms · primer token 2519 ms · total 3766 ms · 863 tokens de prompt, 25 de respuesta"
+        },
+        {
+          "code": "docker compose exec api python -c '… llm.Cliente(clave=\"otra\").modelos()'\ndocker compose exec api python pipeline/listo.py",
+          "nota": "Con otra llave, el LLM contesta 401; con la de <code>rag.env</code>, las cuatro revisiones pasan.",
+          "donde": "mac",
+          "salida": "llm.NoAutorizado: HTTP 401 en http://llm:8080/v1/models: Invalid API Key\n✓ modelos: e5 y el reranker en modelo/\n✓ indice: c11-e5-2026-11-22 (corpus-2026-11-22, e5), abierto\n✓ llm: http://llm:8080/v1 · qwen3-0.6b · ventana 8192\n✓ llaves: 14 llaves · 14 personas"
+        },
+        {
+          "code": "docker compose ps api\ndocker compose exec llm curl https://huggingface.co\ncurl 127.0.0.1:8080/health",
+          "nota": "La API, solo en 127.0.0.1. El LLM no resuelve ni un nombre de internet, y desde tu Mac no se llega a él.",
+          "donde": "mac",
+          "salida": "api publica: 127.0.0.1:9932->9932/tcp\ncurl: (6) Could not resolve host: huggingface.co\ndesde tu Mac al LLM: 000"
+        },
+        {
+          "code": "python verificar.py listo red secretos",
+          "nota": "secretos agrega una llave de prueba a <code>almacen/tokens.json</code>, pregunta con ella y la quita: entra y sale sin reconstruir ni reiniciar.",
+          "donde": "mac",
+          "salida": "✓ listo: 8 casos sin Docker (alias, corpus, índice abierto, 401, sin LLM, ventana, llaves) · la API espera al LLM sano y a indexar · /listo 200 en el contenedor: modelos ✓ · indice ✓ · llm ✓ · llaves ✓\n✓ red: interna sin salida (llm no llega a huggingface.co) · llm sin puerto · la API solo en 127.0.0.1:9932, y es el contenedor\n✓ secretos: la misma llave en llm.env y rag.env · ninguna llave en compose.yaml ni en dojo-rag/api:1 · una llave nueva entra en 0.5 s y al quitarla sale en 0.0 s, sin reconstruir ni reiniciar"
+        }
+      ],
+      "verifica": "<code>verificar.py listo red secretos</code> en verde: /listo dice que no en 8 casos (sin alias, corpus de ayer, índice abierto viejo, error, 401, sin LLM, ventana corta, sin llaves) y que sí en el contenedor; la API espera al LLM sano y a indexar; red interna sin salida; la API solo en 127.0.0.1; ninguna llave en compose.yaml ni en la imagen; y revocar funciona sin reiniciar.",
+      "ojo": "<code>docker compose up --wait</code> espera a que todo diga «healthy», pero un healthcheck se revisa cada 5 s y solo cambia de estado después de 3 fallas seguidas: durante ≈ 15 s, un contenedor que ya no sirve sigue diciendo que sí. Antes de confiar, pregúntale a <code>/listo</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "listo",
+          "compose",
+          "dns-servicio",
+          "red-interna",
+          "puerto",
+          "secretos"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 5,
+      "id": "examen",
+      "titulo": "El mismo examen, en el contenedor",
+      "objetivo": "Correr el examen de la estación 9 contra la API en tu Mac (la base) y contra el contenedor, y que el gate diga que el contenedor no es peor.",
+      "conceptos": [
+        "contenedor"
+      ],
+      "explica": "El gate de la estación 9 compara una corrida con la base vigente, pregunta por pregunta. La <b>base</b> es la API fuera de Docker, con el LLM de tu Mac (Metal): la que ya pasó el gate. La <b>candidata</b> es el contenedor. Lo que cambia entre las dos es solo el empaque: el LLM corre en CPU (otras operaciones de punto flotante, así que alguna respuesta puede cambiar), el reranker y e5 también, y el índice lo construyó otro proceso con el mismo código. El manifiesto de cada corrida guarda dónde contestó la API (<code>api.donde</code>: «mac» o «contenedor»).",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python mundo/servidor.py arrancar",
+          "nota": "El LLM y el juez en tu Mac.",
+          "donde": "mac",
+          "salida": "■ llm parado (pid 30255)\n▶ llm arriba (pid 30580) en http://127.0.0.1:9931 con Qwen3-0.6B-Q8_0.gguf · log en .taller/servidor.log\n▶ juez arriba (pid 30582) en http://127.0.0.1:9933 con Qwen3-4B-Q4_K_M.gguf · log en .taller/juez.log"
+        },
+        {
+          "code": "docker compose rm -sf api\npython mundo/api.py arrancar",
+          "nota": "Las dos APIs usan el puerto 9932: una a la vez. El contenedor se quita (<code>rm -sf</code>: lo para y lo borra); <code>docker compose up</code> lo crea de nuevo más adelante.",
+          "donde": "mac",
+          "salida": " Container rag-c11-api-1 Removed \n▶ API arriba (pid 30613) en http://127.0.0.1:9932 · POST /v1/ask · log en .taller/api.log"
+        },
+        {
+          "code": "python pipeline/juez.py calibrar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ juez Qwen3-4B-Q4_K_M.gguf contra 68 calificaciones de personas: acuerdo 89.7% · kappa 0.75 (mínimo 0.6) · falso pase 15.8% de 19 reprobadas (máximo 20%) · falso rechazo 8.2% · 40 s"
+        },
+        {
+          "code": "python pipeline/correr.py mac && python pipeline/juez.py mac && python pipeline/gate.py promover mac",
+          "nota": "La base: la API en tu Mac.",
+          "donde": "mac",
+          "salida": "✓ corridas/mac/: 51 preguntas de golden-v2 (test) en 72 s · 14 «no sé» · 0 de la cache · 0 con error\n✓ corridas/mac/juicio.jsonl: 38/51 correctas (37 por el juez, 14 por regla) · 1 s\n✓ corridas/VIGENTE → mac"
+        },
+        {
+          "code": "python mundo/api.py parar\npython mundo/servidor.py parar llm\ndocker compose up -d --wait",
+          "nota": "El LLM de tu Mac ya no hace falta (el juez sí): apágalo antes. Con 16 GB, la máquina virtual de Docker, dos LLM y el juez juntos mandan tu Mac al swap, y todo se vuelve lento.",
+          "donde": "mac",
+          "salida": "■ API parada (pid 30613)\n■ llm parado (pid 30580)\n Container rag-c11-api-1 Healthy"
+        },
+        {
+          "code": "python pipeline/gate.py examen contenedor",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ comparable  contra mac: mismo golden (golden-v2), split (test) y 51 preguntas\n✓ sin_cache   0 de 51 respuestas salieron de la cache de la API\n✓ juez        Qwen3-4B-Q4_K_M.gguf: kappa 0.75 (≥ 0.6), falso pase 16% (≤ 20%)\n✓ permisos    0 pregunta(s) con un chunk que su persona no puede ver (máximo 0)\n✓ recall      94.6% → 94.6% (mínimo 90%) · Δ +0.0%, cota +0.0% (≥ −10%)\n✓ exactitud   38/51 → 39/51 correctas · pierde 0, gana 1 · Δ +2.0%, cota -1.2% (≥ −10%), caída máxima 3%\n· primer token p50 958 → 2226 ms, p95 2521 → 5445 ms (se muestra, no decide: la latencia se prueba con carga)\nCambiaron de veredicto:\n  G-042 incorrecta → correcta: «La rebaja de comisión de Moda en temporada alta es igual en la wiki y en el manual del vendedor. [2]»\nPASA: contenedor contra mac · 193 s"
+        },
+        {
+          "code": "python -c \"import json; …\"   # qué cambió entre tu Mac y el contenedor",
+          "nota": "31 preguntas con otro contexto y 14 con otra respuesta, de 51. El contexto cambia porque e5 y el reranker int8 dan números un poco distintos en Linux que en macOS, y los chunks casi empatados se reordenan; la respuesta, porque el LLM en CPU hace otras cuentas de punto flotante que con Metal. Por eso se compara con el gate y no con un diff. El primer token, solo en las preguntas que llaman al LLM: p95 5684 ms en el contenedor contra 2596 en tu Mac (22 de 38 pasan de 2,500; el gate da otra cifra porque cuenta las 51).",
+          "donde": "mac",
+          "salida": "51 preguntas: 31 con otro contexto (retrieval), 14 con otra respuesta (el LLM)\n  G-001 · mac: «El horario de atención del soporte es de 8:00 a 22:00, todos los días.»\n         contenedor: «[1] de 8:00 a 22:00, todos los días.»\n  G-004 · mac: «[2] Las fotos del producto y la caja se piden cuando un producto llegó»\n         contenedor: «Pide dos fotos del producto y una de la caja. [1]»\n  G-010 · mac: «Los productos no se pueden devolver son los que no tienen etiqueta, lo»\n         contenedor: «Los productos personalizados y los software activados no se pueden dev»\n  G-012 · mac: «El escalamiento a líderes de soporte incluye amenazas de demanda, pérd»\n         contenedor: «[1] Los casos que se escalan a líderes de soporte son amenazas de dema»\nprimer token (mac, solo las que llaman al LLM): p50 1256 ms · p95 2596 ms · 4 de 37 pasan de 2,500 ms\nprimer token (contenedor, solo las que llaman al LLM): p50 3285 ms · p95 5684 ms · 22 de 38 pasan de 2,500 ms"
+        },
+        {
+          "code": "docker compose exec llm cat /sys/fs/cgroup/memory.peak\ndocker inspect rag-c11-llm-1 --format '… RestartCount … OOMKilled'",
+          "nota": "El pico de memoria del LLM en todo el examen, y que no se reinició.",
+          "donde": "mac",
+          "salida": "pico de memoria del LLM: 2410 MiB de 4096\nreinicios: 0 · OOMKilled: false"
+        },
+        {
+          "code": "python verificar.py examen",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ examen: 51 preguntas en el contenedor contra mac (tu Mac): 14 respuestas distintas · 38/51 → 39/51 correctas · PASA · primer token p95 5677 ms (en tu Mac 2596 ms)"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo: Docker 29.2.0 · Compose 5.0.2 · linux/arm64 · llama.cpp e imagen de Python por digest · 4 modelos con su sha256 · llama-server 1.1.0\n✓ imagen: python:3.13-slim por digest · bibliotecas antes del código · USER 10001 · HEALTHCHECK a /listo · 465MB sin modelos, índice ni llaves · linux/arm64\n✓ indice: desde cero: c11-e5-2026-11-22 · otra vez: no construye nada · con otro corpus: c11-e5-2026-11-23 y el alias se mueve · de vuelta: el alias regresa a c11-e5-2026-11-22 sin construir · de solo lectura en la API, que espera a indexar\n✓ llm: llama.cpp:server-b12767 por digest · Qwen3-0.6B-Q8_0.gguf de solo lectura · usuario 10001 · ventana 8192 · sin puerto · 1.58 GiB de memoria propia, de 4 GiB · sano\n✓ listo: 8 casos sin Docker (alias, corpus, índice abierto, 401, sin LLM, ventana, llaves) · la API espera al LLM sano y a indexar · /listo 200 en el contenedor: modelos ✓ · indice ✓ · llm ✓ · llaves ✓\n✓ red: interna sin salida (llm no llega a huggingface.co) · llm sin puerto · la API solo en 127.0.0.1:9932, y es el contenedor\n✓ secretos: la misma llave en llm.env y rag.env · ninguna llave en compose.yaml ni en dojo-rag/api:1 · una llave nueva entra en 0.5 s y al quitarla sale en 0.0 s, sin reconstruir ni reiniciar\n✓ examen: 51 preguntas en el contenedor contra mac (tu Mac): 14 respuestas distintas · 38/51 → 39/51 correctas · PASA · primer token p95 5091 ms (en tu Mac 2596 ms)"
+        }
+      ],
+      "verifica": "<code>verificar.py examen</code> en verde: el contenedor contra la base de tu Mac pasa el gate.",
+      "ojo": "El gate de la estación 9 no mira la latencia, y aquí importa: en el contenedor el primer token tiene p95 de ≈ 5.7 s (22 de 38 preguntas pasan de 2,500 ms, el presupuesto de C11). Pasa el examen de calidad y no sería aceptable en producción con esta CPU; por eso en C11 el LLM vive en la plataforma, con GPU.",
+      "en_pagina": {
+        "conceptos": [
+          "contenedor"
+        ],
+        "precalculos": []
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python mundo/reiniciar.py</code>: baja la pila y borra el volumen del índice, guarda tus cinco archivos en <code>.respaldo/</code>, pone el esqueleto y vuelve a crear el mundo (los modelos y las imágenes de Docker se quedan).",
+      "Sin GUION.md: solo los contratos de arriba de cada archivo y estos objetivos.",
+      "Claude corre <code>verificar.py</code> y te dice qué falla; no te da código."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "Docker, las dos imágenes base por digest, los cuatro modelos y el almacén.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Una imagen con el código y sus bibliotecas, sin nada más, que corre sin privilegios y revisa su salud contra /listo.",
+        "check": "imagen",
+        "pista": "Si cambias una línea de código, ¿qué capas se rehacen?"
+      },
+      {
+        "n": 3,
+        "objetivo": "Un trabajo que construye el índice en un volumen, solo cuando cambió el corpus o el modelo, y que la API monta de solo lectura.",
+        "check": "indice",
+        "pista": "¿Qué tiene que ser igual para que dos índices sean el mismo índice?"
+      },
+      {
+        "n": 4,
+        "objetivo": "El LLM en la imagen de llama.cpp, con los pesos de solo lectura, sin root, sin puerto y con un límite de memoria que sale de la cuenta.",
+        "check": "llm",
+        "pista": "¿Cuánto pesa la caché KV con 8,192 tokens?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Una API que solo recibe preguntas cuando está lista de verdad, y que arranca después del LLM y del índice.",
+        "check": "listo",
+        "pista": "¿Qué puede estar mal con el proceso vivo y /health en 200?"
+      },
+      {
+        "n": 6,
+        "objetivo": "El LLM sin salida a internet y la API solo en tu Mac.",
+        "check": "red"
+      },
+      {
+        "n": 7,
+        "objetivo": "Las llaves llegan al arrancar, en ningún archivo que se copie, y una llave de persona se revoca sin reconstruir.",
+        "check": "secretos"
+      },
+      {
+        "n": 8,
+        "objetivo": "El examen en el contenedor pasa el gate contra la API de tu Mac.",
+        "check": "examen"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "llm-localhost",
+      "titulo": "La API arranca y nunca queda lista",
+      "tipo": "config",
+      "historia": "Alguien probó la API contra el LLM de su Mac y dejó en rag.env la URL que le funcionó: «en mi máquina sí jala».",
+      "sintoma": "<code>docker compose ps</code> muestra la API «health: starting» el primer minuto y después «unhealthy». El proceso vive, pero <code>/listo</code> da 503 y <code>verificar.py listo</code> falla.",
+      "hipotesis": [
+        "El LLM se cayó.",
+        "La API busca al LLM donde no está.",
+        "La llave cambió."
+      ],
+      "confirma": {
+        "code": "docker compose ps -a\ncurl -s 127.0.0.1:9932/listo",
+        "nota": "El LLM está sano. Lo que falla es la revisión «llm» de la API: en el contenedor, 127.0.0.1 es la propia API.",
+        "donde": "mac",
+        "salida": "api · Up About a minute (health: starting)\nindexar · Exited (0) About a minute ago\nllm · Up 2 minutes (healthy)\n{\n    \"status\": \"no\",\n    \"donde\": \"contenedor\",\n    \"revisiones\": {\n        \"modelos\": {\n            \"ok\": true,\n            \"msg\": \"e5 y el reranker en modelo/\"\n        },\n        \"indice\": {\n            \"ok\": true,\n            \"msg\": \"c11-e5-2026-11-22 (corpus-2026-11-22, e5), abierto\"\n        },\n        \"llm\": {\n            \"ok\": false,\n            \"msg\": \"http://127.0.0.1:8080/v1: sin respuesta de http://127.0.0.1:8080/v1/models: [Errno 111] Connection refused\"\n        },\n        \"llaves\": {\n            \"ok\": true,\n            \"msg\": \"14 llaves · 14 personas\"\n        }\n    }\n}"
+      },
+      "arreglo": "<code>LLM_URL=http://llm:8080/v1</code> en <code>rag.env</code> (el LLM por el nombre de su servicio) y <code>docker compose up -d --wait</code>, que recrea la API con su variable nueva.",
+      "concepto": "dns-servicio",
+      "check": "listo"
+    },
+    {
+      "id": "llave-rotada",
+      "titulo": "El LLM está sano y cada pregunta falla con 401",
+      "tipo": "config",
+      "historia": "Seguridad pidió rotar la llave del LLM. Alguien la cambió en llm.env y levantó la pila.",
+      "sintoma": "El LLM dice «healthy» (su /health no pide llave). Cada pregunta termina en error y <code>/listo</code> da 503. <code>verificar.py secretos</code> falla.",
+      "hipotesis": [
+        "El LLM no carga el modelo.",
+        "La API y el LLM ya no tienen la misma llave.",
+        "El índice está mal."
+      ],
+      "confirma": {
+        "code": "python verificar.py listo secretos",
+        "nota": "secretos lo dice directo: <code>LLAMA_API_KEY</code> y <code>LLM_CLAVE</code> no son la misma; y <code>/listo</code> da 503 en la revisión «llm».",
+        "donde": "mac",
+        "salida": "✗ listo: api está «starting» (Up Less than a second (health: starting)): docker compose logs api\n✗ secretos: la llave del LLM en llm.env (LLAMA_API_KEY) y la de la API en rag.env (LLM_CLAVE) no son la misma: cada pregunta va a dar 401\n[código 1]"
+      },
+      "arreglo": "La misma llave en <code>llm.env</code> (<code>LLAMA_API_KEY</code>) y en <code>rag.env</code> (<code>LLM_CLAVE</code>), y <code>docker compose up -d --wait</code>. Una llave que usan dos servicios se rota en los dos a la vez; en C11, los dos la leen del mismo secreto.",
+      "concepto": "secretos",
+      "check": "secretos"
+    },
+    {
+      "id": "contexto-grande",
+      "titulo": "El LLM se reinicia solo, una y otra vez",
+      "tipo": "infra",
+      "historia": "Para que «quepan más documentos», alguien subió el contexto del LLM en llm.env al máximo que acepta el modelo: 40,960 tokens.",
+      "sintoma": "<code>docker compose ps</code> muestra el LLM con unos segundos arriba (a veces «Restarting (137)») aunque la pila lleva minutos, y la API «unhealthy». <code>verificar.py llm</code> falla.",
+      "hipotesis": [
+        "El modelo está corrupto.",
+        "Al LLM no le alcanza la memoria.",
+        "La imagen de llama.cpp cambió."
+      ],
+      "confirma": {
+        "code": "docker compose ps -a\ndocker inspect rag-c11-llm-1 --format '{{.RestartCount}}'\ndocker events --since 60s --until 0s --filter container=rag-c11-llm-1 --filter event=oom --filter event=die",
+        "nota": "En un minuto, el kernel lo mató varias veces (<code>oom</code> y luego <code>die 137</code>: 128 + 9, la señal SIGKILL) y compose lo volvió a levantar cada vez. El estado de <code>docker inspect</code> (OOMKilled, ExitCode) es solo del arranque actual, que todavía no truena; RestartCount sí cuenta los reinicios, y el porqué está en <code>docker events</code>. Con 40,960 tokens, la caché KV sola son ≈ 4.4 GiB: más que todo el límite.",
+        "donde": "mac",
+        "salida": "api · Up About a minute (unhealthy)\nindexar · Exited (0) About a minute ago\nllm · Up 7 seconds (health: starting)\nreinicios=6\ndocker events del LLM en el último minuto:\n   5 die 137\n   5 oom"
+      },
+      "arreglo": "<code>LLAMA_ARG_CTX_SIZE=8192</code> y <code>docker compose up -d --wait</code>. Si de verdad hiciera falta más contexto, se rehace la cuenta del precálculo «memoria» y se sube <code>mem_limit</code> con ella, viendo si cabe en la máquina.",
+      "concepto": "oom",
+      "check": "llm"
+    },
+    {
+      "id": "corpus-nuevo",
+      "titulo": "La API dice que no está lista desde que llegó el corpus de hoy",
+      "tipo": "mundo",
+      "historia": "La ingestión de anoche trajo una política de reembolsos actualizada (corpus-2026-11-23). Nadie tocó la pila.",
+      "sintoma": "<code>/listo</code> da 503 en la revisión «índice». <code>verificar.py listo</code> falla.",
+      "hipotesis": [
+        "El volumen se borró.",
+        "El índice del volumen es de otro corpus.",
+        "El modelo de embeddings cambió."
+      ],
+      "confirma": {
+        "code": "docker compose up -d --wait\ndocker compose logs indexar | tail -1\ncurl -s 127.0.0.1:9932/listo   # solo la revisión «indice»",
+        "nota": "indexar construyó el índice del corpus nuevo y movió el alias, pero la API tiene abierto el anterior: todavía no está lista. El «Healthy» de compose es de hace unos segundos (el ojo del paso 4); <code>/listo</code>, preguntado ahora, dice que no.",
+        "donde": "mac",
+        "salida": " Container rag-c11-api-1 Healthy \n✓ construí c11-e5-2026-11-23 en 10.1 s (corpus-2026-11-23, e5) y el alias c11 apunta a él\n{'ok': False, 'msg': 'la API sirve c11-e5-2026-11-22 y el alias apunta a c11-e5-2026-11-23: reiníciala para que abra el nuevo'}"
+      },
+      "arreglo": "<code>docker compose up -d --wait</code> (indexar vuelve a correr: construye el índice nuevo al lado y mueve el alias) y <code>docker compose restart api</code>, para que abra el nuevo. Cambiar de índice sin reiniciar es la estación 11.",
+      "concepto": "idempotente",
+      "check": "listo"
+    },
+    {
+      "id": "config-sin-reconstruir",
+      "titulo": "Cambiaron config.yaml y el contenedor no se enteró",
+      "tipo": "config",
+      "historia": "Para respuestas más completas, alguien subió llm.max_tokens a 512 en config.yaml y levantó la pila. Las respuestas siguen igual.",
+      "sintoma": "Todo está sano y las respuestas no cambian. <code>verificar.py imagen</code> falla: el config.yaml de la imagen no es el de la carpeta.",
+      "hipotesis": [
+        "El LLM ignora max_tokens.",
+        "El contenedor corre otro config.yaml.",
+        "La API tiene caché."
+      ],
+      "confirma": {
+        "code": "grep max_tokens config.yaml\ndocker compose exec api grep max_tokens config.yaml",
+        "nota": "",
+        "donde": "mac",
+        "salida": "tu carpeta:   max_tokens: 512      # lo más larga que puede ser una respuesta, en tokens\nel contenedor:   max_tokens: 256      # lo más larga que puede ser una respuesta, en tokens"
+      },
+      "arreglo": "<code>docker compose up -d --build --wait</code>: config.yaml viaja dentro de la imagen y solo cambia al reconstruir (o se devuelve el valor de antes). Y un cambio de configuración pasa por el gate de la estación 9 como cualquier otro.",
+      "concepto": "imagen",
+      "check": "imagen"
+    },
+    {
+      "id": "otra-api",
+      "titulo": "Todo contesta, pero no es tu contenedor",
+      "tipo": "infra",
+      "historia": "Para comparar tiempos, alguien dejó arriba la API de su Mac (python mundo/api.py arrancar) y después levantó la pila.",
+      "sintoma": "Las preguntas se contestan. <code>docker compose ps</code> muestra la API del contenedor sin arrancar y <code>verificar.py red</code> falla.",
+      "hipotesis": [
+        "El contenedor de la API no arrancó.",
+        "Otro proceso tiene el puerto 9932.",
+        "La API se publicó en otra dirección."
+      ],
+      "confirma": {
+        "code": "docker compose ps -a\ncurl -s 127.0.0.1:9932/listo",
+        "nota": "/listo contesta, pero desde tu Mac: el contenedor no pudo publicar su puerto.",
+        "donde": "mac",
+        "salida": "api · Created\nindexar · Exited (0) Less than a second ago\nllm · Up 6 minutes (healthy)\ncontesta en 9932: mac"
+      },
+      "arreglo": "<code>python mundo/api.py parar</code> y <code>docker compose up -d --wait</code>. Antes de probar o examinar, se revisa qué contesta, no solo que conteste.",
+      "concepto": "puerto",
+      "check": "red"
+    }
+  ],
+  "listo": [
+    "La imagen de la API lleva el código y sus bibliotecas, nada más: la base por digest, las bibliotecas en su capa, un usuario sin privilegios y un healthcheck a /listo.",
+    "El índice lo construye un trabajo en un volumen, solo cuando cambió su huella, y la API lo monta de solo lectura.",
+    "El LLM corre en su contenedor con los pesos de solo lectura, sin root, sin puerto, y con un límite de memoria que sale de la cuenta.",
+    "La API arranca después del LLM sano y del índice terminado, y solo recibe preguntas cuando /listo dice que sí.",
+    "El LLM no tiene salida a internet, la API solo escucha en tu Mac, y ninguna llave está en la imagen ni en compose.yaml.",
+    "El examen de la estación 9 en el contenedor pasa el gate contra la API de tu Mac."
+  ],
+  "repaso": {
+    "memo": "<b>En la imagen va lo que cambia con el código; lo que cambia con otro ritmo (el índice, los modelos, las llaves) se monta o llega al arrancar. Listo no es vivo. Los límites salen de cuentas.</b> En el dojo: la imagen pesa 465 MB; el índice se construye en 11.5 s y la segunda vez en 0.0 s; el LLM usa 1585 MiB propios de 4 GiB; el primer token, 729 ms en tu Mac y 1921 ms en el contenedor; el examen, 38/51 → 39/51.",
+    "trampa": "Creer que «ya está en Docker» es «ya está listo». Un contenedor con el índice adentro pide una imagen por corpus; uno sin límite tumba a sus vecinos; uno que dice «healthy» porque el proceso vive recibe preguntas que no puede contestar; uno con la llave adentro la reparte con cada copia; y uno con localhost en su configuración solo funciona en la máquina de quien lo escribió. Se atrapa con un .dockerignore que abre solo lo necesario, con la cuenta de la memoria, con un /listo que revisa lo que falla y con el examen corriendo contra el contenedor.",
+    "entrevista": [
+      {
+        "q": "¿Qué metes en la imagen de un servicio RAG y qué no?",
+        "a": "El código y sus bibliotecas, con la base fijada por digest. No el índice: es un dato que cambia con el corpus, lo construye un job en un volumen y la API lo monta de solo lectura. No los modelos: se montan o se bajan por digest al arrancar. No las llaves: llegan al arrancar desde un gestor de secretos. En mi dojo la imagen pesa 465 MB; con el índice de C11 adentro serían > 11.5 GB por cada corpus."
+      },
+      {
+        "q": "¿Cuál es la diferencia entre liveness y readiness, y qué revisa tu readiness?",
+        "a": "Liveness es que el proceso responde; si falla, se reinicia. Readiness es que puede atender una petición; si falla, no le llega tráfico. Mi /listo revisa los modelos cargados, que el índice al que apunta el alias tenga la huella del corpus de hoy y sea el que la API tiene abierto, que el LLM conteste con la llave y tenga la ventana que necesito, y que las llaves de las personas se lean. Cada revisión con timeout, y nunca lanza."
+      },
+      {
+        "q": "Tu LLM en un contenedor se reinicia con código 137. ¿Qué haces?",
+        "a": "137 es SIGKILL: casi siempre el kernel matándolo por pasar su límite de memoria (OOMKilled en docker inspect si no se ha reiniciado; si compose ya lo levantó otra vez, <code>docker events</code> muestra oom y die 137). Rehago la cuenta: pesos + caché KV (tokens × capas × 2 × cabezas KV × dimensión × bytes) + buffers. Si alguien subió el contexto, la caché crece en proporción. Bajo el contexto o subo el límite con la cuenta, y verifico que quepa en la máquina; no lo subo a ciegas."
+      },
+      {
+        "q": "¿Cómo haces que un job de indexación sea seguro de volver a correr?",
+        "a": "Con una huella: la versión y el sha256 del corpus, el modelo de embeddings con su revisión y la dimensión. Si el índice vigente tiene la misma huella, no hago nada; si otro índice ya la tiene, muevo el alias a él; si no, construyo uno nuevo al lado y muevo el alias al final, sin tocar el que sirve. En mi dojo la segunda corrida tarda 0.0 s; en C11 reconstruir son horas."
+      },
+      {
+        "q": "¿Por qué tu servicio funciona en tu laptop y no en el contenedor?",
+        "a": "Lo más común: una dirección con localhost (dentro del contenedor es el propio contenedor; se usa el nombre del servicio), un archivo que no entró a la imagen por el .dockerignore, una variable que existía en mi terminal y no en el contenedor, un servidor escuchando en 127.0.0.1 en vez de 0.0.0.0, o la imagen de otra arquitectura corriendo emulada. Lo veo con docker compose logs, docker compose exec y un /listo que dice qué revisión falla."
+      },
+      {
+        "q": "¿Cómo compruebas que el contenedor contesta igual que tu versión anterior?",
+        "a": "Con el mismo gate que cualquier otro cambio: el golden set contra la versión vigente y contra el contenedor, pregunta por pregunta, con no inferioridad. En mi dojo, 31 de 51 preguntas recibieron otro contexto (el reranker puntúa un poco distinto en Linux) y 14 otra respuesta (el LLM en CPU hace otras cuentas), y el gate pasó: 38/51 → 39/51 correctas, recall 94.6% → 94.6%. Aparte miro la latencia, que el gate no decide: en CPU el primer token fue ≈ 2.6 veces más lento."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/rag-empaquetado/CLAUDE.md",
+    "guiado": "content/estaciones/rag-empaquetado/prompts/guiado.md",
+    "solo": "content/estaciones/rag-empaquetado/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/rag-empaquetado/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/rag-empaquetado/prompts/romper-solo.md"
+  }
+}
