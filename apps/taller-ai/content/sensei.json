@@ -1361,6 +1361,295 @@
           "url": "https://sensei.trueml.app/unidades/"
         }
       ]
+    },
+    {
+      "linea": "agentes",
+      "num": 1,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "stack-serving",
+          "titulo": "Del laptop al servidor: llama.cpp, Ollama, vLLM, SGLang y TensorRT-LLM",
+          "url": "https://ia.trueml.app/stack-serving/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        },
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "probabilidad",
+          "titulo": "Probabilidad para sistemas que fallan",
+          "url": "https://sensei.trueml.app/probabilidad/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 2,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "fallas-red",
+          "titulo": "Timeouts, reintentos e idempotencia",
+          "url": "https://sensei.trueml.app/fallas-red/"
+        },
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 3,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "batching",
+          "titulo": "Batching continuo y PagedAttention",
+          "url": "https://ia.trueml.app/batching/"
+        },
+        {
+          "id": "speculative",
+          "titulo": "Speculative decoding y contexto largo",
+          "url": "https://ia.trueml.app/speculative/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        },
+        {
+          "id": "privacidad",
+          "titulo": "Datos personales y la ley",
+          "url": "https://sensei.trueml.app/privacidad/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 4,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "gateway",
+          "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+          "url": "https://ia.trueml.app/gateway/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        },
+        {
+          "id": "privacidad",
+          "titulo": "Datos personales y la ley",
+          "url": "https://sensei.trueml.app/privacidad/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 5,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 6,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "seguridad",
+          "titulo": "Seguridad: aislamiento, sin internet y actualizaciones",
+          "url": "https://ia.trueml.app/seguridad/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "e07-empaquetado",
+          "titulo": "Empaquetado con Docker",
+          "url": "https://sensei.trueml.app/e07-empaquetado/"
+        },
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 7,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "seguridad",
+          "titulo": "Seguridad: aislamiento, sin internet y actualizaciones",
+          "url": "https://ia.trueml.app/seguridad/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 8,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "evals",
+          "titulo": "Demostrar que el modelo abierto sirve",
+          "url": "https://ia.trueml.app/evals/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "e04-gate",
+          "titulo": "Gate de evaluación y registry",
+          "url": "https://sensei.trueml.app/e04-gate/"
+        },
+        {
+          "id": "probabilidad",
+          "titulo": "Probabilidad para sistemas que fallan",
+          "url": "https://sensei.trueml.app/probabilidad/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        }
+      ]
+    },
+    {
+      "linea": "agentes",
+      "num": 9,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [
+        {
+          "id": "observabilidad",
+          "titulo": "Observabilidad de GPUs e inferencia",
+          "url": "https://ia.trueml.app/observabilidad/"
+        },
+        {
+          "id": "gateway",
+          "titulo": "Gateway, API compatible con OpenAI, autenticación y varios modelos",
+          "url": "https://ia.trueml.app/gateway/"
+        }
+      ],
+      "requisitos": [
+        {
+          "id": "e12-monitoreo",
+          "titulo": "Monitoreo, drift y reentrenamiento",
+          "url": "https://sensei.trueml.app/e12-monitoreo/"
+        },
+        {
+          "id": "percentiles",
+          "titulo": "Promedios, medianas y percentiles",
+          "url": "https://sensei.trueml.app/percentiles/"
+        },
+        {
+          "id": "privacidad",
+          "titulo": "Datos personales y la ley",
+          "url": "https://sensei.trueml.app/privacidad/"
+        }
+      ]
     }
   ]
 }

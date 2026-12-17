@@ -195,9 +195,9 @@ test('dos corridas de verificar.py en el mismo segundo entran las dos', () => {
 });
 
 // ---------------------------------------------------------------- tronco y ramas
-test('ramas.json: IA Privada con sus 8 estaciones, cada una con su etapa de la T; 1, 5 y 6 corren solo en la Mac', () => {
+test('ramas.json: IA Privada con sus 9 estaciones, cada una con su etapa de la T; 1, 5 y 6 corren solo en la Mac', () => {
   assert.deepEqual(revisarRamas(), []);
-  assert.equal(IA.estaciones.length, 8);
+  assert.equal(IA.estaciones.length, 9);
   assert.deepEqual(IA.sin_gpu.estaciones, [1, 5, 6]);
   for (const n of IA.sin_gpu.estaciones) assert.equal(IA.estaciones[n - 1].donde, 'mac');
   // los errores que atrapa

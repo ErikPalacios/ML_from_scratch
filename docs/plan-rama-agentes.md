@@ -302,3 +302,39 @@ Lo que contestó el dueño (2026-12-17):
 - El servicio web del agente (la API con streaming y el webhook de aprobaciones): está en los archivos del caso C12. Puede ser una estación 10 más adelante.
 - Empaquetado, despliegue y rollout del agente: lo cubren el tronco y el RAG.
 - Un harness como producto, con interfaz propia: es justo lo que se decidió no hacer.
+
+## Fase 0: lo que quedó (2026-12-17)
+
+### Hechos verificados con web (2026-12-17)
+
+Un subagente revisó la lista de la sección 11 contra documentación oficial, repositorios y PyPI. Lo que cambia respecto de lo supuesto va primero.
+
+**Lo que cambia el diseño**
+
+1. **`llama-server`: `--jinja` ya es por omisión** (el README del servidor lista `--jinja, --no-jinja`; la guía de function calling todavía dice que hace falta y está desactualizada). La versión vigente es la **1.2.0** (2026-12-16, también en Homebrew); la Mac del dueño tiene la 1.1.0, que es con la que se midió.
+2. **Un prompt que no cabe en el contexto da HTTP 400** (`exceed_context_size_error`, con `n_prompt_tokens` y `n_ctx` en el cuerpo), no un truncado: `--context-shift` viene apagado. La estación 3 lo trata como un error que el bucle tiene que atrapar. Con `--parallel N`, el contexto es por ranura (contexto ÷ N).
+3. **Las tool calls en paralelo vienen apagadas por omisión** en `llama-server` y dependen de la plantilla. La falla «dos llamadas en un mensaje sin `tool_call_id`» de la estación 1 se hace con el modelo de guion.
+4. **La biblioteca de MCP para Python es la 2.x y ya no usa `FastMCP`**: `mcp` 2.3.0 (PyPI, 2026-10-02, Python 3.11 o más nuevo), con `from mcp.server import MCPServer` y `@mcp.tool()` para el servidor, y `from mcp import Client` para el cliente (con una URL usa Streamable HTTP). Las estaciones 5 y 6 piden Python 3.11+. La especificación vigente sigue siendo la **2026-07-28**, sin estado y con las capacidades en cada petición; falta leer su página de transportes antes de escribir la estación 5.
+5. **No se afirma «formato Hermes» para Qwen3 en `llama-server`**: el código actual detecta el formato desde la plantilla. Lo que sí es cierto es lo que escribe el modelo: `<tool_call>{json}</tool_call>`. La estación 1 lo comprueba con `--verbose`.
+6. **La gramática**: `llama-server` restringe la llamada con una gramática perezosa cuando la plantilla lo permite, pero su documentación no promete JSON siempre válido. La medición base dice cuánto se rompe de hecho (abajo).
+7. **Los Q4_K_M del 1.7B no están en el repositorio oficial de Qwen** (que solo trae Q8_0 para el 1.7B y el 0.6B): los kits ya usan los de `ggml-org`, fijados por revisión y sha256, y así se quedan.
+
+**Lo que se confirmó tal cual**
+
+- `llama-server`: `tool_choice` acepta `auto`, `none`, `required` y una función nombrada. El razonamiento se apaga con `--reasoning off`, con `--reasoning-budget 0` o por petición con `chat_template_kwargs: {"enable_thinking": false}`. Los tokens reutilizados de la caché salen en `timings.cache_n` (existe también `usage.prompt_tokens_details.cached_tokens`; hay que medir cuál se llena).
+- Qwen3 4B, 1.7B y 0.6B: Apache 2.0. **No hay cifras oficiales de tool calling para esos tamaños**: lo que se diga sale de lo que se mida aquí.
+- Claude Code: `claude mcp add --transport http <nombre> <url>`, con `--header` y `--scope`.
+- Docker: `--read-only`, `--cap-drop`, `--security-opt no-new-privileges`, `--pids-limit`, `--memory`, `--user` e `-i` siguen vigentes; Docker Desktop 4.103.0 (2026-12-15). La Mac del dueño tiene Docker 29.2.0.
+- OpenTelemetry: las convenciones de IA generativa **siguen «en desarrollo»** y se mudaron a un repositorio propio (`open-telemetry/semantic-conventions-genai`); el tramo de una tool es `gen_ai.execute_tool` y el de una llamada al modelo `gen_ai.client.inference`. La estación 9 fija la versión que use y dice que puede cambiar.
+- OWASP para aplicaciones con LLM, versión 2026 (2026-08-04): LLM01 Prompt Injection, LLM03 Excessive Agency, LLM06 Unbounded Consumption, como en la lección. Para agentes (2025-12-09): ASI01 Agent Goal Hijack, ASI02 Tool Misuse and Exploitation, ASI03 Identity and Privilege Abuse, ASI04 Agentic Supply Chain Vulnerabilities, ASI05 Unexpected Code Execution, ASI06 Memory and Context Poisoning (los nombres de ASI salieron de varias fuentes, no del PDF oficial: se confirman en la estación que los cite).
+- τ-bench (arXiv 2406.12045): define pass^k y compara el estado final de la base de datos. El banco de ETH Zurich (arXiv 2406.13352): 97 tareas, 57.7 % de éxito del ataque dirigido y 6.84 % con el filtro de tools.
+- vLLM: la vigente es la 0.35.0 (2026-12-08); `--enable-auto-tool-choice`, `--tool-call-parser` y `--tool-strict-level` (`auto`, `function`, `parameter`) siguen en su documentación.
+- LiteLLM: la vigente es la 1.114.0 (2026-12-16). La afinidad se prende con `optional_pre_call_checks: ["session_affinity"]` y la sesión va en la cabecera `x-litellm-session-id`. Su pasarela de MCP vive en `/mcp/`, con `stdio` apagado.
+- Guardianes: Llama Prompt Guard 2 es de acceso restringido y con licencia Llama 4 (el de 86 M declara español); Qwen3Guard-Gen 0.6B es Apache 2.0, pero clasifica seguridad de contenido, no inyección en resultados de tools.
+
+**Lo que no se pudo confirmar y sigue marcado**
+
+- La utilidad de 69 % y de 50.1 % bajo ataque de GPT-4o en el banco de ETH Zurich (la lección las cita): se releen en la tabla original en la estación 7.
+- Que `--tool-strict-level` sea nuevo en vLLM 0.34.0, y `--tool-call-parser hermes` para Qwen3 en la 0.35.0: se confirman en la fase de la estación de IA Privada.
+- El límite de peticiones a la vez por clave en LiteLLM.
+- Los nombres exactos de los atributos de tokens en los tramos de OpenTelemetry.

@@ -95,6 +95,16 @@
       "donde": "mac-gpu",
       "lista": true,
       "url": "https://dojo.trueml.app/ia-privada/entrega/"
+    },
+    {
+      "num": 9,
+      "id": "agente",
+      "titulo": "Tu agente, al despacho",
+      "sale": "el agente del entrenamiento Agentes detrás del gateway del despacho: 3 tools de solo lectura con la ACL de quien pregunta, su propia clave y cuota, sus topes y un registro sin texto",
+      "etapa": "orquestacion",
+      "donde": "mac-gpu",
+      "lista": false,
+      "url": null
     }
   ]
 }

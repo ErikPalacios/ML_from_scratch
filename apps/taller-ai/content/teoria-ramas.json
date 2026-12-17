@@ -1,5 +1,5 @@
 {
-  "nota": "Escrito a mano. apps/trueml/sync.mjs lo lee y lo vuelca en content/sensei.json (la tarjeta «La teoría» de cada estación). Por estación de una rama con hardware propio: la lección principal (ia:<id> = IA Privada, sensei:<id> = Sensei), otras lecciones de la misma app (mas) y las de Sensei que dan la base (requisitos). sync.mjs revisa que cada lección exista. «arma» (opcional): un simulador de Arma tu servidor para contrastar, con su URL, su título y una nota; lo pinta tools/dojo.mjs en la misma tarjeta (sync.mjs no lo lee).",
+  "nota": "Escrito a mano. apps/trueml/sync.mjs lo lee y lo vuelca en content/sensei.json (la tarjeta «La teoría» de cada estación). Por estación de una rama (las de hardware propio y Agentes): la lección principal (ia:<id> = IA Privada, sensei:<id> = Sensei), otras lecciones de la misma app (mas) y las de Sensei que dan la base (requisitos). sync.mjs revisa que cada lección exista. «arma» (opcional): un simulador de Arma tu servidor para contrastar, con su URL, su título y una nota; lo pinta tools/dojo.mjs en la misma tarjeta (sync.mjs no lo lee).",
   "ramas": {
     "gpu-casa": {
       "identifica": { "leccion": "ia:requisitos-hardware", "mas": ["elegir-modelo"], "requisitos": ["cpu-gpu", "memoria"] },
@@ -20,6 +20,17 @@
       "offline": { "leccion": "sensei:fallas-red", "mas": ["colas", "bases-de-datos"], "requisitos": ["http", "red", "sistema-operativo"], "arma": {"url": "https://armaservidor.trueml.app/simuladores/vision/", "titulo": "Visión en tiempo real", "nota": "Ahí lo que se acaba es la red de la planta y el disco que graba el video. Aquí la Jetson manda eventos y no video: por eso cabe un día entero en la microSD."} },
       "ota": { "leccion": "sensei:e10-rollout", "mas": ["e04-gate", "e12-monitoreo", "e01-datos"], "requisitos": ["ruido", "tiempo-hash", "aprendio"] },
       "vigila": { "leccion": "sensei:e12-monitoreo", "mas": ["distribuciones", "tiempo-hash", "fallas-red"], "requisitos": ["probabilidad", "imagenes", "unidades"] }
+    },
+    "agentes": {
+      "bucle": {"leccion": "ia:agentes", "mas": ["stack-serving"], "requisitos": ["llms", "apis", "probabilidad"]},
+      "tools": {"leccion": "ia:agentes", "mas": [], "requisitos": ["apis", "fallas-red", "llms"]},
+      "contexto": {"leccion": "ia:agentes", "mas": ["batching", "speculative"], "requisitos": ["llms", "privacidad"]},
+      "permisos": {"leccion": "ia:agentes", "mas": ["gateway"], "requisitos": ["identidad", "ataques", "privacidad"]},
+      "mcp": {"leccion": "ia:agentes", "mas": [], "requisitos": ["apis", "identidad"]},
+      "sandbox": {"leccion": "ia:agentes", "mas": ["seguridad"], "requisitos": ["e07-empaquetado", "ataques"]},
+      "inyeccion": {"leccion": "ia:agentes", "mas": ["seguridad"], "requisitos": ["ataques", "identidad", "llms"]},
+      "examen": {"leccion": "ia:agentes", "mas": ["evals"], "requisitos": ["e04-gate", "probabilidad", "percentiles"]},
+      "topes": {"leccion": "ia:agentes", "mas": ["observabilidad", "gateway"], "requisitos": ["e12-monitoreo", "percentiles", "privacidad"]}
     }
   }
 }

@@ -187,7 +187,8 @@
           "id": "empaquetado",
           "titulo": "Empaquetado (Docker)",
           "etapa": "contenedor",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/rag/empaquetado/"
         },
         {
           "num": 11,
@@ -210,7 +211,7 @@
       "nombre": "IA Privada",
       "patron": "LLM y RAG",
       "url": "https://dojo.trueml.app/ia-privada/",
-      "total": 8,
+      "total": 9,
       "estaciones": [
         {
           "num": 1,
@@ -275,6 +276,13 @@
           "etapa": "contenedor",
           "lista": true,
           "url": "https://dojo.trueml.app/ia-privada/entrega/"
+        },
+        {
+          "num": 9,
+          "id": "agente",
+          "titulo": "Tu agente, al despacho",
+          "etapa": "orquestacion",
+          "url": null
         }
       ]
     },
@@ -432,6 +440,78 @@
           "lista": true,
           "url": "https://dojo.trueml.app/borde/vigila/",
           "sensei": "e12-monitoreo"
+        }
+      ]
+    },
+    {
+      "id": "agentes",
+      "nombre": "Agentes",
+      "patron": "LLM con herramientas",
+      "url": "https://dojo.trueml.app/agentes/",
+      "total": 9,
+      "estaciones": [
+        {
+          "num": 1,
+          "id": "bucle",
+          "titulo": "El bucle, desde cero",
+          "etapa": "api",
+          "url": null
+        },
+        {
+          "num": 2,
+          "id": "tools",
+          "titulo": "Tools bien diseñadas",
+          "etapa": "api",
+          "url": null
+        },
+        {
+          "num": 3,
+          "id": "contexto",
+          "titulo": "Contexto y memoria",
+          "etapa": "datos",
+          "url": null
+        },
+        {
+          "num": 4,
+          "id": "permisos",
+          "titulo": "Permisos: permitir, preguntar, negar",
+          "etapa": "orquestacion",
+          "url": null
+        },
+        {
+          "num": 5,
+          "id": "mcp",
+          "titulo": "MCP: una tool escrita una vez",
+          "etapa": "api",
+          "url": null
+        },
+        {
+          "num": 6,
+          "id": "sandbox",
+          "titulo": "La caja: correr lo que no escribiste",
+          "etapa": "contenedor",
+          "url": null
+        },
+        {
+          "num": 7,
+          "id": "inyeccion",
+          "titulo": "Atácalo: inyección indirecta",
+          "etapa": "datos",
+          "url": null
+        },
+        {
+          "num": 8,
+          "id": "examen",
+          "titulo": "El examen del agente",
+          "etapa": "modelo",
+          "url": null
+        },
+        {
+          "num": 9,
+          "id": "topes",
+          "titulo": "Topes, costo y trazas",
+          "etapa": "monitoreo",
+          "url": null
         }
       ]
     }

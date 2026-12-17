@@ -885,7 +885,7 @@ export function cuerpoRama(r, { tronco, listaTronco, ramas }) {
 <section class="d-home-hero">
   <a class="d-back" href="/#entrenamientos">← Todos los entrenamientos</a>
   <span class="d-kick">${esc(kick)}</span>
-  <h1>${esc(x.nombre)} <span>${x.n ? 'de punta a punta' : 'en hardware propio'}</span></h1>
+  <h1>${esc(x.nombre)} <span>${x.n || r.estaciones.every((s) => s.donde === 'mac') ? 'de punta a punta' : 'en hardware propio'}</span></h1>
   <p class="d-lead">${esc(r.resumen)}</p>
   <div class="d-pips"><div style="grid-template-columns:repeat(${r.estaciones.length}, minmax(0, 1fr))">${pipsDe(r.estaciones, et, lista)}</div><span>${x.listas ? `${x.listas} de ${r.estaciones.length} estaciones listas` : `${r.estaciones.length} estaciones · el temario, mientras llegan sus kits`}</span></div>
   <div class="d-btns">${x.primera ? `<a class="d-btn" href="${lista.get(x.primera.id).url}">Empezar por la estación ${x.primera.num} →</a>` : `<a class="d-btn" href="#estaciones">Ver el temario</a>`}${conMapa ? '<a class="d-btn d-btn2" href="#mapa">Ver el mapa</a>' : ''}<a class="d-btn d-btn2" href="/tablero/">Tu tablero</a></div>
