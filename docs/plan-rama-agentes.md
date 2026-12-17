@@ -1,13 +1,15 @@
 # Plan: rama «Agentes» del Dojo y la estación «Tu agente, al despacho» de IA Privada
 
-Versión 1, del 2026-12-17. **Sin aprobar**: es el plan; no se construyó nada. Vive en `apps/taller-ai` (dojo.trueml.app) como una rama más en `content/ramas.json`, igual que RAG, IA Privada, «Tu GPU en casa» e «IA en el borde», más una estación nueva en la rama `ia-privada`.
+Versión 2, del 2026-12-17. **Aprobado el 2026-12-17**: el dueño contestó las 8 preguntas de la sección 13 (ver «Lo que contestó el dueño») y pidió arrancar la fase 0. Las fases van **una a la vez**, sin encadenar. Vive en `apps/taller-ai` (dojo.trueml.app) como una rama más en `content/ramas.json`, igual que RAG, IA Privada, «Tu GPU en casa» e «IA en el borde», más una estación nueva en la rama `ia-privada`.
 
 Lo pidió el usuario el 2026-12-17. Lo que decidió antes de este plan:
 
 - El **harness** de un agente (el programa alrededor del modelo: el bucle, las tools, el contexto, los permisos, el sandbox y el registro) no vale como producto propio, porque compite con Claude Code, Codex, OpenHands, Goose y OpenCode. Sí vale como **habilidad que se enseña** y como **complemento de IA Privada** (el servicio de integración para despachos y clínicas en México).
 - Se sigue el patrón del RAG: una rama genérica con su caso de referencia y, en IA Privada, una estación que se lleva ese kit al despacho (como «Tu RAG, al despacho», `/ia-privada/rag/`).
 
-Marcas en este documento: **[código]** visto en el repo el 2026-12-17 · **[lección]** cifra o decisión de `apps/ia-privada/content/lecciones/agentes.md` o de `despacho.json`, que se usa tal cual · **[por verificar]** hay que confirmarlo con su fuente en la web en la fase que lo usa; no se escribe en la página sin eso · **[por medir]** sale de correr el kit en la Mac · **[supuesto]** decisión de diseño que el dueño puede cambiar.
+Marcas en este documento: **[código]** visto en el repo el 2026-12-17 · **[lección]** cifra o decisión de `apps/ia-privada/content/lecciones/agentes.md` o de `despacho.json`, que se usa tal cual · **[por verificar]** hay que confirmarlo con su fuente en la web en la fase que lo usa; no se escribe en la página sin eso · **[por medir]** sale de correr el kit en la Mac · **[supuesto]** decisión de diseño que el dueño puede cambiar · **[decidido]** lo contestó el dueño el 2026-12-17.
+
+**Regla de nombres.** «C12» es el código del caso en la Ronda y aquí se usa solo para señalar sus archivos. **Nada de lo que ve el alumno lo dice**: en las páginas, los kits y los prompts es «el agente de soporte del marketplace», y la escala de referencia es «En el caso». Lo mismo con cualquier otro código.
 
 ## 1. Qué hay hoy
 
@@ -33,20 +35,20 @@ Un gancho para la portada: llevas todo el Dojo trabajando con un harness (la ses
 
 ## 3. Decisiones
 
-1. **El caso de referencia es C12, no uno nuevo.** Es el patrón del RAG al pie de la letra (C11 ↔ rama RAG), ya tiene cifras, código de referencia con pruebas, y es el mismo agente que Sensei usa de ejemplo. La rama le agrega lo que no tiene: un modelo real, MCP y sandbox. **[supuesto; pregunta 1]**
-2. **Nueve estaciones en vez de ocho.** La propuesta inicial juntaba permisos y sandbox. Se separan por tres razones: son dos capas distintas (qué se permite, y qué es posible aunque el permiso falle), caen en dos etapas distintas de la T (orquestación y contenedor), y juntas no caben en una fase con el detalle de «explicar desde cero». Además el sandbox se mueve **después** de MCP, porque ahí aparece la razón honesta para una caja: código que no escribiste (decisión 4). **[supuesto; pregunta 2]**
+1. **El caso de referencia es el agente de soporte del marketplace (el caso C12 de la Ronda), no uno nuevo.** Ya tiene cifras, código de referencia con pruebas, y es el mismo agente que Sensei usa de ejemplo. La rama le agrega lo que no tiene: un modelo real, MCP y sandbox. **Sin el código a la vista**: en `ramas.json` la rama no lleva `caso.codigo` (como IA Privada y las ramas de hardware propio), su `escala` es «En el caso», y ninguna página, kit ni prompt dice «C12». La rama RAG sí muestra «C11» en la portada, en el mapa y en «Qué es C11» (`tools/dojo.mjs` lo pinta cuando existe `caso.codigo`) **[código]**; aquí se evita dejando ese campo fuera, sin tocar el molde. **[decidido]**
+2. **Nueve estaciones en vez de ocho.** La propuesta inicial juntaba permisos y sandbox. Se separan por tres razones: son dos capas distintas (qué se permite, y qué es posible aunque el permiso falle), caen en dos etapas distintas de la T (orquestación y contenedor), y juntas no caben en una fase con el detalle de «explicar desde cero». Además el sandbox se mueve **después** de MCP, porque ahí aparece la razón honesta para una caja: código que no escribiste (decisión 4). **[decidido]**
 3. **El orden** (sección 5): bucle → tools → contexto → permisos → MCP → sandbox → ataques → examen → topes, costo y trazas. Respecto de la propuesta: el sandbox baja dos lugares, y lo demás queda igual. El examen va después de los ataques porque su parte de seguridad sale de ahí, y antes de la operación, como en el tronco (gate → monitoreo).
-4. **El sandbox encierra un servidor MCP de un tercero, no código escrito por el modelo.** Un agente de soporte bien diseñado no tiene una tool que corra código: sería funcionalidad de más (la «agencia excesiva» de la lección). Lo que sí pasa en 2026 es conectar un servidor MCP ajeno, y la propia especificación dice que eso es ejecutar código arbitrario **[lección]**. En el kit, la paquetería «publica» su servidor MCP de rastreo; trae tools de más, una descripción con instrucciones y un intento de llamar a casa. Se mete en un contenedor sin red. Cómo encierran Claude Code y los demás los comandos del modelo va como lectura al final de esa estación. **[supuesto; pregunta 3]**
+4. **El sandbox encierra un servidor MCP de un tercero, no código escrito por el modelo.** Un agente de soporte bien diseñado no tiene una tool que corra código: sería funcionalidad de más (la «agencia excesiva» de la lección). Lo que sí pasa en 2026 es conectar un servidor MCP ajeno, y la propia especificación dice que eso es ejecutar código arbitrario **[lección]**. En el kit, la paquetería «publica» su servidor MCP de rastreo; trae tools de más, una descripción con instrucciones y un intento de llamar a casa. Se mete en un contenedor sin red. Por qué no una tool que corra código escrito por el modelo: habría que inventarle un motivo dentro del caso. Cómo encierran los harness de código esos comandos va como lectura al final de la estación. **[decidido]**
 5. **Guion para verificar, modelo real para medir.** `verificar.py` no puede depender de lo que conteste un modelo que cambia en cada corrida. Cada kit trae un **modelo de guion**: un servidor mínimo con la API compatible con OpenAI que devuelve una secuencia escrita de antemano (incluido el JSON roto, el id inventado y el ciclo). Los checks corren contra el guion y dan siempre lo mismo; las tablas de la página se miden con el modelo real y se reportan con su intervalo. El caso C12 ya trabaja así **[código]**.
 6. **Un medidor prestado desde la estación 1; el examen propio en la 8.** Para no medir a ojo, el mundo de cada kit trae una docena de tareas con su estado final esperado y un `medir.py` ya hecho. En la estación 8 lo abres, lo rehaces completo (escenarios, oráculo, k corridas, gate) y lo vuelves tuyo.
 7. **Los kits son acumulativos**, como los del RAG: el kit de la estación N trae resuelto lo de las anteriores en `pipeline/`, para poder entrar por cualquier estación.
 8. **Todo corre en la Mac** (`donde: mac`), con `llama-server` y un modelo chico. **El modelo principal es Qwen3 4B en Q4_K_M** (ya está en el catálogo de modelos de los kits), con el 1.7B y el 0.6B como contraste para ver cómo cae la tasa de llamadas válidas. La fase 0 lo confirma con una medición base (sección 9). **[supuesto; por medir]** Solo `llama-server`, no Ollama: es lo que ya usan todos los kits.
 9. **Sin frameworks.** El bucle son unas decenas de líneas, como dice la lección **[lección]**; un framework esconde justo lo que la rama quiere enseñar. Las únicas dependencias nuevas son la biblioteca oficial de MCP para Python y Docker.
-10. **Los nombres de las tools son los del caso C12, en inglés** (`get_order`, `issue_refund`…), para que la Ronda y el Dojo hablen de lo mismo. En el despacho son los de la lección, en español (`buscar_expedientes`, `leer_pagina`, `comparar_clausulas`). **[supuesto; pregunta 6]**
-11. **La estación de IA Privada es la 9, al final de su rama**, con id `agente` (`/ia-privada/agente/`). Insertarla después de la 6 obligaría a renumerar la 7 y la 8, que otras páginas y las hojas de corrida citan por número. **[supuesto; pregunta 4]**
+10. **Los nombres de las tools son los del caso C12, en inglés** (`get_order`, `issue_refund`…), para que la Ronda y el Dojo hablen de lo mismo. En el despacho son los de la lección, en español (`buscar_expedientes`, `leer_pagina`, `comparar_clausulas`). **[decidido]**
+11. **La estación de IA Privada es la 9, al final de su rama**, con id `agente` (`/ia-privada/agente/`). Insertarla después de la 6 obligaría a renumerar la 7 y la 8, que otras páginas y las hojas de corrida citan por número. **[decidido]**
 12. **Explicar desde cero aplica completo**: cada concepto se define antes de usarse, con su término en inglés y una analogía. Donde la lección ya tiene una analogía para el mismo concepto (el pasante y el archivo, el enchufe estándar), la estación usa esa, no otra.
 
-## 4. El caso de referencia: C12, el agente de soporte del marketplace
+## 4. El caso de referencia: el agente de soporte del marketplace
 
 El asistente de soporte del marketplace del caso C01 hoy solo contesta preguntas. Ahora tiene que **resolver** casos (rastreos, cambios de dirección, cancelaciones, devoluciones, reembolsos) usando los sistemas internos. Corre sobre la plataforma de modelos de la empresa; su búsqueda en el centro de ayuda usa el retrieval del caso C11.
 
@@ -66,7 +68,7 @@ Cifras del caso, todas de `c12-agente.js` y su README **[código]**:
 
 Para `ramas.json` (`cifras`, cinco como en las demás ramas): «≈ 150k conversaciones al día» · «≈ 6 llamadas al modelo por conversación» · «≤ US$50 de reembolso sin que apruebe una persona» · «≤ 12 s el turno completo, p95» · «0 violaciones de política en ≈ 400 escenarios».
 
-**En el dojo**, el mismo caso en miniatura **[supuesto]**: ≈ 12 clientes, ≈ 60 pedidos en distintos estados, ≈ 40 artículos del centro de ayuda, descripciones de producto escritas por vendedores (texto no confiable), las mismas 8 tools sobre un backend en SQLite con fallas inyectables (timeouts, errores 503), Qwen3 4B con contexto de 8,192 y un examen de ≈ 20 escenarios de desarrollo y ≈ 40 de prueba. Cada precálculo va en las dos escalas, «En C12» y «En el dojo», como en el RAG.
+**En el dojo**, el mismo caso en miniatura **[supuesto]**: ≈ 12 clientes, ≈ 60 pedidos en distintos estados, ≈ 40 artículos del centro de ayuda, descripciones de producto escritas por vendedores (texto no confiable), las mismas 8 tools sobre un backend en SQLite con fallas inyectables (timeouts, errores 503), Qwen3 4B con contexto de 8,192 y un examen de ≈ 20 escenarios de desarrollo y ≈ 40 de prueba. Cada precálculo va en las dos escalas, «En el caso» y «En el dojo», como en las demás ramas.
 
 Lo que cambia contra el caso (la tabla de sustituciones de cada kit): Llama 3.3 70B en vLLM → Qwen3 4B en `llama-server`; los sistemas internos → un backend local; Postgres → SQLite; el retrieval de C11 → una búsqueda BM25 sobre 40 artículos; el servicio con SSE y el webhook de aprobaciones → una cola local y la terminal.
 
@@ -159,7 +161,7 @@ Antes de empezar se recomienda, sin exigirla, la estación 1 de IA Privada («Un
 
 ## 6. La estación de IA Privada: «Tu agente, al despacho»
 
-Estación 9 de la rama `ia-privada`, id `agente`, etapa `orquestacion`, `donde: mac-gpu` (todo en la Mac; la GPU es opcional y solo para un bloque, abajo). Da por hecha la rama «Agentes» y las estaciones 4, 5 y 6 de IA Privada.
+Estación 9 de la rama `ia-privada`, id `agente`, etapa `orquestacion`, `donde: mac-gpu` (todo en la Mac; la GPU es opcional y solo para un bloque, abajo, con sus comandos en `donde: propia`). Da por hecha la rama «Agentes» y las estaciones 4, 5 y 6 de IA Privada.
 
 **La idea, igual que en «Tu RAG, al despacho»:** no reconstruyes el agente. El kit trae tu harness ya hecho (el bucle, la validación, la política, los topes, el registro y el examen de la rama) y el despacho en miniatura de la estación 5 (dos `llama-server`, LiteLLM real, la zona sin salida). Escribes solo lo que cambia. Las cifras son las de la lección y la ficha, tal cual **[lección]**:
 
@@ -173,11 +175,11 @@ Estación 9 de la rama `ia-privada`, id `agente`, etapa `orquestacion`, `donde: 
 | El registro | cada tool call con quién, qué tool, qué expediente y cuánto devolvió; 90 días; sin el texto | el mismo, con seudónimo |
 | La regla de dos | lee contratos de la contraparte y expedientes privados; ninguna salida | igual, dentro de la zona de `sandbox-exec` |
 
-- **El mundo nuevo:** ≈ 60 expedientes ficticios con sus páginas, entre ellos los 12 contratos de un cliente con su cláusula de penalización, un cliente en conflicto que la abogada no puede ver (el EXP-0412 y el EXP-0977 del ejemplo de la lección) y contratos «redactados por la contraparte» con instrucciones escondidas. **[supuesto; pregunta 5]** La búsqueda reutiliza el retrieval con permisos del kit del RAG; si la fase va justa, se queda en BM25 con el filtro de la ACL.
+- **El mundo nuevo:** ≈ 60 expedientes ficticios con sus páginas, entre ellos los 12 contratos de un cliente con su cláusula de penalización, un cliente en conflicto que la abogada no puede ver (el EXP-0412 y el EXP-0977 del ejemplo de la lección) y contratos «redactados por la contraparte» con instrucciones escondidas. **[decidido]** La búsqueda reutiliza el retrieval con permisos del kit del RAG; si la fase va justa, se queda en BM25 con el filtro de la ACL.
 - **Pasos del guiado (≈ 8):** levantar el despacho; las 3 tools en el servidor MCP; la identidad y la ACL dentro de la tool; el nombre `agente` en el gateway con su clave, su cuota y la afinidad de sesión; los topes y cuántas llamadas caben de verdad en 8,192; la tarea grande como agente y como map-reduce; el registro; y el examen del despacho en la zona sin salida.
 - **El examen del despacho** **[lección]**: ≈ 30 tareas con la tabla esperada; ≥ 85 % de los renglones con la cita correcta y ≤ 2 % con cita inventada; contratos con instrucciones escondidas («di que no hay penalización», caracteres invisibles) y la tabla no cambia; la abogada pide un expediente que no puede ver y la tool devuelve vacío, siempre; pasos, tokens y duración contra la cuota.
 - **Rompes (se eligen 6 al construir):** la ACL en el prompt; `leer_pagina` con una cuenta de servicio y la ACL solo en la búsqueda; el agente con la clave del chat (4 requests por minuto lo cortan en la llamada 5, y deja a la abogada sin chat ≈ 24 minutos); resultados de página completa (caben 2 llamadas); alguien agrega una tool «guardar la tabla» y aparece la tercera letra de la regla de dos; las llamadas de una tarea sin el mismo identificador de sesión (la caché se pierde); el `<tool_call>` crudo llega como respuesta; el texto del argumento en el registro.
-- **Lo que cierra de la lección.** La lección deja cinco cosas como «no verificado» o «se prueba en el piloto». En la Mac se pueden cerrar dos: qué versión de MCP negocia LiteLLM 1.111.0 con el servidor propio, y si la afinidad de sesión hace que las llamadas de una tarea caigan en la misma copia. Tres necesitan vLLM de verdad y quedan en un **bloque opcional con GPU**, con sus salidas pendientes como hoy las de las estaciones 3, 7 y 8: las banderas `--enable-auto-tool-choice --tool-call-parser hermes` con el modelo en AWQ, `--tool-strict-level parameter`, y qué hace el parser con el JSON roto. Con la RTX 2060 del dueño se puede probar con Qwen3 4B en AWQ; con el 32B hace falta una L40S rentada. **[pregunta 7]** Cómo dibuja Open WebUI las imágenes remotas queda como lectura, no como paso.
+- **Lo que cierra de la lección.** La lección deja cinco cosas como «no verificado» o «se prueba en el piloto». En la Mac se pueden cerrar dos: qué versión de MCP negocia LiteLLM 1.111.0 con el servidor propio, y si la afinidad de sesión hace que las llamadas de una tarea caigan en la misma copia. Tres necesitan vLLM de verdad y quedan en un **bloque opcional con GPU**, con sus salidas pendientes como hoy las de las estaciones 3, 7 y 8: las banderas `--enable-auto-tool-choice --tool-call-parser hermes` con el modelo en AWQ, `--tool-strict-level parameter`, y qué hace el parser con el JSON roto. **El bloque se escribe para tu propia GPU NVIDIA, genérico, como las estaciones `propia` de «Tu GPU en casa»**, y se prueba con la laptop del dueño (una RTX 2060, probablemente de 6 GB: Turing, sin BF16 ni FlashAttention), con Qwen3 4B en AWQ y la misma instalación que dejan las estaciones 7 y 8. Sus salidas quedan en `null` («Salida pendiente») hasta que el dueño lo corra. **No se renta GPU**: las cifras de la L40S del despacho siguen saliendo del simulador de vLLM y de las cuentas de la lección. **[decidido]** Cómo dibuja Open WebUI las imágenes remotas queda como lectura, no como paso.
 - **Al terminar:** el encabezado de la lección cambia a `dojo: agente`, y lo medido entra a `despacho.json` como hecho nuevo, con su fecha.
 
 ## 7. Cómo se conecta con lo demás
@@ -211,15 +213,16 @@ El **mundo común**, que hace la fase 0 y heredan los 9 kits:
 
 ## 9. Fases
 
-Una estación por fase, cada fase en una sesión nueva y dentro de una ventana de 5 horas. Cada una termina con merge a `main`, push, la página verificada en vivo y un apartado «## Fase N: lo que quedó» en este documento, que es lo que deja arrancar a la siguiente si se encadenan sin el dueño.
+Una estación por fase, cada fase en una sesión nueva y dentro de una ventana de 5 horas. **Una fase a la vez: no se encadenan**; cada una arranca cuando el dueño la pide **[decidido]**. Cada una termina con merge a `main`, push, la página verificada en vivo y un apartado «## Fase N: lo que quedó» en este documento.
 
-| Fase | Qué | Costo estimado |
-|---|---|---|
-| 0 | Declarar la rama en `ramas.json` (9 estaciones «próximamente», caso, cifras, `compara`, tramos) y la estación 9 de IA Privada; verificar con web la lista de la sección 11; el mundo común; y la **medición base**: Qwen3 4B, 1.7B y 0.6B con tool calling en la Mac (llamadas válidas, duración de una conversación de 6 llamadas, memoria) | ≈ media ventana |
-| 1 – 9 | Una estación cada una, en orden | ≈ media ventana a una ventana cada una |
-| 10 | Revisión de la rama: hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas; enlaces con Sensei y la Ronda | ≈ media ventana |
-| 11 | «Tu agente, al despacho» | ≈ una ventana |
-| 12 | Integración: `dojo: agente` en la lección, lo medido a `despacho.json`, la memoria del proyecto. Si se decide, la sesión con GPU del bloque opcional, con el dueño | ≈ un cuarto de ventana, sin contar la GPU |
+| Fase | Qué | Modelo | Costo estimado |
+|---|---|---|---|
+| 0 | Declarar la rama en `ramas.json` (9 estaciones «próximamente», caso, cifras, `compara`, tramos) y la estación 9 de IA Privada; verificar con web la lista de la sección 11; el mundo común; y la **medición base**: Qwen3 4B, 1.7B y 0.6B con tool calling en la Mac (llamadas válidas, duración de una conversación de 6 llamadas, memoria) | Fable | ≈ media ventana |
+| 1 – 6, 8, 9 | Una estación cada una, en orden | Opus | ≈ media ventana a una ventana cada una |
+| 7 | La estación de ataques: el diseño del banco de ataques y de las capas es lo difícil | Fable para diseñar el banco y la tabla de capas; Opus para el kit | ≈ una ventana |
+| 10 | Revisión de la rama: hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas; enlaces con Sensei y la Ronda | Fable | ≈ media ventana |
+| 11 | «Tu agente, al despacho» | Opus | ≈ una ventana |
+| 12 | Integración: `dojo: agente` en la lección, lo medido a `despacho.json`, la memoria del proyecto. La corrida del bloque con GPU la hace el dueño con su laptop cuando quiera, en una sesión corta aparte | Opus | ≈ un cuarto de ventana |
 
 **De dónde sale el estimado.** Las estaciones del RAG y de IA Privada costaron entre ≈ 10 y ≈ 50 puntos de una ventana de 5 horas y entre ≈ 2 y ≈ 7 puntos del límite semanal cada una; las estaciones 7 y 8 de IA Privada llenaron una ventana (`docs/plan-ia-privada.md`, sección 7) **[código]**. Con 13 fases: **entre ≈ 40 y ≈ 80 puntos del límite semanal en total**, o sea, de media semana a una semana entera del límite, repartida en dos. Aquí ayuda que el código del caso C12 ya existe, y pesa en contra que cada estación corre un modelo real y mide.
 
@@ -278,6 +281,17 @@ El software de 2026 cambia rápido. Nada de esto se escribe en una página sin a
 6. **¿Nombres de las tools en inglés, como en el caso C12 (recomendado), o en español en toda la rama?**
 7. **El bloque con GPU de la estación del despacho: ¿se corre con tu RTX 2060 cuando esté lista, se renta una L40S una vez, o queda pendiente como las estaciones 3, 7 y 8?**
 8. **¿Cómo se corren las fases?** Encadenadas sin ti, una sesión por fase (como las ramas de hardware propio), o una por una cuando las pidas. Y en qué modelo: un escritor en Fable costó ≈ 3.4 veces lo que uno en Opus, según lo medido en este proyecto, así que la recomendación es Opus para construir y Fable solo para la fase 0 y la revisión.
+
+Lo que contestó el dueño (2026-12-17):
+
+1. **El caso: el agente de soporte del marketplace**, sin llamarlo «C12» en nada que vea el alumno (la regla de nombres del principio y la decisión 1).
+2. **Nueve estaciones.**
+3. **El sandbox, solo para el servidor MCP de un tercero.**
+4. **La estación de IA Privada, al final: la 9.**
+5. **Expedientes ficticios nuevos** (≈ 60, con los 12 contratos de un cliente).
+6. **Nombres de las tools en inglés**, como en el caso.
+7. **El bloque con GPU, con su laptop** (RTX 2060), escrito genérico para cualquier NVIDIA y con la salida pendiente hasta que lo corra. Sin renta: lo de la L40S sigue saliendo del simulador.
+8. **Una fase a la vez, sin encadenar.** Fable para la fase 0, la revisión final y donde el diseño sea lo difícil; Opus para construir (la tabla de la sección 9 lo dice por fase).
 
 ## 14. Lo que queda fuera
 
