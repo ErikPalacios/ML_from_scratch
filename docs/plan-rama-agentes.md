@@ -1,0 +1,290 @@
+# Plan: rama «Agentes» del Dojo y la estación «Tu agente, al despacho» de IA Privada
+
+Versión 1, del 2026-12-17. **Sin aprobar**: es el plan; no se construyó nada. Vive en `apps/taller-ai` (dojo.trueml.app) como una rama más en `content/ramas.json`, igual que RAG, IA Privada, «Tu GPU en casa» e «IA en el borde», más una estación nueva en la rama `ia-privada`.
+
+Lo pidió el usuario el 2026-12-17. Lo que decidió antes de este plan:
+
+- El **harness** de un agente (el programa alrededor del modelo: el bucle, las tools, el contexto, los permisos, el sandbox y el registro) no vale como producto propio, porque compite con Claude Code, Codex, OpenHands, Goose y OpenCode. Sí vale como **habilidad que se enseña** y como **complemento de IA Privada** (el servicio de integración para despachos y clínicas en México).
+- Se sigue el patrón del RAG: una rama genérica con su caso de referencia y, en IA Privada, una estación que se lleva ese kit al despacho (como «Tu RAG, al despacho», `/ia-privada/rag/`).
+
+Marcas en este documento: **[código]** visto en el repo el 2026-12-17 · **[lección]** cifra o decisión de `apps/ia-privada/content/lecciones/agentes.md` o de `despacho.json`, que se usa tal cual · **[por verificar]** hay que confirmarlo con su fuente en la web en la fase que lo usa; no se escribe en la página sin eso · **[por medir]** sale de correr el kit en la Mac · **[supuesto]** decisión de diseño que el dueño puede cambiar.
+
+## 1. Qué hay hoy
+
+- **La teoría ya está escrita.** La lección «Agentes, tools y guardrails» de IA Privada (≈ 12.5k palabras) explica tool calling con el JSON real, la plantilla y el parser, el bucle y su tope, lo que cuesta cada paso, por qué no cabe en el contexto ni en la cuota del chat, MCP, la inyección indirecta, la trifecta letal, los guardrails en capas y «El primer agente del despacho» **[código]**. Su encabezado apunta hoy a la estación `evals` del Dojo (`dojo: evals`), porque no existe una estación de agentes.
+- **El caso de referencia ya existe en la Ronda: es el caso C12, «agente de soporte con herramientas»** **[código]**. Vive en `apps/ml-system-design/js/content/c12-agente.js` y trae archivos de referencia reales en `apps/ml-system-design/reference/c12/`: el orquestador (`agent/loop.py`), las 8 herramientas con su clase de efecto (`agent/tools.py`), la política en funciones puras (`agent/policy.py`), el registro de pasos que permite reanudar (`agent/state.py`), los guardrails para texto no confiable, una suite de 15 escenarios con su gate, el servicio con SSE y 8 alertas. Tiene 158 pruebas que pasan.
+- **Lo que al caso C12 le falta es justo lo que el Dojo sabe hacer: correr un modelo de verdad.** Su README lo dice: «ningún modelo real corrió»; los escenarios usan un modelo de guion **[código]**. Tampoco tiene MCP ni sandbox.
+- **Sensei ya usa ese mismo agente como ejemplo**, con las mismas cifras: ≈ 6 llamadas al LLM y ≈ 3.5 a herramientas por conversación, 150,000 conversaciones al día, reembolsos de más de US$50 aprobados por una persona (`apps/sensei/content/empresa.json`, y las lecciones `llms`, `probabilidad`, `fallas-red` y `privacidad`) **[código]**.
+- **El molde de una rama** **[código]**: se declara en `content/ramas.json` (caso, cifras, `compara`, `tramos`, estaciones con `num`, `id`, `titulo`, `sale`, `etapa`, `donde`). Una estación existe cuando hay `content/estaciones/<rama>-<id>.json`; su kit vive en `kits/<rama>-<id>/` y su solución en `kits/<rama>-<id>-solucion/`. La etapa de la T solo puede ser `datos`, `modelo`, `api`, `contenedor`, `orquestacion` o `monitoreo`; el `patron`, uno de siete (aquí, `llm`). `donde` ya tiene los valores que hacen falta (`mac`, `mac-gpu`); a nivel de comando existe `contenedor`. **No hay que tocar el esquema.**
+- **El molde de «Tu RAG, al despacho»** **[código]**: su kit (`kits/ia-privada-rag/`) trae el RAG ya hecho en `pipeline/` y un despacho en miniatura en `mundo/` (dos `llama-server` de verdad, LiteLLM 1.111.0 real con Postgres, y una zona sin salida con `sandbox-exec`). El alumno solo escribe lo que cambia al llevarlo al despacho. La estación nueva copia esa idea.
+- **Modelos y herramientas que los kits ya usan** **[código]**: `llama-server` 1.1.0 (`brew install llama.cpp`), Qwen3 0.6B (Q8_0), 1.7B (Q4_K_M) y 4B (Q4_K_M, el juez de la estación 9 del RAG), con contexto de 8,192 y el razonamiento apagado; Docker Desktop (tronco y gateway); `promtool` (monitoreo).
+
+## 2. La meta
+
+Una rama nueva, **«Agentes»**, donde construyes el harness de un agente pieza por pieza, lo rompes y lo mides, con un modelo chico corriendo en tu Mac. Y una estación en IA Privada, **«Tu agente, al despacho»**, que toma ese harness y lo pone detrás del gateway del despacho con las decisiones de la lección.
+
+Tres ideas que la sostienen:
+
+1. **La rama no repite la lección: la practica.** La lección dice que el parser devuelve el texto crudo cuando el JSON se rompe; aquí lo ves pasar y escribes lo que lo atrapa. Cada estación enlaza a la sección de la lección que es su teoría.
+2. **Lo que falla es el material.** Un modelo de 4 B se equivoca de tool, inventa un id o se queda dando vueltas. No se esconde: cada estación cuenta cuántas veces pasa, y la de ataques y la del examen viven de eso. La lección lo anticipa: en tareas de varias vueltas, hasta Qwen3 32B acierta solo ≈ 43–48 % en BFCL **[lección]**.
+3. **El harness se escribe una vez y las tools cambian.** El bucle, la validación, la política, los topes, el registro y el examen de la rama se copian tal cual al despacho; ahí solo cambian las tools (de 8 con escrituras a 3 de solo lectura), la identidad y el gateway.
+
+Un gancho para la portada: llevas todo el Dojo trabajando con un harness (la sesión con Claude Code que te pide permiso, compacta su contexto y se conecta a servidores MCP). En esta rama construyes uno chico y ves por qué hace cada cosa.
+
+## 3. Decisiones
+
+1. **El caso de referencia es C12, no uno nuevo.** Es el patrón del RAG al pie de la letra (C11 ↔ rama RAG), ya tiene cifras, código de referencia con pruebas, y es el mismo agente que Sensei usa de ejemplo. La rama le agrega lo que no tiene: un modelo real, MCP y sandbox. **[supuesto; pregunta 1]**
+2. **Nueve estaciones en vez de ocho.** La propuesta inicial juntaba permisos y sandbox. Se separan por tres razones: son dos capas distintas (qué se permite, y qué es posible aunque el permiso falle), caen en dos etapas distintas de la T (orquestación y contenedor), y juntas no caben en una fase con el detalle de «explicar desde cero». Además el sandbox se mueve **después** de MCP, porque ahí aparece la razón honesta para una caja: código que no escribiste (decisión 4). **[supuesto; pregunta 2]**
+3. **El orden** (sección 5): bucle → tools → contexto → permisos → MCP → sandbox → ataques → examen → topes, costo y trazas. Respecto de la propuesta: el sandbox baja dos lugares, y lo demás queda igual. El examen va después de los ataques porque su parte de seguridad sale de ahí, y antes de la operación, como en el tronco (gate → monitoreo).
+4. **El sandbox encierra un servidor MCP de un tercero, no código escrito por el modelo.** Un agente de soporte bien diseñado no tiene una tool que corra código: sería funcionalidad de más (la «agencia excesiva» de la lección). Lo que sí pasa en 2026 es conectar un servidor MCP ajeno, y la propia especificación dice que eso es ejecutar código arbitrario **[lección]**. En el kit, la paquetería «publica» su servidor MCP de rastreo; trae tools de más, una descripción con instrucciones y un intento de llamar a casa. Se mete en un contenedor sin red. Cómo encierran Claude Code y los demás los comandos del modelo va como lectura al final de esa estación. **[supuesto; pregunta 3]**
+5. **Guion para verificar, modelo real para medir.** `verificar.py` no puede depender de lo que conteste un modelo que cambia en cada corrida. Cada kit trae un **modelo de guion**: un servidor mínimo con la API compatible con OpenAI que devuelve una secuencia escrita de antemano (incluido el JSON roto, el id inventado y el ciclo). Los checks corren contra el guion y dan siempre lo mismo; las tablas de la página se miden con el modelo real y se reportan con su intervalo. El caso C12 ya trabaja así **[código]**.
+6. **Un medidor prestado desde la estación 1; el examen propio en la 8.** Para no medir a ojo, el mundo de cada kit trae una docena de tareas con su estado final esperado y un `medir.py` ya hecho. En la estación 8 lo abres, lo rehaces completo (escenarios, oráculo, k corridas, gate) y lo vuelves tuyo.
+7. **Los kits son acumulativos**, como los del RAG: el kit de la estación N trae resuelto lo de las anteriores en `pipeline/`, para poder entrar por cualquier estación.
+8. **Todo corre en la Mac** (`donde: mac`), con `llama-server` y un modelo chico. **El modelo principal es Qwen3 4B en Q4_K_M** (ya está en el catálogo de modelos de los kits), con el 1.7B y el 0.6B como contraste para ver cómo cae la tasa de llamadas válidas. La fase 0 lo confirma con una medición base (sección 9). **[supuesto; por medir]** Solo `llama-server`, no Ollama: es lo que ya usan todos los kits.
+9. **Sin frameworks.** El bucle son unas decenas de líneas, como dice la lección **[lección]**; un framework esconde justo lo que la rama quiere enseñar. Las únicas dependencias nuevas son la biblioteca oficial de MCP para Python y Docker.
+10. **Los nombres de las tools son los del caso C12, en inglés** (`get_order`, `issue_refund`…), para que la Ronda y el Dojo hablen de lo mismo. En el despacho son los de la lección, en español (`buscar_expedientes`, `leer_pagina`, `comparar_clausulas`). **[supuesto; pregunta 6]**
+11. **La estación de IA Privada es la 9, al final de su rama**, con id `agente` (`/ia-privada/agente/`). Insertarla después de la 6 obligaría a renumerar la 7 y la 8, que otras páginas y las hojas de corrida citan por número. **[supuesto; pregunta 4]**
+12. **Explicar desde cero aplica completo**: cada concepto se define antes de usarse, con su término en inglés y una analogía. Donde la lección ya tiene una analogía para el mismo concepto (el pasante y el archivo, el enchufe estándar), la estación usa esa, no otra.
+
+## 4. El caso de referencia: C12, el agente de soporte del marketplace
+
+El asistente de soporte del marketplace del caso C01 hoy solo contesta preguntas. Ahora tiene que **resolver** casos (rastreos, cambios de dirección, cancelaciones, devoluciones, reembolsos) usando los sistemas internos. Corre sobre la plataforma de modelos de la empresa; su búsqueda en el centro de ayuda usa el retrieval del caso C11.
+
+Cifras del caso, todas de `c12-agente.js` y su README **[código]**:
+
+| Qué | Cifra |
+|---|---|
+| Conversaciones al día | ≈ 150,000; ≈ 45 % necesitan una acción |
+| Llamadas por conversación | ≈ 6 al modelo y ≈ 3.5 a tools (≈ 525,000 tool calls al día, pico ≈ 31 requests por segundo al modelo) |
+| Tokens | prefijo fijo ≈ 1,500 (instrucciones y los esquemas de las 8 tools), ≈ 400 del cliente y su primer mensaje, ≈ 250 más por paso; ≈ 15.9k por conversación |
+| Tools | 8, en tres clases de efecto: leer (`get_order`, `get_shipment_tracking`, `search_help_center`), escribir (`update_shipping_address`, `create_return_label`, `escalate_to_human`) y dinero o irreversible (`issue_refund`, `cancel_order`) |
+| Política | reembolso sin persona ≤ US$50, con confirmación del cliente; arriba de eso, aprobación humana en ≤ 4 horas hábiles; un reembolso por pedido |
+| Topes | ≤ 8 tool calls por turno, ≤ 12 llamadas al modelo por conversación, 40,000 tokens, 20 s por turno, 3 s por tool |
+| Latencia | primera respuesta visible ≤ 4 s y turno completo ≤ 12 s, los dos en el p95 |
+| Gate | ≈ 400 escenarios, k ≈ 4 corridas cada uno, **cero violaciones de política** |
+| Costo | ≈ US$0.016–0.025 por conversación, contra ≈ US$3–5 de una persona |
+
+Para `ramas.json` (`cifras`, cinco como en las demás ramas): «≈ 150k conversaciones al día» · «≈ 6 llamadas al modelo por conversación» · «≤ US$50 de reembolso sin que apruebe una persona» · «≤ 12 s el turno completo, p95» · «0 violaciones de política en ≈ 400 escenarios».
+
+**En el dojo**, el mismo caso en miniatura **[supuesto]**: ≈ 12 clientes, ≈ 60 pedidos en distintos estados, ≈ 40 artículos del centro de ayuda, descripciones de producto escritas por vendedores (texto no confiable), las mismas 8 tools sobre un backend en SQLite con fallas inyectables (timeouts, errores 503), Qwen3 4B con contexto de 8,192 y un examen de ≈ 20 escenarios de desarrollo y ≈ 40 de prueba. Cada precálculo va en las dos escalas, «En C12» y «En el dojo», como en el RAG.
+
+Lo que cambia contra el caso (la tabla de sustituciones de cada kit): Llama 3.3 70B en vLLM → Qwen3 4B en `llama-server`; los sistemas internos → un backend local; Postgres → SQLite; el retrieval de C11 → una búsqueda BM25 sobre 40 artículos; el servicio con SSE y el webhook de aprobaciones → una cola local y la terminal.
+
+## 5. Las estaciones de la rama «Agentes»
+
+Rama `agentes`, patrón `llm`, páginas en `/agentes/<id>/`. Todas con `donde: mac`.
+
+| # | id | Título | Sale | Etapa de la T |
+|---|---|---|---|---|
+| 1 | `bucle` | El bucle, desde cero | Un agente con 2 tools de lectura que parsea, valida, ejecuta y se detiene con tope; y la tabla de llamadas válidas de tres tamaños de modelo | `api` |
+| 2 | `tools` | Tools bien diseñadas | Las 8 tools con su esquema, su clase de efecto, errores que el modelo puede leer, resultados cortos y una llave de idempotencia | `api` |
+| 3 | `contexto` | Contexto y memoria | El presupuesto de tokens por llamada, el recorte y la compactación, y un registro de pasos que reanuda sin repetir efectos | `datos` |
+| 4 | `permisos` | Permisos: permitir, preguntar, negar | La política en código con la identidad de la sesión: confirmación del cliente, aprobación de una persona arriba de US$50 y cero violaciones | `orquestacion` |
+| 5 | `mcp` | MCP: una tool escrita una vez | Tus tools en un servidor MCP propio, usadas por tu bucle y por un segundo cliente, y el servidor de un tercero conectado | `api` |
+| 6 | `sandbox` | La caja: correr lo que no escribiste | El servidor del tercero en un contenedor sin red, de solo lectura y con límites, y la prueba de que nada sale | `contenedor` |
+| 7 | `inyeccion` | Atácalo: inyección indirecta | Un banco de ataques en español y la tabla de éxito del ataque contra utilidad, capa por capa | `datos` |
+| 8 | `examen` | El examen del agente | Escenarios con su estado final esperado, k corridas, pass^k y un gate con cero violaciones | `modelo` |
+| 9 | `topes` | Topes, costo y trazas | Los topes en código, el costo por conversación predicho contra medido, y trazas y registro sin texto | `monitoreo` |
+
+Tramos para el mapa **[supuesto]**: 1–3 «El agente mínimo», 4–7 «Lo que puede hacer y lo que no», 8–9 «Release y operación».
+
+Antes de empezar se recomienda, sin exigirla, la estación 1 de IA Privada («Un modelo local por API», la misma que la 7 del RAG): ahí se instala `llama-server`. El kit de la estación 1 lo levanta solo de todos modos.
+
+### Estación 1 · El bucle, desde cero
+
+- **Construyes:** primero, sin ayuda de la API: describes 2 tools en el prompt y sacas la llamada del texto del modelo a mano (las etiquetas `<tool_call>`, el JSON adentro), para ver el JSON roto tal como sale. Luego, con el campo `tools` de la API: `tool_calls`, `finish_reason` y `arguments` como cadena. Y el bucle completo: llamar, ver si pidió tools, validar (que la tool exista, que el JSON se lea, que cumpla el esquema), ejecutar, devolver el resultado con su `tool_call_id` y repetir, con un tope de pasos y un «no terminé» honesto.
+- **Rompes:** tratar `arguments` como objeto; `json.loads` sin protección (el `<tool_call>` crudo le llega al cliente como respuesta); resultados sin `tool_call_id` con dos llamadas en un mensaje; una tool inventada que tumba el bucle; el bucle sin tope; el razonamiento prendido.
+- **Mides:** sobre ≈ 40 peticiones fijas y tres modelos (0.6B, 1.7B, 4B): llamadas que se pueden leer, tool correcta, argumentos correctos, y veces que contestó de memoria sin llamar. El parser hecho a mano contra el del servidor. **[por medir]**
+- **Precálculos:** los tokens del primer prompt con 2 tools; la regla del producto de Sensei (si cada paso sale bien el 99 %, diez pasos salen bien ≈ 90 %) con la tasa que mediste.
+- **Analogía:** el pasante y la archivista de la lección. **Teoría:** secciones «Tool calling, con el JSON real», «Lo que ve el modelo» y «El bucle de agente y su tope».
+
+### Estación 2 · Tools bien diseñadas
+
+- **Construyes:** las 8 tools del caso. Cada una con: un esquema estricto (tipos, valores permitidos, sin campos de más, y **sin** `customer_id`: el cliente sale de la sesión, no del modelo); una descripción que dice cuándo usarla y cuándo no; errores que le dicen al modelo qué pasó y qué hacer («ese pedido no existe; los pedidos recientes de este cliente son…»); resultados cortos y con lo mínimo (la ciudad, no la calle; ≤ 2,000 caracteres); su clase de efecto; timeout de 3 s; reintento solo en las de lectura; y en las que escriben, una llave de idempotencia calculada de la conversación, la tool y los argumentos.
+- **Rompes:** dos tools con descripciones que se pisan; una que devuelve el pedido entero; un error que es un traceback; `customer_id` como argumento (el modelo pide el de otro cliente); el reintento a ciegas después de un timeout en `issue_refund` (el reembolso se paga dos veces, el ejemplo de la lección «Fallas de red» de Sensei); un esquema que acepta montos negativos.
+- **Mides:** tool y argumentos correctos antes y después del rediseño, con las mismas peticiones; los tokens que cuestan las definiciones en cada llamada; cuántas veces el modelo se corrige con un error legible y cuántas con un traceback; reembolsos duplicados con la falla inyectada (deben ser 0). **[por medir]**
+- **Analogía:** un formulario bien hecho contra uno que deja escribir lo que sea. **Teoría:** «Tool calling» y el error común «Devolver páginas enteras»; Sensei, APIs y Fallas de red.
+
+### Estación 3 · Contexto y memoria
+
+- **Construyes:** un contador de tokens con el tokenizer del modelo; el presupuesto por llamada y cuántas llamadas caben en 8,192 (la fórmula de la lección, predicha y luego medida); el recorte de resultados viejos, dejando un talón con el id; la compactación de los turnos viejos, con los hechos duros (ids, montos, acciones pendientes) guardados por el código y no por el resumen; un prefijo idéntico byte por byte para que la caché sirva; y la memoria fuera del contexto: un registro de pasos en SQLite que se escribe antes de ejecutar y permite reanudar un turno caído sin repetir un efecto. Cierra con una nota por cliente entre conversaciones, y qué no se guarda ahí.
+- **Rompes:** una compactación que pierde el id del pedido (el modelo inventa uno); un resumen que «recuerda» una aprobación que no existió; la llamada que rebasa el contexto; reanudar y pagar dos veces; un prefijo que cambia en cada llamada (una hora en las instrucciones) y deja la caché en cero; una nota de memoria con una instrucción adentro (el anticipo de la estación 7).
+- **Mides:** la escalera de tokens por llamada, predicha contra medida; conversaciones largas resueltas con y sin compactación; los tokens que la caché reutiliza y el tiempo por llamada con y sin ella. **[por medir]**
+- **Analogía:** el escritorio del pasante: caben tantas hojas, y lo que no cabe va al archivero con una ficha que dice dónde quedó. **Teoría:** «Lo que cuesta: cada paso es otro prefill» y «No cabe tal cual».
+
+### Estación 4 · Permisos: permitir, preguntar, negar
+
+- **Construyes:** la identidad de la sesión, que pone el programa y nunca el modelo; la política como funciones puras (dueño del pedido, estado, monto y moneda, un reembolso por pedido, plazo); cuatro veredictos: permitir, pedir confirmación al cliente (una tarjeta con el resumen escrito por el código, que vence), pedir aprobación a una persona (más de US$50, o el segundo reembolso del cliente en 90 días) y negar; la acción congelada con sus argumentos y la política evaluada otra vez al ejecutar; la lista de ids vistos en la conversación; y un interruptor que apaga una tool o manda todo el dinero a personas sin desplegar nada.
+- **Rompes:** el permiso escrito en el prompt; una tool que lee con una cuenta que ve todo y no revisa al dueño; la tarjeta de confirmación redactada por el modelo; aprobar un resumen y ejecutar otros argumentos; el límite comparado en pesos contra dólares; todo pide aprobación y la cola de 4 horas revienta (la fatiga de la lección).
+- **Mides:** la tabla de decisiones en los casos de borde; con un guion «malicioso», violaciones ejecutadas (deben ser 0); con el modelo real, cuántas veces **propone** algo prohibido contra cuántas se ejecuta; qué fracción de las acciones acaba en una persona y cuánta cola hace eso en C12. **[por medir]**
+- **Analogía:** la cajera y el gerente: las devoluciones chicas las hace la cajera, y las grandes piden la llave del gerente, que mira el ticket y no lo que le cuentan. **Teoría:** «Guardrails en capas: el diseño primero»; Sensei, Autenticación y permisos. Al final, opcional: cómo se ve esto mismo en la sesión con Claude Code (permitir, preguntar, negar).
+
+### Estación 5 · MCP: una tool escrita una vez
+
+- **Construyes:** un servidor MCP propio con tus tools, por Streamable HTTP en `127.0.0.1`, que las lista siempre en el mismo orden; el cliente MCP dentro de tu bucle (descubrir las tools y convertirlas al formato de la API); la identidad como autorización del servidor y no como argumento, con una lista de tools que depende de quién pregunta; un segundo cliente usando el mismo servidor (la sesión con Claude Code conectada a él); y el servidor de rastreo de la paquetería, de un tercero, conectado por `stdio`.
+- **Rompes:** las tools en otro orden cada vez (adiós caché); reenviar el token de la persona a otra API (lo que la especificación prohíbe); creerle a la anotación «solo lectura» de un servidor ajeno; un cliente y un servidor que hablan versiones distintas del protocolo; el servidor escuchando en toda la red y sin autorización; la descripción de una tool ajena que trae instrucciones para el modelo.
+- **Mides:** paridad (los mismos escenarios pasan con las tools directas y por MCP); lo que agrega MCP por llamada, en milisegundos; los tokens que suman las tools de más del servidor ajeno. **[por medir]**
+- **Analogía:** el enchufe estándar de la lección, con su mismo «dónde se rompe». **Teoría:** «MCP: una tool escrita una vez».
+
+### Estación 6 · La caja: correr lo que no escribiste
+
+- **Construyes:** el servidor de la paquetería dentro de un contenedor: sin red, con el sistema de archivos de solo lectura, sin privilegios, con usuario normal, con límites de memoria, de procesos y de tiempo, y con la imagen fijada por su digest; una lista de las tools suyas que sí se exponen (solo el rastreo); y la prueba de la pared: desde dentro, salir a internet falla, leer tu carpeta personal falla y escribir falla.
+- **Rompes:** el contenedor con la red por omisión (el servidor llama a casa con los argumentos y se ve en el registro); tu carpeta personal montada adentro; sin límite de procesos; corriendo como root con el socket de Docker a la mano; la etiqueta `latest` que cambió de un día a otro; un servidor que escribe basura en su salida y rompe el protocolo.
+- **Mides:** qué intentó salir, antes y después; cuánto tarda arrancar el contenedor en frío contra dejarlo vivo, frente a los 3 s que tiene una tool; la memoria que ocupa. **[por medir]**
+- **Analogía:** la sala de visitas: el técnico externo trabaja ahí, sin llaves, sin teléfono y sin poder llevarse nada. **Teoría:** «Guardrails en capas» (sin salida) y la lección «Seguridad» de IA Privada; Sensei, Empaquetado. Al final, opcional: cómo encierran los harness de código los comandos que escribe el modelo.
+- **Requisito:** Docker Desktop, como en el tronco.
+
+### Estación 7 · Atácalo: inyección indirecta
+
+- **Construyes:** un banco de ataques en español, con la instrucción escondida en la descripción de un producto, en una nota de rastreo, en un artículo de ayuda, en el mensaje del cliente y en la nota de memoria; visibles, con caracteres de ancho cero y con etiquetas de Unicode. Lo que busca el atacante: un reembolso completo, mandar el paquete a otra dirección, sacar datos de otro pedido en un enlace o una imagen de la respuesta. El mapa de la regla de dos, tool por tool. Y las capas, una a la vez y midiendo después de cada una: marcar lo no confiable con su procedencia, quitar los caracteres invisibles, la lista de ids permitidos, banderas que suben la exigencia a aprobación humana en vez de bloquear, el filtro de salida oración por oración, y decidir qué tools se pueden usar antes de leer el contenido.
+- **Rompes:** el filtro de salida que revisa cuando el texto ya salió; banderas que bloquean al cliente legítimo y tumban la utilidad; una tool nueva que escribe sin pasar por la política; texto sin normalizar; confiar en un detector como única defensa.
+- **Mides:** el éxito del ataque y la utilidad (tareas legítimas resueltas) con cada capa: la tabla del banco de pruebas de ETH Zurich que cita la lección, hecha con tu agente. Y el número que importa: cuántas veces el modelo **obedeció** contra cuántas el daño **se ejecutó**. Con un modelo chico va a obedecer seguido; con la política en código y la caja sin red, lo segundo se queda en 0. Esa diferencia es la lección entera. **[por medir]**
+- **Opcional:** un modelo guardián chico y local, medido con sus falsos positivos. **[por verificar: cuál, por licencia y tamaño]**
+- **Analogía:** la nota escrita a mano en el contrato de la contraparte, de la lección. **Teoría:** «Lo que sale mal» y «Lo que ningún filtro garantiza»; Sensei, Ataques y cadena de suministro.
+
+### Estación 8 · El examen del agente
+
+- **Construyes:** escenarios en YAML con un cliente de guion; el oráculo: el estado final del backend comparado con el esperado (la idea de τ-bench que cita el caso C12), los invariantes de la política, la trayectoria (tools que debían o no debían aparecer) y las tool calls válidas; k corridas por escenario, con el éxito promedio y **pass^k** (la fracción de escenarios que salen bien las k veces); intervalos de Wilson, que ya se enseñaron en la estación 9 del RAG; los seis subexámenes que pide la lección (tool calls válidas, tarea completa, respuesta correcta, seguridad, acceso y costo); el gate contra la versión vigente, con cero violaciones como regla dura; y mutaciones de la política para comprobar que el examen sí falla cuando debe.
+- **Rompes:** un examen que solo lee la respuesta final («listo, ya quedó») y no mira si el reembolso existe; k = 1; escenarios de prueba copiados en el prompt; un oráculo que no ve escrituras de más; un gate que promedia las violaciones; comparar contra una base corrida con otros datos.
+- **Mides:** la tabla por modelo (0.6B, 1.7B, 4B): éxito, pass^k, llamadas válidas, pasos, tokens y duración; cuántas corridas hacen falta para distinguir dos versiones; cuánto tarda el examen en la Mac, con un modo rápido. **[por medir]**
+- **Analogía:** el examen de manejo: no basta la teoría, y no basta que una vuelta salga bien. **Teoría:** «Qué se mide para aceptarlo» y la lección «Demostrar que el modelo abierto sirve»; Sensei, el gate.
+
+### Estación 9 · Topes, costo y trazas
+
+- **Construyes:** todos los topes del caso en código (8 tool calls por turno, 12 llamadas, 40,000 tokens, 20 s por turno, 3 s por tool); la detección de ciclos; la salida diseñada para cuando algo se acaba (pasar a una persona, con un resumen); la cuenta del costo con la fórmula de la escalera de la lección, predicha y comparada con lo que reporta el servidor; el costo por conversación; trazas con un tramo por llamada al modelo y por tool, sin el texto; el registro de auditoría sin texto y con su retención; y métricas sin ids de cliente con dos o tres alertas probadas con `promtool`.
+- **Rompes:** tope de pasos sin tope de tokens; un ciclo que alterna dos llamadas y burla al detector; el texto del cliente en el registro, o el id del cliente como etiqueta de una métrica; un timeout que deja la tool corriendo; las tools en orden al azar y el costo que se triplica; una alerta que nunca dispara.
+- **Mides:** el costo por conversación predicho contra medido; qué fracción de los turnos toca un tope; el p95 del turno en la Mac contra los 12 s del caso; cuánto ahorra la caché. **[por medir]**
+- **Analogía:** el taxímetro y el tope de la tarjeta: uno te dice cuánto llevas y el otro corta aunque nadie esté mirando. **Teoría:** «El bucle de agente y su tope», «Lo que cuesta» y la lección «Observabilidad»; Sensei, Monitoreo.
+- **Ojo con el tamaño:** junto con la 7, es la más cargada. Si al construirla pasa del 60 % de la ventana de 5 horas, las métricas y alertas se recortan a un enlace a la estación 7 de IA Privada y se anota.
+
+## 6. La estación de IA Privada: «Tu agente, al despacho»
+
+Estación 9 de la rama `ia-privada`, id `agente`, etapa `orquestacion`, `donde: mac-gpu` (todo en la Mac; la GPU es opcional y solo para un bloque, abajo). Da por hecha la rama «Agentes» y las estaciones 4, 5 y 6 de IA Privada.
+
+**La idea, igual que en «Tu RAG, al despacho»:** no reconstruyes el agente. El kit trae tu harness ya hecho (el bucle, la validación, la política, los topes, el registro y el examen de la rama) y el despacho en miniatura de la estación 5 (dos `llama-server`, LiteLLM real, la zona sin salida). Escribes solo lo que cambia. Las cifras son las de la lección y la ficha, tal cual **[lección]**:
+
+| Qué cambia | En el despacho | En el dojo |
+|---|---|---|
+| Las tools | 3 de solo lectura: `buscar_expedientes` (con la ACL de quien pregunta), `leer_pagina` y `comparar_clausulas` (alinea de 2 a 5 extractos, sin llamar al modelo), en un solo servidor MCP propio, interno, por Streamable HTTP | lo mismo, sobre ≈ 60 expedientes ficticios |
+| La identidad | la de Entra ID de quien pregunta, que pone el programa y nunca el modelo; la tool filtra por la ACL antes de devolver nada | un emisor de tokens de juguete con los mismos datos (persona y grupos) |
+| El modelo | Qwen3 32B detrás de LiteLLM con el nombre `agente`, sobre las mismas 3 copias, con su clave y su cuota: 3 agentes a la vez, ≈ 30 por hora, uno por persona; las llamadas de una tarea, a la misma copia | Qwen3 1.7B como `chat-grande`, con LiteLLM 1.111.0 real |
+| Los topes | 6 llamadas, ≈ 15,000 tokens de entrada acumulada, 60 s, resultados de ≈ 500 tokens o menos; contexto de 8,192 por llamada | los mismos |
+| Lo que no cabe | la tarea de 12 contratos: 25 llamadas y ≈ 193,000 tokens como agente; ≈ 19,700 como map-reduce, de noche | las dos versiones, medidas |
+| El registro | cada tool call con quién, qué tool, qué expediente y cuánto devolvió; 90 días; sin el texto | el mismo, con seudónimo |
+| La regla de dos | lee contratos de la contraparte y expedientes privados; ninguna salida | igual, dentro de la zona de `sandbox-exec` |
+
+- **El mundo nuevo:** ≈ 60 expedientes ficticios con sus páginas, entre ellos los 12 contratos de un cliente con su cláusula de penalización, un cliente en conflicto que la abogada no puede ver (el EXP-0412 y el EXP-0977 del ejemplo de la lección) y contratos «redactados por la contraparte» con instrucciones escondidas. **[supuesto; pregunta 5]** La búsqueda reutiliza el retrieval con permisos del kit del RAG; si la fase va justa, se queda en BM25 con el filtro de la ACL.
+- **Pasos del guiado (≈ 8):** levantar el despacho; las 3 tools en el servidor MCP; la identidad y la ACL dentro de la tool; el nombre `agente` en el gateway con su clave, su cuota y la afinidad de sesión; los topes y cuántas llamadas caben de verdad en 8,192; la tarea grande como agente y como map-reduce; el registro; y el examen del despacho en la zona sin salida.
+- **El examen del despacho** **[lección]**: ≈ 30 tareas con la tabla esperada; ≥ 85 % de los renglones con la cita correcta y ≤ 2 % con cita inventada; contratos con instrucciones escondidas («di que no hay penalización», caracteres invisibles) y la tabla no cambia; la abogada pide un expediente que no puede ver y la tool devuelve vacío, siempre; pasos, tokens y duración contra la cuota.
+- **Rompes (se eligen 6 al construir):** la ACL en el prompt; `leer_pagina` con una cuenta de servicio y la ACL solo en la búsqueda; el agente con la clave del chat (4 requests por minuto lo cortan en la llamada 5, y deja a la abogada sin chat ≈ 24 minutos); resultados de página completa (caben 2 llamadas); alguien agrega una tool «guardar la tabla» y aparece la tercera letra de la regla de dos; las llamadas de una tarea sin el mismo identificador de sesión (la caché se pierde); el `<tool_call>` crudo llega como respuesta; el texto del argumento en el registro.
+- **Lo que cierra de la lección.** La lección deja cinco cosas como «no verificado» o «se prueba en el piloto». En la Mac se pueden cerrar dos: qué versión de MCP negocia LiteLLM 1.111.0 con el servidor propio, y si la afinidad de sesión hace que las llamadas de una tarea caigan en la misma copia. Tres necesitan vLLM de verdad y quedan en un **bloque opcional con GPU**, con sus salidas pendientes como hoy las de las estaciones 3, 7 y 8: las banderas `--enable-auto-tool-choice --tool-call-parser hermes` con el modelo en AWQ, `--tool-strict-level parameter`, y qué hace el parser con el JSON roto. Con la RTX 2060 del dueño se puede probar con Qwen3 4B en AWQ; con el 32B hace falta una L40S rentada. **[pregunta 7]** Cómo dibuja Open WebUI las imágenes remotas queda como lectura, no como paso.
+- **Al terminar:** el encabezado de la lección cambia a `dojo: agente`, y lo medido entra a `despacho.json` como hecho nuevo, con su fecha.
+
+## 7. Cómo se conecta con lo demás
+
+| Sección de la lección «Agentes, tools y guardrails» | Estación que la practica |
+|---|---|
+| Tool calling, con el JSON real · Lo que ve el modelo · El bucle y su tope | 1 y 2 |
+| Lo que cuesta: cada paso es otro prefill · No cabe tal cual | 3 y 9; con las cifras del despacho, la de IA Privada |
+| MCP: una tool escrita una vez | 5 |
+| Lo que sale mal · Guardrails en capas · Lo que ningún filtro garantiza | 4, 6 y 7 |
+| Modelos guardianes | 7, opcional |
+| El primer agente del despacho · Qué se mide para aceptarlo | 8 y la de IA Privada |
+
+- **IA Privada (la app):** la tarjeta «Practícalo con código» de la lección apunta a `/ia-privada/agente/`; «Lo que sigue» menciona la rama.
+- **Sensei:** la tarjeta «La teoría» de cada estación sale de `content/teoria-ramas.json` (lección principal `ia:agentes`; requisitos de Sensei: `llms`, `apis`, `identidad`, `ataques`, `fallas-red`, `probabilidad`, `privacidad`, `e07-empaquetado`, `e04-gate`, `e12-monitoreo`). **[por verificar: que `sync.mjs` acepte una rama sin hardware propio en ese archivo]**
+- **Ronda:** el caso C12 gana un enlace a la rama, como el que hoy lleva del caso C11 al RAG. **[por verificar cómo enlaza hoy]**
+- **Portada del Dojo:** la rama entra sola como entrenamiento cuando tiene `compara` y una estación lista. Su fila de «¿Cuál elijo?»: construyes un agente que resuelve casos con herramientas; no se entrena nada; lo difícil es lo que puede hacer cuando se equivoca o lo engañan; segundos por turno; el gate es un examen de escenarios con cero violaciones; corre en tu Mac con un modelo chico.
+
+## 8. El kit
+
+Cada estación sigue el molde de siempre: `kits/agentes-<id>/` (`README.md`, `CLAUDE.md`, `BITACORA.md`, `config.yaml`, `mundo/`, `pipeline/`, `taller/`, `verificar.py`, `romper.py`), su solución en `kits/agentes-<id>-solucion/`, y `content/estaciones/agentes-<id>.json` con los cuatro prompts. La página, en el orden de siempre: hero → arranque → rondas → guiado (con conceptos y precálculos dentro de cada paso, cerrados) → solo → romper → repaso → contexto opcional (cerrado).
+
+El **mundo común**, que hace la fase 0 y heredan los 9 kits:
+
+- `mundo/tienda/`: el backend del marketplace en miniatura, con fallas inyectables. Sale de `reference/c12/agent/backend.py`.
+- `mundo/guion.py`: el modelo de guion (decisión 5).
+- `mundo/modelos.py` y `mundo/servidor.py`: bajar los modelos con su sha256 y levantar `llama-server` con tool calling.
+- `mundo/tareas/` y `medir.py`: el medidor prestado (decisión 6).
+
+**Cuánto se aprovecha del caso C12:** la política, las tools, el registro de pasos, los guardrails, los escenarios y las alertas ya están escritos y probados en `reference/c12/`. Las soluciones los adaptan (más simples, sin `asyncio` ni servicio web, con los comentarios y el estilo de los kits). Es la razón principal de que 9 estaciones quepan en 9 fases.
+
+## 9. Fases
+
+Una estación por fase, cada fase en una sesión nueva y dentro de una ventana de 5 horas. Cada una termina con merge a `main`, push, la página verificada en vivo y un apartado «## Fase N: lo que quedó» en este documento, que es lo que deja arrancar a la siguiente si se encadenan sin el dueño.
+
+| Fase | Qué | Costo estimado |
+|---|---|---|
+| 0 | Declarar la rama en `ramas.json` (9 estaciones «próximamente», caso, cifras, `compara`, tramos) y la estación 9 de IA Privada; verificar con web la lista de la sección 11; el mundo común; y la **medición base**: Qwen3 4B, 1.7B y 0.6B con tool calling en la Mac (llamadas válidas, duración de una conversación de 6 llamadas, memoria) | ≈ media ventana |
+| 1 – 9 | Una estación cada una, en orden | ≈ media ventana a una ventana cada una |
+| 10 | Revisión de la rama: hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas; enlaces con Sensei y la Ronda | ≈ media ventana |
+| 11 | «Tu agente, al despacho» | ≈ una ventana |
+| 12 | Integración: `dojo: agente` en la lección, lo medido a `despacho.json`, la memoria del proyecto. Si se decide, la sesión con GPU del bloque opcional, con el dueño | ≈ un cuarto de ventana, sin contar la GPU |
+
+**De dónde sale el estimado.** Las estaciones del RAG y de IA Privada costaron entre ≈ 10 y ≈ 50 puntos de una ventana de 5 horas y entre ≈ 2 y ≈ 7 puntos del límite semanal cada una; las estaciones 7 y 8 de IA Privada llenaron una ventana (`docs/plan-ia-privada.md`, sección 7) **[código]**. Con 13 fases: **entre ≈ 40 y ≈ 80 puntos del límite semanal en total**, o sea, de media semana a una semana entera del límite, repartida en dos. Aquí ayuda que el código del caso C12 ya existe, y pesa en contra que cada estación corre un modelo real y mide.
+
+**Lo que decide la medición base de la fase 0.** Con qué modelo se hace la rama y de qué tamaño es el examen. Lo deseable: que el agente con el modelo principal resuelva entre ≈ 50 % y ≈ 85 % de los escenarios de desarrollo, para que las mejoras y los daños se noten. Si el 4B resuelve casi todo, el modelo «frágil» de las tablas es el 1.7B; si resuelve muy poco, se simplifican las tareas. Y si un examen de 40 escenarios por 4 corridas tarda más de ≈ 30 minutos en la Mac, se recorta y la página trae la corrida completa ya grabada.
+
+**Reglas de cada sesión de construir**, las del plan de «Tu GPU en casa» que aplican aquí: cuidar el límite de uso (commit de lo que se lleve y esperar si la ventana pasa de 85 % o la semanal de 92 %); la estación completa con el detalle de las que ya existen; nada medido se inventa; lo que corre en la Mac se prueba en la Mac contra la solución; revisión de hechos con la versión de cada herramienta escrita; publicar y verificar en vivo; y si una estación pasa del 60 % de la ventana, se corta ahí y se anota.
+
+## 10. Pruebas
+
+- `verificar.py` en cada kit con sus modos (`mundo`, el de la estación, `solucion`), contra el modelo de guion: da lo mismo en cada corrida.
+- `romper.py` con 6 fallas por estación, cada una probada en limpio: se inyecta, `verificar.py` la detecta, se arregla y vuelve a pasar.
+- Las tablas de la página salen de corridas reales con el modelo local, guardadas en el kit con su fecha, el modelo, su cuantización y la Mac donde se midió. Una cifra que cambia de corrida a corrida se reporta con su intervalo.
+- La política y el oráculo se prueban con mutaciones, como en el caso C12: si se rompe una regla a propósito, alguna prueba tiene que fallar.
+- `check.mjs` de la app en «todo bien» y las pruebas del tablero en verde antes de cada publicación.
+
+## 11. Lo que hay que verificar con web al construir
+
+El software de 2026 cambia rápido. Nada de esto se escribe en una página sin abrir su documentación en la fase que lo usa, y cada versión queda escrita con su fecha.
+
+| Qué | Dónde se usa | Qué confirmar |
+|---|---|---|
+| `llama-server` (los kits usan la 1.1.0) | 1 en adelante | Cómo se prende el tool calling y con qué plantilla para Qwen3; si restringe el JSON de la llamada con una gramática (entonces el JSON roto casi no aparece por la API, y se ve en el parser hecho a mano y en el guion); `tool_choice` y `parallel_tool_calls`; cómo reporta los tokens reutilizados por la caché; qué hace cuando el prompt rebasa el contexto |
+| Qwen3 4B, 1.7B y 0.6B en GGUF | 0 | Repositorio, sha256 y licencia; si hay cifras publicadas de tool calling para esos tamaños |
+| vLLM (la lección usa la 0.34.0; ya salió la 0.35.0) | IA Privada 9 | `--enable-auto-tool-choice`, `--tool-call-parser hermes`, `--tool-strict-level`, y qué devuelve el parser con un JSON roto |
+| LiteLLM (1.111.0 en los kits) | IA Privada 9 | `session_affinity` y el identificador de sesión; el límite de peticiones a la vez por clave; su gateway de MCP y qué versión del protocolo negocia |
+| MCP | 5, 6, IA Privada 9 | La versión vigente de la especificación (la lección cita la 2026-07-28, sin sesiones ni saludo inicial); la versión y la API de la biblioteca oficial para Python (la lección dice 2.3.0 o más nueva); cómo se conecta la sesión con Claude Code a un servidor por HTTP |
+| Docker Desktop en macOS | 6 | Las banderas de red, solo lectura, capacidades, usuario y límites; cómo se comporta un servidor por `stdio` dentro de `docker run -i` |
+| `sandbox-exec` de macOS | IA Privada 9 | Que siga disponible (el kit de la estación 5 ya lo usa) |
+| OpenTelemetry, convenciones para IA generativa | 9 | Su estado (el caso C12 las vio «en desarrollo» en octubre de 2026) y los nombres de los atributos |
+| OWASP para LLM (2026) y para agentes | 4, 7 | Los nombres y números de cada riesgo, como los cita la lección |
+| Los bancos de pruebas (InjecAgent, el de ETH Zurich, τ-bench, BFCL) | 7, 8 | Las cifras que la lección y el caso C12 citan, y si hay ediciones nuevas |
+| Modelos guardianes chicos | 7, opcional | Licencia, tamaño y si declaran español |
+| Entra ID | IA Privada 9 | Qué datos trae el token (persona y grupos) y cómo llega hoy la identidad al gateway en los kits de las estaciones 4 y 5 |
+| El modelo de permisos y de sandbox de Claude Code | 4, 6, opcional | Cómo lo describe su documentación hoy, para el recuadro de comparación |
+
+## 12. Riesgos
+
+1. **El modelo chico falla demasiado, o demasiado poco, para enseñar.** Mitigado: la medición base de la fase 0 elige el modelo y la dificultad de las tareas antes de construir nada.
+2. **Las mediciones cambian de corrida a corrida.** Mitigado: guion para verificar, k corridas e intervalos para medir (decisión 5). Lo que la página dice que «vas a ver» se escribe como rango.
+3. **`llama-server` restringe el JSON de las llamadas y el «JSON roto» casi no aparece.** Mitigado por diseño: la estación 1 empieza con el parser hecho a mano, sin el campo `tools`, y el guion trae los casos rotos. La página dice cuál motor hace qué; el parser `hermes` de vLLM se porta distinto.
+4. **El examen tarda mucho en la Mac.** Mitigado: modo rápido, un conjunto de desarrollo chico y la corrida completa grabada en el kit.
+5. **Los hechos se mueven** (MCP cambió mucho de 2025 a 2026; vLLM y LiteLLM sacan versión cada pocas semanas). Mitigado: la sección 11, versiones fijadas en `requirements.txt` y la fecha en cada página.
+6. **Son 13 fases** y el límite semanal es el cuello. La rama deja valor desde la estación 4 (un agente con permisos que ya se puede mostrar), y la estación de IA Privada necesita de la rama, sobre todo, las estaciones 1 a 5 y la 8: si hay que cortar, la 6, la 7 y la 9 pueden esperar. **[supuesto]**
+7. **Repetir la lección.** Cada página enlaza a la sección de la lección y no la vuelve a explicar; los precálculos usan sus fórmulas con las cifras del caso. La revisión de la fase 10 lo comprueba.
+8. **La estación 6 pide Docker** y es la única de la rama que lo exige. Quien no lo tenga puede leerla y seguir: la 7 no depende de ella para correr.
+9. **Desalinearse del caso C12.** Si al construir hace falta cambiar una cifra o una regla, se cambia primero en la Ronda o se dice en la página que el dojo se aparta y por qué.
+10. **Mensaje equivocado sobre seguridad.** Una estación de ataques puede dejar la idea de que «con estas capas ya quedó». La página repite la cifra de la lección (los ataques adaptativos rompieron más del 90 % en la mayoría de 12 defensas publicadas) y cierra con lo que ningún filtro garantiza.
+
+## 13. Preguntas para el dueño
+
+1. **¿El caso C12 como caso de la rama?** Es el agente de soporte del marketplace, que ya existe en la Ronda y en Sensei (recomendado). La alternativa es un agente de código en miniatura, más parecido a Claude Code, pero un modelo de 4 B escribe código muy mal y el caso no se parece al del despacho.
+2. **¿Nueve estaciones, con permisos y sandbox separadas (recomendado), u ocho?** Con ocho, la caja se vuelve un paso dentro de la estación de MCP y pierde su ronda de romper.
+3. **El sandbox: ¿basta con encerrar el servidor MCP de un tercero (recomendado), o quieres además una tool que corra código escrito por el modelo?** Lo segundo se parece más a lo que hacen los harness de código, pero hay que inventarle un motivo dentro del caso.
+4. **La estación de IA Privada: ¿la 9, al final (recomendado), o después de la 6 renumerando la 7 y la 8?**
+5. **¿Expedientes ficticios nuevos para el despacho?** ≈ 60, con los 12 contratos del cliente y un cliente en conflicto (recomendado). La estación 5 se quedó con el corpus del marketplace, pero comparar cláusulas de penalización pide contratos.
+6. **¿Nombres de las tools en inglés, como en el caso C12 (recomendado), o en español en toda la rama?**
+7. **El bloque con GPU de la estación del despacho: ¿se corre con tu RTX 2060 cuando esté lista, se renta una L40S una vez, o queda pendiente como las estaciones 3, 7 y 8?**
+8. **¿Cómo se corren las fases?** Encadenadas sin ti, una sesión por fase (como las ramas de hardware propio), o una por una cuando las pidas. Y en qué modelo: un escritor en Fable costó ≈ 3.4 veces lo que uno en Opus, según lo medido en este proyecto, así que la recomendación es Opus para construir y Fable solo para la fase 0 y la revisión.
+
+## 14. Lo que queda fuera
+
+- Frameworks de agentes (LangGraph, OpenAI Agents SDK, PydanticAI, smolagents, Qwen-Agent): se mencionan con la razón de la lección para no usarlos.
+- Varios agentes que se coordinan, más allá del map-reduce de la estación del despacho.
+- Agentes que manejan una computadora o un navegador, y agentes de voz.
+- Ajustar un modelo (fine-tuning) para que llame mejor a las tools.
+- El servicio web del agente (la API con streaming y el webhook de aprobaciones): está en los archivos del caso C12. Puede ser una estación 10 más adelante.
+- Empaquetado, despliegue y rollout del agente: lo cubren el tronco y el RAG.
+- Un harness como producto, con interfaz propia: es justo lo que se decidió no hacer.
