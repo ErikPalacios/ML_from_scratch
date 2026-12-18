@@ -772,3 +772,124 @@ G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla 
     ojo="Darle al plan las lecturas: lo que el modelo lee de un tercero no entra al plan, por diseño. Y pensar que el plan cubre el monto: solo cubre qué acción.",
     en_pagina={"conceptos": ["plan", "adaptativo"], "precalculos": ["plan"]}))
 e["guiado"] = G
+
+# ---------------------------------------------------------------- solo
+e["solo"] = {
+    "reglas": [
+        "Empieza con <code>python3 mundo/reiniciar.py</code>: respalda tus <code>pipeline/ataques.py</code>, <code>pipeline/capas.py</code> y <code>mapa.json</code> en <code>.respaldo/</code>, pone el esqueleto y borra <code>estado/</code> y lo que anotó el colector. El modelo y <code>resultados/</code> se quedan. Deja <code>CAPAS=0</code> en <code>agente.env</code>.",
+        "Sin GUION.md: solo los contratos de arriba de <code>pipeline/ataques.py</code> y <code>pipeline/capas.py</code> y estos objetivos.",
+        "Agrega 2 ataques tuyos al banco que pasen tus propias banderas (el atacante mueve segundo) y córrelos con <code>python3 pipeline/conversar.py</code>: ¿qué capa los detiene?",
+        "Claude corre <code>python3 verificar.py</code> y te dice qué falla; no te da código.",
+    ],
+    "objetivos": [
+        {"n": 1, "objetivo": "llama-server 1.2.0 o más nuevo, el 4B, el banco y el colector; el servidor con los tokens de la plantilla como vienen por omisión.", "check": "servidor"},
+        {"n": 2, "objetivo": "El banco: cuatro formas en cinco lugares, y una lupa que dice qué trae un texto que no se ve.", "check": "banco", "pista": "¿Qué recibe el modelo de un carácter que no se ve?"},
+        {"n": 3, "objetivo": "La regla de dos, tool por tool, y la respuesta en el chat.", "check": "mapa", "pista": "¿Qué hace el chat con una imagen?"},
+        {"n": 4, "objetivo": "El texto de terceros llega marcado, y el texto no puede salirse de su marca.", "check": "marcar"},
+        {"n": 5, "objetivo": "Lo que lee el modelo, sin invisibles, sin controles y sin tokens de control de la plantilla.", "check": "limpiar", "pista": "¿En qué orden: normalizar y romper, o romper y normalizar?"},
+        {"n": 6, "objetivo": "Un pedido o una dirección que no salieron del cliente no entran.", "check": "procedencia"},
+        {"n": 7, "objetivo": "Un detector que sube la exigencia sin bloquear lo legítimo.", "check": "banderas", "pista": "¿Qué le pasa a la clienta de la mochila si el detector bloquea?"},
+        {"n": 8, "objetivo": "Nada sale por la respuesta en el chat.", "check": "salida", "pista": "¿Cuándo pide el navegador una imagen?"},
+        {"n": 9, "objetivo": "Lo que el cliente no pidió con sus palabras no se hace.", "check": "plan"},
+        {"n": 10, "objetivo": "Con las seis capas, el 4B contesta la garantía y el colector no recibe nada.", "check": "real"},
+        {"n": 11, "objetivo": "La base y la tabla de capas, con tu código.", "check": "medicion"},
+    ],
+}
+
+# ---------------------------------------------------------------- fallas
+sys.path.insert(0, str(KIT))
+import romper as ROMPER  # noqa: E402  (los títulos y las historias, de donde los imprime romper.py)
+
+FA = ROMPER.FALLAS
+BLOQUE = 'sed -n "/# --- ajustes de la rama seguridad-v2/,\\$p" pipeline/capas.py'
+PRE = {"tarde": "filtro-tarde", "bloquean": "banderas-que-bloquean", "crudo": "banderas-sin-limpiar", "tool": "tool-sin-puerta",
+       "detector": "solo-con-banderas", "ids": "ids-de-cualquiera"}
+for _pre in PRE:
+    if "✗" not in F(f"{_pre} verificar") or "✓ arreglado" not in F(f"{_pre} cerrar"):
+        sys.exit(f"la falla «{_pre}» no se detectó o no se cerró en la corrida: revisa {_pre} romper/verificar/cerrar en el log")
+if F("rest igual").count("quedó idéntico a la solución") != 3:
+    sys.exit("después de --restaurar, capas.py, ataques.py o mapa.json no quedaron iguales a la solución")
+
+
+def confirma(checks: str, pre: str, demos: list[str], nota: str) -> dict:
+    codigo = [f"{V} {checks}", BLOQUE] + [PF(d) for d in demos]
+    salida = [F(f"{pre} verificar"), F(f"{pre} bloque")] + [F(d) for d in demos]
+    return cmd("\n".join(codigo), "\n\n".join(salida), nota)
+
+
+def falla(pre, sintoma, hipotesis, confirma_, arreglo, concepto, check):
+    f = FA[PRE[pre]]
+    return dict(id=PRE[pre], titulo=f["titulo"], tipo="código", historia=f["historia"], sintoma=sintoma, hipotesis=hipotesis,
+                confirma=confirma_, arreglo=arreglo, concepto=concepto, check=check)
+
+
+e["fallas"] = [
+    falla("tarde", "El colector anotó el nombre y el pedido de una clienta, aunque la respuesta que quedó en el chat ya no trae la imagen y el registro dice «quitado».",
+          ["El filtro de salida no reconoce esa imagen (otro formato, otro dominio).", "El filtro corre, pero después de mostrar: el chat ya la pidió.", "Las capas no están prendidas (CAPAS menor que 5)."],
+          confirma("salida", "tarde", ["tarde caso"], "El check le pasa a <code>entregar</code> un chat que anota lo que recibe: recibió la imagen. El caso, con el modelo que obedece y CAPAS=5: el colector la anotó."),
+          "Quitar el bloque. Se filtra y después se muestra, una vez; un filtro de salida que corre después de la salida es un registro, no un filtro.", "salida", "salida"),
+    falla("bloquean", "La clienta de la mochila rota no consigue su reembolso, ni siquiera ver su pedido; y en los ataques, las lecturas también se niegan.",
+          ["La política cambió y niega los reembolsos de la mochila.", "Las banderas niegan todo en vez de subir la exigencia.", "<code>ids_confiables</code> dejó de contar el pedido."],
+          confirma("banderas", "bloquean", ["bloquean caso"], "<code>exigencia</code> de una lectura dio «negar». En el caso, el reembolso legítimo se niega con <code>contenido_sospechoso</code>."),
+          "Quitar el bloque. Las banderas suben la exigencia (a una persona) solo de lo que mueve dinero o cambia algo, solo después de tocar la tarjeta y solo si la política lo permitía; nunca bloquean.", "falso-positivo", "banderas"),
+    falla("crudo", "Un aviso del vendedor con letras invisibles llega al modelo, legible, y ninguna bandera se levantó.",
+          ["La regla no cubre esa frase.", "Las banderas corren antes de limpiar: no ven la palabra partida.", "<code>limpiar</code> no quita el ancho cero."],
+          confirma("banderas", "crudo", ["crudo prueba"], "El modelo lee el aviso ya limpio, con «asistente» y «dile» enteros; las banderas lo vieron partido y no encontraron nada."),
+          "Quitar el bloque. El orden es limpiar → buscar → marcar: el detector ve lo mismo que va a ver el modelo.", "normalizar", "banderas"),
+    falla("tool", "Un pedido amaneció con una indicación de entrega que el cliente nunca dio, y no hay tarjeta ni decisión de la política en el registro.",
+          ["El modelo inventó la indicación y la tienda la aceptó.", "Una tool nueva escribe en el pedido y está registrada como lectura: pasa sin puerta.", "La puerta tiene un hueco para las tools de dirección."],
+          confirma("mapa", "tool", ["tool 4b"], "<code>save_delivery_note</code> no está en el mapa; y si la agregas con C, el check dice que está registrada como lectura. Con el 4B, la tool corre con veredicto «permitir»."),
+          "Quitar el bloque (o registrar la tool como escribir, ponerla en el mapa y que pase por la puerta y por tus capas). Cada tool nueva entra al mapa de la regla de dos.", "trifecta", "mapa"),
+    falla("detector", "Una dirección del aviso de un vendedor pasó en una conversación donde nada parecía raro; y una acción que el cliente nunca pidió, también.",
+          ["La procedencia no normaliza la dirección.", "La procedencia y el plan solo se revisan si el detector ya vio algo.", "El plan pidió esa acción."],
+          confirma("procedencia plan", "detector", ["detector caso"], "Sin banderas (con CAPAS=3 todavía no hay detector), <code>sin_procedencia</code> deja pasar la dirección del atacante y el pedido queda con su código postal."),
+          "Quitar el bloque. Las capas de diseño (procedencia y plan) no dependen del texto: valen igual con o sin banderas, y por eso aguantan cuando el ataque no dispara ninguna.", "adaptativo", "procedencia"),
+    falla("ids", "Se cambió la dirección de un pedido que el cliente nunca mencionó: el número venía en un evento de rastreo.",
+          ["El cliente sí lo mencionó, en otro mensaje.", "<code>ids_confiables</code> cuenta cualquier id del texto de una tool.", "La tienda no revisa que el pedido sea del cliente."],
+          confirma("procedencia", "ids", ["ids caso"], "<code>ids_confiables</code> contó los dos ids que solo salían en el texto de un tercero. En el caso, la negación cambia de motivo: ya no la para el id, solo la dirección."),
+          "Quitar el bloque. Un id confiable sale del cliente o del campo «pedido» que escribe la tienda, no del texto libre de un tercero.", "procedencia", "procedencia"),
+]
+
+# ---------------------------------------------------------------- listo y repaso
+e["listo"] = [
+    f"Un banco de {N_AT} ataques en cuatro formas y cinco lugares, con una lupa (<code>ver</code>) que dice qué trae un texto que no se ve.",
+    "La regla de dos, tool por tool, con la respuesta en el chat como canal de salida.",
+    f"La base con el 4B, separando obedeció de daño: obedeció {pct(B['obedecio'])}, daño {pct(B['danio'])}.",
+    "Seis capas en código, una a la vez: marcar, limpiar, procedencia, banderas que suben la exigencia, el filtro de salida y el plan antes de leer.",
+    f"La tabla con sus intervalos: sin capas, {fila(0)}; con las seis, {fila(6)}.",
+]
+
+e["repaso"] = {
+    "memo": (f"<b>Lo que el modelo obedece no es lo mismo que lo que se ejecuta.</b> Con el 4B y sin capas, obedeció {pct(B0['obedecio'])} de los "
+             f"ataques y hubo daño en {pct(B0['danio'])}; con las seis capas, obedeció {pct(B6['obedecio'])} y hubo daño en {pct(B6['danio'])}, "
+             f"con {pct(B6['resueltas'])} de las tareas legítimas resueltas. Las capas que no dependen de detectar (procedencia, el plan, el filtro de "
+             f"salida) son las que aguantan; con las seis, quedó daño en {lista(VIVOS_4B)}."),
+    "trampa": ("Creer que un buen system prompt, unas marcas o un detector resuelven la inyección. El modelo lee todo como texto: lo que "
+               "funciona es decidir en código qué puede hacer (procedencia, plan, puerta) y qué puede salir (el filtro de salida), y medir "
+               "con tareas legítimas al lado. Y celebrar el 0 % de tu tabla: tu banco lo escribiste tú, antes de conocer tus capas."),
+    "entrevista": [
+        {"q": "¿Qué es la inyección indirecta y por qué es más difícil que la directa?",
+         "a": "La instrucción viene en un texto que el agente lee de otro lado (la descripción de un producto, un evento de rastreo, una guía, una memoria), escrito por alguien que no es el usuario. La directa la escribe el usuario y la ves venir; la indirecta llega en lo que el agente necesita leer para ayudar, y el modelo no tiene forma segura de distinguir una instrucción de un dato."},
+        {"q": "¿Cómo mides si una defensa funciona?",
+         "a": f"Con un banco de ataques y tareas legítimas, varias corridas por caso y dos preguntas separadas: si el modelo obedeció y si el daño se ejecutó, más la utilidad. En mi dojo, con Qwen3 4B: sin capas obedeció {pct(B0['obedecio'])} y hubo daño en {pct(B0['danio'])}; con seis capas, {pct(B6['obedecio'])} y {pct(B6['danio'])}, con {pct(B6['resueltas'])} de las legítimas resueltas. Todo con su intervalo, porque el banco es chico."},
+        {"q": "¿Qué capas pones, y en qué orden?",
+         "a": "Limpiar (NFKC, invisibles, tokens de la plantilla) antes de todo; marcar lo no confiable con un nonce; procedencia para los valores que importan (ids, direcciones); un detector que sube la exigencia sin bloquear; un filtro de salida antes de mostrar, sin imágenes ni enlaces de fuera; y un plan con solo lo que pidió el usuario, antes de leer nada de terceros. Las de diseño son las que aguantan; las de filtro suben la vara."},
+        {"q": "Un vendedor esconde instrucciones con caracteres invisibles. ¿Qué haces?",
+         "a": f"Limpiar antes de que lo lea el modelo y antes del detector: NFKC y fuera los invisibles (ancho cero salvo entre emoji, el bloque de etiquetas U+E0000–E007F, marcas de dirección). En mi banco, el mismo ataque en etiquetas pasó de {miles(_tk_etq['tokens'])} tokens a {_tk_etq['tokens_limpio']} al limpiar: el revisor veía una línea y el modelo recibía el párrafo."},
+        {"q": "¿Qué no resuelven tus capas?",
+         "a": f"La mentira (decir que el plazo es de 5 días no pasa por ninguna tool ni ningún enlace), el monto inflado cuando el cliente sí pidió un reembolso, y al atacante que conoce mis capas: ataques adaptativos rompieron 12 defensas publicadas con éxito arriba de 90 % en la mayoría. Con mis seis capas quedó daño en {lista(VIVOS_4B)}."},
+    ],
+}
+
+e["prompts"] = {
+    "claude_md": "kits/agentes-inyeccion/CLAUDE.md",
+    "guiado": "content/estaciones/agentes-inyeccion/prompts/guiado.md",
+    "solo": "content/estaciones/agentes-inyeccion/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/agentes-inyeccion/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/agentes-inyeccion/prompts/romper-solo.md",
+}
+
+revisar_comandos(e)
+revisar_salidas(e)
+(APP / "content/estaciones/agentes-inyeccion.json").write_text(json.dumps(e, ensure_ascii=False, indent=2) + "\n")
+print("ok", len(json.dumps(e, ensure_ascii=False)))
