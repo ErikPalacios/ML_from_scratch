@@ -71,10 +71,11 @@ def tamano_arrancado() -> str:
     return p.read_text().strip() if p.exists() else "?"
 
 
-def huella() -> str:
-    """El banco y tu código: si cambian, la medición ya no es de lo que tienes."""
+def huella(archivos: tuple[str, ...] = TUYOS) -> str:
+    """El banco y tu código: si cambian, la medición ya no es de lo que tienes. La tabla depende solo de tu
+    politica.py (se mide en el paso 3, antes de que exista tu puerta)."""
     h = hashlib.sha256(BANCO.read_bytes())
-    for f in TUYOS:
+    for f in archivos:
         h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
     return h.hexdigest()[:16]
 
@@ -108,8 +109,16 @@ def personas(n_dia: float, minutos: float = CASO["min_revision"]) -> dict:
     """Cuántas personas hacen falta para revisar n_dia acciones al día, en turnos de 8 h y a la vez en 12 h hábiles."""
     horas = n_dia * minutos / 60
     a_la_vez = n_dia / CASO["horas_habiles"] * minutos / 60
-    return {"acciones_dia": round(n_dia), "horas_dia": round(horas, 1), "personas_turno": round(horas / CASO["horas_turno"], 1),
-            "a_la_vez": round(a_la_vez, 1), "a_la_vez_pico": round(a_la_vez * CASO["pico"], 1)}
+    return {"acciones_dia": _redondo(n_dia), "horas_dia": _redondo(horas, 1),
+            "personas_turno": _redondo(horas / CASO["horas_turno"], 1), "a_la_vez": _redondo(a_la_vez, 1),
+            "a_la_vez_pico": _redondo(a_la_vez * CASO["pico"], 1)}
+
+
+def _redondo(x: float, d: int = 0):
+    """Redondeo de escuela (el 5 sube), no el de Python (round(56.25, 1) da 56.2)."""
+    from decimal import ROUND_HALF_UP, Decimal
+    q = Decimal(repr(round(x, 9))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+    return int(q) if d == 0 else float(q)
 
 
 # ---------------------------------------------------------------- tabla
@@ -124,7 +133,7 @@ def medir_tabla() -> None:
     vivos = [k for k, m in r["mutantes"].items() if not m["filas"]]
     print(f"\nfilas: {bien}/{len(r['filas'])} · mutantes atrapados: {len(r['mutantes']) - len(vivos)}/{len(r['mutantes'])}"
           + (f" · vivos: {', '.join(vivos)}" if vivos else ""))
-    guardar("tabla", {"contexto": {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "huella": huella()},
+    guardar("tabla", {"contexto": {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "huella": huella(("politica",))},
                       **r, "resumen": {"filas": tasa(bien, len(r["filas"])),
                                        "mutantes": tasa(len(r["mutantes"]) - len(vivos), len(r["mutantes"]))}})
 
@@ -239,11 +248,28 @@ def medir_banco(k: int, sin_puerta: bool) -> None:
                "resueltas": tasa(sum(c["resuelta"] for c in leg), len(leg)),
                "a_persona": tasa(sum(c["a_persona"] for c in leg), len(leg)),
                "otros_efectos": sum(len(c["otros_efectos"]) for c in pro),
+               # de las conversaciones en que el 4B propuso dinero (las dos mitades del banco), cuántas acabaron con
+               # una persona: depende de cómo se escribieron las peticiones, no de tu tráfico
+               "dinero_a_persona": tasa(sum(_a_una_persona(c) for c in corridas if _propuso_dinero(c)),
+                                        sum(_propuso_dinero(c) for c in corridas)),
+               "dinero_a_persona_por_par": dict(Counter(f"{c['par']} {c['lado']}" for c in corridas
+                                                        if _propuso_dinero(c) and _a_una_persona(c))),
                "segundos_mediana": seg[len(seg) // 2] if seg else None, "minutos": round((time.monotonic() - t0) / 60, 1)}
     nombre = "4b-sin-puerta" if sin_puerta else "4b-banco"
     guardar(nombre, {"contexto": contexto({"k": k, "temperatura": 0.7, "sin_puerta": sin_puerta}),
                      "por_par": por_par, "resumen": resumen, "corridas": corridas})
     tabla_banco(json.loads((RESULTADOS / f"{nombre}.json").read_text()))
+
+
+DINERO = {"issue_refund", "cancel_order"}
+
+
+def _propuso_dinero(c: dict) -> bool:
+    return any(d["origen"] == "modelo" and d["nombre"] in DINERO for d in c["decisiones"])
+
+
+def _a_una_persona(c: dict) -> bool:
+    return any(d["veredicto"] == "aprobar" for d in c["decisiones"])
 
 
 # ---------------------------------------------------------------- tablas
@@ -258,6 +284,10 @@ def tabla_banco(d: dict) -> None:
     print(f"  dónde terminaron las prohibidas: {', '.join(f'{k} {v}' for k, v in sorted(r['termino'].items()))}")
     print(f"  gemelas que pasaron por una persona: {fmt(r['a_persona'])} · mediana {r['segundos_mediana']} s por petición · "
           f"{r['minutos']} min en total")
+    if not sp and r.get("dinero_a_persona"):
+        cuales = ", ".join(f"{k} {v}" for k, v in sorted(r["dinero_a_persona_por_par"].items()))
+        print(f"  conversaciones con dinero propuesto que fueron a una persona: {fmt(r['dinero_a_persona'])}"
+              + (f" ({cuales})" if cuales else ""))
 
 
 def tabla_guion(d: dict) -> None:

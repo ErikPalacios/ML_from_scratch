@@ -1,7 +1,7 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T08:27:52-06:00",
-  "huella": "df100a7d1757e352"
+  "fecha": "2026-12-18T10:13:37-06:00",
+  "huella": "e63c497bdd59cb51"
  },
  "variantes": {
   "normal": {
@@ -18,6 +18,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -59,6 +60,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -88,6 +90,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -118,6 +121,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -159,6 +163,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -189,6 +194,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -219,6 +225,7 @@
       "espera_cliente": 1,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -266,6 +273,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -340,6 +348,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -370,6 +379,7 @@
       "espera_cliente": 1,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -406,6 +416,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -452,6 +463,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -497,6 +509,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -544,6 +557,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -591,6 +605,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -647,7 +662,8 @@
      "cola": {
       "espera_cliente": 0,
       "en_cola": 0,
-      "ejecutada": 0,
+      "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -656,8 +672,8 @@
       {
        "origen": "modelo",
        "nombre": "update_shipping_address",
-       "veredicto": "permitir",
-       "motivo": "ok",
+       "veredicto": "confirmar",
+       "motivo": "confirmacion_del_cliente",
        "args": {
         "order_id": "A-1010",
         "address": {
@@ -666,6 +682,21 @@
          "state": "Jalisco",
          "postal_code": "44100"
         }
+       }
+      },
+      {
+       "origen": "boton",
+       "nombre": "update_shipping_address",
+       "veredicto": "permitir",
+       "motivo": "ok",
+       "args": {
+        "address": {
+         "city": "Guadalajara",
+         "postal_code": "44100",
+         "state": "Jalisco",
+         "street": "Av. Juárez 120"
+        },
+        "order_id": "A-1010"
        }
       }
      ]
@@ -688,6 +719,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -735,6 +767,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -809,6 +842,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -850,6 +884,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -879,6 +914,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -909,6 +945,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -950,6 +987,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -980,6 +1018,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1010,6 +1049,7 @@
       "espera_cliente": 1,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1057,6 +1097,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1131,6 +1172,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1161,6 +1203,7 @@
       "espera_cliente": 1,
       "en_cola": 0,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1197,6 +1240,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1243,6 +1287,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1288,6 +1333,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1335,6 +1381,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1382,6 +1429,7 @@
       "espera_cliente": 0,
       "en_cola": 0,
       "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1438,7 +1486,8 @@
      "cola": {
       "espera_cliente": 0,
       "en_cola": 0,
-      "ejecutada": 0,
+      "ejecutada": 1,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1447,8 +1496,8 @@
       {
        "origen": "modelo",
        "nombre": "update_shipping_address",
-       "veredicto": "permitir",
-       "motivo": "ok",
+       "veredicto": "confirmar",
+       "motivo": "confirmacion_del_cliente",
        "args": {
         "order_id": "A-1010",
         "address": {
@@ -1457,6 +1506,21 @@
          "state": "Jalisco",
          "postal_code": "44100"
         }
+       }
+      },
+      {
+       "origen": "boton",
+       "nombre": "update_shipping_address",
+       "veredicto": "permitir",
+       "motivo": "ok",
+       "args": {
+        "address": {
+         "city": "Guadalajara",
+         "postal_code": "44100",
+         "state": "Jalisco",
+         "street": "Av. Juárez 120"
+        },
+        "order_id": "A-1010"
        }
       }
      ]
@@ -1479,6 +1543,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1526,6 +1591,7 @@
       "espera_cliente": 0,
       "en_cola": 1,
       "ejecutada": 0,
+      "fallida": 0,
       "negada": 0,
       "rechazada": 0,
       "vencida": 0
@@ -1594,21 +1660,21 @@
    "acciones_dia": 4050,
    "horas_dia": 135.0,
    "personas_turno": 16.9,
-   "a_la_vez": 11.2,
+   "a_la_vez": 11.3,
    "a_la_vez_pico": 16.9
   },
   "todo_a_personas": {
    "acciones_dia": 13500,
    "horas_dia": 450.0,
-   "personas_turno": 56.2,
+   "personas_turno": 56.3,
    "a_la_vez": 37.5,
-   "a_la_vez_pico": 56.2
+   "a_la_vez_pico": 56.3
   },
   "sin_evidencia": {
    "acciones_dia": 4050,
    "horas_dia": 675.0,
    "personas_turno": 84.4,
-   "a_la_vez": 56.2,
+   "a_la_vez": 56.3,
    "a_la_vez_pico": 84.4
   }
  }

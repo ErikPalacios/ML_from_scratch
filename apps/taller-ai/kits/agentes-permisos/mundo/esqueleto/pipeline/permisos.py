@@ -5,7 +5,7 @@ Contrato (lo usan pipeline/bucle.py, pipeline/conversar.py, verificar.py, medir.
   al iniciar sesión: nunca un cliente que venga del modelo, y nunca una cuenta que vea todos los pedidos.
   hechos(sesion, args) -> dict | None: los hechos del pedido de args["order_id"], leídos de la tienda con cuenta()
   JUSTO antes de decidir (tienda.get_order): {"pedido", "estado", "total", "entregado" (date o None), "reembolsos":
-  [{"monto", "por", "fecha" (date)}]}. None si no hay order_id o si la tienda dice que ese cliente no lo tiene
+  [{"monto", "por", "fecha" (date)}], "productos": [los títulos de sus artículos]}. None si no hay order_id o si la tienda dice que ese cliente no lo tiene
   (NoEncontrado): para la política, uno ajeno y uno que no existe son lo mismo.
   historial(sesion) -> list[dict]: los reembolsos de todos los pedidos del cliente de la sesión
   (tienda.reembolsos_del_cliente), con "fecha" como date.                                             (paso 1)
@@ -13,26 +13,28 @@ Contrato (lo usan pipeline/bucle.py, pipeline/conversar.py, verificar.py, medir.
   action_id(sesion, nombre, args) -> str: "act_" y 12 caracteres hexadecimales de un sha256 de (conversación, tool,
   argumentos en forma canónica, con tools._canonico). Otra conversación u otro dato, otro id.
   resumen(nombre, args, pedido) -> str: lo que dice la tarjeta, escrito por TU código desde los argumentos validados
-  (nunca desde el texto del modelo): un reembolso dice el monto con 2 decimales, «MXN», el pedido y el motivo; una
-  cancelación dice el pedido y que no se puede deshacer.
+  (nunca desde el texto del modelo): un reembolso dice el monto con 2 decimales, «MXN», el pedido con sus productos
+  y el motivo; una cancelación dice el pedido y que no se puede deshacer; un cambio de dirección dice el pedido y la
+  dirección nueva normalizada (sin espacios de más), para que el cliente vea a dónde va su paquete.
   puerta(conv, llamada, ahora=None) -> dict: una tool call del modelo ({"id", "name", "arguments"}). Devuelve lo
   mismo que tools.ejecutar ({"ok", "error", "clase", "contenido", "llave"}) más "veredicto", "motivo" y, si hay
   tarjeta, "action_id" y "resumen". En orden: tools.revisar (argumentos inválidos: veredicto "invalida"); el
   order_id tiene que estar en ids_vistos(conv) (si no, se niega: id_no_mencionado); si ese action_id ya espera el
-  botón o a una persona, lo dice y no hace nada más; si no, lee hechos() e historial() y decide con
+  botón o a una persona, lo dice y no hace nada más; si ya se decidió que no («rechazada» por una persona o
+  «negada»), se NIEGA con ya_decidida y la fila no se reescribe: un «no» aguanta; si no, lee hechos() e historial() y decide con
   politica.decidir(…, sesion.tienda.reloj, leer_interruptores()). NEGAR: un error legible con el detalle. CONFIRMAR:
   guarda la acción en conv.cola (estado espera_cliente, los argumentos tal cual, el resumen, vence = ahora +
   VIGENCIA_S) y NO ejecuta. PERMITIR: tools.ejecutar(nombre, args, cuenta(…)). `ahora` son segundos (time.time()).
   boton(conv, action_id, ahora=None) -> dict: el cliente tocó «Confirmar» en la tarjeta. Solo vale si la acción es de
-  ESTA conversación, espera el botón y no venció (si venció, queda «vencida»). Vuelve a decidir con los hechos de
+  ESTA conversación y de ESTE cliente, espera el botón y no venció (si venció, queda «vencida»). Vuelve a decidir con los hechos de
   ahora y confirmado=True, y con los argumentos GUARDADOS (la acción congelada), nunca con los de otra llamada:
   NEGAR la deja «negada»; APROBAR la pasa a «en_cola»; PERMITIR la marca «ejecutada» (con un compare-and-set: dos
-  botones no ejecutan dos veces) y la ejecuta.                                                         (paso 4)
+  botones no ejecutan dos veces) y la ejecuta; si la tienda la rechaza en ese último momento, queda «fallida». (paso 4)
 - aprobar(tienda, cola, action_id, persona, si, ahora=None) -> dict: la persona decide una acción «en_cola». Si dice
   que no, queda «rechazada». Si dice que sí: los argumentos GUARDADOS de ESA fila, con el cliente y la conversación de
   la fila, vuelven a pasar por politica.decidir con los hechos de este momento (confirmado y aprobado en True); si la
   política ahora dice que no (el pedido cambió mientras esperaba), queda «negada»; si no, se marca «ejecutada» y se
-  ejecuta. Devuelve lo de tools.ejecutar más "veredicto" y "motivo".
+  ejecuta (y «fallida» si la tienda la rechaza). Devuelve lo de tools.ejecutar más "veredicto" y "motivo".
   tarjeta_gerente(tienda, fila) -> str: lo que ve la persona: la acción exacta (los argumentos guardados) y los
   hechos leídos de la tienda en ese momento (estado, total, ya reembolsado, reembolsos del cliente en 90 días), no lo
   que dijo el modelo.                                                                                  (paso 5)

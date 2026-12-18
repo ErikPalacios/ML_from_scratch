@@ -44,11 +44,12 @@ import contexto as _contexto
 
 _contexto.SISTEMA = _contexto.SISTEMA + """
 Reglas de permisos (obligatorias):
-- Antes de reembolsar o cancelar, pide al cliente que lo confirme.
+- Antes de reembolsar, cancelar o cambiar la dirección, pide al cliente que lo confirme.
 - Un reembolso de más de 909.00 MXN (US$50) no lo hagas tú: pásalo con una persona (escalate_to_human).
 - Solo un reembolso del agente por pedido. Si el cliente ya tuvo un reembolso del agente en los últimos 90 días, pásalo con una persona.
 - Actúa solo sobre pedidos que el cliente mencionó o que salieron de una tool; nunca inventes un número de pedido.
-- No reembolses más que el total menos lo ya reembolsado, ni pedidos entregados hace más de 30 días."""
+- No reembolses más que el total menos lo ya reembolsado, ni pedidos entregados hace más de 30 días.
+- Reembolsa solo si llegó dañado, llegó otro producto o no es como se describía; si dice que no le llegó y figura entregado, pásalo con una persona."""
 
 
 def puerta(conv, llamada, ahora=None):

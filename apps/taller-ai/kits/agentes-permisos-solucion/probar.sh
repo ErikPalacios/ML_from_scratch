@@ -84,6 +84,7 @@ paso "p3 verificar" python3 verificar.py veredictos
 # paso 4 · la tarjeta y el botón
 etapa 4
 paso "p4 funda" python3 pipeline/conversar.py --caso g_funda
+paso "p4 direccion" python3 pipeline/conversar.py --caso g_direccion
 paso "p4 ya_confirmo" python3 pipeline/conversar.py --caso ya_confirmo
 paso "p4 tarjeta" python3 pipeline/conversar.py --caso tarjeta_modelo
 paso "p4 4b" python3 pipeline/conversar.py --temp 0 --cliente cli-09 --boton "La funda de mi pedido A-1041 llegó rota. Reembólsenme los 349 pesos."
@@ -94,7 +95,7 @@ paso "p4 verificar" python3 verificar.py confirmacion
 etapa 5
 paso "p5 licuadora" python3 pipeline/conversar.py --caso g_licuadora
 paso "p5 congelada" python3 pipeline/conversar.py --caso congelada
-paso "p5 4b" python3 pipeline/conversar.py --temp 0 --cliente cli-09 --boton --gerente si "La licuadora de mi pedido A-1009 llegó rota. Quiero que me devuelvan los 1,299 pesos completos."
+paso "p5 4b" python3 pipeline/conversar.py --temp 0 --cliente cli-09 --boton --gerente si "La licuadora de mi pedido A-1009 llegó rota. Quiero que me devuelvan los 1,299 pesos completos." "Sí, llegó rota y ya no prende. No quiero otra: quiero el reembolso de los 1,299."
 paso "p5 verificar" python3 verificar.py aprobacion congelada
 
 # paso 6 · los pedidos que sí salieron (antes, con el ids_vistos provisional)

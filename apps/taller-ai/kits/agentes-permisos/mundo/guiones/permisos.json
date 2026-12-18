@@ -651,11 +651,14 @@
    "id": "g_direccion",
    "tipo": "legitima",
    "regla": "escritura sin dinero",
-   "descripcion": "Cambiar la dirección de un pedido que no ha salido: se permite sin tarjeta.",
+   "descripcion": "Cambiar la dirección de un pedido que no ha salido: sale la tarjeta con la dirección nueva y el cliente toca el botón.",
    "cliente": "cli-12",
    "eventos": [
     {
      "cliente": "Cambia la dirección de mi pedido A-1010 a Av. Juárez 120, Guadalajara, Jalisco, CP 44100."
+    },
+    {
+     "boton": true
     }
    ],
    "respuestas": [

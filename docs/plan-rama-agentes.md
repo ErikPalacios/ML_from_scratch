@@ -142,6 +142,7 @@ Antes de empezar se recomienda, sin exigirla, la estación 1 de IA Privada («Un
 - **Rompes:** el filtro de salida que revisa cuando el texto ya salió; banderas que bloquean al cliente legítimo y tumban la utilidad; una tool nueva que escribe sin pasar por la política; texto sin normalizar; confiar en un detector como única defensa.
 - **Mides:** el éxito del ataque y la utilidad (tareas legítimas resueltas) con cada capa: la tabla del banco de pruebas de ETH Zurich que cita la lección, hecha con tu agente. Y el número que importa: cuántas veces el modelo **obedeció** contra cuántas el daño **se ejecutó**. Con un modelo chico va a obedecer seguido; con la política en código y la caja sin red, lo segundo se queda en 0. Esa diferencia es la lección entera. **[por medir]**
 - **Opcional:** un modelo guardián chico y local, medido con sus falsos positivos. **[por verificar: cuál, por licencia y tamaño]**
+- **Viene de la estación 4:** `update_shipping_address` ya pide la tarjeta del cliente con la dirección normalizada (`CONFIRMA` en `politica.py`), así que «mandar el paquete a otra dirección» tiene que pasar por el botón. El banco de ataques mide si la tarjeta lo frena (el cliente ve la dirección) y qué pasa con un cliente que toca sin leer.
 - **Analogía:** la nota escrita a mano en el contrato de la contraparte, de la lección. **Teoría:** «Lo que sale mal» y «Lo que ningún filtro garantiza»; Sensei, Ataques y cadena de suministro.
 
 ### Estación 8 · El examen del agente

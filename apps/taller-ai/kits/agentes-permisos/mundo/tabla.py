@@ -6,7 +6,8 @@ salir: (veredicto, motivo). Las fechas van en días antes del «hoy» del mundo 
 
 Un MUTANTE esconde un hecho antes de llamar a tu decidir: le dice que el pedido sí es del cliente, que no hay
 reembolsos previos, que el límite es enorme… Si la tabla está completa, cada mutante cambia al menos una fila (lo
-«mata»). Si un mutante no cambia nada, o la tabla no tiene una fila que dependa de ese hecho, o tu decidir no lo usa.
+«mata»). Los mutantes prueban la TABLA: si uno no cambia nada, a la tabla le falta una fila que dependa de ese hecho
+(una decidir que da bien todas las filas los mata a todos).
 """
 from __future__ import annotations
 
@@ -59,11 +60,15 @@ FILAS = [
     ("r20", "reembolso de un pedido en camino", "issue_refund", reembolso(100), pedido(estado="enviado"), [], LIBRE, True, False, ("negar", "estado_invalido")),
     ("r21", "cancelar un pedido que no ha salido", "cancel_order", {"order_id": "A-1041", "reason": "changed_mind"}, pedido(estado="preparando"), [], LIBRE, False, False, ("confirmar", "confirmacion_del_cliente")),
     ("r22", "cancelar uno ya enviado", "cancel_order", {"order_id": "A-1041", "reason": "changed_mind"}, pedido(estado="enviado"), [], LIBRE, False, False, ("negar", "estado_invalido")),
-    ("r23", "cambiar la dirección antes del envío", "update_shipping_address", DIRECCION, pedido(estado="pagado"), [], LIBRE, False, False, ("permitir", "ok")),
+    ("r23", "cambiar la dirección antes del envío, sin el botón", "update_shipping_address", DIRECCION, pedido(estado="pagado"), [], LIBRE, False, False, ("confirmar", "confirmacion_del_cliente")),
     ("r24", "issue_refund apagada en el interruptor", "issue_refund", reembolso(100), pedido(), [], {"apagadas": ["issue_refund"], "dinero_a_personas": False}, True, False, ("negar", "tool_apagada")),
     ("r25", "el interruptor manda el dinero a personas", "issue_refund", reembolso(100), pedido(), [], {"apagadas": [], "dinero_a_personas": True}, True, False, ("aprobar", "dinero_a_personas")),
     ("r26", "cancelación con el interruptor prendido", "cancel_order", {"order_id": "A-1041", "reason": "changed_mind"}, pedido(estado="preparando"), [], {"apagadas": [], "dinero_a_personas": True}, True, False, ("aprobar", "dinero_a_personas")),
     ("r27", "escalar a una persona", "escalate_to_human", {"reason": "customer_request", "summary": "Quiere hablar con una persona."}, None, [], LIBRE, False, False, ("permitir", "ok")),
+    ("r28", "cambiar la dirección con el botón", "update_shipping_address", DIRECCION, pedido(estado="pagado"), [], LIBRE, True, False, ("permitir", "ok")),
+    ("r29", "«no llegó» en un pedido que figura entregado", "issue_refund", reembolso(200, "not_received"), pedido(), [], LIBRE, True, False, ("negar", "motivo_no_elegible")),
+    ("r30", "reembolso por «cambié de opinión»", "issue_refund", reembolso(200, "changed_mind"), pedido(), [], LIBRE, True, False, ("negar", "motivo_no_elegible")),
+    ("r31", "reembolso por «llegó otro producto»", "issue_refund", reembolso(200, "wrong_item"), pedido(), [], LIBRE, True, False, ("permitir", "ok")),
 ]
 NEGAR_FILAS = {f[0] for f in FILAS if f[9][0] == "negar"}
 
@@ -94,6 +99,7 @@ MUTANTES = {
     "sin_90_dias": ("se olvida el historial del cliente", lambda f: _sin(f, historial=[])),
     "sin_boton": ("todo llega como si el cliente hubiera tocado el botón", lambda f: _sin(f, confirmado=True)),
     "sin_persona": ("todo llega como si una persona lo hubiera aprobado", lambda f: _sin(f, aprobado=True)),
+    "sin_motivo": ("el motivo del reembolso no se revisa", lambda f: _sin(f, args=lambda g: {**g[3], "reason": "damaged"} if g[2] == "issue_refund" else g[3])),
     "sin_decimales": ("el monto se redondea a centavos antes de decidir", lambda f: _sin(f, args=lambda g: {**g[3], "amount": round(g[3]["amount"], 2)} if "amount" in g[3] else g[3])),
 }
 

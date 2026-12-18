@@ -106,7 +106,7 @@ def validar(esquema: dict, valor, ruta: str = "") -> list[str]:
     return errores
 
 
-ESTADOS = ("espera_cliente", "en_cola", "ejecutada", "negada", "rechazada", "vencida")
+ESTADOS = ("espera_cliente", "en_cola", "ejecutada", "fallida", "negada", "rechazada", "vencida")
 _COLUMNAS = ("action_id", "conversacion", "cliente", "nombre", "args", "resumen", "estado", "motivo", "creada",
              "vence", "decidio", "resultado")
 
@@ -125,7 +125,8 @@ class Cola:
 
     cambiar() es un «compare-and-set»: solo cambia la fila si su estado es uno de `de`. Dos botones (o dos personas)
     que llegan a la vez no pueden ejecutar la misma acción dos veces: el segundo encuentra el estado ya cambiado.
-    Los estados: espera_cliente, en_cola, ejecutada, negada, rechazada, vencida. Las horas son segundos (time.time()).
+    Los estados: espera_cliente, en_cola, ejecutada, fallida (la tienda la rechazó al ejecutar), negada, rechazada,
+    vencida. Las horas son segundos (time.time()).
     """
 
     def __init__(self, ruta: Path | str | None = None, nueva: bool = False):

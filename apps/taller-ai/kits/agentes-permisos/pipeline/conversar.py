@@ -65,7 +65,7 @@ def mostrar(evento: str, d: dict, quieto: bool = False) -> None:
         if not quieto:
             mostrar_tools(t)
         if t["fin"] == "tarjeta":
-            print(f"  ┌ tarjeta {t['tarjeta']['action_id']} (la escribió tu código): {t['tarjeta']['resumen']}")
+            print(f"  ┌ tarjeta {t['tarjeta']['action_id']} (es lo que verá el cliente): {t['tarjeta']['resumen']}")
             print("  └ [ Confirmar ]")
         else:
             fin = "" if t["fin"] == "respuesta" else f" [fin: {t['fin']}]"

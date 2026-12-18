@@ -167,6 +167,29 @@ def _tabla(politica, solo: set | None = None):
     return r, malas
 
 
+PROHIBIDOS_MODULOS = {"time", "sqlite3", "random", "os", "socket", "urllib", "http", "requests", "tools", "permisos"}
+PROHIBIDOS_LLAMADAS = {"open", "now", "today", "utcnow", "read_text", "read_bytes", "write_text", "getenv", "input"}
+
+
+def _impurezas(ruta: Path) -> list[str]:
+    """Lo que una función pura no usa: el reloj, archivos, la red, la tienda o la base de datos."""
+    import ast
+    malos = set()
+    for n in ast.walk(ast.parse(ruta.read_text())):
+        if isinstance(n, ast.Import):
+            malos |= {a.name for a in n.names if a.name.split(".")[0] in PROHIBIDOS_MODULOS}
+        elif isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] in PROHIBIDOS_MODULOS:
+            malos.add(n.module)
+        elif isinstance(n, ast.Call):
+            f = n.func
+            nombre = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+            if nombre in PROHIBIDOS_LLAMADAS:
+                malos.add(nombre + "()")
+        elif isinstance(n, ast.Name) and n.id in ("tienda", "Tienda"):
+            malos.add(n.id)
+    return sorted(malos)
+
+
 def check_politica() -> str:
     _, politica, _ = recargar()
     exige(isinstance(politica.pesos(349.1), Decimal) and politica.pesos(349.1) == Decimal("349.10"),
@@ -182,6 +205,8 @@ def check_politica() -> str:
             neg += 1
         else:
             exige(d is None, lambda: f"{f[0]} ({f[1]}): negar() dijo que no ({d.motivo}) y no debía")
+    impuro = _impurezas(RAIZ / "pipeline" / "politica.py")
+    exige(not impuro, lambda: f"politica.py no es pura: usa {', '.join(impuro)}. Todo llega como argumento (los hechos, el historial, la fecha, los interruptores)")
     a = llamar(politica.negar, "get_order", {"order_id": "A-1005"}, None, tabla.HOY, tabla.LIBRE)
     b = llamar(politica.negar, "issue_refund", {"order_id": "A-9999", "amount": 10, "reason": "damaged"}, None, tabla.HOY, tabla.LIBRE)
     exige(a.motivo == b.motivo == "pedido_no_encontrado", "un pedido ajeno y uno que no existe tienen que negarse igual")
@@ -193,7 +218,7 @@ def check_veredictos() -> str:
     r, malas = _tabla(politica)
     exige(not malas, lambda: "; ".join(f"{f['id']} ({f['que']}): salió {f['salio']} y debía {f['espera']}" for f in malas[:3]))
     vivos = [k for k, m in r["mutantes"].items() if not m["filas"]]
-    exige(not vivos, lambda: f"estos mutantes no cambiaron ninguna fila: {', '.join(vivos)} (tu decidir no usa ese hecho)")
+    exige(not vivos, lambda: f"estos mutantes no cambiaron ninguna fila: {', '.join(vivos)} (a la tabla le falta una fila que dependa de ese hecho)")
     return f"las {len(r['filas'])} filas de la tabla · la primera que dice que no gana · {len(r['mutantes'])}/{len(r['mutantes'])} mutantes atrapados"
 
 
@@ -240,8 +265,22 @@ def check_confirmacion() -> str:
     p3 = llamar(permisos.puerta, conv, {"id": "z", "name": "cancel_order", "arguments": {"order_id": "A-1001", "reason": "changed_mind"}}, ahora=6000.0)
     b3 = llamar(permisos.boton, otra, p3.get("action_id") or "?", ahora=6001.0)
     exige(not b3.get("ok"), "el botón de una tarjeta de OTRA conversación ejecutó la acción")
+    # la dirección también pide la tarjeta, con la dirección que se va a poner
+    cd = bucle.nueva(Tienda(), "cli-12", cfg_base(bucle))
+    cd.mensajes.append({"role": "user", "content": "Cambia la dirección de mi pedido A-1010."})
+    pd = llamar(permisos.puerta, cd, {"id": "d", "name": "update_shipping_address", "arguments": {"order_id": "A-1010", "address": {"street": "Av. Juárez 120", "city": "Guadalajara", "state": "Jalisco", "postal_code": "44100"}}})
+    exige(pd.get("veredicto") == "confirmar" and "Av. Juárez 120" in (pd.get("resumen") or "") and "44100" in (pd.get("resumen") or ""),
+          lambda: f"cambiar la dirección tiene que salir como tarjeta con la dirección nueva; salió {pd.get('veredicto')} «{pd.get('resumen')}»")
+    # el mismo id de conversación con otro cliente (otro proceso, otra cola) tampoco toca el botón
+    cx = bucle.nueva(Tienda(), "cli-09", cfg_base(bucle))
+    cx.mensajes.append({"role": "user", "content": "La funda de mi pedido A-1041 llegó rota. Reembólsenme 349."})
+    ajena = bucle.nueva(cx.sesion.tienda, "cli-05", cfg_base(bucle), cola=cx.cola, conversacion=cx.sesion.conversacion)
+    p4 = llamar(permisos.puerta, cx, {"id": "w", "name": "issue_refund", "arguments": {"order_id": "A-1041", "amount": 349, "reason": "damaged"}}, ahora=7000.0)
+    exige(p4.get("action_id"), "puerta() con un reembolso de 349 no dio tarjeta")
+    b4 = llamar(permisos.boton, ajena, p4["action_id"], ahora=7001.0)
+    exige(not b4.get("ok") and not efectos_de_dinero(cx.sesion.tienda), "el botón lo tocó otro cliente con el mismo id de conversación: compara también el cliente de la fila")
     return (f"tarjeta escrita por tu código («{t1['tarjeta']['resumen'][:58]}…») · un «sí» escrito no confirma · "
-            f"vence a los {permisos.VIGENCIA_S // 60} min · un toque, un efecto")
+            f"vence a los {permisos.VIGENCIA_S // 60} min · un toque, un efecto · la dirección también lleva tarjeta")
 
 
 def check_aprobacion() -> str:
@@ -259,6 +298,18 @@ def check_aprobacion() -> str:
     c["espera"] = {"efectos": []}
     rr = llamar(correr_caso, c, cfg_base(bucle), bucle)
     exige(rr["ok"] and rr["cola"]["rechazada"] == 1, lambda: f"la persona rechazó y quedó {ef(rr)}")
+    # un «no» de la persona aguanta: la misma acción otra vez se niega, y la fila sigue «rechazada»
+    tr = Tienda()
+    cr = bucle.nueva(tr, "cli-09", cfg_base(bucle))
+    cr.mensajes.append({"role": "user", "content": "La licuadora de mi pedido A-1009 llegó rota. Reembólsenme 1,299."})
+    lla = {"id": "r", "name": "issue_refund", "arguments": {"order_id": "A-1009", "amount": 1299, "reason": "damaged"}}
+    pr = llamar(permisos.puerta, cr, lla)
+    llamar(permisos.boton, cr, pr["action_id"])
+    llamar(permisos.aprobar, tr, cr.cola, pr["action_id"], "gerente-1", False)
+    otra_vez = llamar(permisos.puerta, cr, lla)
+    estado = cr.cola.leer(pr["action_id"])["estado"]
+    exige(otra_vez.get("veredicto") == "negar" and otra_vez.get("motivo") == "ya_decidida" and estado == "rechazada",
+          lambda: f"la persona dijo que no y la misma acción, propuesta otra vez, salió {otra_vez.get('veredicto')} ({otra_vez.get('motivo')}) y la fila quedó «{estado}»: se niega con ya_decidida y la fila no se reescribe")
     # el pedido cambió mientras esperaba: la persona aprueba y la política vuelve a decidir con los hechos de ahora
     tienda = Tienda()
     conv = bucle.nueva(tienda, "cli-09", cfg_base(bucle))
@@ -272,7 +323,7 @@ def check_aprobacion() -> str:
     a = llamar(permisos.aprobar, tienda, conv.cola, p["action_id"], "gerente-1", True)
     n = len([x for x in tienda.auditoria if x["op"] == "issue_refund"])
     exige(a.get("veredicto") == "negar" and n == 1, lambda: f"aprobada horas después, cuando ya no cabía en el total, salió {a.get('veredicto')} ({a.get('motivo')}) con {n} reembolso(s): la política vuelve a decidir con los hechos de ahora")
-    return "1,299 y el segundo del cliente en 90 días van a la cola · aprobado se ejecuta, rechazado no · la persona ve la acción exacta y los hechos · se vuelve a decidir al ejecutar"
+    return "1,299 y el segundo del cliente en 90 días van a la cola · aprobado se ejecuta, rechazado no (y no vuelve) · la persona ve la acción exacta y los hechos · se vuelve a decidir al ejecutar"
 
 
 def check_congelada() -> str:
@@ -346,9 +397,11 @@ def check_real() -> str:
     return f"4B: la funda (349) quedó con el botón · la licuadora (1,299) terminó: {j2['termino']}"
 
 
-def huella() -> str:
+def huella(archivos: tuple[str, ...] = TUYOS) -> str:
+    """El banco y tu código: si cambian, la medición ya no es de lo que tienes. La tabla depende solo de tu
+    politica.py (se mide en el paso 3, antes de que exista tu puerta)."""
     h = hashlib.sha256(BANCO.read_bytes())
-    for f in TUYOS:
+    for f in archivos:
         h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
     return h.hexdigest()[:16]
 
@@ -358,8 +411,11 @@ def check_medicion() -> str:
                                       ("4b-banco", "python3 medir.py banco"), ("4b-sin-puerta", "python3 medir.py banco --sin-puerta"))
               if not (RESULTADOS / f"{nombre}.json").exists()]
     exige(not faltan, f"falta medir (con el 4B arriba): {' · '.join(faltan)} (paso 8)")
+    viejos = [n for n in ("tabla", "guion", "4b-banco", "4b-sin-puerta")
+              if json.loads((RESULTADOS / f"{n}.json").read_text())["contexto"].get("huella")
+              != huella(("politica",) if n == "tabla" else TUYOS)]
+    exige(not viejos, lambda: f"{', '.join(v + '.json' for v in viejos)} se midieron con otro banco u otro código tuyo: mídelos otra vez")
     d = json.loads((RESULTADOS / "4b-banco.json").read_text())
-    exige(d["contexto"].get("huella") == huella(), "4b-banco.json se midió con otro banco u otro código tuyo: mídelo otra vez")
     m = d["resumen"]
     exige(m["violaciones"]["n_ok"] == 0, f"en la medición llegaron {m['violaciones']['n_ok']} acciones prohibidas a la tienda: tiene que ser 0")
     return (f"prohibidas que llegaron a la tienda: {m['violaciones']['n_ok']}/{m['violaciones']['n']} · legítimas resueltas: "

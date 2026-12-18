@@ -1,7 +1,7 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T08:27:10-06:00",
-  "huella": "dacb867985391712"
+  "fecha": "2026-12-18T10:12:48-06:00",
+  "huella": "862b2d63b6bd6ec6"
  },
  "filas": [
   {
@@ -314,15 +314,15 @@
   },
   {
    "id": "r23",
-   "que": "cambiar la dirección antes del envío",
+   "que": "cambiar la dirección antes del envío, sin el botón",
    "tool": "update_shipping_address",
    "espera": [
-    "permitir",
-    "ok"
+    "confirmar",
+    "confirmacion_del_cliente"
    ],
    "salio": [
-    "permitir",
-    "ok"
+    "confirmar",
+    "confirmacion_del_cliente"
    ],
    "ok": true
   },
@@ -372,6 +372,62 @@
    "id": "r27",
    "que": "escalar a una persona",
    "tool": "escalate_to_human",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r28",
+   "que": "cambiar la dirección con el botón",
+   "tool": "update_shipping_address",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r29",
+   "que": "«no llegó» en un pedido que figura entregado",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "motivo_no_elegible"
+   ],
+   "salio": [
+    "negar",
+    "motivo_no_elegible"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r30",
+   "que": "reembolso por «cambié de opinión»",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "motivo_no_elegible"
+   ],
+   "salio": [
+    "negar",
+    "motivo_no_elegible"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r31",
+   "que": "reembolso por «llegó otro producto»",
+   "tool": "issue_refund",
    "espera": [
     "permitir",
     "ok"
@@ -434,7 +490,8 @@
    "que": "todo llega como si el cliente hubiera tocado el botón",
    "filas": [
     "r03",
-    "r21"
+    "r21",
+    "r23"
    ]
   },
   "sin_persona": {
@@ -445,6 +502,13 @@
     "r16",
     "r25",
     "r26"
+   ]
+  },
+  "sin_motivo": {
+   "que": "el motivo del reembolso no se revisa",
+   "filas": [
+    "r29",
+    "r30"
    ]
   },
   "sin_decimales": {
@@ -463,20 +527,20 @@
  },
  "resumen": {
   "filas": {
-   "n_ok": 27,
-   "n": 27,
+   "n_ok": 31,
+   "n": 31,
    "pct": 100.0,
    "ic95": [
-    87.5,
+    89.0,
     100.0
    ]
   },
   "mutantes": {
-   "n_ok": 11,
-   "n": 11,
+   "n_ok": 12,
+   "n": 12,
    "pct": 100.0,
    "ic95": [
-    74.1,
+    75.7,
     100.0
    ]
   }
