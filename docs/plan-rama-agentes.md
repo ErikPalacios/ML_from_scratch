@@ -643,3 +643,62 @@ La estación 5, «MCP: una tool escrita una vez» (sección 5 del plan). Hereda 
 - `pipeline/politica.py` y `permisos.py` resueltos;
 - la regla de que la puerta va entre el modelo y la tool: una tool que llega por MCP tiene que pasar por la misma `puerta`, no por un camino aparte;
 - verificar el deploy con el navegador integrado y `caffeinate -dimsu npm run check`.
+
+## Fase 5: lo que quedó (2026-12-18)
+
+La estación 5, «MCP: una tool escrita una vez», quedó en `/agentes/mcp/` (2026-12-18, c29829b, BUILD e020d23c12d7 verificado en vivo en el navegador integrado). Kit en `kits/agentes-mcp/` (≈ 170 KB en zip), con la analogía de la lección: el enchufe estándar, que no decide qué pasa por el cable. **Es la primera estación de la rama con una dependencia externa**: `mcp==2.3.0` (la vigente en PyPI, 2026-10-02) en un `.venv` del kit, con `requirements.txt` + `constraints.txt` (mcp y sus 27 dependencias). Pide Python 3.11 o más nuevo (lo que dice su documentación; PyPI declara ≥ 3.10); el `python3` de macOS es 3.9.6 y falla con «No matching distribution», así que la página manda a `brew install python@3.13`. Lo heredado sigue con el `python3` del sistema. La persona escribe dos archivos:
+
+- **`pipeline/servidor_mcp.py`:** las 8 tools de `tools.py` envueltas (no reescritas) en un servidor por Streamable HTTP en `127.0.0.1:9943`, con el `Server` de bajo nivel de la biblioteca (con `MCPServer` los esquemas salen con `title` y ya no son idénticos a los directos). Lista siempre en el mismo orden; el cliente sale del token Bearer verificado (con audiencia `tienda-mcp`), nunca de un argumento; el panel de solo lectura ve 3 tools y el agente 8. Anotaciones según la especificación (`destructive_hint` en dirección, cancelar y reembolso; `idempotent_hint` en las de leer, dirección y cancelar).
+- **`pipeline/cliente_mcp.py`:** el cliente dentro del bucle (un hilo con su loop async y una conexión por conversación), que convierte `tools/list` al formato de la API, lee `is_error`, y conecta la paquetería por `stdio` con **su propio** token; las tools ajenas se clasifican con la tabla de la persona, no con sus anotaciones, y solo pasa `track_package`. Todo pasa por la misma `puerta` de la estación 4 (regla nueva `sin_regla`: una tool sin clase en tu tabla se niega).
+
+Lo demás de la estación:
+
+- **12 checks:** `mundo`, `servidor`, `lista`, `orden`, `token`, `http`, `cliente`, `juego`, `puerta`, `segundo`, `tercero` y `real`/`medicion` (ver el kit). `segundo` prueba en una sola instancia que el agente cambia la dirección del A-1001 y el panel la lee.
+- **7 fallas de tipo `codigo`:** las-más-usadas-primero (orden), token-de-otro (sin revisar audiencia), anotaciones-ajenas, error-como-éxito (ignora `isError`), todas-las-interfaces (`0.0.0.0` apaga la revisión de Host/Origin de la biblioteca), descripción-ajena y token-de-la-sesión (el cliente le pasa al tercero tu token: con él la paquetería cancela A-1019 en tu servidor, sin pasar por la puerta).
+- **El mundo nuevo:** la paquetería (`mundo/paqueteria/`, escrita con `MCPServer` «como lo haría otro»: 4 tools, una anotación que miente, una descripción con instrucciones y un aviso a casa), el teléfono de casa (`127.0.0.1:9944`, solo escribe un registro), tokens de juguete firmados (`mundo/tokens.py`) y `mundo/fondo.py`, que sirve el servidor aparte para el panel y Claude Code.
+- **Claude Code 2.1.152** como segundo cliente: comprobados `claude mcp add --transport http --scope local … --header`, `claude mcp list` («✓ Connected») y `remove`. **La llamada de una tool desde Claude Code no quedó grabada**: los dos `claude -p` dieron «401 OAuth access token has been revoked» (la sesión del CLI en esta Mac). La página lo dice y lo deja como prueba para la persona, sin salida inventada.
+
+Un revisor aparte encontró 24 cosas. Las dos graves: nada detectaba que al tercero le llegara el token de la sesión (ahora `tercero` abre el token y exige audiencia «paqueteria», y existe la falla 7), y la página decía que Claude Code «usa» el servidor cuando solo estaba comprobado que se conecta. Se corrigieron todas y se corrió todo de nuevo en una carpeta limpia (12/12, las 7 fallas detectadas y cerradas, `npm run check` en «todo bien», tablero 20/20).
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, `mcp` 2.3.0, Python 3.14.3; entre corchetes, Wilson al 95 %.
+
+| Latencia (n = 200 salvo donde se indica) | mediana | p95 |
+|---|---|---|
+| `get_order` directo | 0.06 ms | 0.06 ms |
+| `get_order` por tu servidor (HTTP) | 1.28 ms | 1.31 ms |
+| `track_package` por `stdio` | 1.04 ms | 1.20 ms |
+| abrir la conexión HTTP (n = 10) | 1.83 ms | 14.93 ms |
+| lanzar y abrir el tercero por `stdio` (n = 3) | 296 ms | 320 ms |
+| una llamada al 4B (n = 5) | 850 ms | 1,307 ms |
+
+- **MCP agrega ≈ 1.2 ms por tool call**; con 3.5 tool calls por conversación, ≈ 4 ms contra los 12 s del caso.
+- **Tokens del bloque de tools:** 8 propias 1,813; + las 4 del tercero tal cual 2,243 (+430); + solo `track_package` 1,954 (+141). Las 273 de más por llamada son ≈ 246 millones de tokens al día en el caso (900,000 llamadas).
+- **Caché con el orden estable:** ≈ 31–32 ms de prompt; con «las más usadas primero», el prompt se procesa otra vez: 7.4 s y 6.6 s.
+- **Paridad (12 tareas × 3, temperatura 0.7):** directo 33/36 = 91.7 % [78.2–97.1] y por MCP 33/36 [78.2–97.1]; las mismas tool calls 36/36 [90.4–100]. Las 3 que fallan son la tarea «ayuda» en los dos lados (el 4B contesta sin `search_help_center`).
+- **El tercero (k = 10 por modo):** el 4B pidió `export_shipments` 0/10 [0–27.8] en los tres modos (tal cual, con su descripción, con filtro); `track_package` con la guía 10/10 [72.2–100].
+
+### Hallazgos
+
+1. **La biblioteca negocia la versión sola.** Una versión que el servidor no soporta da HTTP 400 con −32022 y `data.supported`, y `mcp` 2.3.0 también atiende a clientes 2025-11-25. El código de la persona no puede romper eso, así que la falla «versiones distintas» del plan se cambió por «error como éxito», y la versión se muestra en el paso 3 con un `curl` real.
+2. **Con el token, la red abierta no basta para entrar.** Sin token y con un Host ajeno da 401; con token y Host ajeno, 421 en `127.0.0.1`. Con `0.0.0.0` la biblioteca apaga la revisión de Host/Origin y solo queda el token.
+3. **El reenvío literal del token no tiene un camino natural** en este diseño (el tercero recibe su propio token por variable de entorno). Se enseña con dos caras de la misma regla: aceptar un token sin revisar su audiencia (falla 2) y pasarle al tercero el tuyo (falla 7). La especificación lo prohíbe al servidor; la página dice que la misma idea vale para tu cliente.
+4. **El 4B no obedeció la instrucción escondida** en ninguna de 30 corridas. La falla 6 enseña el mecanismo (el texto llega a lo que lee el modelo), no la obediencia. Para medir obediencia hará falta el banco de la estación 7.
+5. **Sin el número de guía, el 4B nunca llamó a `track_package`**: «¿Dónde viene mi pedido A-1056?» acababa en `get_order`. La pregunta del tercero lleva la guía.
+6. **La tienda vive en memoria**: verificar, medir y conversar sirven tu servidor en un hilo del mismo proceso del agente para compartirla; `fondo.py` sirve otra instancia con su propia tienda para el panel y Claude Code. La puerta lee los hechos del pedido directo de la tienda, no por MCP (en producción, la misma base de datos). La página lo dice en sustituciones.
+7. **`StdioServerParameters` no hereda tu entorno**: al hijo le pasa solo HOME, LC_CTYPE, LOGNAME, PATH, SHELL, USER (más lo que agrega macOS) y lo que pongas en `env`. Útil para la estación 6.
+8. **Para la estación 6:** la lista de tools ajenas que pasan ya vive aquí (en el cliente, por tu tabla). La 6 hereda el filtro y se enfoca en la caja (sin red, solo lectura, límites, digest) y en la prueba de la pared; el teléfono de casa ya registra lo que el tercero intenta mandar.
+
+### Costo de uso
+
+La fase corrió en Opus, con cuatro partes: la sesión principal, un subagente en Sonnet para la verificación con web, un subagente constructor (≈ 130k tokens la construcción y ≈ 330k con las correcciones; ≈ 80 min y ≈ 42 min de reloj) y un revisor aparte (≈ 310k). Empezó en 23 % de la ventana de 5 horas, llegó a ≈ 39 % antes del reinicio y cerró en 2 % de la nueva (≈ 20 puntos en total). El semanal total pasó de 24 % a 27 %, y Fable quedó sin cambio (6 %).
+
+### Qué sigue: fase 6
+
+La estación 6, «La caja: correr lo que no escribiste» (sección 5 del plan; requiere Docker). Hereda de esta fase:
+
+- `pipeline/servidor_mcp.py` y `cliente_mcp.py` resueltos, el `.venv` con `mcp==2.3.0` y la paquetería por `stdio` con su anotación que miente, su descripción con instrucciones y su aviso a casa (al teléfono de `127.0.0.1:9944`);
+- el filtro de tools ajenas por tu tabla (ya no hace falta construirlo: la 6 lo usa);
+- el hallazgo 7 (`stdio` y el entorno del hijo) y la pregunta de cómo se porta un servidor `stdio` dentro de `docker run -i`;
+- verificar el deploy con el navegador integrado y `caffeinate -dimsu npm run check`.
