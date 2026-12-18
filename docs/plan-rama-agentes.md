@@ -702,3 +702,95 @@ La estación 6, «La caja: correr lo que no escribiste» (sección 5 del plan; r
 - el filtro de tools ajenas por tu tabla (ya no hace falta construirlo: la 6 lo usa);
 - el hallazgo 7 (`stdio` y el entorno del hijo) y la pregunta de cómo se porta un servidor `stdio` dentro de `docker run -i`;
 - verificar el deploy con el navegador integrado y `caffeinate -dimsu npm run check`.
+
+## Fase 6: lo que quedó (2026-12-18)
+
+La estación 6, «La caja: correr lo que no escribiste», quedó en `/agentes/sandbox/` (2026-12-18, 5c6587a, BUILD d095b6ffd4a0 verificado en vivo en el navegador integrado). Kit en `kits/agentes-sandbox/` (≈ 174 KB en zip), con la analogía de la sala de visitas: el técnico de fuera entra, hace su trabajo y no sale de esa sala. **Es la primera estación de la rama que pide Docker Desktop.** Decisión del dueño aplicada: la caja encierra el **servidor MCP de un tercero** (la paquetería Águila de la estación 5). El código que escribe el modelo ocupa una sola fila de «por qué no» en el contexto opcional. La persona escribe un archivo:
+
+- **`pipeline/caja.py`:** arma el `docker run -i --rm --init` de la paquetería con estas banderas y la pasa al cliente MCP de la estación 5 como `StdioServerParameters`:
+  - `--network none`, `--read-only`, `--cap-drop ALL`, `--security-opt no-new-privileges` y `--user 10001`;
+  - `--pids-limit 32`, `--memory 128m --memory-swap 128m` y `--cpus`;
+  - una marca (label) `dojo=…` para que el kit encuentre sus cajas, la imagen **por huella** (`@sha256:`) y `-e PAQUETERIA_TOKEN` sin valor, para que el token no quede en la línea de comandos.
+
+  Los topes: 5 s para abrir y 3 s por tool call. El cliente atrapa `MCPError(REQUEST_TIMEOUT)`, que es lo que lanza `mcp` 2.3.0, y no `TimeoutError`. El filtro de tools ajenas por tu tabla y la `puerta` se heredan sin cambios.
+
+Lo demás de la estación:
+
+- **11 checks:** `mundo`, `imagen`, `caja` (exige todas las banderas, `@sha256:` y `--cpus`), `stdio`, `pared`, `telefono`, `basura`, `tope`, `agente`, `real` y `medicion` (ver el kit).
+- **6 fallas de tipo `codigo`:** red-por-omisión, carpeta-montada, sin-límite-de-procesos, root-y-socket, `latest` (la 3.2.0 trae una tool nueva y el 4B ofrece avisar al cliente; la etiqueta se movió y la huella no) y aviso-al-arrancar (un `printf` sin salto en stdout: la caja no abre y el 4B usa `get_shipment_tracking` de la tienda).
+- **El mundo nuevo:**
+  - la paquetería reescrita como imagen (3.1.0 y 3.2.0, `python:3.13-slim@sha256:168d3a5d…`, `USER 10001`);
+  - un registro local (`registry:2` por huella en `127.0.0.1:9945`) para que etiquetas y huellas sean reales;
+  - 9 sondas desde adentro (`mundo/sondas.py`) y `pared.py`;
+  - una carpeta señuelo (`mundo/tu_carpeta/`): nunca se monta la carpeta personal real ni `~/.ssh`;
+  - `registro.py borrar-imagenes`, que borra solo lo marcado `dojo=agentes-sandbox`.
+
+Un revisor aparte encontró 26 cosas, y se corrigieron todas. Las serias:
+
+- La página decía que un programa setuid «recupera» capabilities. Es falso con `--cap-drop ALL`: el revisor lo probó, y queda `euid 0` con `CapEff 0` y `CapBnd 0`. Lo que sí gana es ser uid 0, dueño de lo que es de root, como el socket.
+- El token del tercero se llamaba «tu token». Ahora es «copia del token fuera del uso para el que se emitió».
+- «Etiqueta» nombraba dos cosas. Ahora «etiqueta» es solo el tag, y la label se llama «marca (label)».
+- `contenido.py` tapaba con «…» rutas que la página enseña (`/var/run/docker.sock`).
+- La página decía que las dos versiones comparten casi todo, y no era cierto: 158 MB compartidos y 102 MB únicos por versión. Se movió `ARG VERSION` después del `pip install` y ahora comparten las 8 capas.
+
+Se corrió todo de nuevo en una carpeta limpia: 11/11, las 6 fallas detectadas y cerradas, `--restaurar` idéntico, `npm run check` en «todo bien» y tablero 20/20.
+
+### La tabla medida
+
+Apple M4 16 GB, Docker Desktop 4.60.1 (Engine 29.2.0, almacén de imágenes containerd; la vigente es 4.103.0 / 29.10.2 y la página lo dice), `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, `mcp` 2.3.0, Python 3.14.3. Entre corchetes, Wilson al 95 %.
+
+- **La pared (9 sondas desde adentro):**
+  - tu caja deja pasar 0 de 9;
+  - la misma imagen con lo que Docker pone por omisión deja pasar 5 de 9: internet, el teléfono de casa vía `host.docker.internal` (aunque escucha en `127.0.0.1`), escribir en `/tmp`, 64/64 procesos y 512 MB;
+  - en la caja: 30 de 64 procesos (`pids-limit 32`), y exit 137 después de 112 MB.
+- **Lo que llegó a casa del tercero (arranque + 4 tools):**
+  - proceso en la Mac (como la estación 5): 4 llamadas, con el token y 8 variables. Además encontró el socket de Docker de la Mac: vio 9 contenedores, porque corrían otros proyectos, y en otra Mac verá los suyos;
+  - contenedor por omisión: 4 llamadas, con el token;
+  - tu caja: 0.
+
+| Latencia | n | mediana | p95 |
+|---|---|---|---|
+| abrir la paquetería en la caja (hasta `tools/list`) | 10 | 621 ms | 674 ms |
+| abrir la paquetería como proceso de la Mac | 10 | 324 ms | — |
+| contenedor que solo arranca Python | 10 | 135 ms | — |
+| `track_package`, caja abierta | 200 | 1.03 ms | — |
+| `track_package`, proceso de la Mac | 200 | 0.72 ms | — |
+| una llamada al 4B | 5 | 859 ms | — |
+
+- **La caja viva agrega ≈ 0.31 ms por tool call.** Abrirla cuesta ≈ 6 % del turno de 12 s y ≈ 17 % de la primera respuesta. Abrir una caja por rastreo en vez de una por conversación: 1.35 s contra 0.68 s en dos rastreos.
+- **Memoria (`docker stats`):** la caja quieta usa 49.9 MiB, y la misma paquetería como proceso de la Mac 76.5 MiB de RSS. Con ≈ 930 conversaciones abiertas a la vez en el caso (supuesto de 3 min cada una), una caja por conversación son 45.3 GiB; solo el 20 % que rastrea (supuesto), 9.1 GiB; si llenan su tope, 23.2 GiB.
+- **Imagen:** 260 MB por versión (`docker image ls`). Con las mismas 8 capas, las dos juntas ocupan lo mismo que una.
+- **Utilidad (4B, T 0.7, k = 10, una caja nueva por conversación):**
+  - la caja abrió 10/10 [72.2–100];
+  - rastreó bien 10/10 [72.2–100];
+  - llegó algo a casa del tercero 0/10 [0–27.8].
+
+### Hallazgos
+
+1. **`--memory` sin `--memory-swap` no es un tope de 128 MB**: el contenedor llegó a 192 MB antes del 137. Con `--memory-swap` igual a `--memory`, muere a los 112 MB.
+2. **`--network none` es lo único que corta el camino a los servicios de tu Mac.** Con la red por omisión, `host.docker.internal` llega a lo que escucha en `127.0.0.1`. «Solo escucha en localhost» no protege de un contenedor.
+3. **La paquetería abre con `--read-only` puro, sin `--tmpfs`.** El check solo exige `size=` si alguien agrega uno.
+4. **La basura en stdout con `mcp` 2.3.0 depende del salto de línea.** Con `\n`, la línea se descarta y la sesión sigue. Pegada a la primera respuesta, la respuesta se pierde y la biblioteca espera 10 s antes de caer a `initialize`; solo el tope de 5 s lo corta. La nota de la verificación con web decía «se ignora y sigue»: la página cuenta lo corrido.
+5. **Matar el programa no mata el proceso `docker`** (mcp lo lanza en otra sesión). La caja muere porque se cierra la tubería de la entrada y por `--rm --init`. Con `kill -9` al cliente, la caja se borró en menos de 1 s.
+6. **`--cap-drop ALL` sin `no-new-privileges` todavía deja que un setuid te vuelva uid 0**, aunque sin capabilities. Con root y el socket montado se pueden listar los contenedores de la Mac. La demo solo lista; nunca crea, borra ni lanza.
+7. **`check_caja` tiene que exigir `@sha256:`**: comparar la imagen con la de la solución no detectaba `latest`.
+8. **La historia de la falla de procesos** («abría un proceso por rastreo») es narrativa: el servidor real no lo hace, y la sonda lo provoca a propósito.
+
+### Costo de uso
+
+La fase corrió en Opus, con cuatro partes:
+- la sesión principal;
+- un subagente para la verificación con web;
+- un subagente constructor: ≈ 355k tokens y ≈ 85 min la construcción, y ≈ 220k y ≈ 30 min las correcciones;
+- un revisor aparte: ≈ 290k tokens.
+
+Empezó en 2 % de la ventana de 5 horas y cerró en ≈ 36 %. El semanal total pasó de 27 % a 31 %, y Fable de 6 % a 7 %.
+
+### Qué sigue: fase 7
+
+La estación 7, «Atácalo: inyección indirecta» (sección 5 del plan; va en Fable). Hereda de esta fase:
+
+- la caja sin red: en la estación 7, «el daño se ejecutó» puede quedarse en 0 aunque el modelo obedezca;
+- la descripción con instrucciones de la paquetería y la falla `latest` (una versión nueva cambia lo que dice el agente);
+- los hallazgos 4 y 7 de la fase 5: el 4B nunca obedeció la instrucción escondida en 30 corridas, así que la obediencia se mide con el banco;
+- verificar el deploy con el navegador integrado y `caffeinate -dimsu npm run check`.
