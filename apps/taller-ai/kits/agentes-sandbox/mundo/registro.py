@@ -10,9 +10,11 @@ fijada por su digest) en 127.0.0.1:9945, guardado en .taller/registro/, y este s
     python3 mundo/registro.py digest 3.1.0      la referencia exacta de una versión: 127.0.0.1:9945/…@sha256:…
     python3 mundo/registro.py limpiar           borra las cajas que hayan quedado vivas (solo las de este kit)
     python3 mundo/registro.py parar             para el registro (lo publicado se queda en .taller/registro/)
+    python3 mundo/registro.py borrar-imagenes   al terminar con el kit: borra de tu Docker las imágenes de la paquetería
+                                                (solo las que llevan la marca dojo=agentes-sandbox; registry:2 se queda)
     python3 mundo/registro.py estado
 
-Todo lo que crea este kit en Docker lleva su etiqueta (label): dojo=agentes-sandbox-registro el registro,
+Todo lo que crea este kit en Docker lleva su marca (label): dojo=agentes-sandbox-registro el registro,
 dojo=agentes-sandbox-caja cada caja. limpiar y parar solo tocan esas; nada de `docker system prune` ni de otros
 contenedores tuyos.
 """
@@ -150,6 +152,17 @@ def limpiar() -> int:
     return len(ids)
 
 
+def borrar_imagenes() -> int:
+    """Borra de Docker las imágenes que construyó este kit (marca dojo=agentes-sandbox), por su nombre y etiqueta.
+    No toca registry:2 ni la base de Python, que pueden ser tuyas para otra cosa, ni ninguna otra imagen."""
+    r = docker("image", "ls", "--filter", "label=dojo=agentes-sandbox", "--format", "{{.Repository}}:{{.Tag}}",
+               check=False, timeout=60)
+    refs = sorted({x for x in r.stdout.split() if x.startswith(REPO + ":")})
+    if refs:
+        docker("image", "rm", *refs)
+    return len(refs)
+
+
 def estado() -> None:
     v = daemon()
     print(f"Docker: {'daemon ' + v if v else 'el daemon no contesta (abre Docker Desktop)'}")
@@ -176,6 +189,11 @@ if __name__ == "__main__":
             print(digest(a[1]))
         elif a == ["limpiar"]:
             print(f"✓ {limpiar()} cajas borradas")
+        elif a == ["borrar-imagenes"]:
+            if cajas():
+                sys.exit("✗ hay cajas de este kit vivas: python3 mundo/registro.py limpiar, y otra vez")
+            print(f"✓ {borrar_imagenes()} nombres de imagen borrados (registry:2 se queda: "
+                  "docker image rm registry:2 solo si no lo usas para otra cosa)")
         elif a in ([], ["estado"]):
             estado()
         else:

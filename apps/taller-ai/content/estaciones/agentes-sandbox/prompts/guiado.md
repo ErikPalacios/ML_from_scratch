@@ -15,7 +15,7 @@ En cada paso:
 4. Corre `.venv/bin/python verificar.py <check del paso>` y explícame el resultado.
 5. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
 
-Docker es mío, no del kit: toca solo los contenedores con la etiqueta `dojo=agentes-sandbox-caja` o `dojo=agentes-sandbox-registro` y las imágenes `127.0.0.1:9945/paqueteria-aguila`. Nunca `docker system prune` ni nada global, y nunca montes en una caja otra carpeta que `mundo/tu_carpeta/`.
+Docker es mío, no del kit: toca solo los contenedores con la marca (label) `dojo=agentes-sandbox-caja` o `dojo=agentes-sandbox-registro` y las imágenes `127.0.0.1:9945/paqueteria-aguila`. Nunca `docker system prune` ni nada global, y nunca montes en una caja otra carpeta que `mundo/tu_carpeta/`.
 
 Si algo falla, no lo arregles en silencio: muéstrame el error, dime tu hipótesis y arreglémoslo juntos. Al final:
 - corre `.venv/bin/python verificar.py` completo;

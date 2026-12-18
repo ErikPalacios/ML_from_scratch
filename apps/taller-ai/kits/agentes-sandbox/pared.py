@@ -33,7 +33,7 @@ CODIGO = (RAIZ / "mundo" / "sondas.py").read_text()
 
 def sin_caja(nombre: str, programa: list[str]) -> list[str]:
     """Lo que Docker hace por omisión con la misma imagen: red, disco escribible, sin topes (y el usuario que trae la
-    imagen). Solo se agregan --rm, --init, el nombre y la etiqueta (para poder limpiarlo) y el token, como a la caja."""
+    imagen). Solo se agregan --rm, --init, el nombre y la marca (label, para poder limpiarlo) y el token, como a la caja."""
     import caja
     return ["run", "-i", "--rm", "--init", "--name", nombre, "--label", caja.ETIQUETA, "-e", "PAQUETERIA_TOKEN",
             caja.imagen(), *programa]

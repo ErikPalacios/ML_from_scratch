@@ -11,7 +11,7 @@ Contrato (lo usan pipeline/conversar.py, pared.py, verificar.py, medir.py y romp
   escribes tú en el paso 1 (python3 mundo/registro.py digest 3.1.0 te da la referencia).
   imagen() -> str: esa referencia. Lanza ValueError si no está fijada por su huella: tiene que terminar en
   @sha256:<64 caracteres hexadecimales>; una etiqueta como :3.1.0 o :latest se puede mover y no se acepta.  (paso 1)
-- ETIQUETA = "dojo=agentes-sandbox-caja" (la label con que se reconocen y se limpian las cajas de este kit).
+- ETIQUETA = "dojo=agentes-sandbox-caja" (la marca, label, con que se reconocen y se limpian las cajas de este kit).
   USUARIO = "10001:10001", MEMORIA = "128m", PROCESOS = 32, CPUS = "1".
   argumentos(nombre, programa=None) -> list[str]: lo que va después de `docker`, en este orden de ideas:
   run -i --rm --init --name <nombre> --label ETIQUETA, la red apagada (--network none), el disco de solo lectura

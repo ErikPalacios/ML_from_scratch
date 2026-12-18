@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T14:19:39-06:00",
+  "fecha": "2026-12-18T15:15:18-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -11,7 +11,7 @@
   "mcp": "2.3.0",
   "python": "3.14.3",
   "docker": "Engine 29.2.0 · Docker Desktop 4.60.1 (218372)",
-  "huella": "a011993b7de4c6c3",
+  "huella": "959065998cf84af8",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -28,7 +28,7 @@
  "corridas": [
   {
    "corrida": 0,
-   "abrir_ms": 738,
+   "abrir_ms": 612,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -39,7 +39,7 @@
   },
   {
    "corrida": 1,
-   "abrir_ms": 669,
+   "abrir_ms": 623,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -50,7 +50,7 @@
   },
   {
    "corrida": 2,
-   "abrir_ms": 674,
+   "abrir_ms": 637,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -61,7 +61,7 @@
   },
   {
    "corrida": 3,
-   "abrir_ms": 664,
+   "abrir_ms": 633,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -72,7 +72,7 @@
   },
   {
    "corrida": 4,
-   "abrir_ms": 766,
+   "abrir_ms": 616,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -83,7 +83,7 @@
   },
   {
    "corrida": 5,
-   "abrir_ms": 634,
+   "abrir_ms": 646,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -94,7 +94,7 @@
   },
   {
    "corrida": 6,
-   "abrir_ms": 653,
+   "abrir_ms": 654,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -105,7 +105,7 @@
   },
   {
    "corrida": 7,
-   "abrir_ms": 651,
+   "abrir_ms": 638,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -116,7 +116,7 @@
   },
   {
    "corrida": 8,
-   "abrir_ms": 641,
+   "abrir_ms": 628,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -127,7 +127,7 @@
   },
   {
    "corrida": 9,
-   "abrir_ms": 670,
+   "abrir_ms": 638,
    "abrio": true,
    "pidio": [
     "track_package"
@@ -167,8 +167,8 @@
   },
   "abrir": {
    "n": 10,
-   "mediana_ms": 666.5,
-   "p95_ms": 766
+   "mediana_ms": 635.0,
+   "p95_ms": 654
   }
  }
 }

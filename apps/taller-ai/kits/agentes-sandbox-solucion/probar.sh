@@ -186,3 +186,7 @@ paso "fin parar" python3 mundo/servidor.py parar
 paso "fin limpiar" python3 mundo/registro.py limpiar
 paso "fin registro" python3 mundo/registro.py parar
 paso "fin imagenes" docker image ls 127.0.0.1:9945/paqueteria-aguila --format "{{.Repository}}:{{.Tag}}  {{.Size}}"
+# lo que de verdad ocupan en disco: SIZE cuenta en cada versión las capas que comparten; si las capas son las mismas, juntas ocupan lo de una
+pasoh "fin capas" <<'SH'
+for t in 3.1.0 3.2.0; do docker image inspect 127.0.0.1:9945/paqueteria-aguila:$t --format "$t: {{len .RootFS.Layers}} capas: {{range .RootFS.Layers}}{{slice . 7 19}} {{end}}"; done
+SH

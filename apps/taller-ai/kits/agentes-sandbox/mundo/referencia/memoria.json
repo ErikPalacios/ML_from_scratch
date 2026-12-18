@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T14:18:51-06:00",
+  "fecha": "2026-12-18T15:14:31-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -11,7 +11,7 @@
   "mcp": "2.3.0",
   "python": "3.14.3",
   "docker": "Engine 29.2.0 · Docker Desktop 4.60.1 (218372)",
-  "huella": "a011993b7de4c6c3",
+  "huella": "959065998cf84af8",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -22,32 +22,32 @@
  },
  "quieta": [
   {
-   "uso": "51.2MiB",
+   "uso": "50.14MiB",
    "tope": "128MiB",
    "pids": 4,
    "cpu": "0.00%"
   },
   {
-   "uso": "50.98MiB",
+   "uso": "49.91MiB",
    "tope": "128MiB",
    "pids": 4,
    "cpu": "0.00%"
   },
   {
-   "uso": "50.96MiB",
+   "uso": "49.91MiB",
    "tope": "128MiB",
    "pids": 4,
    "cpu": "0.00%"
   }
  ],
  "despues_de_200": {
-  "uso": "51.6MiB",
+  "uso": "50.45MiB",
   "tope": "128MiB",
   "pids": 4,
   "cpu": "0.01%"
  },
- "quieta_mib": 51.0,
- "proceso_mac_mib": 76.9,
+ "quieta_mib": 49.9,
+ "proceso_mac_mib": 76.5,
  "oom": {
   "codigo": 137,
   "linea": "falló: el kernel mató el contenedor (código 137) después de 112 MB"

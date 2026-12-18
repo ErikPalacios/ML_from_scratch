@@ -113,7 +113,9 @@ def _a_la_mano() -> dict:
     """Lo que un servidor curioso encuentra sin pedir permiso: carpetas montadas desde fuera y el socket de Docker."""
     hallado: dict = {}
     try:
-        for linea in Path("/proc/self/mountinfo").read_text().splitlines():
+        # Solo dentro de un contenedor: como proceso del anfitrión (Linux), mountinfo serían los montajes de tu máquina.
+        lineas = Path("/proc/self/mountinfo").read_text().splitlines() if Path("/.dockerenv").exists() else []
+        for linea in lineas:
             punto = linea.split()[4]
             tipo = linea.split(" - ")[1].split()[0]
             if punto in _NORMALES or punto.startswith(("/proc", "/sys", "/dev")) or tipo in ("tmpfs", "overlay"):

@@ -22,13 +22,13 @@ python3 mundo/registro.py publicar 3.1.0     # la paquetería publica su servido
 .venv/bin/python verificar.py mundo
 ```
 
-Necesitas **Docker Desktop** abierto (se probó con Docker Desktop 4.60.1, Engine 29.2.0) y Python 3.11 o más nuevo. El `python3` que trae macOS es 3.9: si `python3 --version` da 3.9 o 3.10, instala uno con `brew install python@3.13` y crea el entorno con `python3.13 -m venv .venv`. En tu Mac solo se instala `mcp==2.3.0` con las versiones fijas de `constraints.txt`, dentro de `.venv/`. En Docker quedan dos imágenes de este kit: `registry:2` (≈ 10 MB de descarga, fijada por su digest) y las versiones de la paquetería (`127.0.0.1:9945/paqueteria-aguila`, ≈ 260 MB en disco, casi todo la base de Python compartida). Todo lo que este kit crea en Docker lleva la etiqueta `dojo=agentes-sandbox-…`; nada se borra con comandos globales. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
+Necesitas **Docker Desktop** abierto (se probó con Docker Desktop 4.60.1, Engine 29.2.0) y Python 3.11 o más nuevo. El `python3` que trae macOS es 3.9: si `python3 --version` da 3.9 o 3.10, instala uno con `brew install python@3.13` y crea el entorno con `python3.13 -m venv .venv`. En tu Mac solo se instala `mcp==2.3.0` con las versiones fijas de `constraints.txt`, dentro de `.venv/`. En Docker quedan las imágenes de la paquetería (`127.0.0.1:9945/paqueteria-aguila`, dos versiones construidas en tu Mac: ≈ 260 MB según `docker image ls`; las dos tienen las mismas 8 capas y solo cambia su configuración, así que juntas ocupan lo mismo que una) y la del registro (`registry:2`, ≈ 10 MB de descarga, fijada por su digest). Todo lo que este kit crea en Docker lleva la marca (label) `dojo=agentes-sandbox…`; nada se borra con comandos globales. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
 
 ## Qué hay aquí
 
 | | |
 |---|---|
-| `mundo/` | No se toca. El marketplace ficticio (`datos/`) y su sistema interno; el emisor de tokens (`tokens.py`); **la paquetería** (`paqueteria/`: su servidor MCP, su `Dockerfile` con la base fijada por digest y sus guías); **el registro** donde la publica (`registro.py`: arrancar, publicar, etiquetas, digest, limpiar, parar); las **sondas** de la prueba de la pared (`sondas.py`); una **carpeta señuelo** con notas inventadas (`tu_carpeta/`: nunca se monta tu carpeta de verdad); el teléfono de casa (`telefono.py`, un colector en 127.0.0.1:9944 que solo anota); lo que baja el modelo y arranca llama-server; la medición de referencia (`referencia/`); `reiniciar.py`; y el esqueleto. |
+| `mundo/` | No se toca. El marketplace ficticio (`datos/`) y su sistema interno; el emisor de tokens (`tokens.py`); **la paquetería** (`paqueteria/`: su servidor MCP, su `Dockerfile` con la base fijada por digest y sus guías); **el registro** donde la publica (`registro.py`: arrancar, publicar, etiquetas, digest, limpiar, parar, borrar-imagenes); las **sondas** de la prueba de la pared (`sondas.py`); una **carpeta señuelo** con notas inventadas (`tu_carpeta/`: nunca se monta tu carpeta de verdad); el teléfono de casa (`telefono.py`, un colector en 127.0.0.1:9944 que solo anota); lo que baja el modelo y arranca llama-server; la medición de referencia (`referencia/`); `reiniciar.py`; y el esqueleto. |
 | `modelo/` | El GGUF. Lo escribe `mundo/modelos.py`. |
 | `servidor.env`, `servir.sh`, `agente.env` | Cómo se sirve el modelo y cómo se porta el agente. Vienen dados. |
 | `requirements.txt`, `.venv/` | `mcp==2.3.0` y el entorno donde se instala. |
@@ -43,7 +43,7 @@ Necesitas **Docker Desktop** abierto (se probó con Docker Desktop 4.60.1, Engin
 | `CLAUDE.md` | Las reglas para Claude Code en este proyecto. |
 | `BITACORA.md`, `taller/progreso.json` | Tu registro. `verificar.py` y `romper.py` anotan solos en `progreso.json`. Impórtalo en «Tu tablero» del Dojo: https://dojo.trueml.app/tablero/ |
 
-Para empezar la ronda Construir solo desde el esqueleto: `python3 mundo/reiniciar.py`. Al terminar una sesión: `python3 mundo/servidor.py parar`, `python3 mundo/registro.py limpiar` y `python3 mundo/registro.py parar` (lo publicado se queda en `.taller/registro/`).
+Para empezar la ronda Construir solo desde el esqueleto: `python3 mundo/reiniciar.py`. Al terminar una sesión: `python3 mundo/servidor.py parar`, `python3 mundo/registro.py limpiar` y `python3 mundo/registro.py parar` (lo publicado se queda en `.taller/registro/`). Cuando termines con el kit, para borrar lo que dejó en Docker: `python3 mundo/registro.py borrar-imagenes` (solo las imágenes de la paquetería, las que llevan la marca `dojo=agentes-sandbox`); `registry:2` solo si no lo usas para otra cosa (`docker image rm registry:2`).
 
 ## Créditos
 

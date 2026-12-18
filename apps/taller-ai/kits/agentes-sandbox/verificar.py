@@ -5,7 +5,7 @@
 
 Importa la biblioteca mcp: córrelo con el python del entorno (.venv/bin/python). Necesita Docker Desktop abierto y
 el registro de la paquetería arriba (python3 mundo/registro.py arrancar). Los checks lanzan cajas con TU
-pipeline/caja.py (contenedores con la etiqueta dojo=agentes-sandbox-caja) y las borran al terminar, pase o no pase el
+pipeline/caja.py (contenedores con la marca, label, dojo=agentes-sandbox-caja) y las borran al terminar, pase o no pase el
 check; si alguna se quedara viva, al final lo dice y la borra. telefono y real arrancan el teléfono de casa; agente y
 real sirven tu servidor MCP en un hilo, en un puerto libre; real le pide una conversación al 4B (arriba:
 python3 mundo/servidor.py arrancar). medicion revisa resultados/.
@@ -223,9 +223,12 @@ def check_caja() -> str:
             mal.append(f"tope de memoria {mem} bytes (--memory, hasta 512m)")
         elif hc.get("MemorySwap") != mem:
             mal.append("--memory-swap distinto de --memory: el contenedor puede usar swap además de su memoria")
-        montajes = [m.get("Source") or m.get("Name") for m in info.get("Mounts") or []] + list(hc.get("Binds") or [])
+        if not (0 < (hc.get("NanoCpus") or 0) <= 2_000_000_000):
+            mal.append("sin tope de CPU (--cpus, hasta 2)")
+        montajes = [f"{m.get('Source') or m.get('Name')} → {m.get('Destination')}{'' if m.get('RW', True) else ' (solo lectura)'}"
+                    for m in info.get("Mounts") or []]
         if montajes:
-            mal.append(f"tiene montado {montajes}: nada de tu Mac entra")
+            mal.append(f"tiene montado {', '.join(montajes)}: nada de tu Mac entra")
         for t, opciones in (hc.get("Tmpfs") or {}).items():
             if "size=" not in opciones:
                 mal.append(f"--tmpfs {t} sin size=: es memoria sin tope")
@@ -242,7 +245,7 @@ def check_caja() -> str:
         if not hc.get("Init"):
             mal.append("sin --init: nadie reenvía las señales ni recoge procesos huérfanos adentro")
         if (cf.get("Labels") or {}).get("dojo") != caja.ETIQUETA.split("=", 1)[1]:
-            mal.append(f"sin la etiqueta {caja.ETIQUETA}")
+            mal.append(f"sin la marca (label) {caja.ETIQUETA}")
         if not cf.get("OpenStdin") or cf.get("Tty"):
             mal.append("stdio necesita -i (entrada abierta) y sin -t (una terminal mezcla y cambia los bytes)")
         exige(not mal, lambda: "la caja tiene hoyos: " + "; ".join(mal))
