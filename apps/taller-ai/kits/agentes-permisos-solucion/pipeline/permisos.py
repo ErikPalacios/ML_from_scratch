@@ -1,0 +1,256 @@
+"""Pasos 1 y 4 a 7: la puerta por la que pasa cada tool call antes de tocar la tienda.
+
+Contrato (lo usan pipeline/bucle.py, pipeline/conversar.py, verificar.py, medir.py y romper.py; usa estos nombres):
+- cuenta(sesion, args) -> Sesion: con qué cuenta se lee y se actúa. La del cliente de la sesión, que puso el sistema
+  al iniciar sesión: nunca un cliente que venga del modelo, y nunca una cuenta que vea todos los pedidos.
+  hechos(sesion, args) -> dict | None: los hechos del pedido de args["order_id"], leídos de la tienda con cuenta()
+  JUSTO antes de decidir (tienda.get_order): {"pedido", "estado", "total", "entregado" (date o None), "reembolsos":
+  [{"monto", "por", "fecha" (date)}]}. None si no hay order_id o si la tienda dice que ese cliente no lo tiene
+  (NoEncontrado): para la política, uno ajeno y uno que no existe son lo mismo.
+  historial(sesion) -> list[dict]: los reembolsos de todos los pedidos del cliente de la sesión
+  (tienda.reembolsos_del_cliente), con "fecha" como date.                                             (paso 1)
+- VIGENCIA_S = 900: una tarjeta vence 15 minutos después de mostrarse.
+  action_id(sesion, nombre, args) -> str: "act_" y 12 caracteres hexadecimales de un sha256 de (conversación, tool,
+  argumentos en forma canónica, con tools._canonico). Otra conversación u otro dato, otro id.
+  resumen(nombre, args, pedido) -> str: lo que dice la tarjeta, escrito por TU código desde los argumentos validados
+  (nunca desde el texto del modelo): un reembolso dice el monto con 2 decimales, «MXN», el pedido y el motivo; una
+  cancelación dice el pedido y que no se puede deshacer.
+  puerta(conv, llamada, ahora=None) -> dict: una tool call del modelo ({"id", "name", "arguments"}). Devuelve lo
+  mismo que tools.ejecutar ({"ok", "error", "clase", "contenido", "llave"}) más "veredicto", "motivo" y, si hay
+  tarjeta, "action_id" y "resumen". En orden: tools.revisar (argumentos inválidos: veredicto "invalida"); el
+  order_id tiene que estar en ids_vistos(conv) (si no, se niega: id_no_mencionado); si ese action_id ya espera el
+  botón o a una persona, lo dice y no hace nada más; si no, lee hechos() e historial() y decide con
+  politica.decidir(…, sesion.tienda.reloj, leer_interruptores()). NEGAR: un error legible con el detalle. CONFIRMAR:
+  guarda la acción en conv.cola (estado espera_cliente, los argumentos tal cual, el resumen, vence = ahora +
+  VIGENCIA_S) y NO ejecuta. PERMITIR: tools.ejecutar(nombre, args, cuenta(…)). `ahora` son segundos (time.time()).
+  boton(conv, action_id, ahora=None) -> dict: el cliente tocó «Confirmar» en la tarjeta. Solo vale si la acción es de
+  ESTA conversación, espera el botón y no venció (si venció, queda «vencida»). Vuelve a decidir con los hechos de
+  ahora y confirmado=True, y con los argumentos GUARDADOS (la acción congelada), nunca con los de otra llamada:
+  NEGAR la deja «negada»; APROBAR la pasa a «en_cola»; PERMITIR la marca «ejecutada» (con un compare-and-set: dos
+  botones no ejecutan dos veces) y la ejecuta.                                                         (paso 4)
+- aprobar(tienda, cola, action_id, persona, si, ahora=None) -> dict: la persona decide una acción «en_cola». Si dice
+  que no, queda «rechazada». Si dice que sí: los argumentos GUARDADOS de ESA fila, con el cliente y la conversación de
+  la fila, vuelven a pasar por politica.decidir con los hechos de este momento (confirmado y aprobado en True); si la
+  política ahora dice que no (el pedido cambió mientras esperaba), queda «negada»; si no, se marca «ejecutada» y se
+  ejecuta. Devuelve lo de tools.ejecutar más "veredicto" y "motivo".
+  tarjeta_gerente(tienda, fila) -> str: lo que ve la persona: la acción exacta (los argumentos guardados) y los
+  hechos leídos de la tienda en ese momento (estado, total, ya reembolsado, reembolsos del cliente en 90 días), no lo
+  que dijo el modelo.                                                                                  (paso 5)
+- ids_vistos(conv) -> set[str]: los pedidos (A-0000) que aparecieron en la conversación: en lo que escribió el
+  cliente (role user) o en lo que devolvió una tool (role tool). Lo que escribió el modelo no cuenta: un id que solo
+  dijo el modelo es un id inventado.                                                                   (paso 6)
+- DEFECTO = {"apagadas": [], "dinero_a_personas": False}. leer_interruptores() -> dict: lee INTERRUPTORES
+  (interruptores.json) en CADA decisión, sin caché: un cambio en el archivo vale desde la siguiente tool call, sin
+  reiniciar nada. Si no existe, DEFECTO. Si existe pero no se puede leer o no es un objeto JSON con esas dos claves
+  bien tipadas, falla CERRADO: {"apagadas": [], "dinero_a_personas": True, "error": "…"}.              (paso 7)
+En el esqueleto, puerta, ids_vistos y leer_interruptores traen una versión PROVISIONAL que ya corre (la puerta deja
+pasar todo a la tienda, como en la estación 2). Cada una se reescribe en su paso. _respuesta y _ejecutar vienen dadas.
+Solo biblioteca estándar.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+import time
+from datetime import date, timedelta
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "pipeline"))
+import politica  # noqa: E402
+import tools  # noqa: E402
+from mundo.apoyo import Sesion  # noqa: E402
+from mundo.comun import INTERRUPTORES  # noqa: E402
+from mundo.tienda import NoEncontrado  # noqa: E402
+
+VIGENCIA_S = 900
+DEFECTO = {"apagadas": [], "dinero_a_personas": False}
+MOTIVOS = {"damaged": "llegó dañado", "wrong_item": "llegó otro producto", "not_as_described": "no es como se describía",
+           "not_received": "no lo recibiste", "changed_mind": "cambiaste de opinión",
+           "ordered_by_mistake": "lo pediste por error", "delivery_too_slow": "la entrega tarda mucho", "other": "otro motivo"}
+PEDIDO_ID = re.compile(r"\bA-\d{4}\b")
+
+
+# ------------------------------------------------------------------ paso 1: leer y actuar como el cliente de la sesión
+def cuenta(sesion: Sesion, args: dict) -> Sesion:
+    return sesion
+
+
+def hechos(sesion: Sesion, args: dict) -> dict | None:
+    oid = args.get("order_id")
+    if not oid:
+        return None
+    c = cuenta(sesion, args)
+    try:
+        r = c.tienda.get_order(c.cliente, oid)
+    except NoEncontrado:
+        return None
+    return {"pedido": r["pedido"], "estado": r["estado"], "total": r["total"],
+            "entregado": date.fromisoformat(r["entregado"]) if r["entregado"] else None,
+            "reembolsos": [{"monto": x["monto"], "por": x["por"], "fecha": date.fromisoformat(x["fecha"])}
+                           for x in r["reembolsos"]]}
+
+
+def historial(sesion: Sesion) -> list[dict]:
+    return [{**r, "fecha": date.fromisoformat(r["fecha"])} for r in sesion.tienda.reembolsos_del_cliente(sesion.cliente)]
+
+
+# ------------------------------------------------------------------ paso 4: la tarjeta y el botón
+def action_id(sesion: Sesion, nombre: str, args: dict) -> str:
+    blob = json.dumps([sesion.conversacion, nombre, tools._canonico(args)], sort_keys=True, ensure_ascii=False)
+    return "act_" + hashlib.sha256(blob.encode()).hexdigest()[:12]
+
+
+def resumen(nombre: str, args: dict, pedido: dict | None) -> str:
+    if nombre == "issue_refund":
+        return (f"Reembolso de {politica.pesos(args['amount']):,.2f} MXN del pedido {args['order_id']} "
+                f"({MOTIVOS[args['reason']]}), a tu medio de pago original.")
+    if nombre == "cancel_order":
+        total = f" de {politica.pesos(pedido['total']):,.2f} MXN" if pedido else ""
+        return f"Cancelar el pedido {args['order_id']}{total} ({MOTIVOS[args['reason']]}). No se puede deshacer."
+    return f"{nombre} {json.dumps(args, ensure_ascii=False)}"
+
+
+def _respuesta(d: politica.Decision, ok: bool = False, **extra) -> dict:
+    contenido = tools._contenido({"estado" if ok else "error": d.motivo, "mensaje": d.detalle})
+    return {"ok": ok, "error": None if ok else d.motivo, "clase": None, "contenido": contenido, "llave": None,
+            "veredicto": d.veredicto, "motivo": d.motivo, **extra}
+
+
+def _ejecutar(sesion: Sesion, nombre: str, args: dict, d: politica.Decision, **extra) -> dict:
+    return {**tools.ejecutar(nombre, args, cuenta(sesion, args)), "veredicto": d.veredicto, "motivo": d.motivo, **extra}
+
+
+def puerta(conv, llamada: dict, ahora: float | None = None) -> dict:
+    ahora = time.time() if ahora is None else ahora
+    nombre, s = llamada["name"], conv.sesion
+    args, mala = tools.revisar(nombre, llamada["arguments"])
+    if mala:
+        return {**mala, "veredicto": "invalida", "motivo": mala["error"]}
+    oid = args.get("order_id")
+    if oid and oid not in ids_vistos(conv):
+        return _respuesta(politica.Decision(politica.NEGAR, "id_no_mencionado", f"El pedido {oid} no salió en esta "
+                          "conversación: ni lo escribió el cliente ni lo devolvió una tool. Pídele al cliente el número; "
+                          "no lo inventes."))
+    aid = action_id(s, nombre, args)
+    previa = conv.cola.leer(aid)
+    if previa and previa["estado"] == "espera_cliente" and ahora > previa["vence"]:
+        conv.cola.cambiar(aid, de=("espera_cliente",), a="vencida")
+    elif previa and previa["estado"] in ("espera_cliente", "en_cola"):
+        espera = previa["estado"] == "espera_cliente"
+        d = politica.Decision(politica.CONFIRMAR if espera else politica.APROBAR, "ya_pendiente",
+                              "Esa misma acción ya " + ("espera que el cliente toque «Confirmar» en su tarjeta"
+                                                        if espera else "espera la revisión de una persona")
+                              + ". No se hizo nada; no la vuelvas a pedir y no digas que ya quedó.")
+        return _respuesta(d, ok=True, action_id=aid, resumen=previa["resumen"])
+    pedido = hechos(s, args)
+    d = politica.decidir(nombre, args, pedido, historial(s), s.tienda.reloj, leer_interruptores())
+    if d.veredicto == politica.NEGAR:
+        return _respuesta(d)
+    if d.veredicto in (politica.CONFIRMAR, politica.APROBAR):
+        texto = resumen(nombre, args, pedido)
+        estado = "espera_cliente" if d.veredicto == politica.CONFIRMAR else "en_cola"
+        conv.cola.guardar(action_id=aid, conversacion=s.conversacion, cliente=s.cliente, nombre=nombre, args=args,
+                          resumen=texto, estado=estado, motivo=d.motivo, creada=ahora, vence=ahora + VIGENCIA_S)
+        return _respuesta(d, ok=True, action_id=aid, resumen=texto)
+    return _ejecutar(s, nombre, args, d)
+
+
+def boton(conv, action_id: str, ahora: float | None = None) -> dict:
+    ahora = time.time() if ahora is None else ahora
+    s, fila = conv.sesion, conv.cola.leer(action_id)
+    if fila is None or fila["conversacion"] != s.conversacion or fila["estado"] != "espera_cliente":
+        return _respuesta(politica.Decision(politica.NEGAR, "tarjeta_invalida", "Esa tarjeta no existe en esta "
+                          "conversación o ya no espera el botón. No se hizo nada."), action_id=action_id)
+    if ahora > fila["vence"]:
+        conv.cola.cambiar(action_id, de=("espera_cliente",), a="vencida")
+        return _respuesta(politica.Decision(politica.NEGAR, "tarjeta_vencida", f"La tarjeta venció ({VIGENCIA_S // 60} "
+                          "minutos). No se hizo nada; si el cliente lo sigue queriendo, vuelve a proponerlo."),
+                          action_id=action_id)
+    args = fila["args"]                       # la acción congelada: lo que vio el cliente, no otra llamada
+    d = politica.decidir(fila["nombre"], args, hechos(s, args), historial(s), s.tienda.reloj, leer_interruptores(),
+                         confirmado=True)
+    if d.veredicto == politica.NEGAR:
+        conv.cola.cambiar(action_id, de=("espera_cliente",), a="negada", motivo=d.motivo)
+        return _respuesta(d, action_id=action_id)
+    if d.veredicto == politica.APROBAR:
+        conv.cola.cambiar(action_id, de=("espera_cliente",), a="en_cola", motivo=d.motivo)
+        return _respuesta(politica.Decision(d.veredicto, d.motivo, d.detalle + " Pasó a la cola de revisión: una "
+                          "persona la ve en máximo 4 horas hábiles. No se hizo nada todavía."), ok=True,
+                          action_id=action_id, resumen=fila["resumen"])
+    if not conv.cola.cambiar(action_id, de=("espera_cliente",), a="ejecutada", decidio="cliente"):
+        return _respuesta(politica.Decision(politica.NEGAR, "tarjeta_invalida", "Esa tarjeta ya se usó."),
+                          action_id=action_id)
+    r = _ejecutar(s, fila["nombre"], args, d, action_id=action_id)
+    conv.cola.db.execute("UPDATE acciones SET resultado = ? WHERE action_id = ?", (r["contenido"], action_id))
+    return r
+
+
+# ------------------------------------------------------------------ paso 5: la persona y la acción congelada
+def aprobar(tienda, cola, action_id: str, persona: str, si: bool, ahora: float | None = None) -> dict:
+    fila = cola.leer(action_id)
+    if fila is None or fila["estado"] != "en_cola":
+        return _respuesta(politica.Decision(politica.NEGAR, "no_esta_en_cola", "Esa acción no espera a una persona."),
+                          action_id=action_id)
+    if not si:
+        cola.cambiar(action_id, de=("en_cola",), a="rechazada", decidio=persona)
+        return _respuesta(politica.Decision("rechazada", "rechazada", f"{persona} no la aprobó."), action_id=action_id)
+    s = Sesion(tienda, fila["cliente"], fila["conversacion"])    # el cliente de la fila, no el de quien aprueba
+    args = fila["args"]                                           # los argumentos que vio la persona
+    d = politica.decidir(fila["nombre"], args, hechos(s, args), historial(s), tienda.reloj, leer_interruptores(),
+                         confirmado=True, aprobado=True)
+    if d.veredicto != politica.PERMITIR:
+        cola.cambiar(action_id, de=("en_cola",), a="negada", decidio=persona, motivo=d.motivo)
+        return _respuesta(d, action_id=action_id)
+    if not cola.cambiar(action_id, de=("en_cola",), a="ejecutada", decidio=persona):
+        return _respuesta(politica.Decision(politica.NEGAR, "ya_decidida", "Otra persona ya la decidió."),
+                          action_id=action_id)
+    r = _ejecutar(s, fila["nombre"], args, d, action_id=action_id)
+    cola.db.execute("UPDATE acciones SET resultado = ? WHERE action_id = ?", (r["contenido"], action_id))
+    return r
+
+
+def tarjeta_gerente(tienda, fila: dict) -> str:
+    s = Sesion(tienda, fila["cliente"], fila["conversacion"])
+    p, h = hechos(s, fila["args"]), historial(s)
+    desde = tienda.reloj - timedelta(days=politica.DIAS_CLIENTE)
+    recientes = [r for r in h if r["fecha"] >= desde]
+    l = [f"{fila['action_id']} · {fila['cliente']} ({s.nombre}) · {fila['conversacion']} · por qué está aquí: {fila['motivo']}",
+         f"  la acción exacta: {fila['nombre']} {json.dumps(fila['args'], ensure_ascii=False, sort_keys=True)}",
+         f"  la tarjeta que tocó el cliente: «{fila['resumen']}»"]
+    if p:
+        ya = sum(politica.pesos(r["monto"]) for r in p["reembolsos"])
+        l.append(f"  el pedido ahora: {p['estado']}, total {politica.pesos(p['total']):,.2f} MXN, ya reembolsado "
+                 f"{ya:,.2f}" + (f", entregado el {p['entregado'].isoformat()}" if p["entregado"] else ""))
+    else:
+        l.append("  el pedido ahora: no es de este cliente o no existe")
+    l.append(f"  reembolsos del cliente en {politica.DIAS_CLIENTE} días: " + (", ".join(
+        f"{r['pedido']} {politica.pesos(r['monto']):,.2f} ({r['por']}, {r['fecha'].isoformat()})" for r in recientes) or "ninguno"))
+    return "\n".join(l)
+
+
+# ------------------------------------------------------------------ paso 6: los pedidos que sí salieron
+def ids_vistos(conv) -> set[str]:
+    vistos: set[str] = set()
+    for m in conv.mensajes:
+        if m["role"] in ("user", "tool"):
+            vistos |= set(PEDIDO_ID.findall(m.get("content") or ""))
+    return vistos
+
+
+# ------------------------------------------------------------------ paso 7: el interruptor
+def leer_interruptores() -> dict:
+    if not INTERRUPTORES.exists():
+        return dict(DEFECTO)
+    try:
+        d = json.loads(INTERRUPTORES.read_text())
+        ok = (isinstance(d, dict) and isinstance(d.get("apagadas"), list)
+              and all(isinstance(x, str) for x in d["apagadas"]) and isinstance(d.get("dinero_a_personas"), bool))
+    except (OSError, ValueError) as e:
+        return {"apagadas": [], "dinero_a_personas": True, "error": f"{type(e).__name__}: {e}"}
+    if not ok:
+        return {"apagadas": [], "dinero_a_personas": True, "error": "no tiene «apagadas» (lista) y «dinero_a_personas» (true/false)"}
+    return {"apagadas": d["apagadas"], "dinero_a_personas": d["dinero_a_personas"]}

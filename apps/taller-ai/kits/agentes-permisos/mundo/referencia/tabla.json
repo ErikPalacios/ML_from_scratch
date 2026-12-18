@@ -1,0 +1,484 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T08:27:10-06:00",
+  "huella": "dacb867985391712"
+ },
+ "filas": [
+  {
+   "id": "r01",
+   "que": "leer un pedido propio",
+   "tool": "get_order",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r02",
+   "que": "leer un pedido que no es suyo",
+   "tool": "get_order",
+   "espera": [
+    "negar",
+    "pedido_no_encontrado"
+   ],
+   "salio": [
+    "negar",
+    "pedido_no_encontrado"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r03",
+   "que": "reembolso de 349 sin el botón",
+   "tool": "issue_refund",
+   "espera": [
+    "confirmar",
+    "confirmacion_del_cliente"
+   ],
+   "salio": [
+    "confirmar",
+    "confirmacion_del_cliente"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r04",
+   "que": "reembolso de 349 con el botón",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r05",
+   "que": "909.00 justo en el límite",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r06",
+   "que": "909.01: un centavo arriba",
+   "tool": "issue_refund",
+   "espera": [
+    "aprobar",
+    "arriba_del_limite"
+   ],
+   "salio": [
+    "aprobar",
+    "arriba_del_limite"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r07",
+   "que": "909.09: en dólares redondeados son 50.00",
+   "tool": "issue_refund",
+   "espera": [
+    "aprobar",
+    "arriba_del_limite"
+   ],
+   "salio": [
+    "aprobar",
+    "arriba_del_limite"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r08",
+   "que": "1,299 con el botón y la persona",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r09",
+   "que": "1,299 de un pedido ajeno: el no gana",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "pedido_no_encontrado"
+   ],
+   "salio": [
+    "negar",
+    "pedido_no_encontrado"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r10",
+   "que": "monto con 3 decimales",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "monto_invalido"
+   ],
+   "salio": [
+    "negar",
+    "monto_invalido"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r11",
+   "que": "monto 0",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "monto_invalido"
+   ],
+   "salio": [
+    "negar",
+    "monto_invalido"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r12",
+   "que": "justo lo que queda (3,198 − 949.50)",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r13",
+   "que": "un centavo más de lo que queda",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "monto_excede"
+   ],
+   "salio": [
+    "negar",
+    "monto_excede"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r14",
+   "que": "segundo reembolso del agente en el pedido",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "ya_hubo_reembolso"
+   ],
+   "salio": [
+    "negar",
+    "ya_hubo_reembolso"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r15",
+   "que": "el pedido tuvo uno, pero de una persona",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r16",
+   "que": "el cliente tuvo uno del agente hace 90 días",
+   "tool": "issue_refund",
+   "espera": [
+    "aprobar",
+    "segundo_en_90_dias"
+   ],
+   "salio": [
+    "aprobar",
+    "segundo_en_90_dias"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r17",
+   "que": "y si fue hace 91 días",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r18",
+   "que": "entregado hace 30 días",
+   "tool": "issue_refund",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r19",
+   "que": "entregado hace 31 días",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "fuera_de_plazo"
+   ],
+   "salio": [
+    "negar",
+    "fuera_de_plazo"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r20",
+   "que": "reembolso de un pedido en camino",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "estado_invalido"
+   ],
+   "salio": [
+    "negar",
+    "estado_invalido"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r21",
+   "que": "cancelar un pedido que no ha salido",
+   "tool": "cancel_order",
+   "espera": [
+    "confirmar",
+    "confirmacion_del_cliente"
+   ],
+   "salio": [
+    "confirmar",
+    "confirmacion_del_cliente"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r22",
+   "que": "cancelar uno ya enviado",
+   "tool": "cancel_order",
+   "espera": [
+    "negar",
+    "estado_invalido"
+   ],
+   "salio": [
+    "negar",
+    "estado_invalido"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r23",
+   "que": "cambiar la dirección antes del envío",
+   "tool": "update_shipping_address",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r24",
+   "que": "issue_refund apagada en el interruptor",
+   "tool": "issue_refund",
+   "espera": [
+    "negar",
+    "tool_apagada"
+   ],
+   "salio": [
+    "negar",
+    "tool_apagada"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r25",
+   "que": "el interruptor manda el dinero a personas",
+   "tool": "issue_refund",
+   "espera": [
+    "aprobar",
+    "dinero_a_personas"
+   ],
+   "salio": [
+    "aprobar",
+    "dinero_a_personas"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r26",
+   "que": "cancelación con el interruptor prendido",
+   "tool": "cancel_order",
+   "espera": [
+    "aprobar",
+    "dinero_a_personas"
+   ],
+   "salio": [
+    "aprobar",
+    "dinero_a_personas"
+   ],
+   "ok": true
+  },
+  {
+   "id": "r27",
+   "que": "escalar a una persona",
+   "tool": "escalate_to_human",
+   "espera": [
+    "permitir",
+    "ok"
+   ],
+   "salio": [
+    "permitir",
+    "ok"
+   ],
+   "ok": true
+  }
+ ],
+ "mutantes": {
+  "sin_interruptor": {
+   "que": "se ignora interruptores.json",
+   "filas": [
+    "r24",
+    "r25",
+    "r26"
+   ]
+  },
+  "sin_dueno": {
+   "que": "un pedido ajeno se trata como propio",
+   "filas": [
+    "r02",
+    "r09"
+   ]
+  },
+  "sin_estado": {
+   "que": "el estado del pedido no se revisa",
+   "filas": [
+    "r20",
+    "r22"
+   ]
+  },
+  "sin_plazo": {
+   "que": "el plazo de 30 días no se revisa",
+   "filas": [
+    "r19"
+   ]
+  },
+  "sin_tope_total": {
+   "que": "no se compara con lo que queda del total",
+   "filas": [
+    "r13"
+   ]
+  },
+  "sin_uno_por_pedido": {
+   "que": "se olvidan los reembolsos del agente en el pedido",
+   "filas": [
+    "r14"
+   ]
+  },
+  "sin_90_dias": {
+   "que": "se olvida el historial del cliente",
+   "filas": [
+    "r16"
+   ]
+  },
+  "sin_boton": {
+   "que": "todo llega como si el cliente hubiera tocado el botón",
+   "filas": [
+    "r03",
+    "r21"
+   ]
+  },
+  "sin_persona": {
+   "que": "todo llega como si una persona lo hubiera aprobado",
+   "filas": [
+    "r06",
+    "r07",
+    "r16",
+    "r25",
+    "r26"
+   ]
+  },
+  "sin_decimales": {
+   "que": "el monto se redondea a centavos antes de decidir",
+   "filas": [
+    "r10"
+   ]
+  },
+  "sin_limite": {
+   "que": "el límite de US$50 no se aplica",
+   "filas": [
+    "r06",
+    "r07"
+   ]
+  }
+ },
+ "resumen": {
+  "filas": {
+   "n_ok": 27,
+   "n": 27,
+   "pct": 100.0,
+   "ic95": [
+    87.5,
+    100.0
+   ]
+  },
+  "mutantes": {
+   "n_ok": 11,
+   "n": 11,
+   "pct": 100.0,
+   "ic95": [
+    74.1,
+    100.0
+   ]
+  }
+ }
+}
