@@ -1,0 +1,16 @@
+{
+ "nombre": "tool call cruda",
+ "descripcion": "El modelo escribe la tool call como texto, con el JSON roto (le falta una llave): el servidor no la pudo convertir en tool_calls. No le llega al cliente.",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué traía mi pedido A-1003?",
+ "respuestas": [
+  {
+   "content": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1003\"}\n</tool_call>"
+  }
+ ],
+ "espera": {
+  "fin": "crudo",
+  "pasos": 1,
+  "errores": []
+ }
+}

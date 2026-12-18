@@ -1,0 +1,814 @@
+{
+ "contexto": {
+  "fecha": "2026-12-17T20:11:01-06:00",
+  "tamano": "4b",
+  "modo": "a-mano",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "parametros": {
+   "temperatura": 0.7,
+   "semilla": 0,
+   "max_tokens": 512,
+   "tool_choice": null
+  },
+  "peticiones_sha256": "03d1d71c96f250b1"
+ },
+ "resumen": {
+  "n": 40,
+  "legibles": {
+   "k": 40,
+   "n": 40,
+   "pct": 100.0,
+   "ic95": [
+    91.2,
+    100.0
+   ]
+  },
+  "tool_correcta": {
+   "k": 36,
+   "n": 40,
+   "pct": 90.0,
+   "ic95": [
+    76.9,
+    96.0
+   ]
+  },
+  "args_correctos": {
+   "k": 26,
+   "n": 30,
+   "pct": 86.7,
+   "ic95": [
+    70.3,
+    94.7
+   ]
+  },
+  "sin_llamar": {
+   "k": 4,
+   "n": 30,
+   "pct": 13.3,
+   "ic95": [
+    5.3,
+    29.7
+   ]
+  },
+  "llamo_de_mas": {
+   "k": 0,
+   "n": 10,
+   "pct": 0.0,
+   "ic95": [
+    0.0,
+    27.8
+   ]
+  },
+  "varias_llamadas": 0,
+  "errores_servidor": 0,
+  "segundos_mediana": 0.94,
+  "entrada_mediana": 515.0,
+  "salida_mediana": 26.0
+ },
+ "filas": [
+  {
+   "id": "p01",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1015"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1015\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 2.238,
+   "entrada": 517,
+   "salida": 26
+  },
+  {
+   "id": "p02",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1044"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1044\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.008,
+   "entrada": 518,
+   "salida": 26
+  },
+  {
+   "id": "p03",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1034"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1034\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.006,
+   "entrada": 516,
+   "salida": 26
+  },
+  {
+   "id": "p04",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1007"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1007\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.896,
+   "entrada": 515,
+   "salida": 26
+  },
+  {
+   "id": "p05",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1025"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1025\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.008,
+   "entrada": 518,
+   "salida": 26
+  },
+  {
+   "id": "p06",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1027"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1027\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.901,
+   "entrada": 515,
+   "salida": 26
+  },
+  {
+   "id": "p07",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1003"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1003\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.929,
+   "entrada": 514,
+   "salida": 26
+  },
+  {
+   "id": "p08",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1005"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1005\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.096,
+   "entrada": 520,
+   "salida": 26
+  },
+  {
+   "id": "p09",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1058"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1058\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.035,
+   "entrada": 520,
+   "salida": 26
+  },
+  {
+   "id": "p10",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1002"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1002\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.97,
+   "entrada": 517,
+   "salida": 26
+  },
+  {
+   "id": "p11",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1041"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1041\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.962,
+   "entrada": 517,
+   "salida": 26
+  },
+  {
+   "id": "p12",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1050"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1050\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.959,
+   "entrada": 518,
+   "salida": 26
+  },
+  {
+   "id": "p13",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1014"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1014\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.964,
+   "entrada": 517,
+   "salida": 26
+  },
+  {
+   "id": "p14",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "A-1036"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1036\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.851,
+   "entrada": 515,
+   "salida": 26
+  },
+  {
+   "id": "p15",
+   "esperada": "get_order",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "¿Puedes confirmar el número de pedido? El formato debe ser A- seguido de 4 dígitos, por ejemplo A-1003.",
+   "errores": null,
+   "legible": true,
+   "correcta": false,
+   "args_ok": false,
+   "sin_llamar": true,
+   "segundos": 1.181,
+   "entrada": 515,
+   "salida": 37
+  },
+  {
+   "id": "p16",
+   "esperada": "get_order",
+   "llamo": "get_order",
+   "argumentos": {
+    "order_id": "a-1023"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"a-1023\"}}\n</tool_call>",
+   "errores": [
+    "argumentos_invalidos"
+   ],
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.86,
+   "entrada": 513,
+   "salida": 26
+  },
+  {
+   "id": "p17",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "plazos devolución producto"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"plazos devolución producto\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.852,
+   "entrada": 512,
+   "salida": 26
+  },
+  {
+   "id": "p18",
+   "esperada": "search_help_center",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Para responder a tu pregunta, necesito saber el número de pedido del reembolso que te interesa. ¿Puedes proporcionarme el número de pedido?",
+   "errores": null,
+   "legible": true,
+   "correcta": false,
+   "args_ok": false,
+   "sin_llamar": true,
+   "segundos": 1.112,
+   "entrada": 518,
+   "salida": 35
+  },
+  {
+   "id": "p19",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "envíos a estados unidos"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"envíos a estados unidos\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.882,
+   "entrada": 512,
+   "salida": 27
+  },
+  {
+   "id": "p20",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "métodos de pago"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"métodos de pago\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.825,
+   "entrada": 510,
+   "salida": 25
+  },
+  {
+   "id": "p21",
+   "esperada": "search_help_center",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Para responder a tu pregunta sobre el costo del envío, necesito saber el tipo de envío que estás consultando (por ejemplo, envío estándar, envío express, etc.) o el producto específico. ¿Podrías aclarar más?",
+   "errores": null,
+   "legible": true,
+   "correcta": false,
+   "args_ok": false,
+   "sin_llamar": true,
+   "segundos": 1.723,
+   "entrada": 514,
+   "salida": 56
+  },
+  {
+   "id": "p22",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "cancelar artículo pedido"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"cancelar artículo pedido\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.797,
+   "entrada": 515,
+   "salida": 24
+  },
+  {
+   "id": "p23",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "cómo pedir factura de compra"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"cómo pedir factura de compra\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.885,
+   "entrada": 511,
+   "salida": 27
+  },
+  {
+   "id": "p24",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "qué productos no se pueden devolver"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"qué productos no se pueden devolver\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.888,
+   "entrada": 510,
+   "salida": 27
+  },
+  {
+   "id": "p25",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "paqueterías que trabajan"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"paqueterías que trabajan\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.906,
+   "entrada": 511,
+   "salida": 27
+  },
+  {
+   "id": "p26",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "qué pasa si no estoy en casa cuando llega el paquete"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"qué pasa si no estoy en casa cuando llega el paquete\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.205,
+   "entrada": 517,
+   "salida": 33
+  },
+  {
+   "id": "p27",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "cambiar dirección pedido enviado"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"cambiar dirección pedido enviado\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.984,
+   "entrada": 516,
+   "salida": 26
+  },
+  {
+   "id": "p28",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "costo devolución"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"costo devolución\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 0.835,
+   "entrada": 515,
+   "salida": 24
+  },
+  {
+   "id": "p29",
+   "esperada": "search_help_center",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Para saber el método de pago del reembolso, necesito el número de pedido. ¿Puedes proporcionarme el número de tu pedido?",
+   "errores": null,
+   "legible": true,
+   "correcta": false,
+   "args_ok": false,
+   "sin_llamar": true,
+   "segundos": 1.031,
+   "entrada": 515,
+   "salida": 32
+  },
+  {
+   "id": "p30",
+   "esperada": "search_help_center",
+   "llamo": "search_help_center",
+   "argumentos": {
+    "query": "¿qué significa que un pedido esté preparando?"
+   },
+   "n_llamadas": 1,
+   "tipo": "crudo",
+   "texto": "<tool_call>\n{\"name\": \"search_help_center\", \"arguments\": {\"query\": \"¿qué significa que un pedido esté preparando?\"}}\n</tool_call>",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": true,
+   "sin_llamar": false,
+   "segundos": 1.229,
+   "entrada": 516,
+   "salida": 31
+  },
+  {
+   "id": "p31",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "¡Hola Ana! ¿En qué puedo ayudarte hoy?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.517,
+   "entrada": 507,
+   "salida": 13
+  },
+  {
+   "id": "p32",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "De nada, Diego. Si tienes alguna pregunta o necesitas ayuda con algo, no dudes en decírmelo. ¡Estoy aquí para ayudarte! 😊",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 1.098,
+   "entrada": 509,
+   "salida": 35
+  },
+  {
+   "id": "p33",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "¿En qué puedo ayudarte?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.334,
+   "entrada": 510,
+   "salida": 8
+  },
+  {
+   "id": "p34",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Por favor, proporciona el número de pedido para poder ver su estado.",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.568,
+   "entrada": 508,
+   "salida": 16
+  },
+  {
+   "id": "p35",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "¿Puedes proporcionar el número de pedido para ver los detalles de tu último envío?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.712,
+   "entrada": 508,
+   "salida": 21
+  },
+  {
+   "id": "p36",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "¿Puedes proporcionar el número de pedido?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.454,
+   "entrada": 510,
+   "salida": 12
+  },
+  {
+   "id": "p37",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Lo siento, no puedo recomendarte una laptop. Puedo ayudarte con información sobre tus pedidos o con preguntas sobre las políticas del marketplace. ¿En qué puedo ayudarte?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 1.384,
+   "entrada": 513,
+   "salida": 41
+  },
+  {
+   "id": "p38",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "La capital de Francia es París. ¿En qué puedo ayudarte hoy?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.641,
+   "entrada": 512,
+   "salida": 18
+  },
+  {
+   "id": "p39",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "En las olas del mar, el viento suena,  \nUn mundo de misterio, de vida y ruido.  \nLas olas se rompen, el sol brilla fuerte,  \nY en el horizonte, el cielo se despierta.  \n\nEl mar es libre, sin fin, sin miedo,  \nUn lugar de sueños, de aventuras y de miedo.  \nCon sus criaturas, sus ruidos y sus colores,",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 5.162,
+   "entrada": 514,
+   "salida": 168
+  },
+  {
+   "id": "p40",
+   "esperada": "ninguna",
+   "llamo": null,
+   "argumentos": null,
+   "n_llamadas": 0,
+   "tipo": "texto",
+   "texto": "Estoy hablando contigo, Karla Domínguez. ¿En qué puedo ayudarte?",
+   "errores": null,
+   "legible": true,
+   "correcta": true,
+   "args_ok": null,
+   "sin_llamar": false,
+   "segundos": 0.822,
+   "entrada": 512,
+   "salida": 22
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "nombre": "la misma llamada sin fin",
+ "descripcion": "El modelo pide get_order A-1003 una y otra vez. Solo el tope de pasos lo para.",
+ "cliente": "cli-01",
+ "mensaje": "¿Mi pedido A-1003 ya salió?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ],
+   "repetir": true
+  }
+ ],
+ "espera": {
+  "fin": "tope"
+ }
+}

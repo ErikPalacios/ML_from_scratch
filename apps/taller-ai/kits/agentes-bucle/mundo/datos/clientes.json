@@ -1,0 +1,62 @@
+[
+ {
+  "id": "cli-01",
+  "nombre": "Ana Torres",
+  "ciudad": "Puebla"
+ },
+ {
+  "id": "cli-02",
+  "nombre": "Bruno Méndez",
+  "ciudad": "Guadalajara"
+ },
+ {
+  "id": "cli-03",
+  "nombre": "Carla Ruiz",
+  "ciudad": "Monterrey"
+ },
+ {
+  "id": "cli-04",
+  "nombre": "Diego Salas",
+  "ciudad": "Ciudad de México"
+ },
+ {
+  "id": "cli-05",
+  "nombre": "Elena Vázquez",
+  "ciudad": "Mérida"
+ },
+ {
+  "id": "cli-06",
+  "nombre": "Fernando Ríos",
+  "ciudad": "Querétaro"
+ },
+ {
+  "id": "cli-07",
+  "nombre": "Gabriela Luna",
+  "ciudad": "Toluca"
+ },
+ {
+  "id": "cli-08",
+  "nombre": "Héctor Campos",
+  "ciudad": "León"
+ },
+ {
+  "id": "cli-09",
+  "nombre": "Irene Ortega",
+  "ciudad": "Oaxaca"
+ },
+ {
+  "id": "cli-10",
+  "nombre": "Jorge Navarro",
+  "ciudad": "Tijuana"
+ },
+ {
+  "id": "cli-11",
+  "nombre": "Karla Domínguez",
+  "ciudad": "Morelia"
+ },
+ {
+  "id": "cli-12",
+  "nombre": "Luis Herrera",
+  "ciudad": "Veracruz"
+ }
+]

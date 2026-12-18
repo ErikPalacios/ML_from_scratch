@@ -1,0 +1,28 @@
+{
+ "nombre": "camino feliz",
+ "descripcion": "Una tool de lectura y la respuesta.",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué trae mi pedido A-1003?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1003 trae un artículo y ya va en camino."
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "pasos": 2,
+  "errores": [
+   null
+  ]
+ }
+}

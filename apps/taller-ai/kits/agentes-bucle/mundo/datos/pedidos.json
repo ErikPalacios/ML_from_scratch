@@ -1,0 +1,2321 @@
+[
+ {
+  "id": "A-1001",
+  "cliente": "cli-09",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-123",
+    "precio": 699.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1002",
+  "cliente": "cli-04",
+  "estado": "entregado",
+  "creado_hace_dias": 45,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-107",
+    "precio": 389.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG735549",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Ciudad de México"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40
+ },
+ {
+  "id": "A-1003",
+  "cliente": "cli-01",
+  "estado": "enviado",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN743468",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 2,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Puebla"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1004",
+  "cliente": "cli-06",
+  "estado": "enviado",
+  "creado_hace_dias": 5,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC751387",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 3,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Querétaro"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1005",
+  "cliente": "cli-06",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1006",
+  "cliente": "cli-08",
+  "estado": "entregado",
+  "creado_hace_dias": 17,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN767225",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia León"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14
+ },
+ {
+  "id": "A-1007",
+  "cliente": "cli-10",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-107",
+    "precio": 389.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1008",
+  "cliente": "cli-02",
+  "estado": "entregado",
+  "creado_hace_dias": 9,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-120",
+    "precio": 5200.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG783063",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia Guadalajara"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 5
+ },
+ {
+  "id": "A-1009",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 14,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-102",
+    "precio": 1899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-104",
+    "precio": 1299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN790982",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -9,
+   "eventos": [
+    {
+     "hace_horas": 276,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 256,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 236,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 220,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 216,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 949.5,
+    "por": "persona",
+    "hace_dias": 7,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 9
+ },
+ {
+  "id": "A-1010",
+  "cliente": "cli-12",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1011",
+  "cliente": "cli-05",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-117",
+    "precio": 789.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1012",
+  "cliente": "cli-03",
+  "estado": "entregado",
+  "creado_hace_dias": 15,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN714748",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -10,
+   "eventos": [
+    {
+     "hace_horas": 300,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 280,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 260,
+     "texto": "En tránsito hacia Monterrey"
+    },
+    {
+     "hace_horas": 244,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 240,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 300.0,
+    "por": "persona",
+    "hace_dias": 8,
+    "motivo": "damaged"
+   }
+  ],
+  "entregado_hace_dias": 10
+ },
+ {
+  "id": "A-1013",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 44,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC722667",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40
+ },
+ {
+  "id": "A-1014",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1015",
+  "cliente": "cli-02",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN738505",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia Guadalajara"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 94.5,
+    "por": "persona",
+    "hace_dias": 3,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 5
+ },
+ {
+  "id": "A-1016",
+  "cliente": "cli-11",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1017",
+  "cliente": "cli-01",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1018",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 20,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN762262",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14
+ },
+ {
+  "id": "A-1019",
+  "cliente": "cli-07",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1020",
+  "cliente": "cli-02",
+  "estado": "cancelado",
+  "creado_hace_dias": 19,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1021",
+  "cliente": "cli-04",
+  "estado": "enviado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN786019",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": -3,
+   "eventos": [
+    {
+     "hace_horas": 150,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 132,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 110,
+     "texto": "En tránsito hacia Ciudad de México"
+    },
+    {
+     "hace_horas": 60,
+     "texto": "Retraso en el centro de distribución por alto volumen"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1022",
+  "cliente": "cli-10",
+  "estado": "enviado",
+  "creado_hace_dias": 4,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-124",
+    "precio": 1150.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC793938",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Tijuana"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1023",
+  "cliente": "cli-01",
+  "estado": "entregado",
+  "creado_hace_dias": 19,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG701866",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Puebla"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14
+ },
+ {
+  "id": "A-1024",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN709785",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -2,
+   "eventos": [
+    {
+     "hace_horas": 108,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 88,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 68,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 48,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 2
+ },
+ {
+  "id": "A-1025",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 26,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-104",
+    "precio": 1299.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC717704",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20
+ },
+ {
+  "id": "A-1026",
+  "cliente": "cli-06",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1027",
+  "cliente": "cli-01",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-124",
+    "precio": 1150.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1028",
+  "cliente": "cli-06",
+  "estado": "entregado",
+  "creado_hace_dias": 23,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-119",
+    "precio": 459.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC741461",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Querétaro"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20
+ },
+ {
+  "id": "A-1029",
+  "cliente": "cli-05",
+  "estado": "entregado",
+  "creado_hace_dias": 23,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG749380",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Mérida"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20
+ },
+ {
+  "id": "A-1030",
+  "cliente": "cli-06",
+  "estado": "cancelado",
+  "creado_hace_dias": 12,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1031",
+  "cliente": "cli-04",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1032",
+  "cliente": "cli-07",
+  "estado": "entregado",
+  "creado_hace_dias": 10,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-104",
+    "precio": 1299.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG773137",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -6,
+   "eventos": [
+    {
+     "hace_horas": 204,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 184,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 164,
+     "texto": "En tránsito hacia Toluca"
+    },
+    {
+     "hace_horas": 148,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 144,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 6
+ },
+ {
+  "id": "A-1033",
+  "cliente": "cli-09",
+  "estado": "cancelado",
+  "creado_hace_dias": 16,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-115",
+    "precio": 659.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1034",
+  "cliente": "cli-08",
+  "estado": "entregado",
+  "creado_hace_dias": 11,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC788975",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia León"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 5
+ },
+ {
+  "id": "A-1035",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1036",
+  "cliente": "cli-12",
+  "estado": "cancelado",
+  "creado_hace_dias": 13,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-110",
+    "precio": 429.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1037",
+  "cliente": "cli-08",
+  "estado": "enviado",
+  "creado_hace_dias": 4,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC712741",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia León"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1038",
+  "cliente": "cli-02",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1039",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 18,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN728579",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14
+ },
+ {
+  "id": "A-1040",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 46,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC736498",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 449.5,
+    "por": "persona",
+    "hace_dias": 38,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 40
+ },
+ {
+  "id": "A-1041",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-107",
+    "precio": 389.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG744417",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -4,
+   "eventos": [
+    {
+     "hace_horas": 156,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 136,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 116,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 100,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 96,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 4
+ },
+ {
+  "id": "A-1042",
+  "cliente": "cli-03",
+  "estado": "entregado",
+  "creado_hace_dias": 62,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-107",
+    "precio": 389.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN752336",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -58,
+   "eventos": [
+    {
+     "hace_horas": 1452,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1432,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1412,
+     "texto": "En tránsito hacia Monterrey"
+    },
+    {
+     "hace_horas": 1396,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1392,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 58
+ },
+ {
+  "id": "A-1043",
+  "cliente": "cli-05",
+  "estado": "cancelado",
+  "creado_hace_dias": 16,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1044",
+  "cliente": "cli-05",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1045",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 63,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN776093",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -58,
+   "eventos": [
+    {
+     "hace_horas": 1452,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1432,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1412,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 1396,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1392,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 674.5,
+    "por": "persona",
+    "hace_dias": 56,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 58
+ },
+ {
+  "id": "A-1046",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 7,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-102",
+    "precio": 1899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC784012",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -3,
+   "eventos": [
+    {
+     "hace_horas": 132,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 112,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 92,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 76,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 72,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 3
+ },
+ {
+  "id": "A-1047",
+  "cliente": "cli-08",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-102",
+    "precio": 1899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1048",
+  "cliente": "cli-05",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-108",
+    "precio": 1549.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1049",
+  "cliente": "cli-02",
+  "estado": "cancelado",
+  "creado_hace_dias": 13,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1050",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 45,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG715697",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40
+ },
+ {
+  "id": "A-1051",
+  "cliente": "cli-07",
+  "estado": "cancelado",
+  "creado_hace_dias": 17,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1052",
+  "cliente": "cli-11",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1053",
+  "cliente": "cli-01",
+  "estado": "cancelado",
+  "creado_hace_dias": 15,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1054",
+  "cliente": "cli-08",
+  "estado": "cancelado",
+  "creado_hace_dias": 12,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1055",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 50,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC755292",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -45,
+   "eventos": [
+    {
+     "hace_horas": 1140,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1120,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1100,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 1084,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1080,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 45
+ },
+ {
+  "id": "A-1056",
+  "cliente": "cli-07",
+  "estado": "enviado",
+  "creado_hace_dias": 6,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG763211",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Toluca"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1057",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1058",
+  "cliente": "cli-07",
+  "estado": "entregado",
+  "creado_hace_dias": 37,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC779049",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -33,
+   "eventos": [
+    {
+     "hace_horas": 852,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 832,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 812,
+     "texto": "En tránsito hacia Toluca"
+    },
+    {
+     "hace_horas": 796,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 792,
+     "texto": "Entregado"
+    }
+   ]
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 33
+ },
+ {
+  "id": "A-1059",
+  "cliente": "cli-04",
+  "estado": "cancelado",
+  "creado_hace_dias": 18,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100"
+  },
+  "envio": null,
+  "reembolsos_previos": []
+ },
+ {
+  "id": "A-1060",
+  "cliente": "cli-04",
+  "estado": "enviado",
+  "creado_hace_dias": 6,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN794887",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Ciudad de México"
+    }
+   ]
+  },
+  "reembolsos_previos": []
+ }
+]

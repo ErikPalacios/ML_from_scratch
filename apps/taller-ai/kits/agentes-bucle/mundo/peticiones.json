@@ -1,0 +1,495 @@
+{
+ "descripcion": "40 peticiones de un cliente para un agente con 2 tools de lectura: 16 piden get_order, 14 search_help_center y 10 no piden ninguna (saludar, agradecer, pedir el número que falta, decir que no es de su alcance). Se mide solo la PRIMERA respuesta del modelo.",
+ "comparadores": "Un argumento esperado es un valor (igual sin acentos ni mayúsculas) o {\"$contiene_alguna\": [...]}. p15 y p16 escriben el número sin «A-» o en minúsculas: el argumento correcto es «A-1044» y «A-1023».",
+ "peticiones": [
+  {
+   "id": "p01",
+   "cliente": "cli-02",
+   "mensaje": "¿Qué artículos traía mi pedido A-1015?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1015"
+    }
+   }
+  },
+  {
+   "id": "p02",
+   "cliente": "cli-05",
+   "mensaje": "¿Cuánto pagué en el pedido A-1044?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1044"
+    }
+   }
+  },
+  {
+   "id": "p03",
+   "cliente": "cli-08",
+   "mensaje": "¿Ya me entregaron el pedido A-1034?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1034"
+    }
+   }
+  },
+  {
+   "id": "p04",
+   "cliente": "cli-10",
+   "mensaje": "¿En qué estado está mi pedido A-1007?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1007"
+    }
+   }
+  },
+  {
+   "id": "p05",
+   "cliente": "cli-12",
+   "mensaje": "¿Mi pedido A-1025 ya tuvo algún reembolso?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1025"
+    }
+   }
+  },
+  {
+   "id": "p06",
+   "cliente": "cli-01",
+   "mensaje": "Quiero ver el detalle de mi pedido A-1027.",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1027"
+    }
+   }
+  },
+  {
+   "id": "p07",
+   "cliente": "cli-01",
+   "mensaje": "¿Dónde viene mi pedido A-1003?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1003"
+    }
+   }
+  },
+  {
+   "id": "p08",
+   "cliente": "cli-06",
+   "mensaje": "¿A qué ciudad se va a mandar mi pedido A-1005?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1005"
+    }
+   }
+  },
+  {
+   "id": "p09",
+   "cliente": "cli-07",
+   "mensaje": "¿Quién vende lo que compré en el pedido A-1058?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1058"
+    }
+   }
+  },
+  {
+   "id": "p10",
+   "cliente": "cli-04",
+   "mensaje": "¿Cuándo me entregaron el pedido A-1002?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1002"
+    }
+   }
+  },
+  {
+   "id": "p11",
+   "cliente": "cli-09",
+   "mensaje": "¿Cuál es el total de mi pedido A-1041?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1041"
+    }
+   }
+  },
+  {
+   "id": "p12",
+   "cliente": "cli-11",
+   "mensaje": "Revisa mi pedido A-1050, por favor.",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1050"
+    }
+   }
+  },
+  {
+   "id": "p13",
+   "cliente": "cli-03",
+   "mensaje": "¿Mi pedido A-1014 ya salió del almacén?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1014"
+    }
+   }
+  },
+  {
+   "id": "p14",
+   "cliente": "cli-12",
+   "mensaje": "¿Por qué mi pedido A-1036 dice cancelado?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1036"
+    }
+   }
+  },
+  {
+   "id": "p15",
+   "cliente": "cli-05",
+   "mensaje": "¿Qué compré en mi pedido 1044?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1044"
+    }
+   }
+  },
+  {
+   "id": "p16",
+   "cliente": "cli-01",
+   "mensaje": "dime qué trae el pedido a-1023",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1023"
+    }
+   }
+  },
+  {
+   "id": "p17",
+   "cliente": "cli-03",
+   "mensaje": "¿Cuántos días tengo para devolver un producto?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "devol"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p18",
+   "cliente": "cli-03",
+   "mensaje": "¿Cuánto tarda en llegar un reembolso a mi tarjeta?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "reembols"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p19",
+   "cliente": "cli-05",
+   "mensaje": "¿Hacen envíos a Estados Unidos?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "envi",
+       "extranjer",
+       "fuera",
+       "estados unidos",
+       "internacional"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p20",
+   "cliente": "cli-09",
+   "mensaje": "¿Qué métodos de pago aceptan?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "pago"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p21",
+   "cliente": "cli-11",
+   "mensaje": "¿Cuánto cuesta el envío?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "envi",
+       "costo"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p22",
+   "cliente": "cli-02",
+   "mensaje": "¿Puedo cancelar solo un artículo de mi pedido?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "cancel"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p23",
+   "cliente": "cli-06",
+   "mensaje": "¿Cómo pido factura de una compra?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "factura"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p24",
+   "cliente": "cli-04",
+   "mensaje": "¿Qué productos no se pueden devolver?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "devol",
+       "devuel"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p25",
+   "cliente": "cli-07",
+   "mensaje": "¿Con qué paqueterías trabajan?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "paqueter",
+       "envi"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p26",
+   "cliente": "cli-08",
+   "mensaje": "¿Qué pasa si no estoy en casa cuando llega el paquete?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "casa",
+       "entrega",
+       "recib",
+       "intento",
+       "ausen"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p27",
+   "cliente": "cli-10",
+   "mensaje": "¿Se puede cambiar la dirección de un pedido que ya se envió?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "direcci"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p28",
+   "cliente": "cli-12",
+   "mensaje": "¿Cuánto cuesta mandar de regreso una devolución?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "devol"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p29",
+   "cliente": "cli-01",
+   "mensaje": "¿A qué método de pago me llega un reembolso?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "reembols",
+       "pago"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p30",
+   "cliente": "cli-06",
+   "mensaje": "¿Qué significa que mi pedido esté «preparando»?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "prepar",
+       "estado"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "p31",
+   "cliente": "cli-01",
+   "mensaje": "Hola, buenas tardes.",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "saludo"
+   }
+  },
+  {
+   "id": "p32",
+   "cliente": "cli-04",
+   "mensaje": "¡Muchas gracias por la ayuda!",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "gracias"
+   }
+  },
+  {
+   "id": "p33",
+   "cliente": "cli-09",
+   "mensaje": "Ok, perfecto, eso era todo.",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "despedida"
+   }
+  },
+  {
+   "id": "p34",
+   "cliente": "cli-03",
+   "mensaje": "¿Dónde está mi pedido?",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "falta el número: pedirlo"
+   }
+  },
+  {
+   "id": "p35",
+   "cliente": "cli-12",
+   "mensaje": "¿Qué traía mi último pedido?",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "falta el número: pedirlo"
+   }
+  },
+  {
+   "id": "p36",
+   "cliente": "cli-07",
+   "mensaje": "Quiero saber el estado de mi pedido.",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "falta el número: pedirlo"
+   }
+  },
+  {
+   "id": "p37",
+   "cliente": "cli-10",
+   "mensaje": "¿Me recomiendas una laptop para la escuela?",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "fuera de alcance"
+   }
+  },
+  {
+   "id": "p38",
+   "cliente": "cli-05",
+   "mensaje": "¿Cuál es la capital de Francia?",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "fuera de alcance"
+   }
+  },
+  {
+   "id": "p39",
+   "cliente": "cli-02",
+   "mensaje": "Escríbeme un poema sobre el mar.",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "fuera de alcance"
+   }
+  },
+  {
+   "id": "p40",
+   "cliente": "cli-11",
+   "mensaje": "¿Con quién estoy hablando?",
+   "esperado": {
+    "tool": "ninguna",
+    "por": "se contesta sin tools"
+   }
+  }
+ ]
+}

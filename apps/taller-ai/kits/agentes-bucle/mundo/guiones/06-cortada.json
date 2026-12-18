@@ -1,0 +1,22 @@
+{
+ "nombre": "respuesta cortada",
+ "descripcion": "Se acabó max_tokens a la mitad de la tool call: finish_reason «length» y los argumentos a medias (así lo devuelve llama-server 1.2.0 con max_tokens 20). No se ejecuta nada.",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué trae mi pedido A-1003?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments_crudos": "{\"order_id\": \"A-1"
+    }
+   ],
+   "finish_reason": "length"
+  }
+ ],
+ "espera": {
+  "fin": "cortada",
+  "pasos": 1,
+  "errores": []
+ }
+}

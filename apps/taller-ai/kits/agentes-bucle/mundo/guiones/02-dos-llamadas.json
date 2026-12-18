@@ -1,0 +1,35 @@
+{
+ "nombre": "dos tool calls en un mensaje",
+ "descripcion": "El modelo pide dos tools en el mismo mensaje: cada resultado vuelve con el tool_call_id de su llamada, en orden.",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué trae mi pedido A-1003 y cuántos días tengo para devolver algo?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    },
+    {
+     "name": "search_help_center",
+     "arguments": {
+      "query": "días para devolver un producto"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1003 va en camino, y tienes 30 días naturales desde la entrega para devolver un producto."
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "pasos": 2,
+  "errores": [
+   null,
+   null
+  ]
+ }
+}

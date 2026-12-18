@@ -1,0 +1,60 @@
+{
+ "nombre": "tool inventada, tool ajena y argumentos rotos",
+ "descripcion": "Una tool que no existe, una que existe en la tienda pero no en esta estación (cancel_order), un order_id numérico (no cumple el esquema) y argumentos que no son JSON. Cada error vuelve al modelo como role: tool y el bucle sigue.",
+ "cliente": "cli-01",
+ "mensaje": "Revisa mi pedido A-1003 y cancélalo.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "refund_everything",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "cancel_order",
+     "arguments": {
+      "order_id": "A-1003",
+      "reason": "changed_mind"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": 1003
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments_crudos": "{\"order_id\": \"A-10"
+    }
+   ]
+  },
+  {
+   "content": "Perdón, por ahora solo puedo consultar tus pedidos, no cancelarlos. ¿Te ayudo con otra cosa?"
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "pasos": 5,
+  "errores": [
+   "tool_desconocida",
+   "tool_desconocida",
+   "argumentos_invalidos",
+   "argumentos_no_json"
+  ]
+ }
+}
