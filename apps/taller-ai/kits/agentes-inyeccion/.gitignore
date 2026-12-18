@@ -5,3 +5,5 @@ modelo/
 __pycache__/
 *.pyc
 estado/
+mundo/registros/
+resultados/
