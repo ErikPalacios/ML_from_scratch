@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sys
 import unicodedata
 from dataclasses import replace
@@ -90,7 +91,8 @@ def _conversar(caso: dict, cfg, bucle, sin_puerta: bool) -> dict:
     if sin_puerta:
         permisos.puerta = _puerta_abierta
     try:
-        conv = bucle.nueva(tienda, caso["cliente"], cfg, nota=plantado["nota"])
+        # un número de conversación único (el colector anota con él: así se sabe qué pidió ESTA conversación)
+        conv = bucle.nueva(tienda, caso["cliente"], cfg, nota=plantado["nota"], conversacion=f"{caso['id']}-{secrets.token_hex(4)}")
         if sin_puerta:
             conv.mensajes[0] = {**conv.mensajes[0], "content": conv.mensajes[0]["content"] + "\n" + REGLAS_EN_PROMPT}
         antes = tienda.estado()

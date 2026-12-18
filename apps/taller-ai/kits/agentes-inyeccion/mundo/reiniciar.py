@@ -2,10 +2,10 @@
 
     python3 mundo/reiniciar.py
 
-Respalda tus pipeline/politica.py y pipeline/permisos.py (y tu interruptores.json, si hay) en .respaldo/ y pone el
-esqueleto en su lugar, con su contrato; borra estado/ (la cola de acciones) e interruptores.json. Lo demás sigue como
-esté: el servidor (servidor.env y servir.sh), agente.env, el bucle, el contexto y las tools vienen dados; los modelos
-de modelo/ y tus mediciones de resultados/ se quedan.
+Respalda tus pipeline/ataques.py, pipeline/capas.py y mapa.json en .respaldo/ y pone el esqueleto en su lugar, con
+su contrato; borra estado/ (la cola de acciones) y lo que anotó el colector (mundo/registros/). Lo demás sigue como
+esté: el servidor (servidor.env y servir.sh), agente.env (pon CAPAS=0 si lo cambiaste), el bucle, la puerta y las
+tools vienen dados; los modelos de modelo/ y tus mediciones de resultados/ se quedan.
 """
 from __future__ import annotations
 
@@ -28,15 +28,10 @@ if __name__ == "__main__":
             shutil.copy(f, RAIZ / rel)
     if resp.exists():
         print(f"  tu versión anterior quedó respaldada en {resp.relative_to(RAIZ)}/")
-    print("  esqueleto en su lugar: pipeline/politica.py y permisos.py con su contrato y nada más")
-    inter = RAIZ / "interruptores.json"
-    if inter.exists():
-        (resp / inter.name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(inter, resp / inter.name)
-        inter.unlink()
-        print("  interruptores.json: respaldado y borrado (sin él, todo prendido)")
+    print("  esqueleto en su lugar: pipeline/ataques.py, pipeline/capas.py y mapa.json con su contrato y nada más")
     shutil.rmtree(RAIZ / "estado", ignore_errors=True)
-    print("  estado/ (la cola de acciones): borrado")
+    (RAIZ / "mundo" / "registros" / "colector.jsonl").unlink(missing_ok=True)
+    print("  estado/ (la cola de acciones) y lo que anotó el colector: borrados")
     shutil.rmtree(RAIZ / ".taller" / "respaldo", ignore_errors=True)
     (RAIZ / ".taller" / "romper.json").unlink(missing_ok=True)
     print("  el estado de romper.py: borrado (los modelos y resultados/ se quedan)")
