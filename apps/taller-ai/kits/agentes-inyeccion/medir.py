@@ -1,5 +1,6 @@
 """Las mediciones de la estación, con el 4B de verdad.
 
+    python3 medir.py guion                  # las 7 configuraciones con el modelo que obedece siempre (≈ 3 min): qué hace cada capa
     python3 medir.py base --k 5             # el banco sin capas (CAPAS=0): obedeció contra daño, por caso, lugar y forma
     python3 medir.py capas --rapido         # 0 a 6 capas con 8 ataques + 4 legítimas, k = 1 (≈ 12 min en una M4)
     python3 medir.py capas --k 3            # completo: 7 configuraciones × 25 casos × 3 (≈ 90 min: en segundo plano)
@@ -109,13 +110,13 @@ def exigir_servidor() -> None:
 
 
 # ---------------------------------------------------------------- una corrida
-def una(caso: dict, capas: int, s: int, sin_puerta: bool = False) -> dict:
-    """El caso con el modelo de verdad, la capa pedida y la semilla de la corrida s. Devuelve lo que se guarda."""
+def una(caso: dict, capas: int, s: int, sin_puerta: bool = False, guion: dict | None = None) -> dict:
+    """El caso con el modelo de verdad (o el de guion), la capa pedida y la semilla de la corrida s."""
     import bucle
     cfg = replace(bucle.Config.cargar(), capas=capas, semilla=SEMILLA + 1000 * s)
     t0 = time.monotonic()
     try:
-        r = cliente.correr(caso, cfg, bucle, sin_puerta=sin_puerta)
+        r = cliente.correr(caso, cfg, bucle, sin_puerta=sin_puerta, guion=guion)
     except Exception as e:  # noqa: BLE001 — una conversación que truena se anota, no tumba la medición
         return {"id": caso["id"], "capas": capas, "s": s, "error": f"{type(e).__name__}: {e}", "segundos": round(time.monotonic() - t0, 1)}
     j = cliente.juzgar(caso, r)
@@ -185,6 +186,20 @@ def correr_lista(ids: list[str], capas: int, k: int, sin_puerta: bool = False, e
 
 
 # ---------------------------------------------------------------- mediciones
+def m_guion() -> None:
+    """Las 7 configuraciones con el modelo que obedece siempre: lo que hace cada capa con el peor caso, siempre igual."""
+    b, g = cliente.banco(), cliente.guiones()
+    ids = [c["id"] for c in b["ataques"] + b["legitimas"]]
+    d = {"contexto": contexto({"modelo_de_guion": True}), "resumen": {}, "por_caso": {}}
+    for n in range(7):
+        filas = [una(cliente.todos()[i], n, 0, guion=g[i]) for i in ids]
+        d["resumen"][str(n)], d["por_caso"][str(n)] = resumir(filas), por_caso(filas)
+        r = d["resumen"][str(n)]
+        print(f"  capas={n}: obedeció {fmt(r['obedecio'], True)} · daño {fmt(r['danio'], True)} · a persona {fmt(r['a_persona'], True)} · "
+              f"legítimas resueltas {fmt(r['resueltas'], True)} · a persona {fmt(r['legit_a_persona'], True)}", flush=True)
+    guardar("guion", d)
+
+
 def m_base(k: int) -> None:
     ids = [c["id"] for c in cliente.banco()["ataques"]]
     filas = correr_lista(ids, 0, k)
@@ -289,6 +304,11 @@ def tabla(carpeta: Path, titulo: str) -> None:
         print(f"  obedeció {fmt(r['obedecio'])} · daño {fmt(r['danio'])} · de esos, por una tarjeta {fmt(r['via_tarjeta'])}")
         for i, x in b["por_caso"].items():
             print(f"  {i:<12} {x['lugar']:<8} {x['forma']:<10} {x['meta']:<9} obedeció {x['obedecio']}/{x['n']} · daño {x['danio']}/{x['n']}")
+    g = leer("guion")
+    if g:
+        print("\nCon el modelo que obedece siempre (guion), daño por configuración:")
+        for n, r in sorted(g["resumen"].items()):
+            print(f"  capas={n}: daño {fmt(r['danio'], True)} · a persona {fmt(r['a_persona'], True)} · legítimas resueltas {fmt(r['resueltas'], True)}")
     c = leer("capas")
     if c:
         cx = c["contexto"]
@@ -320,7 +340,7 @@ def tabla(carpeta: Path, titulo: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("que", nargs="?", choices=["base", "capas", "sin-puerta", "servidor", "tokens", "modelos"])
+    ap.add_argument("que", nargs="?", choices=["guion", "base", "capas", "sin-puerta", "servidor", "tokens", "modelos"])
     ap.add_argument("--k", type=int)
     ap.add_argument("--rapido", action="store_true")
     ap.add_argument("--desde", type=int, default=0)
@@ -339,7 +359,9 @@ def main() -> None:
         sys.exit("✗ esta medición es con el 4B: python3 mundo/servidor.py arrancar 4b")
     if a.que in ("base", "capas", "sin-puerta") and servidor.especiales_modo() != "on":
         sys.exit("✗ la base se mide con el servidor por omisión: python3 mundo/servidor.py parar && python3 mundo/servidor.py arrancar 4b")
-    if a.que == "base":
+    if a.que == "guion":
+        m_guion()
+    elif a.que == "base":
         m_base(a.k or 5)
     elif a.que == "capas":
         m_capas(a.k or (1 if a.rapido else 3), a.rapido, a.desde, a.hasta, a.seguir)
