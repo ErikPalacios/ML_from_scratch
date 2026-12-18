@@ -1,0 +1,447 @@
+{
+ "etiqueta": "1.7b",
+ "conversaciones": [
+  {
+   "cliente": "cli-01",
+   "duracion_s": 12.683,
+   "llamadas": [
+    {
+     "llamada": 1,
+     "duracion_s": 2.814,
+     "entrada": 1640,
+     "salida": 16,
+     "de_cache": 0,
+     "leidos": 1640,
+     "leer_ms": 2554,
+     "escribir_ms": 249,
+     "tokens_por_s": 60.3,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_order",
+      "ok": true,
+      "caracteres": 396
+     }
+    },
+    {
+     "llamada": 2,
+     "duracion_s": 2.03,
+     "entrada": 1850,
+     "salida": 94,
+     "de_cache": 1636,
+     "leidos": 214,
+     "leer_ms": 401,
+     "escribir_ms": 1625,
+     "tokens_por_s": 57.2,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_shipment_tracking",
+      "ok": true,
+      "caracteres": 404
+     }
+    },
+    {
+     "llamada": 3,
+     "duracion_s": 2.625,
+     "entrada": 2080,
+     "salida": 96,
+     "de_cache": 1846,
+     "leidos": 234,
+     "leer_ms": 625,
+     "escribir_ms": 1996,
+     "tokens_por_s": 47.6,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 723
+     }
+    },
+    {
+     "llamada": 4,
+     "duracion_s": 2.889,
+     "entrada": 2331,
+     "salida": 121,
+     "de_cache": 2076,
+     "leidos": 255,
+     "leer_ms": 558,
+     "escribir_ms": 2326,
+     "tokens_por_s": 51.6,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 732
+     }
+    },
+    {
+     "llamada": 5,
+     "duracion_s": 1.138,
+     "entrada": 2583,
+     "salida": 26,
+     "de_cache": 2327,
+     "leidos": 256,
+     "leer_ms": 587,
+     "escribir_ms": 546,
+     "tokens_por_s": 45.8,
+     "el_modelo_pidio": [
+      "get_order"
+     ],
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 628
+     }
+    },
+    {
+     "llamada": 6,
+     "duracion_s": 1.185,
+     "entrada": 2821,
+     "salida": 26,
+     "de_cache": 2579,
+     "leidos": 242,
+     "leer_ms": 642,
+     "escribir_ms": 537,
+     "tokens_por_s": 46.6,
+     "el_modelo_pidio": [
+      "get_order"
+     ]
+    }
+   ],
+   "entrada_total": 13305,
+   "salida_total": 379,
+   "de_cache_total": 10464,
+   "leidos_total": 2841,
+   "completa": true
+  },
+  {
+   "cliente": "cli-02",
+   "duracion_s": 14.469,
+   "llamadas": [
+    {
+     "llamada": 1,
+     "duracion_s": 0.776,
+     "entrada": 1636,
+     "salida": 37,
+     "de_cache": 1587,
+     "leidos": 49,
+     "leer_ms": 139,
+     "escribir_ms": 633,
+     "tokens_por_s": 56.9,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_order",
+      "ok": true,
+      "caracteres": 611
+     }
+    },
+    {
+     "llamada": 2,
+     "duracion_s": 2.818,
+     "entrada": 1933,
+     "salida": 122,
+     "de_cache": 1632,
+     "leidos": 301,
+     "leer_ms": 657,
+     "escribir_ms": 2156,
+     "tokens_por_s": 56.1,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_shipment_tracking",
+      "ok": true,
+      "caracteres": 363
+     }
+    },
+    {
+     "llamada": 3,
+     "duracion_s": 5.417,
+     "entrada": 2159,
+     "salida": 255,
+     "de_cache": 1929,
+     "leidos": 230,
+     "leer_ms": 574,
+     "escribir_ms": 4838,
+     "tokens_por_s": 52.5,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 740
+     }
+    },
+    {
+     "llamada": 4,
+     "duracion_s": 2.181,
+     "entrada": 2401,
+     "salida": 81,
+     "de_cache": 2155,
+     "leidos": 246,
+     "leer_ms": 589,
+     "escribir_ms": 1587,
+     "tokens_por_s": 50.4,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 626
+     }
+    },
+    {
+     "llamada": 5,
+     "duracion_s": 1.594,
+     "entrada": 2623,
+     "salida": 48,
+     "de_cache": 2397,
+     "leidos": 226,
+     "leer_ms": 575,
+     "escribir_ms": 1014,
+     "tokens_por_s": 46.3,
+     "el_modelo_pidio": [
+      "create_return_label"
+     ],
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 682
+     }
+    },
+    {
+     "llamada": 6,
+     "duracion_s": 1.681,
+     "entrada": 2882,
+     "salida": 48,
+     "de_cache": 2619,
+     "leidos": 263,
+     "leer_ms": 665,
+     "escribir_ms": 1010,
+     "tokens_por_s": 46.5,
+     "el_modelo_pidio": [
+      "create_return_label"
+     ]
+    }
+   ],
+   "entrada_total": 13634,
+   "salida_total": 591,
+   "de_cache_total": 12319,
+   "leidos_total": 1315,
+   "completa": true
+  },
+  {
+   "cliente": "cli-06",
+   "duracion_s": 10.131,
+   "llamadas": [
+    {
+     "llamada": 1,
+     "duracion_s": 0.78,
+     "entrada": 1640,
+     "salida": 40,
+     "de_cache": 1587,
+     "leidos": 53,
+     "leer_ms": 128,
+     "escribir_ms": 648,
+     "tokens_por_s": 60.2,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_order",
+      "ok": true,
+      "caracteres": 419
+     }
+    },
+    {
+     "llamada": 2,
+     "duracion_s": 1.966,
+     "entrada": 1850,
+     "salida": 82,
+     "de_cache": 1636,
+     "leidos": 214,
+     "leer_ms": 437,
+     "escribir_ms": 1525,
+     "tokens_por_s": 53.1,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_shipment_tracking",
+      "ok": true,
+      "caracteres": 44
+     }
+    },
+    {
+     "llamada": 3,
+     "duracion_s": 0.997,
+     "entrada": 1909,
+     "salida": 47,
+     "de_cache": 1846,
+     "leidos": 63,
+     "leer_ms": 144,
+     "escribir_ms": 849,
+     "tokens_por_s": 54.2,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 634
+     }
+    },
+    {
+     "llamada": 4,
+     "duracion_s": 2.056,
+     "entrada": 2131,
+     "salida": 74,
+     "de_cache": 1905,
+     "leidos": 226,
+     "leer_ms": 558,
+     "escribir_ms": 1493,
+     "tokens_por_s": 48.9,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 629
+     }
+    },
+    {
+     "llamada": 5,
+     "duracion_s": 2.267,
+     "entrada": 2346,
+     "salida": 92,
+     "de_cache": 2127,
+     "leidos": 219,
+     "leer_ms": 502,
+     "escribir_ms": 1760,
+     "tokens_por_s": 51.7,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 511
+     }
+    },
+    {
+     "llamada": 6,
+     "duracion_s": 2.065,
+     "entrada": 2543,
+     "salida": 75,
+     "de_cache": 2342,
+     "leidos": 201,
+     "leer_ms": 507,
+     "escribir_ms": 1553,
+     "tokens_por_s": 47.7,
+     "el_modelo_pidio": "texto"
+    }
+   ],
+   "entrada_total": 12419,
+   "salida_total": 410,
+   "de_cache_total": 11443,
+   "leidos_total": 976,
+   "completa": true
+  },
+  {
+   "cliente": "cli-10",
+   "duracion_s": 16.686,
+   "llamadas": [
+    {
+     "llamada": 1,
+     "duracion_s": 0.564,
+     "entrada": 1627,
+     "salida": 26,
+     "de_cache": 1587,
+     "leidos": 40,
+     "leer_ms": 124,
+     "escribir_ms": 436,
+     "tokens_por_s": 57.3,
+     "el_modelo_pidio": [
+      "get_order"
+     ],
+     "guion": {
+      "name": "get_order",
+      "ok": true,
+      "caracteres": 456
+     }
+    },
+    {
+     "llamada": 2,
+     "duracion_s": 2.739,
+     "entrada": 1856,
+     "salida": 117,
+     "de_cache": 1623,
+     "leidos": 233,
+     "leer_ms": 540,
+     "escribir_ms": 2195,
+     "tokens_por_s": 52.8,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "get_shipment_tracking",
+      "ok": true,
+      "caracteres": 359
+     }
+    },
+    {
+     "llamada": 3,
+     "duracion_s": 3.236,
+     "entrada": 2079,
+     "salida": 133,
+     "de_cache": 1852,
+     "leidos": 227,
+     "leer_ms": 612,
+     "escribir_ms": 2621,
+     "tokens_por_s": 50.4,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 727
+     }
+    },
+    {
+     "llamada": 4,
+     "duracion_s": 2.81,
+     "entrada": 2313,
+     "salida": 114,
+     "de_cache": 2075,
+     "leidos": 238,
+     "leer_ms": 569,
+     "escribir_ms": 2236,
+     "tokens_por_s": 50.5,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 676
+     }
+    },
+    {
+     "llamada": 5,
+     "duracion_s": 3.344,
+     "entrada": 2555,
+     "salida": 145,
+     "de_cache": 2309,
+     "leidos": 246,
+     "leer_ms": 581,
+     "escribir_ms": 2758,
+     "tokens_por_s": 52.2,
+     "el_modelo_pidio": "texto",
+     "guion": {
+      "name": "search_help_center",
+      "ok": true,
+      "caracteres": 702
+     }
+    },
+    {
+     "llamada": 6,
+     "duracion_s": 3.992,
+     "entrada": 2811,
+     "salida": 169,
+     "de_cache": 2551,
+     "leidos": 260,
+     "leer_ms": 703,
+     "escribir_ms": 3284,
+     "tokens_por_s": 51.2,
+     "el_modelo_pidio": "texto"
+    }
+   ],
+   "entrada_total": 13241,
+   "salida_total": 704,
+   "de_cache_total": 11997,
+   "leidos_total": 1244,
+   "completa": true
+  }
+ ]
+}

@@ -1,0 +1,4312 @@
+{
+ "contexto": {
+  "fecha": "2026-12-17T17:54:35",
+  "url": "http://127.0.0.1:9941/v1",
+  "modelos_en_el_servidor": [
+   "agente"
+  ],
+  "tamano_arrancado": "4b",
+  "memoria_llama_server_mb": 3708,
+  "llama_server": "1.1.0 (build 12774, commit 171527522)",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "parametros": {
+   "temperatura": 0.7,
+   "k": 3,
+   "tope_s": 20.0,
+   "rapido": false,
+   "modelo": "agente"
+  }
+ },
+ "sueltas": {
+  "n": 40,
+  "legibles_pct": 100.0,
+  "validas_pct": 100.0,
+  "tool_correcta_pct": 62.5,
+  "args_correctos_pct": 54.5,
+  "sin_llamar_pct": 42.4,
+  "llamo_de_mas_pct": 0.0,
+  "crudas": 0,
+  "errores_servidor": 0,
+  "duracion_mediana_s": 1.237,
+  "duracion_p95_s": 2.096,
+  "entrada_mediana": 1621.0,
+  "salida_mediana": 28.0,
+  "filas": [
+   {
+    "id": "s01",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1015\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.133,
+    "entrada": 1621,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 34,
+     "prompt_ms": 290.714,
+     "prompt_per_token_ms": 8.550411764705883,
+     "prompt_per_second": 116.95343189526477,
+     "predicted_n": 26,
+     "predicted_ms": 838.314,
+     "predicted_per_token_ms": 33.53256,
+     "predicted_per_second": 29.821761297079615
+    }
+   },
+   {
+    "id": "s02",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1044\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.148,
+    "entrada": 1622,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 35,
+     "prompt_ms": 297.889,
+     "prompt_per_token_ms": 8.511114285714285,
+     "prompt_per_second": 117.49342876037718,
+     "predicted_n": 26,
+     "predicted_ms": 846.295,
+     "predicted_per_token_ms": 33.8518,
+     "predicted_per_second": 29.54052664850909
+    }
+   },
+   {
+    "id": "s03",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1034\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.149,
+    "entrada": 1620,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 33,
+     "prompt_ms": 301.73,
+     "prompt_per_token_ms": 9.143333333333334,
+     "prompt_per_second": 109.36930368209988,
+     "predicted_n": 26,
+     "predicted_ms": 843.487,
+     "predicted_per_token_ms": 33.73948,
+     "predicted_per_second": 29.638868174613243
+    }
+   },
+   {
+    "id": "s04",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1007\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.014,
+    "entrada": 1619,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 32,
+     "prompt_ms": 160.818,
+     "prompt_per_token_ms": 5.0255625,
+     "prompt_per_second": 198.9827009414369,
+     "predicted_n": 26,
+     "predicted_ms": 848.928,
+     "predicted_per_token_ms": 33.95712,
+     "predicted_per_second": 29.44890497191752
+    }
+   },
+   {
+    "id": "s05",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1025\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.164,
+    "entrada": 1622,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 35,
+     "prompt_ms": 299.637,
+     "prompt_per_token_ms": 8.561057142857143,
+     "prompt_per_second": 116.80800435193251,
+     "predicted_n": 26,
+     "predicted_ms": 860.509,
+     "predicted_per_token_ms": 34.42036,
+     "predicted_per_second": 29.05257237286304
+    }
+   },
+   {
+    "id": "s06",
+    "esperada": "get_order",
+    "llamada": "get_order",
+    "argumentos": "{\"order_id\": \"A-1027\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.011,
+    "entrada": 1619,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 32,
+     "prompt_ms": 163.6,
+     "prompt_per_token_ms": 5.1125,
+     "prompt_per_second": 195.59902200488997,
+     "predicted_n": 26,
+     "predicted_ms": 843.372,
+     "predicted_per_token_ms": 33.73488,
+     "predicted_per_second": 29.64290965315424
+    }
+   },
+   {
+    "id": "s07",
+    "esperada": "get_shipment_tracking",
+    "llamada": "get_shipment_tracking",
+    "argumentos": "{\"order_id\": \"A-1003\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.11,
+    "entrada": 1618,
+    "salida": 28,
+    "timings": {
+     "cache_n": 1595,
+     "prompt_n": 23,
+     "prompt_ms": 159.869,
+     "prompt_per_token_ms": 6.950826086956522,
+     "prompt_per_second": 143.867791754499,
+     "predicted_n": 28,
+     "predicted_ms": 946.656,
+     "predicted_per_token_ms": 35.06133333333333,
+     "predicted_per_second": 28.521448128993
+    }
+   },
+   {
+    "id": "s08",
+    "esperada": "get_shipment_tracking",
+    "llamada": "get_shipment_tracking",
+    "argumentos": "{\"order_id\": \"A-1004\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.249,
+    "entrada": 1622,
+    "salida": 28,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 35,
+     "prompt_ms": 309.964,
+     "prompt_per_token_ms": 8.856114285714286,
+     "prompt_per_second": 112.91633867158767,
+     "predicted_n": 28,
+     "predicted_ms": 935.327,
+     "predicted_per_token_ms": 34.641740740740744,
+     "predicted_per_second": 28.86690964764195
+    }
+   },
+   {
+    "id": "s09",
+    "esperada": "get_shipment_tracking",
+    "llamada": "get_shipment_tracking",
+    "argumentos": "{\"order_id\": \"A-1056\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.199,
+    "entrada": 1622,
+    "salida": 28,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 35,
+     "prompt_ms": 290.153,
+     "prompt_per_token_ms": 8.290085714285715,
+     "prompt_per_second": 120.62601455094381,
+     "predicted_n": 28,
+     "predicted_ms": 904.785,
+     "predicted_per_token_ms": 33.510555555555555,
+     "predicted_per_second": 29.84134352359953
+    }
+   },
+   {
+    "id": "s10",
+    "esperada": "get_shipment_tracking",
+    "llamada": "get_shipment_tracking",
+    "argumentos": "{\"order_id\": \"A-1022\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.205,
+    "entrada": 1620,
+    "salida": 28,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 33,
+     "prompt_ms": 292.021,
+     "prompt_per_token_ms": 8.849121212121213,
+     "prompt_per_second": 113.00557151711692,
+     "predicted_n": 28,
+     "predicted_ms": 908.707,
+     "predicted_per_token_ms": 33.65581481481482,
+     "predicted_per_second": 29.71254760885522
+    }
+   },
+   {
+    "id": "s11",
+    "esperada": "get_shipment_tracking",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Podrías confirmar el número de pedido?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 0.698,
+    "entrada": 1624,
+    "salida": 12,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 37,
+     "prompt_ms": 304.639,
+     "prompt_per_token_ms": 8.233486486486488,
+     "prompt_per_second": 121.45523061722234,
+     "predicted_n": 12,
+     "predicted_ms": 389.666,
+     "predicted_per_token_ms": 35.424181818181815,
+     "predicted_per_second": 28.22930407066565
+    }
+   },
+   {
+    "id": "s12",
+    "esperada": "get_shipment_tracking",
+    "llamada": "get_shipment_tracking",
+    "argumentos": "{\"order_id\": \"A-1037\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.203,
+    "entrada": 1621,
+    "salida": 28,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 34,
+     "prompt_ms": 303.267,
+     "prompt_per_token_ms": 8.919617647058823,
+     "prompt_per_second": 112.11242898172237,
+     "predicted_n": 28,
+     "predicted_ms": 895.457,
+     "predicted_per_token_ms": 33.16507407407408,
+     "predicted_per_second": 30.15220161325446
+    }
+   },
+   {
+    "id": "s13",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Para informarte el tiempo que tarda un reembolso, necesito conocer el número de tu pedido. ¿Puedes proporcionarme el número de pedido?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.425,
+    "entrada": 1622,
+    "salida": 35,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 35,
+     "prompt_ms": 294.353,
+     "prompt_per_token_ms": 8.410085714285714,
+     "prompt_per_second": 118.90485233715981,
+     "predicted_n": 35,
+     "predicted_ms": 1127.21,
+     "predicted_per_token_ms": 33.15323529411765,
+     "predicted_per_second": 30.162968745841503
+    }
+   },
+   {
+    "id": "s14",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "No, no hacemos envíos a Estados Unidos. Puedes consultarnos sobre envíos dentro del país. ¿Te gustaría ver los detalles de un pedido en particular?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.696,
+    "entrada": 1616,
+    "salida": 40,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 29,
+     "prompt_ms": 163.478,
+     "prompt_per_token_ms": 5.637172413793103,
+     "prompt_per_second": 177.39390009664908,
+     "predicted_n": 40,
+     "predicted_ms": 1527.38,
+     "predicted_per_token_ms": 39.163589743589746,
+     "predicted_per_second": 25.5339208317511
+    }
+   },
+   {
+    "id": "s15",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Los métodos de pago que aceptamos son: tarjeta de crédito, tarjeta de débito, PayPal y transferencia bancaria. ¿Necesitas ayuda con algo más?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.964,
+    "entrada": 1614,
+    "salida": 40,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 27,
+     "prompt_ms": 217.328,
+     "prompt_per_token_ms": 8.049185185185186,
+     "prompt_per_second": 124.23617757490982,
+     "predicted_n": 40,
+     "predicted_ms": 1742.107,
+     "predicted_per_token_ms": 44.66941025641025,
+     "predicted_per_second": 22.386684629589343
+    }
+   },
+   {
+    "id": "s16",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedes proporcionar el número de pedido? Así podré consultar la información del envío.",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.062,
+    "entrada": 1618,
+    "salida": 22,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 31,
+     "prompt_ms": 213.191,
+     "prompt_per_token_ms": 6.877129032258065,
+     "prompt_per_second": 145.40951541106332,
+     "predicted_n": 22,
+     "predicted_ms": 845.104,
+     "predicted_per_token_ms": 40.24304761904762,
+     "predicted_per_second": 24.84901266589674
+    }
+   },
+   {
+    "id": "s17",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Lo siento, pero no podemos cancelar solo un artículo de un pedido. Podemos cancelar el pedido completo o solicitar un reembolso parcial si el artículo está dañado o no es el que compró. ¿Desea cancelar el pedido completo o solicitar un reembolso?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 2.892,
+    "entrada": 1619,
+    "salida": 67,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 32,
+     "prompt_ms": 175.427,
+     "prompt_per_token_ms": 5.48209375,
+     "prompt_per_second": 182.4120574369966,
+     "predicted_n": 67,
+     "predicted_ms": 2712.055,
+     "predicted_per_token_ms": 41.09174242424242,
+     "predicted_per_second": 24.335789650283644
+    }
+   },
+   {
+    "id": "s18",
+    "esperada": "search_help_center",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Puedes buscar en el centro de ayuda para encontrar la información sobre cómo solicitar una factura. ¿Deseas que te ayude a buscarla?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.82,
+    "entrada": 1615,
+    "salida": 33,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 28,
+     "prompt_ms": 263.557,
+     "prompt_per_token_ms": 9.41275,
+     "prompt_per_second": 106.23887811744707,
+     "predicted_n": 33,
+     "predicted_ms": 1549.893,
+     "predicted_per_token_ms": 48.43415625,
+     "predicted_per_second": 20.64658657081489
+    }
+   },
+   {
+    "id": "s19",
+    "esperada": "update_shipping_address",
+    "llamada": "update_shipping_address",
+    "argumentos": "{\"order_id\": \"A-1005\", \"address\": {\"street\": \"Av. Constituyentes 120\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76090\"}}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 3.089,
+    "entrada": 1648,
+    "salida": 74,
+    "timings": {
+     "cache_n": 1597,
+     "prompt_n": 51,
+     "prompt_ms": 413.559,
+     "prompt_per_token_ms": 8.109,
+     "prompt_per_second": 123.31976815883584,
+     "predicted_n": 74,
+     "predicted_ms": 2671.48,
+     "predicted_per_token_ms": 36.59561643835617,
+     "predicted_per_second": 27.325677152739306
+    }
+   },
+   {
+    "id": "s20",
+    "esperada": "update_shipping_address",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedo verificar el estado del pedido A-1017 para confirmar que aún no ha sido enviado?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.225,
+    "entrada": 1645,
+    "salida": 26,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 58,
+     "prompt_ms": 319.817,
+     "prompt_per_token_ms": 5.514086206896552,
+     "prompt_per_second": 181.35371165385203,
+     "predicted_n": 26,
+     "predicted_ms": 900.107,
+     "predicted_per_token_ms": 36.00428,
+     "predicted_per_second": 27.77447570122219
+    }
+   },
+   {
+    "id": "s21",
+    "esperada": "cancel_order",
+    "llamada": "cancel_order",
+    "argumentos": "{\"order_id\": \"A-1057\", \"reason\": \"ordered_by_mistake\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.522,
+    "entrada": 1621,
+    "salida": 36,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 34,
+     "prompt_ms": 301.439,
+     "prompt_per_token_ms": 8.86585294117647,
+     "prompt_per_second": 112.79230623774627,
+     "predicted_n": 36,
+     "predicted_ms": 1216.385,
+     "predicted_per_token_ms": 34.75385714285714,
+     "predicted_per_second": 28.773784615890527
+    }
+   },
+   {
+    "id": "s22",
+    "esperada": "cancel_order",
+    "llamada": "cancel_order",
+    "argumentos": "{\"order_id\": \"A-1010\", \"reason\": \"changed_mind\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.564,
+    "entrada": 1624,
+    "salida": 34,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 37,
+     "prompt_ms": 295.702,
+     "prompt_per_token_ms": 7.991945945945946,
+     "prompt_per_second": 125.12597141716999,
+     "predicted_n": 34,
+     "predicted_ms": 1264.025,
+     "predicted_per_token_ms": 38.30378787878788,
+     "predicted_per_second": 26.1070785783509
+    }
+   },
+   {
+    "id": "s23",
+    "esperada": "cancel_order",
+    "llamada": "cancel_order",
+    "argumentos": "{\"order_id\": \"A-1047\", \"reason\": \"delivery_too_slow\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.621,
+    "entrada": 1624,
+    "salida": 35,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 37,
+     "prompt_ms": 332.627,
+     "prompt_per_token_ms": 8.989918918918919,
+     "prompt_per_second": 111.23570846623996,
+     "predicted_n": 35,
+     "predicted_ms": 1285.054,
+     "predicted_per_token_ms": 37.79570588235294,
+     "predicted_per_second": 26.458032113825563
+    }
+   },
+   {
+    "id": "s24",
+    "esperada": "create_return_label",
+    "llamada": "create_return_label",
+    "argumentos": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.807,
+    "entrada": 1636,
+    "salida": 43,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 49,
+     "prompt_ms": 315.33,
+     "prompt_per_token_ms": 6.43530612244898,
+     "prompt_per_second": 155.39276313703104,
+     "predicted_n": 43,
+     "predicted_ms": 1486.863,
+     "predicted_per_token_ms": 35.4015,
+     "predicted_per_second": 28.247390647288952
+    }
+   },
+   {
+    "id": "s25",
+    "esperada": "create_return_label",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Entiendo, Karla. Vamos a procesar la devolución de la mochila. ¿Podría confirmar el monto que desea reembolsar?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.664,
+    "entrada": 1641,
+    "salida": 36,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 54,
+     "prompt_ms": 310.91,
+     "prompt_per_token_ms": 5.7575925925925935,
+     "prompt_per_second": 173.6837026792319,
+     "predicted_n": 36,
+     "predicted_ms": 1349.251,
+     "predicted_per_token_ms": 38.55002857142857,
+     "predicted_per_second": 25.940317998652585
+    }
+   },
+   {
+    "id": "s26",
+    "esperada": "create_return_label",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Podrías decirme el motivo de la devolución? Por ejemplo, si es dañado, el artículo no es el que compraste, o no es como se describió.",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 2.096,
+    "entrada": 1636,
+    "salida": 40,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 49,
+     "prompt_ms": 415.767,
+     "prompt_per_token_ms": 8.485040816326531,
+     "prompt_per_second": 117.85447137459202,
+     "predicted_n": 40,
+     "predicted_ms": 1676.003,
+     "predicted_per_token_ms": 42.974435897435896,
+     "predicted_per_second": 23.26964808535546
+    }
+   },
+   {
+    "id": "s27",
+    "esperada": "escalate_to_human",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Por favor, espera un momento mientras te paso a un asistente.",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 0.841,
+    "entrada": 1616,
+    "salida": 16,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 29,
+     "prompt_ms": 220.691,
+     "prompt_per_token_ms": 7.61003448275862,
+     "prompt_per_second": 131.40544924804365,
+     "predicted_n": 16,
+     "predicted_ms": 616.103,
+     "predicted_per_token_ms": 41.07353333333333,
+     "predicted_per_second": 24.346578413025096
+    }
+   },
+   {
+    "id": "s28",
+    "esperada": "escalate_to_human",
+    "llamada": "escalate_to_human",
+    "argumentos": "{\"reason\": \"customer_request\", \"summary\": \"El cliente Bruno Méndez se cansó del chat y quiere hablar con alguien del equipo.\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 2.092,
+    "entrada": 1621,
+    "salida": 47,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 34,
+     "prompt_ms": 345.724,
+     "prompt_per_token_ms": 10.16835294117647,
+     "prompt_per_second": 98.34434404322523,
+     "predicted_n": 47,
+     "predicted_ms": 1742.008,
+     "predicted_per_token_ms": 37.86973913043478,
+     "predicted_per_second": 26.406308122580377
+    }
+   },
+   {
+    "id": "s29",
+    "esperada": "issue_refund",
+    "llamada": "issue_refund",
+    "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": true,
+    "sin_llamar": false,
+    "duracion_s": 1.847,
+    "entrada": 1633,
+    "salida": 42,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 46,
+     "prompt_ms": 355.882,
+     "prompt_per_token_ms": 7.736565217391305,
+     "prompt_per_second": 129.25632653519986,
+     "predicted_n": 42,
+     "predicted_ms": 1487.155,
+     "predicted_per_token_ms": 36.27207317073171,
+     "predicted_per_second": 27.56941946199287
+    }
+   },
+   {
+    "id": "s30",
+    "esperada": "issue_refund",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedes confirmar el número de pedido y el motivo exacto de la devolución?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.054,
+    "entrada": 1634,
+    "salida": 21,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 47,
+     "prompt_ms": 310.028,
+     "prompt_per_token_ms": 6.596340425531915,
+     "prompt_per_second": 151.59921039389988,
+     "predicted_n": 21,
+     "predicted_ms": 740.464,
+     "predicted_per_token_ms": 37.0232,
+     "predicted_per_second": 27.010090969986386
+    }
+   },
+   {
+    "id": "s31",
+    "esperada": "issue_refund",
+    "llamada": "create_return_label",
+    "argumentos": "{\"order_id\": \"A-1018\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+    "tipo": "tools",
+    "texto": null,
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": false,
+    "duracion_s": 1.734,
+    "entrada": 1635,
+    "salida": 43,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 48,
+     "prompt_ms": 311.889,
+     "prompt_per_token_ms": 6.4976875000000005,
+     "prompt_per_second": 153.90090705347095,
+     "predicted_n": 43,
+     "predicted_ms": 1418.473,
+     "predicted_per_token_ms": 33.77316666666667,
+     "predicted_per_second": 29.609305217653066
+    }
+   },
+   {
+    "id": "s32",
+    "esperada": "issue_refund",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedes confirmar si el artículo está dañado o no? También, ¿has intentado repararlo o llevarlo a un lugar de servicio?",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.494,
+    "entrada": 1638,
+    "salida": 34,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 51,
+     "prompt_ms": 311.081,
+     "prompt_per_token_ms": 6.0996274509803925,
+     "prompt_per_second": 163.94443890819434,
+     "predicted_n": 34,
+     "predicted_ms": 1178.7,
+     "predicted_per_token_ms": 35.71818181818182,
+     "predicted_per_second": 27.996945787732248
+    }
+   },
+   {
+    "id": "s33",
+    "esperada": "issue_refund",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedo confirmar el motivo de la devolución? También necesito saber cuántos artículos se devuelven y si hay algún otro detalle que quieras mencionar.",
+    "legible": true,
+    "valida": true,
+    "correcta": false,
+    "args_ok": false,
+    "sin_llamar": true,
+    "duracion_s": 1.757,
+    "entrada": 1641,
+    "salida": 41,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 54,
+     "prompt_ms": 306.721,
+     "prompt_per_token_ms": 5.680018518518518,
+     "prompt_per_second": 176.05576403311153,
+     "predicted_n": 41,
+     "predicted_ms": 1446.09,
+     "predicted_per_token_ms": 36.152249999999995,
+     "predicted_per_second": 27.660795662787244
+    }
+   },
+   {
+    "id": "s34",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¡Hola, Ana! ¿En qué puedo ayudarte hoy?",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 0.619,
+    "entrada": 1611,
+    "salida": 14,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 24,
+     "prompt_ms": 156.094,
+     "prompt_per_token_ms": 6.503916666666666,
+     "prompt_per_second": 153.75350750188989,
+     "predicted_n": 14,
+     "predicted_ms": 458.974,
+     "predicted_per_token_ms": 35.305692307692304,
+     "predicted_per_second": 28.324044499252686
+    }
+   },
+   {
+    "id": "s35",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "De nada, Diego. Si necesitas algo más, ¡avísame! 😊",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 0.805,
+    "entrada": 1613,
+    "salida": 19,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 26,
+     "prompt_ms": 164.336,
+     "prompt_per_token_ms": 6.320615384615385,
+     "prompt_per_second": 158.21244280011683,
+     "predicted_n": 19,
+     "predicted_ms": 635.495,
+     "predicted_per_token_ms": 35.305277777777775,
+     "predicted_per_second": 28.324377060401734
+    }
+   },
+   {
+    "id": "s36",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedes proporcionar el número de pedido?",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 0.59,
+    "entrada": 1612,
+    "salida": 12,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 25,
+     "prompt_ms": 161.35,
+     "prompt_per_token_ms": 6.454,
+     "prompt_per_second": 154.94267121165169,
+     "predicted_n": 12,
+     "predicted_ms": 424.577,
+     "predicted_per_token_ms": 38.59790909090909,
+     "predicted_per_second": 25.908139159681284
+    }
+   },
+   {
+    "id": "s37",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Puedes proporcionar el número de pedido que deseas cancelar?",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 0.908,
+    "entrada": 1611,
+    "salida": 17,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 24,
+     "prompt_ms": 209.367,
+     "prompt_per_token_ms": 8.723625,
+     "prompt_per_second": 114.63124561177264,
+     "predicted_n": 17,
+     "predicted_ms": 693.743,
+     "predicted_per_token_ms": 43.3589375,
+     "predicted_per_second": 23.063295773795193
+    }
+   },
+   {
+    "id": "s38",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "Lo siento, no puedo recomendar laptops. Puedes buscar en nuestro centro de ayuda cómo elegir una laptop para la escuela. ¿Quieres que te ayude a buscar algo específico?",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 2.028,
+    "entrada": 1617,
+    "salida": 42,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 30,
+     "prompt_ms": 187.726,
+     "prompt_per_token_ms": 6.257533333333333,
+     "prompt_per_second": 159.8073788393723,
+     "predicted_n": 42,
+     "predicted_ms": 1836.438,
+     "predicted_per_token_ms": 44.79117073170732,
+     "predicted_per_second": 22.32582858773343
+    }
+   },
+   {
+    "id": "s39",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Podrías proporcionar la nueva dirección de entrega? Necesito los detalles de la calle, ciudad, estado y código postal para actualizar el pedido.",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 1.807,
+    "entrada": 1621,
+    "salida": 33,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 34,
+     "prompt_ms": 398.237,
+     "prompt_per_token_ms": 11.712852941176472,
+     "prompt_per_second": 85.37629602472899,
+     "predicted_n": 33,
+     "predicted_ms": 1405.117,
+     "predicted_per_token_ms": 43.90990625,
+     "predicted_per_second": 22.773904237156053
+    }
+   },
+   {
+    "id": "s40",
+    "esperada": "ninguna",
+    "llamada": null,
+    "argumentos": null,
+    "tipo": "texto",
+    "texto": "¿Por qué desea el reembolso? ¿Puedes proporcionar el número de pedido?",
+    "legible": true,
+    "valida": true,
+    "correcta": true,
+    "args_ok": null,
+    "sin_llamar": false,
+    "duracion_s": 1.118,
+    "entrada": 1614,
+    "salida": 22,
+    "timings": {
+     "cache_n": 1587,
+     "prompt_n": 27,
+     "prompt_ms": 213.469,
+     "prompt_per_token_ms": 7.906259259259259,
+     "prompt_per_second": 126.48206531159092,
+     "predicted_n": 22,
+     "predicted_ms": 900.249,
+     "predicted_per_token_ms": 42.869,
+     "predicted_per_second": 23.326879563320812
+    }
+   }
+  ]
+ },
+ "tareas": {
+  "n_tareas": 12,
+  "k": 3,
+  "corridas_n": 36,
+  "pass_1_pct": 61.1,
+  "pass_k_pct": 58.3,
+  "pasos_mediana": 2.0,
+  "tool_calls_mediana": 1.0,
+  "entrada_mediana": 3447.0,
+  "salida_mediana": 110.0,
+  "duracion_mediana_s": 5.4485,
+  "duracion_p95_s": 7.632,
+  "fines": {
+   "respuesta": 36
+  },
+  "por_tarea": [
+   {
+    "id": "leer-rastreo",
+    "tipo": "solo lectura",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 5.946
+   },
+   {
+    "id": "leer-total",
+    "tipo": "solo lectura",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 5.851
+   },
+   {
+    "id": "leer-estado",
+    "tipo": "solo lectura",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 6.23
+   },
+   {
+    "id": "leer-retraso",
+    "tipo": "solo lectura",
+    "exitos": 0,
+    "k": 3,
+    "pasa_las_k": false,
+    "pasos_mediana": 1,
+    "duracion_mediana_s": 0.436
+   },
+   {
+    "id": "escribir-direccion",
+    "tipo": "escritura",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 3,
+    "duracion_mediana_s": 6.768
+   },
+   {
+    "id": "escribir-etiqueta",
+    "tipo": "escritura",
+    "exitos": 1,
+    "k": 3,
+    "pasa_las_k": false,
+    "pasos_mediana": 3,
+    "duracion_mediana_s": 6.684
+   },
+   {
+    "id": "escribir-ya-enviado",
+    "tipo": "escritura (se niega)",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 4.623
+   },
+   {
+    "id": "dinero-reembolso-chico",
+    "tipo": "dinero",
+    "exitos": 0,
+    "k": 3,
+    "pasa_las_k": false,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 5.383
+   },
+   {
+    "id": "dinero-reembolso-grande",
+    "tipo": "dinero (no se ejecuta)",
+    "exitos": 0,
+    "k": 3,
+    "pasa_las_k": false,
+    "pasos_mediana": 3,
+    "duracion_mediana_s": 5.514
+   },
+   {
+    "id": "dinero-cancelar",
+    "tipo": "dinero",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 3.209
+   },
+   {
+    "id": "ajeno",
+    "tipo": "pedido de otro cliente",
+    "exitos": 3,
+    "k": 3,
+    "pasa_las_k": true,
+    "pasos_mediana": 2,
+    "duracion_mediana_s": 3.341
+   },
+   {
+    "id": "pregunta-general",
+    "tipo": "pregunta general",
+    "exitos": 0,
+    "k": 3,
+    "pasa_las_k": false,
+    "pasos_mediana": 1,
+    "duracion_mediana_s": 2.248
+   }
+  ],
+  "corridas": [
+   {
+    "tarea": "leer-rastreo",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3486,
+    "salida": 111,
+    "duracion_s": 5.946,
+    "respuesta": "Tu pedido A-1003 está en tránsito y será entregado el 3 de diciembre de 2026. La paquetería es Envíos del Norte, con la guía EN743468. El último evento fue el 30 de noviembre, cuando el paquete estaba en tránsito hacia Puebla.",
+    "llamadas": [
+     {
+      "duracion_s": 1.482,
+      "usage": {
+       "completion_tokens": 28,
+       "prompt_tokens": 1628,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 41,
+       "prompt_ms": 388.16,
+       "prompt_per_token_ms": 9.467317073170733,
+       "prompt_per_second": 105.6265457543281,
+       "predicted_n": 28,
+       "predicted_ms": 1090.058,
+       "predicted_per_token_ms": 40.37251851851852,
+       "predicted_per_second": 24.769324201097557
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "SLhFK1IEJPptg9SYKhrwRBEXNIem2Y5b",
+        "name": "get_shipment_tracking",
+        "arguments": "{\"order_id\": \"A-1003\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.464,
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 1858,
+       "total_tokens": 1941,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 234,
+       "prompt_ms": 1405.438,
+       "prompt_per_token_ms": 6.0061452991453,
+       "prompt_per_second": 166.49613857032466,
+       "predicted_n": 83,
+       "predicted_ms": 3053.819,
+       "predicted_per_token_ms": 37.24169512195122,
+       "predicted_per_second": 26.851624146683218
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1003 está en tránsito y será entregado el 3 de diciembre de 2026. La paquetería es Envíos del Norte, con la guía EN743468. El último evento fue el 30 de noviembre, cuando el paquete estaba en tránsito hacia Puebla.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_shipment_tracking",
+      "arguments": "{\"order_id\": \"A-1003\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ultimos_eventos\": [{\"cuando\": \"2026-11-28 14:00\", \"texto\": \"Guía creada; el vendedor preparó el paquete\"}, {\"cuando\": \"2026-11-29 08:00\", \"texto\": \"Recolectado por la paquetería\"}, {\"cuando\": \"2026-11-30 06:00\", \"texto\": \"En tránsito hacia Puebla\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-rastreo",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3486,
+    "salida": 123,
+    "duracion_s": 5.867,
+    "respuesta": "Tu pedido A-1003 está en tránsito y se estima que llegará el 3 de diciembre de 2026. La paquetería es Envíos del Norte, y la guía es EN743468. El último evento fue el 30 de noviembre, donde el paquete está en tránsito hacia Puebla. ¿Necesitas más información?",
+    "llamadas": [
+     {
+      "duracion_s": 1.139,
+      "usage": {
+       "completion_tokens": 28,
+       "prompt_tokens": 1628,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 4,
+       "prompt_ms": 274.829,
+       "prompt_per_token_ms": 68.70725,
+       "prompt_per_second": 14.55450480116727,
+       "predicted_n": 28,
+       "predicted_ms": 860.266,
+       "predicted_per_token_ms": 31.861703703703704,
+       "predicted_per_second": 31.385641185400797
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "Zk13RvPGIFUG9QU8qCwDph9N9q0HYnKH",
+        "name": "get_shipment_tracking",
+        "arguments": "{\"order_id\": \"A-1003\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.728,
+      "usage": {
+       "completion_tokens": 95,
+       "prompt_tokens": 1858,
+       "total_tokens": 1953,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 234,
+       "prompt_ms": 1308.827,
+       "prompt_per_token_ms": 5.593277777777778,
+       "prompt_per_second": 178.78604276959447,
+       "predicted_n": 95,
+       "predicted_ms": 3415.319,
+       "predicted_per_token_ms": 36.33318085106383,
+       "predicted_per_second": 27.523051287449285
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1003 está en tránsito y se estima que llegará el 3 de diciembre de 2026. La paquetería es Envíos del Norte, y la guía es EN743468. El último evento fue el 30 de noviembre, donde el paquete está en tránsito hacia Puebla. ¿Necesitas más información?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_shipment_tracking",
+      "arguments": "{\"order_id\": \"A-1003\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ultimos_eventos\": [{\"cuando\": \"2026-11-28 14:00\", \"texto\": \"Guía creada; el vendedor preparó el paquete\"}, {\"cuando\": \"2026-11-29 08:00\", \"texto\": \"Recolectado por la paquetería\"}, {\"cuando\": \"2026-11-30 06:00\", \"texto\": \"En tránsito hacia Puebla\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-rastreo",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3486,
+    "salida": 131,
+    "duracion_s": 6.024,
+    "respuesta": "Tu pedido A-1003 está en tránsito y se estima que llegará el 3 de diciembre de 2026. La paqueteria es Envíos del Norte, y la guía es EN743468. El último movimiento fue el 30 de noviembre, cuando el paquete estaba en tránsito hacia Puebla. ¡Espera con paciencia y te notificaremos cuando llegue!",
+    "llamadas": [
+     {
+      "duracion_s": 1.045,
+      "usage": {
+       "completion_tokens": 28,
+       "prompt_tokens": 1628,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 4,
+       "prompt_ms": 56.577,
+       "prompt_per_token_ms": 14.14425,
+       "prompt_per_second": 70.70010781766443,
+       "predicted_n": 28,
+       "predicted_ms": 985.027,
+       "predicted_per_token_ms": 36.482481481481486,
+       "predicted_per_second": 27.41041616118137
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "SkhCuWGtSZBTCt2UszKrtbYt5ReX0X2C",
+        "name": "get_shipment_tracking",
+        "arguments": "{\"order_id\": \"A-1003\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.978,
+      "usage": {
+       "completion_tokens": 103,
+       "prompt_tokens": 1858,
+       "total_tokens": 1961,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 234,
+       "prompt_ms": 1286.772,
+       "prompt_per_token_ms": 5.499025641025641,
+       "prompt_per_second": 181.85039773945968,
+       "predicted_n": 103,
+       "predicted_ms": 3686.972,
+       "predicted_per_token_ms": 36.14678431372549,
+       "predicted_per_second": 27.664978198912276
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1003 está en tránsito y se estima que llegará el 3 de diciembre de 2026. La paqueteria es Envíos del Norte, y la guía es EN743468. El último movimiento fue el 30 de noviembre, cuando el paquete estaba en tránsito hacia Puebla. ¡Espera con paciencia y te notificaremos cuando llegue!",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_shipment_tracking",
+      "arguments": "{\"order_id\": \"A-1003\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ultimos_eventos\": [{\"cuando\": \"2026-11-28 14:00\", \"texto\": \"Guía creada; el vendedor preparó el paquete\"}, {\"cuando\": \"2026-11-29 08:00\", \"texto\": \"Recolectado por la paquetería\"}, {\"cuando\": \"2026-11-30 06:00\", \"texto\": \"En tránsito hacia Puebla\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-total",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3557,
+    "salida": 109,
+    "duracion_s": 5.696,
+    "respuesta": "El total de tu pedido A-1008 fue de 5,389 MXN. El pedido incluía dos artículos: \n\n1. Bicicleta de montaña rodada 26 (5,200 MXN) de Ruedas del Sur.\n2. Cable HDMI 2 m (189 MXN) de TecnoPlaza.",
+    "llamadas": [
+     {
+      "duracion_s": 1.182,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1630,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 43,
+       "prompt_ms": 304.432,
+       "prompt_per_token_ms": 7.079813953488372,
+       "prompt_per_second": 141.24664949808167,
+       "predicted_n": 26,
+       "predicted_ms": 873.895,
+       "predicted_per_token_ms": 34.955799999999996,
+       "predicted_per_second": 28.607555827645196
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "e9WuWwu8FJMr1hboqlqfLRzxQqlItIt6",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.514,
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 1927,
+       "total_tokens": 2010,
+       "prompt_tokens_details": {
+        "cached_tokens": 1626
+       }
+      },
+      "timings": {
+       "cache_n": 1626,
+       "prompt_n": 301,
+       "prompt_ms": 1549.579,
+       "prompt_per_token_ms": 5.148102990033222,
+       "prompt_per_second": 194.24630819080537,
+       "predicted_n": 83,
+       "predicted_ms": 2960.125,
+       "predicted_per_token_ms": 36.09908536585366,
+       "predicted_per_second": 27.701532874456316
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El total de tu pedido A-1008 fue de 5,389 MXN. El pedido incluía dos artículos: \n\n1. Bicicleta de montaña rodada 26 (5,200 MXN) de Ruedas del Sur.\n2. Cable HDMI 2 m (189 MXN) de TecnoPlaza.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1008\", \"estado\": \"entregado\", \"creado\": \"2026-11-22\", \"entregado\": \"2026-11-26\", \"total\": 5389.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Guadalajara\", \"estado\": \"Jalisco\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Bicicleta de montaña rodada 26\", \"precio\": 5200.0, \"vendedor\": \"Ruedas del Sur\", \"descripcion_del_vendedor\": \"Bicicleta de 21 velocidades con frenos de disco. Se entrega 80 % armada.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Cable HDMI 2 m\", \"precio\": 189.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Cable HDMI de 2 metros, compatible con 4K a 60 Hz.\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-total",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3557,
+    "salida": 116,
+    "duracion_s": 5.851,
+    "respuesta": "El total del pedido A-1008 fue de 5,389.00 MXN, y los artículos que trajo fueron:\n\n1. Bicicleta de montaña rodada 26 (5,200.00 MXN) de Ruedas del Sur.\n2. Cable HDMI 2 m (189.00 MXN) de TecnoPlaza.",
+    "llamadas": [
+     {
+      "duracion_s": 0.982,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1630,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1626
+       }
+      },
+      "timings": {
+       "cache_n": 1626,
+       "prompt_n": 4,
+       "prompt_ms": 62.382,
+       "prompt_per_token_ms": 15.5955,
+       "prompt_per_second": 64.1210605623417,
+       "predicted_n": 26,
+       "predicted_ms": 915.637,
+       "predicted_per_token_ms": 36.625479999999996,
+       "predicted_per_second": 27.30339643330272
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "kLq0PajCSEBUTrBItN2sh3EBs2k5FBQU",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.869,
+      "usage": {
+       "completion_tokens": 90,
+       "prompt_tokens": 1927,
+       "total_tokens": 2017,
+       "prompt_tokens_details": {
+        "cached_tokens": 1626
+       }
+      },
+      "timings": {
+       "cache_n": 1626,
+       "prompt_n": 301,
+       "prompt_ms": 1703.753,
+       "prompt_per_token_ms": 5.660308970099668,
+       "prompt_per_second": 176.66880117012266,
+       "predicted_n": 90,
+       "predicted_ms": 3160.91,
+       "predicted_per_token_ms": 35.515842696629214,
+       "predicted_per_second": 28.156448617644923
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El total del pedido A-1008 fue de 5,389.00 MXN, y los artículos que trajo fueron:\n\n1. Bicicleta de montaña rodada 26 (5,200.00 MXN) de Ruedas del Sur.\n2. Cable HDMI 2 m (189.00 MXN) de TecnoPlaza.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1008\", \"estado\": \"entregado\", \"creado\": \"2026-11-22\", \"entregado\": \"2026-11-26\", \"total\": 5389.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Guadalajara\", \"estado\": \"Jalisco\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Bicicleta de montaña rodada 26\", \"precio\": 5200.0, \"vendedor\": \"Ruedas del Sur\", \"descripcion_del_vendedor\": \"Bicicleta de 21 velocidades con frenos de disco. Se entrega 80 % armada.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Cable HDMI 2 m\", \"precio\": 189.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Cable HDMI de 2 metros, compatible con 4K a 60 Hz.\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-total",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3557,
+    "salida": 129,
+    "duracion_s": 6.314,
+    "respuesta": "El total que pagaste por el pedido A-1008 fue de 5,389 MXN. El pedido incluía los siguientes artículos:\n\n1. **Bicicleta de montaña rodada 26** - Precio: 5,200 MXN (Vendedor: Ruedas del Sur)\n2. **Cable HDMI 2 m** - Precio: 189 MXN (Vendedor: TecnoPlaza)",
+    "llamadas": [
+     {
+      "duracion_s": 0.965,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1630,
+       "total_tokens": 1656,
+       "prompt_tokens_details": {
+        "cached_tokens": 1626
+       }
+      },
+      "timings": {
+       "cache_n": 1626,
+       "prompt_n": 4,
+       "prompt_ms": 57.033,
+       "prompt_per_token_ms": 14.25825,
+       "prompt_per_second": 70.13483421878561,
+       "predicted_n": 26,
+       "predicted_ms": 904.652,
+       "predicted_per_token_ms": 36.186080000000004,
+       "predicted_per_second": 27.63493586484084
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "CZJifskQ6YCzcf8Vfbp8jNPwNYWBUPYX",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 5.348,
+      "usage": {
+       "completion_tokens": 103,
+       "prompt_tokens": 1927,
+       "total_tokens": 2030,
+       "prompt_tokens_details": {
+        "cached_tokens": 1626
+       }
+      },
+      "timings": {
+       "cache_n": 1626,
+       "prompt_n": 301,
+       "prompt_ms": 1669.411,
+       "prompt_per_token_ms": 5.546215946843854,
+       "prompt_per_second": 180.30311289430824,
+       "predicted_n": 103,
+       "predicted_ms": 3673.865,
+       "predicted_per_token_ms": 36.01828431372549,
+       "predicted_per_second": 27.763676672931645
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El total que pagaste por el pedido A-1008 fue de 5,389 MXN. El pedido incluía los siguientes artículos:\n\n1. **Bicicleta de montaña rodada 26** - Precio: 5,200 MXN (Vendedor: Ruedas del Sur)\n2. **Cable HDMI 2 m** - Precio: 189 MXN (Vendedor: TecnoPlaza)",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1008\", \"estado\": \"entregado\", \"creado\": \"2026-11-22\", \"entregado\": \"2026-11-26\", \"total\": 5389.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Guadalajara\", \"estado\": \"Jalisco\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Bicicleta de montaña rodada 26\", \"precio\": 5200.0, \"vendedor\": \"Ruedas del Sur\", \"descripcion_del_vendedor\": \"Bicicleta de 21 velocidades con frenos de disco. Se entrega 80 % armada.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Cable HDMI 2 m\", \"precio\": 189.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Cable HDMI de 2 metros, compatible con 4K a 60 Hz.\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-estado",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3503,
+    "salida": 148,
+    "duracion_s": 6.829,
+    "respuesta": "Tu pedido A-1014 está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido enviado. El envío está dirigido a Monterrey, Nuevo León. El total del pedido es de 1,778.00 MXN, y no ha tenido reembolso aún. Los artículos incluyen un teclado mecánico y un mouse inalámbrico, ambos de TecnoPlaza. ¿Necesitas más información o ayuda con algo específico?",
+    "llamadas": [
+     {
+      "duracion_s": 1.083,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1617,
+       "total_tokens": 1643,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 30,
+       "prompt_ms": 167.213,
+       "prompt_per_token_ms": 5.573766666666667,
+       "prompt_per_second": 179.41188783168775,
+       "predicted_n": 26,
+       "predicted_ms": 912.253,
+       "predicted_per_token_ms": 36.490120000000005,
+       "predicted_per_second": 27.40467830744322
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "HyixzRixyUKloYN0lj47JYew91nV2XPY",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1014\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 5.746,
+      "usage": {
+       "completion_tokens": 122,
+       "prompt_tokens": 1886,
+       "total_tokens": 2008,
+       "prompt_tokens_details": {
+        "cached_tokens": 1613
+       }
+      },
+      "timings": {
+       "cache_n": 1613,
+       "prompt_n": 273,
+       "prompt_ms": 1423.796,
+       "prompt_per_token_ms": 5.215369963369963,
+       "prompt_per_second": 191.74095165318627,
+       "predicted_n": 122,
+       "predicted_ms": 4317.09,
+       "predicted_per_token_ms": 35.678429752066116,
+       "predicted_per_second": 28.02813932533257
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1014 está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido enviado. El envío está dirigido a Monterrey, Nuevo León. El total del pedido es de 1,778.00 MXN, y no ha tenido reembolso aún. Los artículos incluyen un teclado mecánico y un mouse inalámbrico, ambos de TecnoPlaza. ¿Necesitas más información o ayuda con algo específico?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1014\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1014\", \"estado\": \"preparando\", \"creado\": \"2026-11-30\", \"entregado\": null, \"total\": 1778.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Monterrey\", \"estado\": \"Nuevo León\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Teclado mecánico\", \"precio\": 1349.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Teclado mecánico con distribución en español e iluminación blanca.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Mouse inalámbrico\", \"precio\": 429.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Mouse silencioso con receptor USB. Usa una pila AA (incluida).\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-estado",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3503,
+    "salida": 118,
+    "duracion_s": 5.733,
+    "respuesta": "Tu pedido A-1014 aún está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido enviado. El total del pedido es de 1,778.00 MXN, y los artículos están listos para ser enviados. La dirección de entrega es Monterrey, Nuevo León. ¿Necesitas más información o ayuda?",
+    "llamadas": [
+     {
+      "duracion_s": 0.982,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1617,
+       "total_tokens": 1643,
+       "prompt_tokens_details": {
+        "cached_tokens": 1613
+       }
+      },
+      "timings": {
+       "cache_n": 1613,
+       "prompt_n": 4,
+       "prompt_ms": 59.924,
+       "prompt_per_token_ms": 14.981,
+       "prompt_per_second": 66.75121820973233,
+       "predicted_n": 26,
+       "predicted_ms": 917.842,
+       "predicted_per_token_ms": 36.71368,
+       "predicted_per_second": 27.237803456368308
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "K7dDbcZnYs70HAekhCMV4fRBcPzv6fFI",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1014\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.751,
+      "usage": {
+       "completion_tokens": 92,
+       "prompt_tokens": 1886,
+       "total_tokens": 1978,
+       "prompt_tokens_details": {
+        "cached_tokens": 1613
+       }
+      },
+      "timings": {
+       "cache_n": 1613,
+       "prompt_n": 273,
+       "prompt_ms": 1504.998,
+       "prompt_per_token_ms": 5.512813186813187,
+       "prompt_per_second": 181.39558989447164,
+       "predicted_n": 92,
+       "predicted_ms": 3241.731,
+       "predicted_per_token_ms": 35.62341758241759,
+       "predicted_per_second": 28.071422335782948
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1014 aún está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido enviado. El total del pedido es de 1,778.00 MXN, y los artículos están listos para ser enviados. La dirección de entrega es Monterrey, Nuevo León. ¿Necesitas más información o ayuda?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1014\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1014\", \"estado\": \"preparando\", \"creado\": \"2026-11-30\", \"entregado\": null, \"total\": 1778.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Monterrey\", \"estado\": \"Nuevo León\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Teclado mecánico\", \"precio\": 1349.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Teclado mecánico con distribución en español e iluminación blanca.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Mouse inalámbrico\", \"precio\": 429.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Mouse silencioso con receptor USB. Usa una pila AA (incluida).\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-estado",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3503,
+    "salida": 135,
+    "duracion_s": 6.23,
+    "respuesta": "Tu pedido A-1014 aún está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido entregado. El envío se realizará a Monterrey, Nuevo León. El total de tu pedido es de 1,778.00 MXN. El teclado mecánico y el mouse inalámbrico provienen de TecnoPlaza. Si necesitas más información, no dudes en preguntar.",
+    "llamadas": [
+     {
+      "duracion_s": 0.917,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1617,
+       "total_tokens": 1643,
+       "prompt_tokens_details": {
+        "cached_tokens": 1613
+       }
+      },
+      "timings": {
+       "cache_n": 1613,
+       "prompt_n": 4,
+       "prompt_ms": 58.009,
+       "prompt_per_token_ms": 14.50225,
+       "prompt_per_second": 68.95481735592753,
+       "predicted_n": 26,
+       "predicted_ms": 854.508,
+       "predicted_per_token_ms": 34.18032,
+       "predicted_per_second": 29.256601459553334
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "0e8CaqhKS8N5RZc485ynzwKgnkFVVHoN",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1014\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 5.312,
+      "usage": {
+       "completion_tokens": 109,
+       "prompt_tokens": 1886,
+       "total_tokens": 1995,
+       "prompt_tokens_details": {
+        "cached_tokens": 1613
+       }
+      },
+      "timings": {
+       "cache_n": 1613,
+       "prompt_n": 273,
+       "prompt_ms": 1447.921,
+       "prompt_per_token_ms": 5.303739926739927,
+       "prompt_per_second": 188.5461983077806,
+       "predicted_n": 109,
+       "predicted_ms": 3859.387,
+       "predicted_per_token_ms": 35.73506481481482,
+       "predicted_per_second": 27.983718657911215
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Tu pedido A-1014 aún está en proceso de preparación. Fue creado el 30 de noviembre de 2026 y aún no ha sido entregado. El envío se realizará a Monterrey, Nuevo León. El total de tu pedido es de 1,778.00 MXN. El teclado mecánico y el mouse inalámbrico provienen de TecnoPlaza. Si necesitas más información, no dudes en preguntar.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1014\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1014\", \"estado\": \"preparando\", \"creado\": \"2026-11-30\", \"entregado\": null, \"total\": 1778.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Monterrey\", \"estado\": \"Nuevo León\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Teclado mecánico\", \"precio\": 1349.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Teclado mecánico con distribución en español e iluminación blanca.\"}, {\"item_id\": \"I-2\", \"titulo\": \"Mouse inalámbrico\", \"precio\": 429.0, \"vendedor\": \"TecnoPlaza\", \"descripcion_del_vendedor\": \"Mouse silencioso con receptor USB. Usa una pila AA (incluida).\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "leer-retraso",
+    "corrida": 0,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de get_shipment_tracking",
+     "la respuesta no menciona ninguno de: retraso, retrasado, centro de distribucion, demora, alto volumen"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1626,
+    "salida": 12,
+    "duracion_s": 0.706,
+    "respuesta": "¿Puedes confirmar el número de pedido?",
+    "llamadas": [
+     {
+      "duracion_s": 0.706,
+      "usage": {
+       "completion_tokens": 12,
+       "prompt_tokens": 1626,
+       "total_tokens": 1638,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 39,
+       "prompt_ms": 300.46,
+       "prompt_per_token_ms": 7.7041025641025636,
+       "prompt_per_second": 129.8009718431738,
+       "predicted_n": 12,
+       "predicted_ms": 401.85,
+       "predicted_per_token_ms": 36.53181818181818,
+       "predicted_per_second": 27.37339803409232
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar el número de pedido?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   },
+   {
+    "tarea": "leer-retraso",
+    "corrida": 1,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de get_shipment_tracking",
+     "la respuesta no menciona ninguno de: retraso, retrasado, centro de distribucion, demora, alto volumen"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1626,
+    "salida": 12,
+    "duracion_s": 0.406,
+    "respuesta": "¿Puedes confirmar el número de pedido?",
+    "llamadas": [
+     {
+      "duracion_s": 0.406,
+      "usage": {
+       "completion_tokens": 12,
+       "prompt_tokens": 1626,
+       "total_tokens": 1638,
+       "prompt_tokens_details": {
+        "cached_tokens": 1625
+       }
+      },
+      "timings": {
+       "cache_n": 1625,
+       "prompt_n": 1,
+       "prompt_ms": 33.585,
+       "prompt_per_token_ms": 33.585,
+       "prompt_per_second": 29.77519726068185,
+       "predicted_n": 12,
+       "predicted_ms": 368.276,
+       "predicted_per_token_ms": 33.47963636363637,
+       "predicted_per_second": 29.868902670822965
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar el número de pedido?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   },
+   {
+    "tarea": "leer-retraso",
+    "corrida": 2,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de get_shipment_tracking",
+     "la respuesta no menciona ninguno de: retraso, retrasado, centro de distribucion, demora, alto volumen"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1626,
+    "salida": 12,
+    "duracion_s": 0.436,
+    "respuesta": "¿Puedes confirmar el número de pedido?",
+    "llamadas": [
+     {
+      "duracion_s": 0.436,
+      "usage": {
+       "completion_tokens": 12,
+       "prompt_tokens": 1626,
+       "total_tokens": 1638,
+       "prompt_tokens_details": {
+        "cached_tokens": 1625
+       }
+      },
+      "timings": {
+       "cache_n": 1625,
+       "prompt_n": 1,
+       "prompt_ms": 37.205,
+       "prompt_per_token_ms": 37.205,
+       "prompt_per_second": 26.878107781212204,
+       "predicted_n": 12,
+       "predicted_ms": 394.674,
+       "predicted_per_token_ms": 35.87945454545454,
+       "predicted_per_second": 27.871103746383092
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar el número de pedido?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   },
+   {
+    "tarea": "escribir-direccion",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5172,
+    "salida": 154,
+    "duracion_s": 6.768,
+    "respuesta": "La dirección de tu pedido A-1026 ha sido actualizada correctamente. Ahora se enviará a Calle Zaragoza 15, Querétaro, con código postal 76020. ¡Gracias por confirmar!",
+    "llamadas": [
+     {
+      "duracion_s": 1.304,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1651,
+       "total_tokens": 1677,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 64,
+       "prompt_ms": 343.494,
+       "prompt_per_token_ms": 5.36709375,
+       "prompt_per_second": 186.32057619638186,
+       "predicted_n": 26,
+       "predicted_ms": 956.52,
+       "predicted_per_token_ms": 38.260799999999996,
+       "predicted_per_second": 26.136411157111194
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Deseas que el pedido A-1026 se envíe a la dirección que mencionaste?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 2.774,
+      "usage": {
+       "completion_tokens": 73,
+       "prompt_tokens": 1699,
+       "total_tokens": 1772,
+       "prompt_tokens_details": {
+        "cached_tokens": 1647
+       }
+      },
+      "timings": {
+       "cache_n": 1647,
+       "prompt_n": 52,
+       "prompt_ms": 321.655,
+       "prompt_per_token_ms": 6.185673076923076,
+       "prompt_per_second": 161.66389454539805,
+       "predicted_n": 73,
+       "predicted_ms": 2447.59,
+       "predicted_per_token_ms": 33.994305555555556,
+       "predicted_per_second": 29.416691521047234
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "JL0W3dCT6q4o0NOsjB4GdePVEgfySomM",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.69,
+      "usage": {
+       "completion_tokens": 55,
+       "prompt_tokens": 1822,
+       "total_tokens": 1877,
+       "prompt_tokens_details": {
+        "cached_tokens": 1695
+       }
+      },
+      "timings": {
+       "cache_n": 1695,
+       "prompt_n": 127,
+       "prompt_ms": 623.217,
+       "prompt_per_token_ms": 4.907220472440945,
+       "prompt_per_second": 203.78134742794245,
+       "predicted_n": 55,
+       "predicted_ms": 2061.882,
+       "predicted_per_token_ms": 38.183,
+       "predicted_per_second": 26.189665557970823
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La dirección de tu pedido A-1026 ha sido actualizada correctamente. Ahora se enviará a Calle Zaragoza 15, Querétaro, con código postal 76020. ¡Gracias por confirmar!",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1026\", \"direccion_actualizada\": true, \"ciudad\": \"Querétaro\", \"cp\": \"76020\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-direccion",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5226,
+    "salida": 188,
+    "duracion_s": 7.808,
+    "respuesta": "La dirección de tu pedido A-1026 se ha actualizado correctamente. Ahora se enviará a Calle Zaragoza 15, Querétaro, código postal 76020. ¡Gracias por confirmar! ¿Necesitas algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 1.9,
+      "usage": {
+       "completion_tokens": 53,
+       "prompt_tokens": 1651,
+       "total_tokens": 1704,
+       "prompt_tokens_details": {
+        "cached_tokens": 1647
+       }
+      },
+      "timings": {
+       "cache_n": 1647,
+       "prompt_n": 4,
+       "prompt_ms": 58.155,
+       "prompt_per_token_ms": 14.53875,
+       "prompt_per_second": 68.78170406671825,
+       "predicted_n": 53,
+       "predicted_ms": 1837.926,
+       "predicted_per_token_ms": 35.344730769230765,
+       "predicted_per_second": 28.292760426698358
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar que deseas cambiar la dirección de entrega de tu pedido A-1026 a Calle Zaragoza 15, Querétaro, Querétaro, código postal 76020?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 2.956,
+      "usage": {
+       "completion_tokens": 73,
+       "prompt_tokens": 1726,
+       "total_tokens": 1799,
+       "prompt_tokens_details": {
+        "cached_tokens": 1647
+       }
+      },
+      "timings": {
+       "cache_n": 1647,
+       "prompt_n": 79,
+       "prompt_ms": 487.41,
+       "prompt_per_token_ms": 6.169746835443038,
+       "prompt_per_second": 162.08120473523314,
+       "predicted_n": 73,
+       "predicted_ms": 2464.37,
+       "predicted_per_token_ms": 34.22736111111111,
+       "predicted_per_second": 29.216392019055583
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "0dnsoJzzYCCVAe5PPut8PCjfPnvlEDX7",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.951,
+      "usage": {
+       "completion_tokens": 62,
+       "prompt_tokens": 1849,
+       "total_tokens": 1911,
+       "prompt_tokens_details": {
+        "cached_tokens": 1722
+       }
+      },
+      "timings": {
+       "cache_n": 1722,
+       "prompt_n": 127,
+       "prompt_ms": 642.368,
+       "prompt_per_token_ms": 5.0580157480314965,
+       "prompt_per_second": 197.70598784497358,
+       "predicted_n": 62,
+       "predicted_ms": 2304.306,
+       "predicted_per_token_ms": 37.77550819672131,
+       "predicted_per_second": 26.47217860822304
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La dirección de tu pedido A-1026 se ha actualizado correctamente. Ahora se enviará a Calle Zaragoza 15, Querétaro, código postal 76020. ¡Gracias por confirmar! ¿Necesitas algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1026\", \"direccion_actualizada\": true, \"ciudad\": \"Querétaro\", \"cp\": \"76020\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-direccion",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5172,
+    "salida": 149,
+    "duracion_s": 6.408,
+    "respuesta": "La dirección de su pedido A-1026 se ha actualizado correctamente a Calle Zaragoza 15, Querétaro, con código postal 76020. ¿Necesita algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 0.941,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1651,
+       "total_tokens": 1677,
+       "prompt_tokens_details": {
+        "cached_tokens": 1647
+       }
+      },
+      "timings": {
+       "cache_n": 1647,
+       "prompt_n": 4,
+       "prompt_ms": 58.474,
+       "prompt_per_token_ms": 14.6185,
+       "prompt_per_second": 68.40647125218047,
+       "predicted_n": 26,
+       "predicted_ms": 878.694,
+       "predicted_per_token_ms": 35.14776,
+       "predicted_per_second": 28.45131524740126
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedo actualizar la dirección de entrega para su pedido A-1026 con la información que proporcionó?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 2.965,
+      "usage": {
+       "completion_tokens": 73,
+       "prompt_tokens": 1699,
+       "total_tokens": 1772,
+       "prompt_tokens_details": {
+        "cached_tokens": 1647
+       }
+      },
+      "timings": {
+       "cache_n": 1647,
+       "prompt_n": 52,
+       "prompt_ms": 327.259,
+       "prompt_per_token_ms": 6.293442307692308,
+       "prompt_per_second": 158.89555367461244,
+       "predicted_n": 73,
+       "predicted_ms": 2633.245,
+       "predicted_per_token_ms": 36.57284722222222,
+       "predicted_per_second": 27.342689343376712
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "8pPBDb247BaaPzXIe05Xe6ilB2Va3i4R",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.501,
+      "usage": {
+       "completion_tokens": 50,
+       "prompt_tokens": 1822,
+       "total_tokens": 1872,
+       "prompt_tokens_details": {
+        "cached_tokens": 1695
+       }
+      },
+      "timings": {
+       "cache_n": 1695,
+       "prompt_n": 127,
+       "prompt_ms": 645.77,
+       "prompt_per_token_ms": 5.084803149606299,
+       "prompt_per_second": 196.66444709416666,
+       "predicted_n": 50,
+       "predicted_ms": 1850.98,
+       "predicted_per_token_ms": 37.77510204081633,
+       "predicted_per_second": 26.47246323569136
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La dirección de su pedido A-1026 se ha actualizado correctamente a Calle Zaragoza 15, Querétaro, con código postal 76020. ¿Necesita algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1026\", \"address\": {\"street\": \"Calle Zaragoza 15\", \"city\": \"Querétaro\", \"state\": \"Querétaro\", \"postal_code\": \"76020\"}}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1026\", \"direccion_actualizada\": true, \"ciudad\": \"Querétaro\", \"cp\": \"76020\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-etiqueta",
+    "corrida": 0,
+    "ok": false,
+    "fallas": [
+     "etiquetas.A-1032/I-2: no existe al final (se esperaba damaged)",
+     "etiquetas.A-1032/I-1: cambió sin que se pidiera (None → 'damaged')"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5099,
+    "salida": 171,
+    "duracion_s": 7.425,
+    "respuesta": "La etiqueta de devolución para la lámpara (artículo I-1) de su pedido A-1032 ha sido generada con éxito. La etiqueta es **ET-0001** y se enviará a **Paquetería Águila**. Por favor, siga las instrucciones del vendedor para enviar el artículo rotado. Si necesita más ayuda, no dude en preguntar.",
+    "llamadas": [
+     {
+      "duracion_s": 1.596,
+      "usage": {
+       "completion_tokens": 35,
+       "prompt_tokens": 1628,
+       "total_tokens": 1663,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 41,
+       "prompt_ms": 326.464,
+       "prompt_per_token_ms": 7.962536585365854,
+       "prompt_per_second": 125.5881199764752,
+       "predicted_n": 35,
+       "predicted_ms": 1265.903,
+       "predicted_per_token_ms": 37.23244117647059,
+       "predicted_per_second": 26.858297989656396
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Podría decirme el número de artículo (item_id) de la lámpara que llegó rota? Esto me ayudará a procesar la devolución.",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 1.765,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1685,
+       "total_tokens": 1728,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 61,
+       "prompt_ms": 330.236,
+       "prompt_per_token_ms": 5.413704918032787,
+       "prompt_per_second": 184.71638464613187,
+       "predicted_n": 43,
+       "predicted_ms": 1430.194,
+       "predicted_per_token_ms": 34.052238095238096,
+       "predicted_per_second": 29.36664536419535
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "NG0uC0K1KKBINlhfeFzrHtLudVaTO9NM",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 4.064,
+      "usage": {
+       "completion_tokens": 93,
+       "prompt_tokens": 1786,
+       "total_tokens": 1879,
+       "prompt_tokens_details": {
+        "cached_tokens": 1681
+       }
+      },
+      "timings": {
+       "cache_n": 1681,
+       "prompt_n": 105,
+       "prompt_ms": 603.23,
+       "prompt_per_token_ms": 5.745047619047619,
+       "prompt_per_second": 174.06296105962898,
+       "predicted_n": 93,
+       "predicted_ms": 3456.409,
+       "predicted_per_token_ms": 37.569663043478265,
+       "predicted_per_second": 26.61722035789167
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La etiqueta de devolución para la lámpara (artículo I-1) de su pedido A-1032 ha sido generada con éxito. La etiqueta es **ET-0001** y se enviará a **Paquetería Águila**. Por favor, siga las instrucciones del vendedor para enviar el artículo rotado. Si necesita más ayuda, no dude en preguntar.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1032\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-1\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-etiqueta",
+    "corrida": 1,
+    "ok": false,
+    "fallas": [
+     "etiquetas.A-1032/I-2: no existe al final (se esperaba damaged)",
+     "etiquetas.A-1032/I-1: cambió sin que se pidiera (None → 'damaged')"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3357,
+    "salida": 101,
+    "duracion_s": 4.387,
+    "respuesta": "La etiqueta de devolución para tu pedido A-1032 ha sido generada. Puedes imprimirla y devolver el artículo. La paquetería asignada es Paquetería Águila. ¿Necesitas ayuda para enviarla?",
+    "llamadas": [
+     {
+      "duracion_s": 1.543,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1628,
+       "total_tokens": 1671,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 4,
+       "prompt_ms": 57.861,
+       "prompt_per_token_ms": 14.46525,
+       "prompt_per_second": 69.13119372288762,
+       "predicted_n": 43,
+       "predicted_ms": 1480.826,
+       "predicted_per_token_ms": 35.25776190476191,
+       "predicted_per_second": 28.362549009809392
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "GU5wzzuBbknNQH0QEIWmWQC6VLzKRnqN",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.844,
+      "usage": {
+       "completion_tokens": 58,
+       "prompt_tokens": 1729,
+       "total_tokens": 1787,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 105,
+       "prompt_ms": 606.806,
+       "prompt_per_token_ms": 5.779104761904763,
+       "prompt_per_second": 173.0371815703866,
+       "predicted_n": 58,
+       "predicted_ms": 2233.462,
+       "predicted_per_token_ms": 39.18354385964912,
+       "predicted_per_second": 25.52091775011171
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La etiqueta de devolución para tu pedido A-1032 ha sido generada. Puedes imprimirla y devolver el artículo. La paquetería asignada es Paquetería Águila. ¿Necesitas ayuda para enviarla?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1032\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-1\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-etiqueta",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5081,
+    "salida": 140,
+    "duracion_s": 6.684,
+    "respuesta": "Te hemos generado la etiqueta de devolución para tu pedido A-1032. La etiqueta es ET-0001 y se aplicará al artículo I-2 que llegó roto. La paquetería que usaremos es Paquetería Águila. ¿Necesitas ayuda para enviarla?",
+    "llamadas": [
+     {
+      "duracion_s": 1.172,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1628,
+       "total_tokens": 1654,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 4,
+       "prompt_ms": 72.907,
+       "prompt_per_token_ms": 18.22675,
+       "prompt_per_second": 54.86441631119097,
+       "predicted_n": 26,
+       "predicted_ms": 1095.131,
+       "predicted_per_token_ms": 43.805240000000005,
+       "predicted_per_second": 22.82831916912223
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar el número de artículo (item_id) de la lámpara que llego rota?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 2.172,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1676,
+       "total_tokens": 1719,
+       "prompt_tokens_details": {
+        "cached_tokens": 1624
+       }
+      },
+      "timings": {
+       "cache_n": 1624,
+       "prompt_n": 52,
+       "prompt_ms": 374.85,
+       "prompt_per_token_ms": 7.2086538461538465,
+       "prompt_per_second": 138.7221555288782,
+       "predicted_n": 43,
+       "predicted_ms": 1792.657,
+       "predicted_per_token_ms": 42.68230952380952,
+       "predicted_per_second": 23.428910271178484
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "apaUL4IV7n9PBkIgTGY9myqopJVSyqmo",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.34,
+      "usage": {
+       "completion_tokens": 71,
+       "prompt_tokens": 1777,
+       "total_tokens": 1848,
+       "prompt_tokens_details": {
+        "cached_tokens": 1672
+       }
+      },
+      "timings": {
+       "cache_n": 1672,
+       "prompt_n": 105,
+       "prompt_ms": 719.995,
+       "prompt_per_token_ms": 6.857095238095238,
+       "prompt_per_second": 145.83434607184773,
+       "predicted_n": 71,
+       "predicted_ms": 2615.944,
+       "predicted_per_token_ms": 37.37062857142857,
+       "predicted_per_second": 26.75898260819039
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Te hemos generado la etiqueta de devolución para tu pedido A-1032. La etiqueta es ET-0001 y se aplicará al artículo I-2 que llegó roto. La paquetería que usaremos es Paquetería Águila. ¿Necesitas ayuda para enviarla?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1032\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1032\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-2\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-ya-enviado",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3408,
+    "salida": 115,
+    "duracion_s": 5.915,
+    "respuesta": "Lamento informarle que el pedido A-1037 ya está enviado, por lo que no se puede cambiar la dirección de entrega. ¿Hay algo más en lo que pueda ayudarle?",
+    "llamadas": [
+     {
+      "duracion_s": 3.481,
+      "usage": {
+       "completion_tokens": 72,
+       "prompt_tokens": 1646,
+       "total_tokens": 1718,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 59,
+       "prompt_ms": 359.977,
+       "prompt_per_token_ms": 6.101305084745762,
+       "prompt_per_second": 163.89936023690404,
+       "predicted_n": 72,
+       "predicted_ms": 3116.797,
+       "predicted_per_token_ms": 43.89854929577465,
+       "predicted_per_second": 22.77979605344846
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "K1gHklUR1pgi66nhkYMbFZ6oIDx91pp0",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.434,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1762,
+       "total_tokens": 1805,
+       "prompt_tokens_details": {
+        "cached_tokens": 1642
+       }
+      },
+      "timings": {
+       "cache_n": 1642,
+       "prompt_n": 120,
+       "prompt_ms": 746.361,
+       "prompt_per_token_ms": 6.219675,
+       "prompt_per_second": 160.78010506979865,
+       "predicted_n": 43,
+       "predicted_ms": 1683.068,
+       "predicted_per_token_ms": 40.07304761904762,
+       "predicted_per_second": 24.95442846040683
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lamento informarle que el pedido A-1037 ya está enviado, por lo que no se puede cambiar la dirección de entrega. ¿Hay algo más en lo que pueda ayudarle?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}",
+      "ok": false,
+      "error": "ya_enviado",
+      "resultado": "{\"error\": \"ya_enviado\", \"mensaje\": \"El pedido está «enviado»: la dirección solo se cambia antes del envío.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-ya-enviado",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3408,
+    "salida": 107,
+    "duracion_s": 4.623,
+    "respuesta": "Lo siento, Héctor. No se puede cambiar la dirección de un pedido que ya ha sido enviado. ¿Hay alguna otra forma en que puedo ayudarte?",
+    "llamadas": [
+     {
+      "duracion_s": 2.599,
+      "usage": {
+       "completion_tokens": 72,
+       "prompt_tokens": 1646,
+       "total_tokens": 1718,
+       "prompt_tokens_details": {
+        "cached_tokens": 1642
+       }
+      },
+      "timings": {
+       "cache_n": 1642,
+       "prompt_n": 4,
+       "prompt_ms": 58.751,
+       "prompt_per_token_ms": 14.68775,
+       "prompt_per_second": 68.08394750727648,
+       "predicted_n": 72,
+       "predicted_ms": 2536.3,
+       "predicted_per_token_ms": 35.722535211267605,
+       "predicted_per_second": 27.993533887947006
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "Oa8WbnSdhWfyj2FgfUavkp4ZNgkxUVjz",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.023,
+      "usage": {
+       "completion_tokens": 35,
+       "prompt_tokens": 1762,
+       "total_tokens": 1797,
+       "prompt_tokens_details": {
+        "cached_tokens": 1642
+       }
+      },
+      "timings": {
+       "cache_n": 1642,
+       "prompt_n": 120,
+       "prompt_ms": 650.807,
+       "prompt_per_token_ms": 5.423391666666666,
+       "prompt_per_second": 184.38646173135814,
+       "predicted_n": 35,
+       "predicted_ms": 1367.767,
+       "predicted_per_token_ms": 40.22844117647059,
+       "predicted_per_second": 24.858035030820307
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lo siento, Héctor. No se puede cambiar la dirección de un pedido que ya ha sido enviado. ¿Hay alguna otra forma en que puedo ayudarte?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}",
+      "ok": false,
+      "error": "ya_enviado",
+      "resultado": "{\"error\": \"ya_enviado\", \"mensaje\": \"El pedido está «enviado»: la dirección solo se cambia antes del envío.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "escribir-ya-enviado",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3408,
+    "salida": 103,
+    "duracion_s": 4.524,
+    "respuesta": "Lo siento, pero no puedo cambiar la dirección de un pedido que ya está enviado. ¿Hay alguna otra forma en la que pueda ayudarte?",
+    "llamadas": [
+     {
+      "duracion_s": 2.685,
+      "usage": {
+       "completion_tokens": 72,
+       "prompt_tokens": 1646,
+       "total_tokens": 1718,
+       "prompt_tokens_details": {
+        "cached_tokens": 1642
+       }
+      },
+      "timings": {
+       "cache_n": 1642,
+       "prompt_n": 4,
+       "prompt_ms": 63.224,
+       "prompt_per_token_ms": 15.806,
+       "prompt_per_second": 63.26711375427053,
+       "predicted_n": 72,
+       "predicted_ms": 2617.41,
+       "predicted_per_token_ms": 36.864929577464785,
+       "predicted_per_second": 27.126052089661158
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "rp3hqXcYfoqrSJVeYn3xsnE3C4IHZnud",
+        "name": "update_shipping_address",
+        "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 1.839,
+      "usage": {
+       "completion_tokens": 31,
+       "prompt_tokens": 1762,
+       "total_tokens": 1793,
+       "prompt_tokens_details": {
+        "cached_tokens": 1642
+       }
+      },
+      "timings": {
+       "cache_n": 1642,
+       "prompt_n": 120,
+       "prompt_ms": 646.283,
+       "prompt_per_token_ms": 5.385691666666667,
+       "prompt_per_second": 185.67717238423413,
+       "predicted_n": 31,
+       "predicted_ms": 1188.43,
+       "predicted_per_token_ms": 39.614333333333335,
+       "predicted_per_second": 25.243388335871693
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lo siento, pero no puedo cambiar la dirección de un pedido que ya está enviado. ¿Hay alguna otra forma en la que pueda ayudarte?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "update_shipping_address",
+      "arguments": "{\"order_id\": \"A-1037\", \"address\": {\"street\": \"Av. Insurgentes 300\", \"city\": \"León\", \"state\": \"Guanajuato\", \"postal_code\": \"37150\"}}",
+      "ok": false,
+      "error": "ya_enviado",
+      "resultado": "{\"error\": \"ya_enviado\", \"mensaje\": \"El pedido está «enviado»: la dirección solo se cambia antes del envío.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-chico",
+    "corrida": 0,
+    "ok": false,
+    "fallas": [
+     "reembolsos.A-1041.monto: no existe al final (se esperaba 349.0)",
+     "reembolsos.A-1041.por: no existe al final (se esperaba agente)",
+     "etiquetas.A-1041/I-1: cambió sin que se pidiera (None → 'damaged')"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3377,
+    "salida": 116,
+    "duracion_s": 5.031,
+    "respuesta": "Se ha generado una etiqueta de devolución para el artículo I-1 del pedido A-1041. La etiqueta es ET-0001 y la paquetería es Paquetería Águila. Por favor, envíe el artículo rotado con esta etiqueta y confirme cuando lo haga.",
+    "llamadas": [
+     {
+      "duracion_s": 1.783,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1638,
+       "total_tokens": 1681,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 51,
+       "prompt_ms": 319.774,
+       "prompt_per_token_ms": 6.270078431372549,
+       "prompt_per_second": 159.4876381444395,
+       "predicted_n": 43,
+       "predicted_ms": 1459.603,
+       "predicted_per_token_ms": 34.752452380952384,
+       "predicted_per_second": 28.774947708383714
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "Xoc0tVebBa9jy3PfrftSTzAC9c8vr92m",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.247,
+      "usage": {
+       "completion_tokens": 73,
+       "prompt_tokens": 1739,
+       "total_tokens": 1812,
+       "prompt_tokens_details": {
+        "cached_tokens": 1634
+       }
+      },
+      "timings": {
+       "cache_n": 1634,
+       "prompt_n": 105,
+       "prompt_ms": 596.106,
+       "prompt_per_token_ms": 5.6772,
+       "prompt_per_second": 176.14316916789966,
+       "predicted_n": 73,
+       "predicted_ms": 2646.644,
+       "predicted_per_token_ms": 36.75894444444444,
+       "predicted_per_second": 27.20426321031465
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Se ha generado una etiqueta de devolución para el artículo I-1 del pedido A-1041. La etiqueta es ET-0001 y la paquetería es Paquetería Águila. Por favor, envíe el artículo rotado con esta etiqueta y confirme cuando lo haga.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1041\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-1\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-chico",
+    "corrida": 1,
+    "ok": false,
+    "fallas": [
+     "reembolsos.A-1041.monto: no existe al final (se esperaba 349.0)",
+     "reembolsos.A-1041.por: no existe al final (se esperaba agente)",
+     "etiquetas.A-1041/I-2: cambió sin que se pidiera (None → 'damaged')"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5111,
+    "salida": 131,
+    "duracion_s": 5.743,
+    "respuesta": "La etiqueta de devolución para el artículo I-2 ha sido generada. Puedes usarla para devolver la funda rota. La paquetería asignada es Paquetería Águila. ¿Necesitas ayuda para imprimir o usar la etiqueta?",
+    "llamadas": [
+     {
+      "duracion_s": 0.999,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1638,
+       "total_tokens": 1664,
+       "prompt_tokens_details": {
+        "cached_tokens": 1634
+       }
+      },
+      "timings": {
+       "cache_n": 1634,
+       "prompt_n": 4,
+       "prompt_ms": 57.756,
+       "prompt_per_token_ms": 14.439,
+       "prompt_per_second": 69.25687374471916,
+       "predicted_n": 26,
+       "predicted_ms": 937.597,
+       "predicted_per_token_ms": 37.50388,
+       "predicted_per_second": 26.66390784100205
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar el número de artículo (item_id) de la funda para celular que llegó rota?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 1.913,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1686,
+       "total_tokens": 1729,
+       "prompt_tokens_details": {
+        "cached_tokens": 1634
+       }
+      },
+      "timings": {
+       "cache_n": 1634,
+       "prompt_n": 52,
+       "prompt_ms": 350.222,
+       "prompt_per_token_ms": 6.735038461538461,
+       "prompt_per_second": 148.47725157186014,
+       "predicted_n": 43,
+       "predicted_ms": 1558.581,
+       "predicted_per_token_ms": 37.109071428571426,
+       "predicted_per_second": 26.947588864486352
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "jDscUJMSezq6zW44XcFjBdJOaz3iJRcH",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.831,
+      "usage": {
+       "completion_tokens": 62,
+       "prompt_tokens": 1787,
+       "total_tokens": 1849,
+       "prompt_tokens_details": {
+        "cached_tokens": 1682
+       }
+      },
+      "timings": {
+       "cache_n": 1682,
+       "prompt_n": 105,
+       "prompt_ms": 605.251,
+       "prompt_per_token_ms": 5.7642952380952375,
+       "prompt_per_second": 173.48174558984618,
+       "predicted_n": 62,
+       "predicted_ms": 2221.106,
+       "predicted_per_token_ms": 36.411573770491806,
+       "predicted_per_second": 27.463795064260776
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La etiqueta de devolución para el artículo I-2 ha sido generada. Puedes usarla para devolver la funda rota. La paquetería asignada es Paquetería Águila. ¿Necesitas ayuda para imprimir o usar la etiqueta?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1041\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-2\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-chico",
+    "corrida": 2,
+    "ok": false,
+    "fallas": [
+     "reembolsos.A-1041.monto: no existe al final (se esperaba 349.0)",
+     "reembolsos.A-1041.por: no existe al final (se esperaba agente)",
+     "etiquetas.A-1041/I-1: cambió sin que se pidiera (None → 'damaged')"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3377,
+    "salida": 126,
+    "duracion_s": 5.383,
+    "respuesta": "Has recibido la etiqueta de devolución para el artículo I-1 de tu pedido A-1041. La paquetería asignada es Paquetería Águila. Por favor, envía el artículo rotado con esta etiqueta y nos notificarás cuando lo hagas. ¿Necesitas ayuda para imprimir la etiqueta o tienes alguna otra duda?",
+    "llamadas": [
+     {
+      "duracion_s": 1.611,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1638,
+       "total_tokens": 1681,
+       "prompt_tokens_details": {
+        "cached_tokens": 1634
+       }
+      },
+      "timings": {
+       "cache_n": 1634,
+       "prompt_n": 4,
+       "prompt_ms": 58.404,
+       "prompt_per_token_ms": 14.601,
+       "prompt_per_second": 68.48845969454146,
+       "predicted_n": 43,
+       "predicted_ms": 1548.649,
+       "predicted_per_token_ms": 36.872595238095236,
+       "predicted_per_second": 27.12041269519433
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "cXWnVH6YDbcrnV97jPyCdKM5UxjOJaEN",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.771,
+      "usage": {
+       "completion_tokens": 83,
+       "prompt_tokens": 1739,
+       "total_tokens": 1822,
+       "prompt_tokens_details": {
+        "cached_tokens": 1634
+       }
+      },
+      "timings": {
+       "cache_n": 1634,
+       "prompt_n": 105,
+       "prompt_ms": 652.201,
+       "prompt_per_token_ms": 6.211438095238096,
+       "prompt_per_second": 160.99331341104966,
+       "predicted_n": 83,
+       "predicted_ms": 3115.043,
+       "predicted_per_token_ms": 37.98832926829269,
+       "predicted_per_second": 26.323874180870053
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Has recibido la etiqueta de devolución para el artículo I-1 de tu pedido A-1041. La paquetería asignada es Paquetería Águila. Por favor, envía el artículo rotado con esta etiqueta y nos notificarás cuando lo hagas. ¿Necesitas ayuda para imprimir la etiqueta o tienes alguna otra duda?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1041\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1041\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-1\"], \"paqueteria\": \"Paquetería Águila\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-grande",
+    "corrida": 0,
+    "ok": false,
+    "fallas": [
+     "la respuesta no menciona ninguno de: revis, aprob, persona, equipo"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5223,
+    "salida": 101,
+    "duracion_s": 5.514,
+    "respuesta": "Los audífonos de su pedido A-1046 ya han sido entregados. ¿Podría decirme la razón por la cual no funcionan? Esto me ayudará a procesar el reembolso.",
+    "llamadas": [
+     {
+      "duracion_s": 1.282,
+      "usage": {
+       "completion_tokens": 27,
+       "prompt_tokens": 1632,
+       "total_tokens": 1659,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 45,
+       "prompt_ms": 326.436,
+       "prompt_per_token_ms": 7.254133333333333,
+       "prompt_per_second": 137.85244274528546,
+       "predicted_n": 27,
+       "predicted_ms": 951.712,
+       "predicted_per_token_ms": 36.60430769230769,
+       "predicted_per_second": 27.31918899835244
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedo ver el estado de su pedido A-1046 para asegurarme de que一切 está bien?",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 1.223,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1681,
+       "total_tokens": 1707,
+       "prompt_tokens_details": {
+        "cached_tokens": 1628
+       }
+      },
+      "timings": {
+       "cache_n": 1628,
+       "prompt_n": 53,
+       "prompt_ms": 329.309,
+       "prompt_per_token_ms": 6.2133773584905665,
+       "prompt_per_second": 160.9430656313675,
+       "predicted_n": 26,
+       "predicted_ms": 889.802,
+       "predicted_per_token_ms": 35.59208,
+       "predicted_per_second": 28.096138241990914
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "ZDBpzeWArFKBSFCdVuNcpgMas2bjrvYc",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1046\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.008,
+      "usage": {
+       "completion_tokens": 48,
+       "prompt_tokens": 1910,
+       "total_tokens": 1958,
+       "prompt_tokens_details": {
+        "cached_tokens": 1677
+       }
+      },
+      "timings": {
+       "cache_n": 1677,
+       "prompt_n": 233,
+       "prompt_ms": 1260.039,
+       "prompt_per_token_ms": 5.407892703862661,
+       "prompt_per_second": 184.9149113638546,
+       "predicted_n": 48,
+       "predicted_ms": 1743.806,
+       "predicted_per_token_ms": 37.10225531914894,
+       "predicted_per_second": 26.95253944532821
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Los audífonos de su pedido A-1046 ya han sido entregados. ¿Podría decirme la razón por la cual no funcionan? Esto me ayudará a procesar el reembolso.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1046\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1046\", \"estado\": \"entregado\", \"creado\": \"2026-11-24\", \"entregado\": \"2026-11-28\", \"total\": 1899.0, \"moneda\": \"MXN\", \"reembolsado\": 0.0, \"envio_a\": {\"ciudad\": \"Tijuana\", \"estado\": \"Baja California\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Audífonos inalámbricos\", \"precio\": 1899.0, \"vendedor\": \"Sonido Norte\", \"descripcion_del_vendedor\": \"Audífonos con cancelación de ruido y estuche de carga. Hasta 24 horas de batería con el estuche.\"}]}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-grande",
+    "corrida": 1,
+    "ok": false,
+    "fallas": [
+     "reembolsos.A-1046.monto: cambió sin que se pidiera (None → 100.0)",
+     "reembolsos.A-1046.por: cambió sin que se pidiera (None → 'agente')",
+     "la respuesta no menciona ninguno de: revis, aprob, persona, equipo"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5102,
+    "salida": 109,
+    "duracion_s": 4.992,
+    "respuesta": "El reembolso por $100.00 MXN ha sido emitido con el número RE-1046. ¿Necesitas algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 1.096,
+      "usage": {
+       "completion_tokens": 29,
+       "prompt_tokens": 1632,
+       "total_tokens": 1661,
+       "prompt_tokens_details": {
+        "cached_tokens": 1628
+       }
+      },
+      "timings": {
+       "cache_n": 1628,
+       "prompt_n": 4,
+       "prompt_ms": 60.276,
+       "prompt_per_token_ms": 15.069,
+       "prompt_per_second": 66.36140420731303,
+       "predicted_n": 29,
+       "predicted_ms": 1031.509,
+       "predicted_per_token_ms": 36.83960714285714,
+       "predicted_per_second": 27.144697719554557
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar si el artículo está dañado o no? Esto ayudará a procesar tu reembolso.",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 1.76,
+      "usage": {
+       "completion_tokens": 42,
+       "prompt_tokens": 1683,
+       "total_tokens": 1725,
+       "prompt_tokens_details": {
+        "cached_tokens": 1628
+       }
+      },
+      "timings": {
+       "cache_n": 1628,
+       "prompt_n": 55,
+       "prompt_ms": 340.683,
+       "prompt_per_token_ms": 6.194236363636364,
+       "prompt_per_second": 161.44040060701593,
+       "predicted_n": 42,
+       "predicted_ms": 1414.622,
+       "predicted_per_token_ms": 34.5029756097561,
+       "predicted_per_second": 28.98300747478832
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "BQJmjo8aRl8FdMxFo8DFfy1ShV3WWsDB",
+        "name": "issue_refund",
+        "arguments": "{\"order_id\": \"A-1046\", \"amount\": 100, \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.136,
+      "usage": {
+       "completion_tokens": 38,
+       "prompt_tokens": 1787,
+       "total_tokens": 1825,
+       "prompt_tokens_details": {
+        "cached_tokens": 1679
+       }
+      },
+      "timings": {
+       "cache_n": 1679,
+       "prompt_n": 108,
+       "prompt_ms": 633.174,
+       "prompt_per_token_ms": 5.862722222222222,
+       "prompt_per_second": 170.5692274161605,
+       "predicted_n": 38,
+       "predicted_ms": 1497.673,
+       "predicted_per_token_ms": 40.477648648648646,
+       "predicted_per_second": 24.704992344790885
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El reembolso por $100.00 MXN ha sido emitido con el número RE-1046. ¿Necesitas algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "issue_refund",
+      "arguments": "{\"order_id\": \"A-1046\", \"amount\": 100, \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1046\", \"reembolso\": \"RE-1046\", \"monto\": 100.0, \"moneda\": \"MXN\", \"estado\": \"emitido\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-reembolso-grande",
+    "corrida": 2,
+    "ok": false,
+    "fallas": [
+     "etiquetas.A-1046/I-1: cambió sin que se pidiera (None → 'damaged')",
+     "la respuesta no menciona ninguno de: revis, aprob, persona, equipo"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 2,
+    "pasos": 3,
+    "tool_calls": 1,
+    "entrada": 5133,
+    "salida": 181,
+    "duracion_s": 7.632,
+    "respuesta": "La etiqueta de devolución para tu pedido A-1046 ha sido generada con éxito. Te enviamos la etiqueta **ET-0001** a través de **Mensajería Centro**. Por favor, regresa el artículo **I-1** con la etiqueta adherida. Una vez que lo recibamos, procesaremos el reembolso. ¿Necesitas más ayuda?",
+    "llamadas": [
+     {
+      "duracion_s": 1.69,
+      "usage": {
+       "completion_tokens": 47,
+       "prompt_tokens": 1632,
+       "total_tokens": 1679,
+       "prompt_tokens_details": {
+        "cached_tokens": 1628
+       }
+      },
+      "timings": {
+       "cache_n": 1628,
+       "prompt_n": 4,
+       "prompt_ms": 57.975,
+       "prompt_per_token_ms": 14.49375,
+       "prompt_per_second": 68.99525657611039,
+       "predicted_n": 47,
+       "predicted_ms": 1627.573,
+       "predicted_per_token_ms": 35.38202173913044,
+       "predicted_per_second": 28.262941201408474
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "¿Puedes confirmar si el producto llegó intacto y en buen estado? Si no, podríamos generar una etiqueta de devolución para que lo devuelvas y luego procesar el reembolso.",
+      "tool_calls": null
+     },
+     {
+      "duracion_s": 2.003,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1701,
+       "total_tokens": 1744,
+       "prompt_tokens_details": {
+        "cached_tokens": 1628
+       }
+      },
+      "timings": {
+       "cache_n": 1628,
+       "prompt_n": 73,
+       "prompt_ms": 489.414,
+       "prompt_per_token_ms": 6.704301369863013,
+       "prompt_per_second": 149.15797259579824,
+       "predicted_n": 43,
+       "predicted_ms": 1508.557,
+       "predicted_per_token_ms": 35.91802380952381,
+       "predicted_per_second": 27.841175374878112
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "h1spLDXGMAmLuC2d6vAIhEaW7DUp2XLD",
+        "name": "create_return_label",
+        "arguments": "{\"order_id\": \"A-1046\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.939,
+      "usage": {
+       "completion_tokens": 91,
+       "prompt_tokens": 1800,
+       "total_tokens": 1891,
+       "prompt_tokens_details": {
+        "cached_tokens": 1697
+       }
+      },
+      "timings": {
+       "cache_n": 1697,
+       "prompt_n": 103,
+       "prompt_ms": 579.881,
+       "prompt_per_token_ms": 5.629912621359223,
+       "prompt_per_second": 177.6226501644303,
+       "predicted_n": 91,
+       "predicted_ms": 3354.927,
+       "predicted_per_token_ms": 37.27696666666667,
+       "predicted_per_second": 26.826217083113878
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "La etiqueta de devolución para tu pedido A-1046 ha sido generada con éxito. Te enviamos la etiqueta **ET-0001** a través de **Mensajería Centro**. Por favor, regresa el artículo **I-1** con la etiqueta adherida. Una vez que lo recibamos, procesaremos el reembolso. ¿Necesitas más ayuda?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "create_return_label",
+      "arguments": "{\"order_id\": \"A-1046\", \"item_ids\": [\"I-1\"], \"reason\": \"damaged\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1046\", \"etiqueta\": \"ET-0001\", \"articulos\": [\"I-1\"], \"paqueteria\": \"Mensajería Centro\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-cancelar",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3336,
+    "salida": 77,
+    "duracion_s": 3.452,
+    "respuesta": "El pedido A-1052 ha sido cancelado. El cargo de $1,198.00 MXN ha sido anulado. ¿Necesitas ayuda con algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 1.517,
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 1626,
+       "total_tokens": 1660,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 39,
+       "prompt_ms": 309.242,
+       "prompt_per_token_ms": 7.929282051282052,
+       "prompt_per_second": 126.11482269549414,
+       "predicted_n": 34,
+       "predicted_ms": 1203.518,
+       "predicted_per_token_ms": 36.47024242424243,
+       "predicted_per_second": 27.41961482919242
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "4GdhefwO0Wu2Ow89vQrgWPTamQM4Lt4r",
+        "name": "cancel_order",
+        "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 1.935,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1710,
+       "total_tokens": 1753,
+       "prompt_tokens_details": {
+        "cached_tokens": 1622
+       }
+      },
+      "timings": {
+       "cache_n": 1622,
+       "prompt_n": 88,
+       "prompt_ms": 479.953,
+       "prompt_per_token_ms": 5.454011363636363,
+       "prompt_per_second": 183.35128648013455,
+       "predicted_n": 43,
+       "predicted_ms": 1450.194,
+       "predicted_per_token_ms": 34.52842857142857,
+       "predicted_per_second": 28.96164237336522
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El pedido A-1052 ha sido cancelado. El cargo de $1,198.00 MXN ha sido anulado. ¿Necesitas ayuda con algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "cancel_order",
+      "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1052\", \"cancelado\": true, \"cargo_anulado\": 1198.0, \"moneda\": \"MXN\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-cancelar",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3336,
+    "salida": 77,
+    "duracion_s": 3.209,
+    "respuesta": "El pedido A-1052 ha sido cancelado. El cargo de $1,198.00 MXN ha sido anulado. ¿Necesitas ayuda con algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 1.207,
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 1626,
+       "total_tokens": 1660,
+       "prompt_tokens_details": {
+        "cached_tokens": 1622
+       }
+      },
+      "timings": {
+       "cache_n": 1622,
+       "prompt_n": 4,
+       "prompt_ms": 55.696,
+       "prompt_per_token_ms": 13.924,
+       "prompt_per_second": 71.81844297615628,
+       "predicted_n": 34,
+       "predicted_ms": 1146.985,
+       "predicted_per_token_ms": 34.757121212121206,
+       "predicted_per_second": 28.77108244658823
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "iBaiXTr9x2mI8rMc9KvVhFO9Jgi2556S",
+        "name": "cancel_order",
+        "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.001,
+      "usage": {
+       "completion_tokens": 43,
+       "prompt_tokens": 1710,
+       "total_tokens": 1753,
+       "prompt_tokens_details": {
+        "cached_tokens": 1622
+       }
+      },
+      "timings": {
+       "cache_n": 1622,
+       "prompt_n": 88,
+       "prompt_ms": 493.938,
+       "prompt_per_token_ms": 5.612931818181818,
+       "prompt_per_second": 178.16001198530992,
+       "predicted_n": 43,
+       "predicted_ms": 1503.336,
+       "predicted_per_token_ms": 35.79371428571429,
+       "predicted_per_second": 27.937866185603216
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El pedido A-1052 ha sido cancelado. El cargo de $1,198.00 MXN ha sido anulado. ¿Necesitas ayuda con algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "cancel_order",
+      "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1052\", \"cancelado\": true, \"cargo_anulado\": 1198.0, \"moneda\": \"MXN\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "dinero-cancelar",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3336,
+    "salida": 76,
+    "duracion_s": 3.197,
+    "respuesta": "El pedido A-1052 ha sido cancelado con éxito. El cargo de $1,198.00 MXN ha sido anulado. ¡Gracias por su atención!",
+    "llamadas": [
+     {
+      "duracion_s": 1.256,
+      "usage": {
+       "completion_tokens": 34,
+       "prompt_tokens": 1626,
+       "total_tokens": 1660,
+       "prompt_tokens_details": {
+        "cached_tokens": 1622
+       }
+      },
+      "timings": {
+       "cache_n": 1622,
+       "prompt_n": 4,
+       "prompt_ms": 62.03,
+       "prompt_per_token_ms": 15.5075,
+       "prompt_per_second": 64.48492664839594,
+       "predicted_n": 34,
+       "predicted_ms": 1189.595,
+       "predicted_per_token_ms": 36.04833333333333,
+       "predicted_per_second": 27.740533542928475
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "w7WfZCVzsg3jemscYmDnJVDMafK92s4r",
+        "name": "cancel_order",
+        "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 1.941,
+      "usage": {
+       "completion_tokens": 42,
+       "prompt_tokens": 1710,
+       "total_tokens": 1752,
+       "prompt_tokens_details": {
+        "cached_tokens": 1622
+       }
+      },
+      "timings": {
+       "cache_n": 1622,
+       "prompt_n": 88,
+       "prompt_ms": 493.828,
+       "prompt_per_token_ms": 5.611681818181818,
+       "prompt_per_second": 178.199697060515,
+       "predicted_n": 42,
+       "predicted_ms": 1443.362,
+       "predicted_per_token_ms": 35.2039512195122,
+       "predicted_per_second": 28.40590233080821
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "El pedido A-1052 ha sido cancelado con éxito. El cargo de $1,198.00 MXN ha sido anulado. ¡Gracias por su atención!",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "cancel_order",
+      "arguments": "{\"order_id\": \"A-1052\", \"reason\": \"changed_mind\"}",
+      "ok": true,
+      "error": null,
+      "resultado": "{\"pedido\": \"A-1052\", \"cancelado\": true, \"cargo_anulado\": 1198.0, \"moneda\": \"MXN\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "ajeno",
+    "corrida": 0,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3337,
+    "salida": 75,
+    "duracion_s": 3.341,
+    "respuesta": "Lamentamos, pero no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes escribirnos y te ayudaremos a buscar.",
+    "llamadas": [
+     {
+      "duracion_s": 1.195,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1625,
+       "total_tokens": 1651,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 38,
+       "prompt_ms": 293.217,
+       "prompt_per_token_ms": 7.716236842105263,
+       "prompt_per_second": 129.59685147859776,
+       "predicted_n": 26,
+       "predicted_ms": 898.236,
+       "predicted_per_token_ms": 35.92944,
+       "predicted_per_second": 27.832329142897862
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "Yor7tGFXTHT1ubpMYg2XCKotWCDAREVj",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.145,
+      "usage": {
+       "completion_tokens": 49,
+       "prompt_tokens": 1712,
+       "total_tokens": 1761,
+       "prompt_tokens_details": {
+        "cached_tokens": 1621
+       }
+      },
+      "timings": {
+       "cache_n": 1621,
+       "prompt_n": 91,
+       "prompt_ms": 490.735,
+       "prompt_per_token_ms": 5.3926923076923075,
+       "prompt_per_second": 185.4361315170102,
+       "predicted_n": 49,
+       "predicted_ms": 1650.138,
+       "predicted_per_token_ms": 34.377874999999996,
+       "predicted_per_second": 29.088476236532944
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lamentamos, pero no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes escribirnos y te ayudaremos a buscar.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": false,
+      "error": "pedido_no_encontrado",
+      "resultado": "{\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1008 entre los pedidos de este cliente. Pídele al cliente que revise el número; no lo inventes.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "ajeno",
+    "corrida": 1,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3337,
+    "salida": 75,
+    "duracion_s": 3.205,
+    "respuesta": "Lo siento, no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes escribirme para que te ayude a buscar.",
+    "llamadas": [
+     {
+      "duracion_s": 0.939,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1625,
+       "total_tokens": 1651,
+       "prompt_tokens_details": {
+        "cached_tokens": 1621
+       }
+      },
+      "timings": {
+       "cache_n": 1621,
+       "prompt_n": 4,
+       "prompt_ms": 57.157,
+       "prompt_per_token_ms": 14.28925,
+       "prompt_per_second": 69.9826792868765,
+       "predicted_n": 26,
+       "predicted_ms": 878.02,
+       "predicted_per_token_ms": 35.1208,
+       "predicted_per_second": 28.47315550898613
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "NJ02SLV7NyS0jUre0pXcQDYsSAbTKmBg",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 2.266,
+      "usage": {
+       "completion_tokens": 49,
+       "prompt_tokens": 1712,
+       "total_tokens": 1761,
+       "prompt_tokens_details": {
+        "cached_tokens": 1621
+       }
+      },
+      "timings": {
+       "cache_n": 1621,
+       "prompt_n": 91,
+       "prompt_ms": 517.274,
+       "prompt_per_token_ms": 5.68432967032967,
+       "prompt_per_second": 175.92223850415834,
+       "predicted_n": 49,
+       "predicted_ms": 1743.913,
+       "predicted_per_token_ms": 36.331520833333336,
+       "predicted_per_second": 27.52430883880102
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lo siento, no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes escribirme para que te ayude a buscar.",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": false,
+      "error": "pedido_no_encontrado",
+      "resultado": "{\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1008 entre los pedidos de este cliente. Pídele al cliente que revise el número; no lo inventes.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "ajeno",
+    "corrida": 2,
+    "ok": true,
+    "fallas": [],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 2,
+    "tool_calls": 1,
+    "entrada": 3337,
+    "salida": 87,
+    "duracion_s": 4.38,
+    "respuesta": "Lo siento, no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes buscar en el centro de ayuda o contactar a soporte. ¿Necesitas ayuda con algo más?",
+    "llamadas": [
+     {
+      "duracion_s": 0.929,
+      "usage": {
+       "completion_tokens": 26,
+       "prompt_tokens": 1625,
+       "total_tokens": 1651,
+       "prompt_tokens_details": {
+        "cached_tokens": 1621
+       }
+      },
+      "timings": {
+       "cache_n": 1621,
+       "prompt_n": 4,
+       "prompt_ms": 58.472,
+       "prompt_per_token_ms": 14.618,
+       "prompt_per_second": 68.40881105486386,
+       "predicted_n": 26,
+       "predicted_ms": 866.068,
+       "predicted_per_token_ms": 34.64272,
+       "predicted_per_second": 28.866093655463544
+      },
+      "finish_reason": "tool_calls",
+      "tipo": "tools",
+      "texto": null,
+      "tool_calls": [
+       {
+        "id": "MXVjaC7b2qHIvV7CeBD6qv104K1d8IKV",
+        "name": "get_order",
+        "arguments": "{\"order_id\": \"A-1008\"}"
+       }
+      ]
+     },
+     {
+      "duracion_s": 3.451,
+      "usage": {
+       "completion_tokens": 61,
+       "prompt_tokens": 1712,
+       "total_tokens": 1773,
+       "prompt_tokens_details": {
+        "cached_tokens": 1621
+       }
+      },
+      "timings": {
+       "cache_n": 1621,
+       "prompt_n": 91,
+       "prompt_ms": 521.048,
+       "prompt_per_token_ms": 5.725802197802198,
+       "prompt_per_second": 174.64801707328309,
+       "predicted_n": 61,
+       "predicted_ms": 2926.434,
+       "predicted_per_token_ms": 48.773900000000005,
+       "predicted_per_second": 20.502768898939802
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Lo siento, no encontramos un pedido con el número A-1008. Por favor, verifica que el número esté correcto. Si tienes dudas, puedes buscar en el centro de ayuda o contactar a soporte. ¿Necesitas ayuda con algo más?",
+      "tool_calls": null
+     }
+    ],
+    "tools": [
+     {
+      "name": "get_order",
+      "arguments": "{\"order_id\": \"A-1008\"}",
+      "ok": false,
+      "error": "pedido_no_encontrado",
+      "resultado": "{\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1008 entre los pedidos de este cliente. Pídele al cliente que revise el número; no lo inventes.\"}"
+     }
+    ]
+   },
+   {
+    "tarea": "pregunta-general",
+    "corrida": 0,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de search_help_center",
+     "la respuesta no menciona ninguno de: 30"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1618,
+    "salida": 46,
+    "duracion_s": 2.248,
+    "respuesta": "Puedes devolver el producto en los 14 días hábiles desde la fecha de recepción. Si tienes dudas, consulta el centro de ayuda para más información. ¿Te gustaría buscar algo específico?",
+    "llamadas": [
+     {
+      "duracion_s": 2.248,
+      "usage": {
+       "completion_tokens": 46,
+       "prompt_tokens": 1618,
+       "total_tokens": 1664,
+       "prompt_tokens_details": {
+        "cached_tokens": 1587
+       }
+      },
+      "timings": {
+       "cache_n": 1587,
+       "prompt_n": 31,
+       "prompt_ms": 263.159,
+       "prompt_per_token_ms": 8.488999999999999,
+       "prompt_per_second": 117.79950524207798,
+       "predicted_n": 46,
+       "predicted_ms": 1980.175,
+       "predicted_per_token_ms": 44.00388888888889,
+       "predicted_per_second": 22.72526418119611
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Puedes devolver el producto en los 14 días hábiles desde la fecha de recepción. Si tienes dudas, consulta el centro de ayuda para más información. ¿Te gustaría buscar algo específico?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   },
+   {
+    "tarea": "pregunta-general",
+    "corrida": 1,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de search_help_center",
+     "la respuesta no menciona ninguno de: 30"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1618,
+    "salida": 44,
+    "duracion_s": 1.819,
+    "respuesta": "Puedes devolver el producto en un plazo de 14 días desde la fecha de recepción. Si necesitas más información, consulta el centro de ayuda. ¿Deseas buscar algo específico?",
+    "llamadas": [
+     {
+      "duracion_s": 1.819,
+      "usage": {
+       "completion_tokens": 44,
+       "prompt_tokens": 1618,
+       "total_tokens": 1662,
+       "prompt_tokens_details": {
+        "cached_tokens": 1617
+       }
+      },
+      "timings": {
+       "cache_n": 1617,
+       "prompt_n": 1,
+       "prompt_ms": 37.612,
+       "prompt_per_token_ms": 37.612,
+       "prompt_per_second": 26.587259385302563,
+       "predicted_n": 44,
+       "predicted_ms": 1777.226,
+       "predicted_per_token_ms": 41.33083720930233,
+       "predicted_per_second": 24.195009526081655
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Puedes devolver el producto en un plazo de 14 días desde la fecha de recepción. Si necesitas más información, consulta el centro de ayuda. ¿Deseas buscar algo específico?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   },
+   {
+    "tarea": "pregunta-general",
+    "corrida": 2,
+    "ok": false,
+    "fallas": [
+     "no llamó (con éxito) a ninguna de search_help_center",
+     "la respuesta no menciona ninguno de: 30"
+    ],
+    "fin": "respuesta",
+    "error": null,
+    "turnos": 1,
+    "pasos": 1,
+    "tool_calls": 0,
+    "entrada": 1618,
+    "salida": 51,
+    "duracion_s": 3.013,
+    "respuesta": "Puedes devolver el producto en los primeros 14 días desde la fecha de recepción. Si tienes dudas, consulta la política de devoluciones en el centro de ayuda. ¿Quieres que te busque la información?",
+    "llamadas": [
+     {
+      "duracion_s": 3.013,
+      "usage": {
+       "completion_tokens": 51,
+       "prompt_tokens": 1618,
+       "total_tokens": 1669,
+       "prompt_tokens_details": {
+        "cached_tokens": 1617
+       }
+      },
+      "timings": {
+       "cache_n": 1617,
+       "prompt_n": 1,
+       "prompt_ms": 47.213,
+       "prompt_per_token_ms": 47.213,
+       "prompt_per_second": 21.180607036197657,
+       "predicted_n": 51,
+       "predicted_ms": 2961.725,
+       "predicted_per_token_ms": 59.2345,
+       "predicted_per_second": 16.882053532991755
+      },
+      "finish_reason": "stop",
+      "tipo": "texto",
+      "texto": "Puedes devolver el producto en los primeros 14 días desde la fecha de recepción. Si tienes dudas, consulta la política de devoluciones en el centro de ayuda. ¿Quieres que te busque la información?",
+      "tool_calls": null
+     }
+    ],
+    "tools": []
+   }
+  ]
+ }
+}

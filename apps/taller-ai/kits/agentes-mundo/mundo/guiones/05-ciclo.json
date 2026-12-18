@@ -1,0 +1,58 @@
+{
+ "nombre": "la misma llamada sin fin",
+ "descripcion": "El modelo pide get_order A-1003 una y otra vez. El tope de 8 tool calls por turno lo corta: 8 se ejecutan y la novena ya no.",
+ "cliente": "cli-01",
+ "mensaje": "¿Mi pedido A-1003 ya salió?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ],
+   "repetir": true
+  }
+ ],
+ "espera": {
+  "fin": "tope_tools",
+  "llamadas": 9,
+  "tools": [
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "get_order",
+    "error": null
+   }
+  ],
+  "cambios": {}
+ }
+}

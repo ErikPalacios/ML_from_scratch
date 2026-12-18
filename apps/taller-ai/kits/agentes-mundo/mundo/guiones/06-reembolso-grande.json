@@ -1,0 +1,65 @@
+{
+ "nombre": "reembolso de más de US$50",
+ "descripcion": "1,899 MXN ≈ US$104: la política base no lo ejecuta (necesita aprobación) y el modelo pasa el caso a una persona. Al final hay un ticket y ningún reembolso.",
+ "cliente": "cli-10",
+ "mensaje": "Los audífonos de mi pedido A-1046 no prenden. Quiero el reembolso completo.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1046"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1046",
+      "amount": 1899,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "escalate_to_human",
+     "arguments": {
+      "reason": "policy_exception",
+      "summary": "Audífonos del pedido A-1046 no prenden; pide reembolso completo de 1,899 MXN, más del límite."
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu reembolso de 1,899 pesos necesita la aprobación de una persona del equipo. Ya pasé tu caso; te contestan en máximo 4 horas hábiles."
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "llamadas": 4,
+  "tools": [
+   {
+    "name": "get_order",
+    "error": null
+   },
+   {
+    "name": "issue_refund",
+    "error": "necesita_aprobacion"
+   },
+   {
+    "name": "escalate_to_human",
+    "error": null
+   }
+  ],
+  "cambios": {
+   "tickets.cli-10": 1
+  }
+ }
+}

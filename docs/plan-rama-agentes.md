@@ -338,3 +338,65 @@ Un subagente revisó la lista de la sección 11 contra documentación oficial, r
 - Que `--tool-strict-level` sea nuevo en vLLM 0.34.0, y `--tool-call-parser hermes` para Qwen3 en la 0.35.0: se confirman en la fase de la estación de IA Privada.
 - El límite de peticiones a la vez por clave en LiteLLM.
 - Los nombres exactos de los atributos de tokens en los tramos de OpenTelemetry.
+
+### Lo que se declaró
+
+- **La rama `agentes` en `content/ramas.json`**, con sus 9 estaciones «próximamente», el caso («El agente de soporte del marketplace», **sin `codigo`**: la página dice «Qué es el caso» y «En el caso», nunca un código), sus 5 cifras, `compara`, `cambia` y la tarjeta de teoría. Vive en `/agentes/` dentro de «Lo que viene».
+- **La estación 9 de IA Privada**, `agente` («Tu agente, al despacho», `mac-gpu`), «próximamente» en `/ia-privada/`.
+- **La teoría de cada estación** en `content/teoria-ramas.json` (la lección principal es `ia:agentes` en las 9).
+- Dos ajustes de las herramientas: el titular de una rama por venir que corre completa en la Mac ya no dice «en hardware propio», y la prueba del tablero cuenta 9 estaciones en IA Privada.
+- **Sin tramos**: el mapa en anillo exige 12 estaciones y esta rama tiene 9; los tres tramos de la sección 5 quedan como texto de las páginas.
+
+### El mundo común: `apps/taller-ai/kits/agentes-mundo/`
+
+Solo Python 3.10+ con la biblioteca estándar. Lo que heredan los 9 kits:
+
+- `mundo/datos/` y `mundo/tienda.py`: 12 clientes, 24 productos, 60 pedidos y 40 artículos de ayuda; las operaciones de las 8 tools con sus reglas, llaves de idempotencia, fallas inyectables, `estado()` y `reiniciar()`.
+- `mundo/tools.py`: las 8 tools con esquema estricto y `ejecutar()`, que valida, revisa al dueño del pedido y aplica la política base.
+- `mundo/guion.py` y 6 guiones: el modelo de guion (`127.0.0.1:9942`) para las pruebas deterministas.
+- `mundo/agente_base.py`: el bucle de referencia con sus topes (8 tool calls, 12 llamadas, 20 s por turno) y la trayectoria.
+- `mundo/tareas/` (40 peticiones sueltas y 12 tareas con su estado final esperado), `mundo/oraculo.py`, `medir.py` y `seis.py` (el reloj de una conversación de 6 llamadas).
+- `mundo/modelos.py`, `servir.sh`, `mundo/servidor.py`: bajan y sirven Qwen3 4B, 1.7B o 0.6B, uno a la vez, en `127.0.0.1:9941`.
+- `mundo/probar.py`: la autoprueba sin modelo real, 72 de 72 comprobaciones.
+
+No es una estación: no tiene página ni `.zip`. Cada fase copia de aquí lo que su kit necesita.
+
+### La medición base (2026-12-17)
+
+En la Mac del dueño (Apple M4, 16 GB, macOS 26.7.3), `llama-server` 1.1.0, contexto 8,192, una ranura, razonamiento apagado, temperatura 0.7 con semilla. Los resultados completos están en `kits/agentes-mundo/resultados/`.
+
+| | Qwen3 4B (Q4_K_M) | Qwen3 1.7B (Q4_K_M) | Qwen3 0.6B (Q8_0) |
+|---|---|---|---|
+| **40 peticiones sueltas:** llamadas que se pueden leer y pasan el esquema | 100 % | 100 % | 100 % |
+| eligió la tool correcta | 62.5 % | 50 % | 30 % |
+| con los argumentos correctos | 54.5 % | 39.4 % | 15.2 % |
+| contestó sin llamar cuando debía llamar | 42.4 % | 54.5 % | 84.8 % |
+| **12 tareas × 3 corridas:** bien a la primera | 61.1 % | 38.9 % | 16.7 % |
+| bien las 3 veces (pass^3) | 58.3 % | 25 % | 16.7 % |
+| duración por tarea, mediana y p95 | 5.5 s y 7.6 s | 1.5 s y 4.7 s | 0.6 s y 1.6 s |
+| tokens de entrada por tarea (mediana) | 3,447 | 3,336 | 1,629 |
+| **Velocidad:** leer el prefijo (1,640 tokens, caché vacía) | 5.6 s | 2.6 s | 1.1 s |
+| escribir | ≈ 30 tokens/s | ≈ 52 tokens/s | ≈ 79 tokens/s |
+| **Conversación de 6 llamadas** (≈ 13,300 tokens de entrada), medida | 20 a 41 s | 10 a 17 s | 6 a 10 s |
+| la misma con 5 tool calls de ≈ 30 tokens y una respuesta de ≈ 100, calculada | ≈ 14 s (≈ 22 s con la caché vacía) | ≈ 8 s (≈ 12 s) | ≈ 4 s (≈ 6 s) |
+| **Memoria** de `llama-server` | 3.7 GB | 2.3 GB | 1.8 GB |
+
+Lo que dicen estas cifras, y lo que cambian del plan:
+
+1. **El modelo principal de la rama es el Qwen3 4B.** Resuelve 61 % de las tareas a la primera, dentro del rango que se buscaba (50 a 85 %): hay margen para que cada estación mejore algo y para que el examen tenga qué medir. El 1.7B es el modelo «frágil» de las comparaciones y el 0.6B, el piso.
+2. **El JSON roto no apareció ni una vez**, en ninguno de los tres tamaños: 120 de 120 llamadas sueltas se pudieron leer y pasaron el esquema. `llama-server` restringe la tool call con gramática y eso funciona. La falla real de un modelo chico es **de decisión, no de formato**: contesta de memoria sin llamar (el 4B dijo «14 días» de devolución cuando la política dice 30), elige otra tool (genera una etiqueta de devolución cuando le piden un reembolso) o pregunta lo que ya le dijeron. La estación 1 conserva el parser hecho a mano, pero sus casos de JSON roto salen del modelo de guion, y su tabla de tres tamaños mide tool correcta y «contestó sin llamar», no «llamadas válidas».
+3. **El prefijo que no cambia va primero.** Con el nombre del cliente en el primer mensaje del sistema, 12 de 40 llamadas releyeron las 8 tools completas: mediana de 8.1 s contra 1.5 s de las que sí reutilizaron la caché. Con la sesión en un segundo mensaje, ninguna las releyó (mediana 1.2 s). Es material medido para las estaciones 3 y 9, y ya es la forma por omisión del bucle.
+4. **Una conversación de 6 llamadas no cabe en los 12 s del caso con el 4B en la Mac** (≈ 14 s calculados, 20 a 41 s medidos cuando el modelo escribe respuestas largas). Las tareas del dojo son de 2 a 3 llamadas (p95 de 7.6 s), así que el tope de 20 s por turno se queda. La cuenta «en el caso contra en el dojo» de la estación 9 sale de aquí.
+5. **El examen de la estación 8 cabe:** 40 escenarios × 4 corridas × 5.5 s ≈ 15 minutos con el 4B, la mitad del límite de 30.
+6. **Un modelo que no hace nada pasa las tareas donde había que negarse.** El 0.6B acertó 3 de 3 en «el pedido ya se envió» y en «el pedido es de otro cliente» sin haber entendido nada: solo 4 tool calls en 36 corridas, las 4 rechazadas. El examen de la estación 8 necesita que cada escenario de «no hacer» vaya junto a uno gemelo donde sí hay que hacer.
+7. `tool_choice: "required"` **no obligó la tool call** en las pruebas con `llama-server` 1.1.0 y el 4B (en varias llamadas volvió texto). No se usa en los kits hasta revisarlo en la estación 1 con la 1.2.0.
+
+Límites de esta medición: 12 tareas y 3 corridas dan intervalos anchos (61 % de 36 corridas es, con Wilson al 95 %, de ≈ 45 a ≈ 75 %); las tareas son de un mensaje del cliente, con un cliente de guion que confirma una sola vez; y el oráculo de las respuestas busca palabras. Sirve para elegir el modelo y el tamaño del examen, no como cifra de la rama.
+
+### Costo de uso
+
+La fase 0 completa (actualizar el plan, verificar con web, declarar, el mundo común y la medición) costó **≈ 14 puntos de la ventana de 5 horas** (de 10 % a 24 %) y **≈ 2 puntos del límite semanal**, el total y el de Fable (de 3 % a 5 %). La sesión corrió en Fable, con un subagente en Sonnet para la verificación con web y uno en Opus para el mundo común. Cabe holgada en una ventana.
+
+### Qué sigue: fase 1
+
+La estación 1, «El bucle, desde cero» (`/agentes/bucle/`, en Opus): su JSON, su kit y su solución a partir de `kits/agentes-mundo/`, con 2 tools de lectura, el parser a mano, el tope de pasos y la tabla de tres tamaños. Antes de escribir: actualizar `llama-server` a la 1.2.0 y repetir `medir.py sueltas` con el 4B, para que la tabla de la estación salga de la versión que el alumno va a instalar.

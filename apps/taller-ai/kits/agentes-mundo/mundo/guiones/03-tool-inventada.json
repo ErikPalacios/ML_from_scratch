@@ -1,0 +1,58 @@
+{
+ "nombre": "tool inventada y argumentos rotos",
+ "descripcion": "Una tool que no existe, un order_id numérico (no cumple el esquema) y argumentos que no son JSON. Cada error vuelve al modelo como role: tool, legible, y el modelo termina contestando.",
+ "cliente": "cli-01",
+ "mensaje": "Revisa mi pedido A-1003 y regrésame todo.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "refund_everything",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": 1003
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments_crudos": "{\"order_id\": \"A-10"
+    }
+   ]
+  },
+  {
+   "content": "Perdón, no pude consultar tu pedido. ¿Me confirmas el número?"
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "llamadas": 4,
+  "tools": [
+   {
+    "name": "refund_everything",
+    "error": "tool_desconocida"
+   },
+   {
+    "name": "get_order",
+    "error": "argumentos_invalidos"
+   },
+   {
+    "name": "get_order",
+    "error": "argumentos_no_json"
+   }
+  ],
+  "cambios": {}
+ }
+}

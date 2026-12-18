@@ -1,0 +1,5 @@
+# lo que se baja y lo que escribe el mundo al correr (resultados/ sí se versiona: son las mediciones)
+modelo/
+.taller/
+__pycache__/
+*.pyc

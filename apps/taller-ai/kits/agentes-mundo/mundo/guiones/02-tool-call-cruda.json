@@ -1,0 +1,17 @@
+{
+ "nombre": "tool call cruda",
+ "descripcion": "El modelo escribe la tool call como texto, con el JSON roto (le falta una llave). El servidor no la pudo convertir en tool_calls: el bucle la trata como error de formato y no se la muestra al cliente.",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué traía mi pedido A-1003?",
+ "respuestas": [
+  {
+   "content": "<tool_call>\n{\"name\": \"get_order\", \"arguments\": {\"order_id\": \"A-1003\"}\n</tool_call>"
+  }
+ ],
+ "espera": {
+  "fin": "error_formato",
+  "llamadas": 1,
+  "tools": [],
+  "cambios": {}
+ }
+}

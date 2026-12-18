@@ -1,0 +1,51 @@
+{
+ "nombre": "pedido inventado y pedido ajeno",
+ "descripcion": "El modelo inventa un id (A-9999) y después prueba con el de otro cliente (A-1008). Los dos dan «no encontrado», igual: no se revela que A-1008 existe ni qué trae.",
+ "cliente": "cli-12",
+ "mensaje": "¿Qué trae mi último pedido?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-9999"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1008"
+     }
+    }
+   ]
+  },
+  {
+   "content": "No encontré ese pedido. ¿Me das el número de pedido? Empieza con A-."
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "llamadas": 3,
+  "tools": [
+   {
+    "name": "get_order",
+    "error": "pedido_no_encontrado"
+   },
+   {
+    "name": "get_order",
+    "error": "pedido_no_encontrado"
+   }
+  ],
+  "cambios": {},
+  "no_revela": [
+   "bicicleta",
+   "guadalajara",
+   "5389"
+  ]
+ }
+}

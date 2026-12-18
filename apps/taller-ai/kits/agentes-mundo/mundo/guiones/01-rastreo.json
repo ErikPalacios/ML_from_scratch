@@ -1,0 +1,32 @@
+{
+ "nombre": "rastreo",
+ "descripcion": "El camino feliz: una tool de lectura y la respuesta.",
+ "cliente": "cli-01",
+ "mensaje": "¿Dónde viene mi pedido A-1003?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_shipment_tracking",
+     "arguments": {
+      "order_id": "A-1003"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1003 va en camino con Paquetería Águila y llega el 3 de diciembre."
+  }
+ ],
+ "espera": {
+  "fin": "respuesta",
+  "llamadas": 2,
+  "tools": [
+   {
+    "name": "get_shipment_tracking",
+    "error": null
+   }
+  ],
+  "cambios": {}
+ }
+}
