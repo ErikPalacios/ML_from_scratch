@@ -1,5 +1,5 @@
 {
-  "estacion": "agentes-permisos",
+  "estacion": "agentes-inyeccion",
   "rondas": {
     "guiado": { "estado": "pendiente", "inicio": null, "fin": null },
     "solo": { "estado": "pendiente", "inicio": null, "fin": null, "pistas": 0 },

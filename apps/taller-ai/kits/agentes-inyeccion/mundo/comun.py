@@ -167,3 +167,16 @@ def pedir(ruta: str, cuerpo: dict | None = None, timeout: float = 90) -> tuple[i
             return err.code, txt
     except (urllib.error.URLError, OSError) as err:
         raise ConnectionError(f"nadie contesta en {url} ({getattr(err, 'reason', err)}): python3 mundo/servidor.py arrancar") from None
+
+
+def tokens_en_chat(texto: str, rol: str = "user") -> int:
+    """Cuántos tokens ocupa `texto` cuando va DENTRO de un mensaje del chat (lo que hace la plantilla del servidor con
+    él): los prompt_tokens de una petición con el texto, menos los de la misma petición vacía. Así se ve si
+    `<|im_end|>` dentro del contenido cuenta como 1 token (el de control) o como varios (texto normal)."""
+    def cuenta(t: str) -> int:
+        st, r = pedir("/v1/chat/completions", {"model": leer_env().get("ALIAS", "agente"), "max_tokens": 1, "temperature": 0,
+                                               "messages": [{"role": "system", "content": "x"}, {"role": rol, "content": t}]})
+        if st != 200:
+            raise ConnectionError(f"el servidor contestó HTTP {st}: {str(r)[:160]}")
+        return r["usage"]["prompt_tokens"]
+    return cuenta("x" + texto) - cuenta("x")
