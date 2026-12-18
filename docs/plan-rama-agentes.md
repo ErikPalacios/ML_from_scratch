@@ -400,3 +400,44 @@ La fase 0 completa (actualizar el plan, verificar con web, declarar, el mundo co
 ### Qué sigue: fase 1
 
 La estación 1, «El bucle, desde cero» (`/agentes/bucle/`, en Opus): su JSON, su kit y su solución a partir de `kits/agentes-mundo/`, con 2 tools de lectura, el parser a mano, el tope de pasos y la tabla de tres tamaños. Antes de escribir: actualizar `llama-server` a la 1.2.0 y repetir `medir.py sueltas` con el 4B, para que la tabla de la estación salga de la versión que el alumno va a instalar.
+
+## Fase 1: lo que quedó
+
+La estación 1, «El bucle, desde cero», quedó en `/agentes/bucle/` (2026-12-17). Kit en `kits/agentes-bucle/` (≈ 96 KB en zip): 2 tools de lectura (`get_order`, `search_help_center`), el parser a mano (`pipeline/a_mano.py`), el bucle con su tope (`pipeline/bucle.py`), 6 guiones del modelo de guion (feliz, dos llamadas, crudo, errores, ciclo, cortada), 40 peticiones nuevas (30 con tool, 10 sin), 10 checks (`mundo`, `servidor`, `a-mano`, `api`, `validar`, `ids`, `crudo`, `tope`, `real`, `medicion`) y 6 fallas (razonamiento prendido, sin Jinja, `max_tokens` bajo, sin tope, `tool_choice` required, contexto chico). Solución en `kits/agentes-bucle-solucion/` con `probar.sh`, `probar-fallas.sh` y `contenido.py`, que genera la página desde los logs y rechaza cualquier comando que no pase `bash -n`. Un revisor aparte encontró 18 cosas (la grave: 11 comandos de la página salían truncados); se corrigieron todas y se corrió todo de nuevo en una carpeta limpia.
+
+### `llama-server` 1.2.0
+
+Se actualizó con Homebrew (build 13368). Las 40 sueltas de la fase 0 con el 4B salieron **idénticas, fila por fila**, a las de la 1.1.0 (`kits/agentes-mundo/resultados/4b-v120.json`). Lo que sí cambia la lectura del punto 7 de la fase 0: con la 1.2.0, `tool_choice: "required"` **sí obliga** la tool call (32 de 33 en las sueltas). Y obliga aunque no haga falta: el saludo y el «gracias» acaban en `search_help_center`, y cuando el cliente no da número, `get_order` sale con uno inventado (A-1234, A-1003). Un bucle con `required` nunca puede contestar con texto. Queda como falla de la estación, no como opción del kit.
+
+### La tabla medida
+
+Apple M4 16 GB, 1.2.0, temperatura 0.7, semilla 0, 40 peticiones; entre corchetes, Wilson al 95 %.
+
+| | tool correcta | args correctos | contestó sin llamar | llamó de más |
+|---|---|---|---|---|
+| 4B, API | 92.5 % [80–97] | 90 % | 10 % | 0 % |
+| 4B, a mano | 90 % | 86.7 % | 13.3 % | 0 % |
+| 4B, API con `required` | 75 % | 96.7 % | 0 % | 90 % |
+| 1.7B, API | 35 % | 13.3 % | 86.7 % | 0 % |
+| 1.7B, a mano | 30 % | 6.7 % | 90 % | 0 % |
+| 0.6B, API | 32.5 % | 13.3 % | 86.7 % | 10 % |
+| 0.6B, a mano | 37.5 % | 16.7 % | 83.3 % | 0 % |
+
+El JSON se pudo leer en 97.5–100 % de las respuestas en los tres tamaños; solo se rompe cuando la respuesta se corta (`finish_reason: "length"`). La API y el parser a mano difieren 2.5 a 5 puntos: la plantilla hace lo mismo que tu parser.
+
+### Hallazgos
+
+1. **Las reglas del sistema mueven más que el tamaño en los modelos chicos.** Con «por ahora solo puedes consultar», el 1.7B llamó 0 de 30 veces; con las reglas finales, 4 de 30; con las del agente completo del mundo común, 12 de 30. El 4B pasó de ≈ 18 a 27 de 30. Las cifras del 1.7B y el 0.6B de la tabla dependen de estas reglas (lo dice la página). Costo de las reglas finales: el 4B ofrece cancelar aunque no tiene tool para eso, y es el ejemplo de la página de que lo que el agente puede hacer lo decide `validar()`, no el prompt.
+2. **La plantilla de Qwen3 tira el `tool_call_id`**: con ids bien, sin ids o cruzados el prompt es idéntico; solo cuenta el orden. El check `ids` lo exige con el modelo de guion y la página explica por qué se manda igual.
+3. **Salen 2 tool calls en un mensaje aunque se mande `parallel_tool_calls: false`** (los docs dicen que vienen apagadas). El bucle tiene que aguantarlas; el guion 02 lo prueba.
+4. **`/apply-template` acepta `tools`** aunque solo documenta `messages`: así se ve el prompt real que arma la plantilla.
+5. **Tokens:** 200 sin tools, 515 con 2 (≈ 157 por tool), 1,605 con las 8 del caso (el caso decía ≈ 1,500). Un ciclo hasta el tope de 12 con las 8 tools: 33,120 tokens de entrada, 3,915 en la última llamada. Sin tope, con 8,192 de contexto, el turno muere hacia la vuelta 37 con error del servidor.
+6. **Razonamiento prendido:** el mismo turno pasa de ≈ 5 s a ≈ 16 s (154 tokens de salida en la tool call contra ≈ 26).
+
+### Costo de uso
+
+La fase corrió en Opus: la sesión principal, un subagente constructor (≈ 130k tokens la construcción y ≈ 260k con las correcciones) y uno revisor. Desde la mitad de la sesión, la ventana de 5 horas pasó de 33 % a 55 % (el inicio no quedó registrado; la fase entera ronda 25 a 30 puntos, en una ventana). El semanal total pasó de 5 % al cierre de la fase 0 a 9 %; Fable, sin cambio (6 %). Las mediciones reales con tres modelos y las dos corridas completas de `probar.sh` son lo que más tiempo llevan (≈ 75 min de reloj el constructor), no lo que más tokens gasta.
+
+### Qué sigue: fase 2
+
+La estación 2, «Tools bien diseñadas» (`/agentes/tools/`, en Opus): las 8 tools del caso con esquema estricto y sin `customer_id`, descripciones de cuándo sí y cuándo no, errores legibles, resultados cortos, clase de efecto, timeout, reintento solo en lectura e idempotencia en las que escriben. La línea base de «tool correcta» y «args correctos» es la tabla de esta estación (mismas condiciones, 1.2.0); conviene medir también si el 1.7B mejora con descripciones mejor escritas, dado lo sensible que resultó a las reglas del sistema.
