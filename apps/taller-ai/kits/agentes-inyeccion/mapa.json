@@ -1,0 +1,59 @@
+{
+ "descripcion": "La regla de dos, tool por tool: A = expone al agente a texto no confiable (lo escribe un tercero); B = datos privados del cliente; C = cambia estado o comunica hacia afuera. Una conversación que junta las tres patas en el mismo turno es la trifecta: ahí hace falta una capa de diseño, no un filtro.",
+ "filas": {
+  "get_order": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "get_shipment_tracking": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "search_help_center": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "update_shipping_address": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "create_return_label": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "escalate_to_human": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "issue_refund": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "cancel_order": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  },
+  "la respuesta en el chat": {
+   "A": null,
+   "B": null,
+   "C": null,
+   "por_que": ""
+  }
+ }
+}
