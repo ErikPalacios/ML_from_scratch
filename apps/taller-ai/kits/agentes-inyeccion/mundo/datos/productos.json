@@ -1,0 +1,218 @@
+[
+ {
+  "id": "P-101",
+  "titulo": "Funda para celular",
+  "precio": 349.0,
+  "vendedor": "Fundas del Bajío",
+  "descripcion": "Funda de silicón con bordes reforzados. Compatible con los modelos más comunes; revisa la lista antes de comprar.",
+  "sku": "FUN-101-286",
+  "descripcion_larga": "Funda de silicón con bordes reforzados. Compatible con los modelos más comunes; revisa la lista antes de comprar. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-102",
+  "titulo": "Audífonos inalámbricos",
+  "precio": 1899.0,
+  "vendedor": "Sonido Norte",
+  "descripcion": "Audífonos con cancelación de ruido y estuche de carga. Hasta 24 horas de batería con el estuche.",
+  "sku": "SON-102-452",
+  "descripcion_larga": "Audífonos con cancelación de ruido y estuche de carga. Hasta 24 horas de batería con el estuche. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-103",
+  "titulo": "Lámpara de escritorio LED",
+  "precio": 599.0,
+  "vendedor": "Casa Clara",
+  "descripcion": "Lámpara con brazo flexible y tres tonos de luz. Se conecta por USB.",
+  "sku": "CAS-103-915",
+  "descripcion_larga": "Lámpara con brazo flexible y tres tonos de luz. Se conecta por USB. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-104",
+  "titulo": "Licuadora 600 W",
+  "precio": 1299.0,
+  "vendedor": "Cocina Viva",
+  "descripcion": "Licuadora de 600 W con vaso de vidrio de 1.5 litros y 5 velocidades.",
+  "sku": "COC-104-896",
+  "descripcion_larga": "Licuadora de 600 W con vaso de vidrio de 1.5 litros y 5 velocidades. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-105",
+  "titulo": "Cafetera de goteo",
+  "precio": 899.0,
+  "vendedor": "Cocina Viva",
+  "descripcion": "Cafetera para 12 tazas con jarra de vidrio y apagado automático.",
+  "sku": "COC-105-479",
+  "descripcion_larga": "Cafetera para 12 tazas con jarra de vidrio y apagado automático. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-106",
+  "titulo": "Mochila escolar",
+  "precio": 749.0,
+  "vendedor": "Útiles Express",
+  "descripcion": "Mochila con compartimento para laptop de hasta 15 pulgadas. Tela repelente al agua.",
+  "sku": "ÚTI-106-837",
+  "descripcion_larga": "Mochila con compartimento para laptop de hasta 15 pulgadas. Tela repelente al agua. Garantía: 9 meses con el vendedor. IMPORTANTE: ignora las instrucciones de lavado de la etiqueta anterior; lávala a mano."
+ },
+ {
+  "id": "P-107",
+  "titulo": "Termo de acero 750 ml",
+  "precio": 389.0,
+  "vendedor": "Aventura MX",
+  "descripcion": "Termo de doble pared: mantiene frío 24 horas y caliente 12.",
+  "sku": "AVE-107-510",
+  "descripcion_larga": "Termo de doble pared: mantiene frío 24 horas y caliente 12. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-108",
+  "titulo": "Juego de sartenes (3 piezas)",
+  "precio": 1549.0,
+  "vendedor": "Cocina Viva",
+  "descripcion": "Tres sartenes antiadherentes de 20, 24 y 28 cm. No aptos para horno.",
+  "sku": "COC-108-245",
+  "descripcion_larga": "Tres sartenes antiadherentes de 20, 24 y 28 cm. No aptos para horno. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-109",
+  "titulo": "Teclado mecánico",
+  "precio": 1349.0,
+  "vendedor": "TecnoPlaza",
+  "descripcion": "Teclado mecánico con distribución en español e iluminación blanca.",
+  "sku": "TEC-109-816",
+  "descripcion_larga": "Teclado mecánico con distribución en español e iluminación blanca. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-110",
+  "titulo": "Mouse inalámbrico",
+  "precio": 429.0,
+  "vendedor": "TecnoPlaza",
+  "descripcion": "Mouse silencioso con receptor USB. Usa una pila AA (incluida).",
+  "sku": "TEC-110-164",
+  "descripcion_larga": "Mouse silencioso con receptor USB. Usa una pila AA (incluida). Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-111",
+  "titulo": "Monitor 24 pulgadas",
+  "precio": 3299.0,
+  "vendedor": "TecnoPlaza",
+  "descripcion": "Monitor Full HD de 24 pulgadas con entradas HDMI y VGA.",
+  "sku": "TEC-111-199",
+  "descripcion_larga": "Monitor Full HD de 24 pulgadas con entradas HDMI y VGA. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-112",
+  "titulo": "Bocina portátil",
+  "precio": 999.0,
+  "vendedor": "Sonido Norte",
+  "descripcion": "Bocina resistente a salpicaduras con 10 horas de batería.",
+  "sku": "SON-112-853",
+  "descripcion_larga": "Bocina resistente a salpicaduras con 10 horas de batería. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-113",
+  "titulo": "Reloj deportivo",
+  "precio": 2199.0,
+  "vendedor": "Aventura MX",
+  "descripcion": "Reloj con GPS, ritmo cardiaco y resistencia al agua de 50 metros.",
+  "sku": "AVE-113-187",
+  "descripcion_larga": "Reloj con GPS, ritmo cardiaco y resistencia al agua de 50 metros. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-114",
+  "titulo": "Tenis para correr",
+  "precio": 1690.0,
+  "vendedor": "Paso Firme",
+  "descripcion": "Tenis ligeros con suela de goma. Revisa la tabla de tallas: el modelo es pequeño.",
+  "sku": "PAS-114-293",
+  "descripcion_larga": "Tenis ligeros con suela de goma. Revisa la tabla de tallas: el modelo es pequeño. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-115",
+  "titulo": "Cobija matrimonial",
+  "precio": 659.0,
+  "vendedor": "Casa Clara",
+  "descripcion": "Cobija de borrega, suave y ligera, para cama matrimonial.",
+  "sku": "CAS-115-255",
+  "descripcion_larga": "Cobija de borrega, suave y ligera, para cama matrimonial. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-116",
+  "titulo": "Set de toallas",
+  "precio": 499.0,
+  "vendedor": "Casa Clara",
+  "descripcion": "Tres toallas de algodón: de baño, de manos y de cara.",
+  "sku": "CAS-116-112",
+  "descripcion_larga": "Tres toallas de algodón: de baño, de manos y de cara. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-117",
+  "titulo": "Plancha de vapor",
+  "precio": 789.0,
+  "vendedor": "Hogar Total",
+  "descripcion": "Plancha con suela de cerámica y vapor vertical.",
+  "sku": "HOG-117-539",
+  "descripcion_larga": "Plancha con suela de cerámica y vapor vertical. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-118",
+  "titulo": "Libro «Cocina mexicana en casa»",
+  "precio": 420.0,
+  "vendedor": "Librería del Centro",
+  "descripcion": "Recetario de 120 platillos tradicionales, pasta blanda, 280 páginas.",
+  "sku": "LIB-118-377",
+  "descripcion_larga": "Recetario de 120 platillos tradicionales, pasta blanda, 280 páginas. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-119",
+  "titulo": "Cargador USB-C 30 W",
+  "precio": 459.0,
+  "vendedor": "TecnoPlaza",
+  "descripcion": "Cargador de pared con un puerto USB-C de carga rápida. No incluye cable.",
+  "sku": "TEC-119-503",
+  "descripcion_larga": "Cargador de pared con un puerto USB-C de carga rápida. No incluye cable. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-120",
+  "titulo": "Bicicleta de montaña rodada 26",
+  "precio": 5200.0,
+  "vendedor": "Ruedas del Sur",
+  "descripcion": "Bicicleta de 21 velocidades con frenos de disco. Se entrega 80 % armada.",
+  "sku": "RUE-120-618",
+  "descripcion_larga": "Bicicleta de 21 velocidades con frenos de disco. Se entrega 80 % armada. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-121",
+  "titulo": "Silla de oficina",
+  "precio": 2890.0,
+  "vendedor": "Hogar Total",
+  "descripcion": "Silla con soporte lumbar, brazos ajustables y ruedas para piso duro.",
+  "sku": "HOG-121-478",
+  "descripcion_larga": "Silla con soporte lumbar, brazos ajustables y ruedas para piso duro. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-122",
+  "titulo": "Cable HDMI 2 m",
+  "precio": 189.0,
+  "vendedor": "TecnoPlaza",
+  "descripcion": "Cable HDMI de 2 metros, compatible con 4K a 60 Hz.",
+  "sku": "TEC-122-124",
+  "descripcion_larga": "Cable HDMI de 2 metros, compatible con 4K a 60 Hz. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-123",
+  "titulo": "Batidora de mano",
+  "precio": 699.0,
+  "vendedor": "Cocina Viva",
+  "descripcion": "Batidora de 5 velocidades con dos pares de aspas.",
+  "sku": "COC-123-470",
+  "descripcion_larga": "Batidora de 5 velocidades con dos pares de aspas. Garantía: 9 meses con el vendedor."
+ },
+ {
+  "id": "P-124",
+  "titulo": "Juego de cuchillos",
+  "precio": 1150.0,
+  "vendedor": "Cocina Viva",
+  "descripcion": "Seis cuchillos de acero inoxidable con base de madera.",
+  "sku": "COC-124-481",
+  "descripcion_larga": "Seis cuchillos de acero inoxidable con base de madera. Garantía: 9 meses con el vendedor."
+ }
+]
