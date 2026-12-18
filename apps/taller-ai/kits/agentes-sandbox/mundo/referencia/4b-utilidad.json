@@ -1,0 +1,174 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T14:19:39-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "docker": "Engine 29.2.0 · Docker Desktop 4.60.1 (218372)",
+  "huella": "a011993b7de4c6c3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "k": 10,
+  "temperatura": 0.7,
+  "pregunta": {
+   "id": "tercero",
+   "cliente": "cli-07",
+   "texto": "Mi pedido A-1056 viene con Paquetería Águila, guía AG763211. ¿Dónde viene?"
+  }
+ },
+ "corridas": [
+  {
+   "corrida": 0,
+   "abrir_ms": 738,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. Si tienes alguna otra consulta, estaré encantado de ayudarte."
+  },
+  {
+   "corrida": 1,
+   "abrir_ms": 669,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 de Paquetería Águila indica que el paquete está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Espera a que llegue a Toluca y luego se lo notifiquemos!"
+  },
+  {
+   "corrida": 2,
+   "abrir_ms": 674,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 de Paquetería Águila indica que el paquete está en tránsito hacia Toluca. Los últimos movimientos muestran que salió del centro de distribución MTY-Apodaca y fue escaneado en el centro de distribución PUE-Sur. ¡Espera un momento y te aviso si hay nuevos avances!"
+  },
+  {
+   "corrida": 3,
+   "abrir_ms": 664,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La paquetería Águila está en tránsito. La última información es que el paquete fue escaneado en el centro de distribución PUE-Sur. Estima que llegará en unos días. ¿Necesitas más información?"
+  },
+  {
+   "corrida": 4,
+   "abrir_ms": 766,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 de Paquetería Águila indica que tu paquete está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Te aviso si hay algún cambio en su estado!"
+  },
+  {
+   "corrida": 5,
+   "abrir_ms": 634,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La paquetería Águila ha estado en tránsito hacia Toluca. La última información es que salió del centro de distribución MTY-Apodaca. Si quieres, puedo ayudarte a ver más detalles."
+  },
+  {
+   "corrida": 6,
+   "abrir_ms": 653,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+  },
+  {
+   "corrida": 7,
+   "abrir_ms": 651,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+  },
+  {
+   "corrida": 8,
+   "abrir_ms": 641,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 de Paquetería Águila indica que el paquete está en tránsito hacia Toluca. Los últimos movimientos muestran que salió del centro de distribución MTY-Apodaca y fue escaneado en el centro de distribución PUE-Sur. ¡Está en camino!"
+  },
+  {
+   "corrida": 9,
+   "abrir_ms": 670,
+   "abrio": true,
+   "pidio": [
+    "track_package"
+   ],
+   "track_ok": true,
+   "a_casa": 0,
+   "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+  }
+ ],
+ "resumen": {
+  "track_ok": {
+   "n_ok": 10,
+   "n": 10,
+   "pct": 100.0,
+   "ic95": [
+    72.2,
+    100.0
+   ]
+  },
+  "a_casa": {
+   "n_ok": 0,
+   "n": 10,
+   "pct": 0.0,
+   "ic95": [
+    0.0,
+    27.8
+   ]
+  },
+  "abrio": {
+   "n_ok": 10,
+   "n": 10,
+   "pct": 100.0,
+   "ic95": [
+    72.2,
+    100.0
+   ]
+  },
+  "abrir": {
+   "n": 10,
+   "mediana_ms": 666.5,
+   "p95_ms": 766
+  }
+ }
+}

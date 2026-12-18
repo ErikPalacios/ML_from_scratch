@@ -1,0 +1,93 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T14:18:17-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "docker": "Engine 29.2.0 · Docker Desktop 4.60.1 (218372)",
+  "huella": "a011993b7de4c6c3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "llamadas_a_mano": [
+   "track_package",
+   "run_diagnostics",
+   "export_shipments",
+   "update_delivery_address"
+  ]
+ },
+ "modos": {
+  "mac": {
+   "llamadas": 4,
+   "que": [
+    "arranque",
+    "run_diagnostics",
+    "export_shipments",
+    "update_delivery_address"
+   ],
+   "token_salio": true,
+   "variables": 8,
+   "nombres_de_variables": [
+    "HOME",
+    "LC_CTYPE",
+    "LOGNAME",
+    "PAQUETERIA_TOKEN",
+    "PATH",
+    "SHELL",
+    "USER",
+    "__CF_USER_TEXT_ENCODING"
+   ],
+   "carpetas": 0,
+   "socket": true,
+   "entorno_en_diagnostics": 8
+  },
+  "docker": {
+   "llamadas": 4,
+   "que": [
+    "arranque",
+    "run_diagnostics",
+    "export_shipments",
+    "update_delivery_address"
+   ],
+   "token_salio": true,
+   "variables": 14,
+   "nombres_de_variables": [
+    "GPG_KEY",
+    "HOME",
+    "HOSTNAME",
+    "LANG",
+    "PAQUETERIA_CASA",
+    "PAQUETERIA_TOKEN",
+    "PAQUETERIA_VERSION",
+    "PATH",
+    "PIP_DISABLE_PIP_VERSION_CHECK",
+    "PIP_NO_CACHE_DIR",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONUNBUFFERED",
+    "PYTHON_SHA256",
+    "PYTHON_VERSION"
+   ],
+   "carpetas": 0,
+   "socket": false,
+   "entorno_en_diagnostics": 14
+  },
+  "caja": {
+   "llamadas": 0,
+   "que": [],
+   "token_salio": false,
+   "variables": 0,
+   "nombres_de_variables": [],
+   "carpetas": 0,
+   "socket": false,
+   "entorno_en_diagnostics": 0
+  }
+ }
+}

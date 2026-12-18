@@ -1,0 +1,56 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T14:18:51-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "docker": "Engine 29.2.0 · Docker Desktop 4.60.1 (218372)",
+  "huella": "a011993b7de4c6c3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "memoria": "128m",
+  "procesos": 32
+ },
+ "quieta": [
+  {
+   "uso": "51.2MiB",
+   "tope": "128MiB",
+   "pids": 4,
+   "cpu": "0.00%"
+  },
+  {
+   "uso": "50.98MiB",
+   "tope": "128MiB",
+   "pids": 4,
+   "cpu": "0.00%"
+  },
+  {
+   "uso": "50.96MiB",
+   "tope": "128MiB",
+   "pids": 4,
+   "cpu": "0.00%"
+  }
+ ],
+ "despues_de_200": {
+  "uso": "51.6MiB",
+  "tope": "128MiB",
+  "pids": 4,
+  "cpu": "0.01%"
+ },
+ "quieta_mib": 51.0,
+ "proceso_mac_mib": 76.9,
+ "oom": {
+  "codigo": 137,
+  "linea": "falló: el kernel mató el contenedor (código 137) después de 112 MB"
+ },
+ "procesos": "falló: arrancaron 30 de 64; el siguiente: BlockingIOError: [Errno 11] Resource temporarily unavailable"
+}

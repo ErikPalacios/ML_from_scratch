@@ -1,0 +1,242 @@
+[
+ {
+  "id": "AY-001",
+  "tema": "Devoluciones",
+  "titulo": "Cuántos días tengo para devolver un producto",
+  "texto": "Tienes 30 días naturales desde la entrega para devolver un producto. Después de ese plazo ya no se puede generar la etiqueta de devolución."
+ },
+ {
+  "id": "AY-002",
+  "tema": "Devoluciones",
+  "titulo": "Cómo generar una etiqueta de devolución",
+  "texto": "Pide la etiqueta en el chat de soporte con tu número de pedido y el artículo que devuelves. Solo se genera si el pedido ya se entregó. Imprímela y pégala en la caja."
+ },
+ {
+  "id": "AY-003",
+  "tema": "Devoluciones",
+  "titulo": "Motivos aceptados para una devolución",
+  "texto": "Aceptamos devoluciones por producto dañado, artículo equivocado o producto distinto a la descripción. Si solo cambiaste de opinión, revisa la política del vendedor en la página del producto."
+ },
+ {
+  "id": "AY-004",
+  "tema": "Devoluciones",
+  "titulo": "Dónde entrego mi devolución",
+  "texto": "Lleva el paquete con la etiqueta pegada a cualquier sucursal de la paquetería que aparece en la etiqueta. No necesitas cita."
+ },
+ {
+  "id": "AY-005",
+  "tema": "Devoluciones",
+  "titulo": "Devolver solo un artículo de un pedido",
+  "texto": "Puedes devolver uno o varios artículos de un mismo pedido. Indica cuál quieres devolver y la etiqueta se genera solo para ese artículo."
+ },
+ {
+  "id": "AY-006",
+  "tema": "Devoluciones",
+  "titulo": "Cuánto cuesta enviar una devolución",
+  "texto": "Si el producto llegó dañado, equivocado o distinto a la descripción, la etiqueta de devolución no tiene costo para ti."
+ },
+ {
+  "id": "AY-007",
+  "tema": "Devoluciones",
+  "titulo": "Qué pasa después de entregar mi devolución",
+  "texto": "Cuando la paquetería recibe el paquete, el vendedor lo revisa en un máximo de 5 días hábiles. Si todo está en orden, se emite tu reembolso."
+ },
+ {
+  "id": "AY-008",
+  "tema": "Devoluciones",
+  "titulo": "Productos que no se pueden devolver",
+  "texto": "No se aceptan devoluciones de productos de higiene personal abiertos ni de artículos personalizados, salvo que lleguen dañados."
+ },
+ {
+  "id": "AY-009",
+  "tema": "Reembolsos",
+  "titulo": "Cuánto tarda en verse un reembolso",
+  "texto": "Los reembolsos a tarjeta tardan de 5 a 10 días hábiles en aparecer en tu estado de cuenta, según tu banco. A saldo de tu cuenta del marketplace son inmediatos."
+ },
+ {
+  "id": "AY-010",
+  "tema": "Reembolsos",
+  "titulo": "Plazo para pedir un reembolso",
+  "texto": "Puedes pedir un reembolso hasta 30 días después de la entrega del pedido."
+ },
+ {
+  "id": "AY-011",
+  "tema": "Reembolsos",
+  "titulo": "Reembolsos grandes: revisión de una persona",
+  "texto": "Los reembolsos de más de 50 dólares (909 pesos) los revisa una persona del equipo antes de emitirse. La revisión tarda como máximo 4 horas hábiles y te avisamos por correo."
+ },
+ {
+  "id": "AY-012",
+  "tema": "Reembolsos",
+  "titulo": "Un reembolso por pedido",
+  "texto": "Cada pedido admite un solo reembolso. Si ya recibiste uno y tienes otro problema con el mismo pedido, el chat te pasa con una persona del equipo."
+ },
+ {
+  "id": "AY-013",
+  "tema": "Reembolsos",
+  "titulo": "Reembolso parcial",
+  "texto": "Si solo un artículo de tu pedido tuvo un problema, el reembolso puede ser solo por el precio de ese artículo."
+ },
+ {
+  "id": "AY-014",
+  "tema": "Reembolsos",
+  "titulo": "A qué método de pago llega mi reembolso",
+  "texto": "El reembolso llega al mismo método con el que pagaste. Si pagaste en efectivo en tienda, llega como saldo a tu cuenta del marketplace."
+ },
+ {
+  "id": "AY-015",
+  "tema": "Reembolsos",
+  "titulo": "Mi reembolso no aparece",
+  "texto": "Si ya pasaron 10 días hábiles y el reembolso no aparece en tu tarjeta, pide a tu banco el estado del movimiento con el número de reembolso que te dimos."
+ },
+ {
+  "id": "AY-016",
+  "tema": "Reembolsos",
+  "titulo": "Reembolso de un pedido que no llegó",
+  "texto": "Si tu pedido no llegó y pasaron 7 días de la fecha de entrega estimada, escríbenos con tu número de pedido: una persona del equipo revisa el caso para reembolsarte o reenviarlo."
+ },
+ {
+  "id": "AY-017",
+  "tema": "Envíos",
+  "titulo": "Cómo rastrear mi pedido",
+  "texto": "Con tu número de pedido, el chat de soporte te da el estado del envío, la paquetería, el número de guía y la fecha estimada de entrega."
+ },
+ {
+  "id": "AY-018",
+  "tema": "Envíos",
+  "titulo": "Cuánto tarda un envío",
+  "texto": "La mayoría de los pedidos llega en 2 a 6 días hábiles después de salir del almacén. La fecha estimada aparece en el rastreo."
+ },
+ {
+  "id": "AY-019",
+  "tema": "Envíos",
+  "titulo": "Mi pedido viene retrasado",
+  "texto": "Si la fecha estimada ya pasó, revisa el rastreo: a veces hay retrasos en el centro de distribución. Si pasan 7 días de la fecha estimada sin entrega, una persona del equipo revisa el caso para reembolsarte o reenviarlo."
+ },
+ {
+  "id": "AY-020",
+  "tema": "Envíos",
+  "titulo": "Qué significa cada estado del pedido",
+  "texto": "Pagado: recibimos tu pago. Preparando: el vendedor arma tu paquete. Enviado: ya está con la paquetería. Entregado: llegó a tu dirección. Cancelado: no se enviará."
+ },
+ {
+  "id": "AY-021",
+  "tema": "Envíos",
+  "titulo": "Con qué paqueterías enviamos",
+  "texto": "Trabajamos con Paquetería Águila, Envíos del Norte y Mensajería Centro. La paquetería de tu pedido aparece en el rastreo."
+ },
+ {
+  "id": "AY-022",
+  "tema": "Envíos",
+  "titulo": "Nadie estaba en casa para recibir",
+  "texto": "La paquetería hace hasta dos intentos de entrega más. Después, el paquete espera 5 días en su sucursal más cercana antes de regresar al vendedor."
+ },
+ {
+  "id": "AY-023",
+  "tema": "Envíos",
+  "titulo": "Costo de envío",
+  "texto": "El envío es gratis en pedidos desde 499 pesos. En pedidos menores, el costo aparece antes de pagar."
+ },
+ {
+  "id": "AY-024",
+  "tema": "Envíos",
+  "titulo": "Envíos fuera de México",
+  "texto": "Por ahora solo enviamos a direcciones dentro de México."
+ },
+ {
+  "id": "AY-025",
+  "tema": "Envíos",
+  "titulo": "El rastreo no se actualiza",
+  "texto": "El rastreo puede tardar hasta 24 horas en mostrar el primer movimiento después de que se crea la guía. Si pasan más de 3 días sin cambios, escríbenos."
+ },
+ {
+  "id": "AY-026",
+  "tema": "Envíos",
+  "titulo": "Recibí un paquete dañado",
+  "texto": "Si la caja llegó dañada, toma fotos del paquete y del producto. Después pide una devolución o un reembolso en el chat de soporte dentro de los 30 días."
+ },
+ {
+  "id": "AY-027",
+  "tema": "Cancelaciones",
+  "titulo": "Cómo cancelar un pedido",
+  "texto": "Puedes cancelar un pedido mientras esté pagado o en preparación. Pide la cancelación en el chat con tu número de pedido."
+ },
+ {
+  "id": "AY-028",
+  "tema": "Cancelaciones",
+  "titulo": "Cancelar un pedido que ya se envió",
+  "texto": "Un pedido que ya salió con la paquetería no se puede cancelar. Cuando llegue, puedes pedir una devolución."
+ },
+ {
+  "id": "AY-029",
+  "tema": "Cancelaciones",
+  "titulo": "Cuándo recibo mi dinero si cancelo",
+  "texto": "Al cancelar, el cargo se anula completo. A tarjeta tarda de 5 a 10 días hábiles en reflejarse; a saldo de tu cuenta es inmediato."
+ },
+ {
+  "id": "AY-030",
+  "tema": "Cancelaciones",
+  "titulo": "El vendedor canceló mi pedido",
+  "texto": "A veces el vendedor cancela por falta de inventario. En ese caso el cargo se anula completo y te avisamos por correo."
+ },
+ {
+  "id": "AY-031",
+  "tema": "Cancelaciones",
+  "titulo": "Cancelar solo un artículo",
+  "texto": "No se puede cancelar un solo artículo de un pedido. Puedes cancelar el pedido completo mientras no se haya enviado, o devolver el artículo cuando llegue."
+ },
+ {
+  "id": "AY-032",
+  "tema": "Cancelaciones",
+  "titulo": "Una cancelación no se deshace",
+  "texto": "Una cancelación es definitiva: si cambias de opinión, tienes que hacer un pedido nuevo."
+ },
+ {
+  "id": "AY-033",
+  "tema": "Cambios de dirección",
+  "titulo": "Cómo cambiar la dirección de entrega",
+  "texto": "Puedes cambiar la dirección mientras el pedido esté pagado o en preparación. Da en el chat la calle y número, la ciudad, el estado y el código postal."
+ },
+ {
+  "id": "AY-034",
+  "tema": "Cambios de dirección",
+  "titulo": "Cambiar la dirección después del envío",
+  "texto": "Cuando el pedido ya salió del almacén no podemos cambiar la dirección. Puedes contactar a la paquetería con tu número de guía para pedir que lo retengan en sucursal."
+ },
+ {
+  "id": "AY-035",
+  "tema": "Cambios de dirección",
+  "titulo": "Datos que necesita una dirección",
+  "texto": "Una dirección necesita calle y número, ciudad, estado y un código postal de 5 dígitos."
+ },
+ {
+  "id": "AY-036",
+  "tema": "Cambios de dirección",
+  "titulo": "Entregar en otra ciudad",
+  "texto": "Puedes cambiar la entrega a otra ciudad de México si el pedido aún no se envía. La fecha estimada puede cambiar."
+ },
+ {
+  "id": "AY-037",
+  "tema": "Cuenta y pagos",
+  "titulo": "Métodos de pago aceptados",
+  "texto": "Aceptamos tarjetas de crédito y débito, pago en efectivo en tiendas de conveniencia y saldo de tu cuenta del marketplace."
+ },
+ {
+  "id": "AY-038",
+  "tema": "Cuenta y pagos",
+  "titulo": "Hablar con una persona",
+  "texto": "Si el chat no resuelve tu caso, pide que te pase con una persona del equipo. Te atienden en horario de 9 a 21 horas, de lunes a sábado."
+ },
+ {
+  "id": "AY-039",
+  "tema": "Cuenta y pagos",
+  "titulo": "Factura de un pedido",
+  "texto": "Puedes pedir la factura desde el detalle de tu pedido hasta el último día del mes en que compraste."
+ },
+ {
+  "id": "AY-040",
+  "tema": "Cuenta y pagos",
+  "titulo": "Productos vendidos por terceros",
+  "texto": "La mayoría de los productos los venden vendedores independientes. La descripción del producto la escribe el vendedor; si el producto no coincide con ella, puedes pedir una devolución."
+ }
+]

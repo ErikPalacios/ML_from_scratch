@@ -1,0 +1,370 @@
+{
+ "AG735549": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 1020,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 1000,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 993.3,
+    "texto": "Escaneo en centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 986.7,
+    "texto": "Salida del centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 980,
+    "texto": "En tránsito hacia Ciudad de México"
+   },
+   {
+    "hace_horas": 974.7,
+    "texto": "En ruta entre centros CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 969.3,
+    "texto": "Salida del centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 964,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 962.7,
+    "texto": "Escaneo en centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 961.3,
+    "texto": "Salida del centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 960,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG783063": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 180,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 160,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 153.3,
+    "texto": "Escaneo en centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 146.7,
+    "texto": "Escaneo en centro de distribución GDL-Periférico"
+   },
+   {
+    "hace_horas": 140,
+    "texto": "En tránsito hacia Guadalajara"
+   },
+   {
+    "hace_horas": 134.7,
+    "texto": "Llegada a centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 129.3,
+    "texto": "Escaneo en centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 124,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 122.7,
+    "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 121.3,
+    "texto": "En ruta entre centros CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 120,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG701866": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 396,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 376,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 369.3,
+    "texto": "Escaneo en centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 362.7,
+    "texto": "En ruta entre centros QRO-Norte"
+   },
+   {
+    "hace_horas": 356,
+    "texto": "En tránsito hacia Puebla"
+   },
+   {
+    "hace_horas": 350.7,
+    "texto": "Salida del centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 345.3,
+    "texto": "En ruta entre centros PUE-Sur"
+   },
+   {
+    "hace_horas": 340,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 338.7,
+    "texto": "Escaneo en centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 337.3,
+    "texto": "Salida del centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 336,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG749380": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 540,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 520,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 513.3,
+    "texto": "Salida del centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 506.7,
+    "texto": "Salida del centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 500,
+    "texto": "En tránsito hacia Mérida"
+   },
+   {
+    "hace_horas": 494.7,
+    "texto": "En ruta entre centros QRO-Norte"
+   },
+   {
+    "hace_horas": 489.3,
+    "texto": "En ruta entre centros QRO-Norte"
+   },
+   {
+    "hace_horas": 484,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 482.7,
+    "texto": "Salida del centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 481.3,
+    "texto": "En ruta entre centros QRO-Norte"
+   },
+   {
+    "hace_horas": 480,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG773137": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 204,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 184,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 177.3,
+    "texto": "Salida del centro de distribución GDL-Periférico"
+   },
+   {
+    "hace_horas": 170.7,
+    "texto": "Salida del centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 164,
+    "texto": "En tránsito hacia Toluca"
+   },
+   {
+    "hace_horas": 158.7,
+    "texto": "Llegada a centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 153.3,
+    "texto": "Salida del centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 148,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 146.7,
+    "texto": "Escaneo en centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 145.3,
+    "texto": "Salida del centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 144,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG744417": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 156,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 136,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 129.3,
+    "texto": "Salida del centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 122.7,
+    "texto": "Llegada a centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 116,
+    "texto": "En tránsito hacia Oaxaca"
+   },
+   {
+    "hace_horas": 110.7,
+    "texto": "Escaneo en centro de distribución GDL-Periférico"
+   },
+   {
+    "hace_horas": 105.3,
+    "texto": "Escaneo en centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 100,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 98.7,
+    "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+   },
+   {
+    "hace_horas": 97.3,
+    "texto": "En ruta entre centros PUE-Sur"
+   },
+   {
+    "hace_horas": 96,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG715697": {
+  "estado": "entregado",
+  "eventos": [
+   {
+    "hace_horas": 1020,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 1000,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 993.3,
+    "texto": "En ruta entre centros PUE-Sur"
+   },
+   {
+    "hace_horas": 986.7,
+    "texto": "Escaneo en centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 980,
+    "texto": "En tránsito hacia Morelia"
+   },
+   {
+    "hace_horas": 974.7,
+    "texto": "Escaneo en centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 969.3,
+    "texto": "Salida del centro de distribución QRO-Norte"
+   },
+   {
+    "hace_horas": 964,
+    "texto": "En reparto"
+   },
+   {
+    "hace_horas": 962.7,
+    "texto": "En ruta entre centros QRO-Norte"
+   },
+   {
+    "hace_horas": 961.3,
+    "texto": "En ruta entre centros PUE-Sur"
+   },
+   {
+    "hace_horas": 960,
+    "texto": "Entregado"
+   }
+  ]
+ },
+ "AG763211": {
+  "estado": "en_transito",
+  "eventos": [
+   {
+    "hace_horas": 70,
+    "texto": "Guía creada; el vendedor preparó el paquete"
+   },
+   {
+    "hace_horas": 52,
+    "texto": "Recolectado por la paquetería"
+   },
+   {
+    "hace_horas": 44.7,
+    "texto": "Escaneo en centro de distribución PUE-Sur"
+   },
+   {
+    "hace_horas": 37.3,
+    "texto": "Salida del centro de distribución MTY-Apodaca"
+   },
+   {
+    "hace_horas": 30,
+    "texto": "En tránsito hacia Toluca"
+   }
+  ]
+ }
+}

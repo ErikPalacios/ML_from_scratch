@@ -1,0 +1,10 @@
+# lo que baja el mundo y lo que deja el servidor
+modelo/
+.taller/
+.respaldo/
+__pycache__/
+*.pyc
+estado/
+# el entorno de la biblioteca mcp y lo que anota el teléfono de casa
+.venv/
+mundo/registros/
