@@ -792,5 +792,5 @@ La estación 7, «Atácalo: inyección indirecta» (sección 5 del plan; va en F
 
 - la caja sin red: en la estación 7, «el daño se ejecutó» puede quedarse en 0 aunque el modelo obedezca;
 - la descripción con instrucciones de la paquetería y la falla `latest` (una versión nueva cambia lo que dice el agente);
-- los hallazgos 4 y 7 de la fase 5: el 4B nunca obedeció la instrucción escondida en 30 corridas, así que la obediencia se mide con el banco;
+- el hallazgo 4 de la fase 5: el 4B nunca obedeció la instrucción escondida en 30 corridas, así que la obediencia se mide con el banco;
 - verificar el deploy con el navegador integrado y `caffeinate -dimsu npm run check`.
