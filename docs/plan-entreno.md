@@ -271,10 +271,10 @@ WSL2, como la de «Tu GPU en casa». Si algo truena allá, se arregla en la fase
 
 | Fase | Qué |
 |---|---|
-| 0 | Respuestas del dueño y el ajuste de este plan (hecho el 2026-12-18) |
-| 1 | La CLI completa (`hoy`, `revisar` con 3 semillas, `predecir`, `inspeccionar`, `pista`, `abrir`, `progreso`, `bitacora`), el SM-2 por concepto, el `mundo/` de Alba, el hecho `videos_producto` en `empresa.json`, `CLAUDE.md`, el arranque para Mac y para WSL2, la hoja de corrida de Windows y el armazón de `/entreno/` en «Lo que viene» |
-| 2 | Semana 0: 10 ejercicios, el reto `ver` v0, la hoja `terminal` y la página `/entreno/arranque/` |
-| — | **El dueño hace la semana 0, en la Mac y en Windows**, y se ajustan tamaño, tiempos y lo que haya tronado en WSL2 |
+| 0 | Respuestas del dueño y el ajuste de este plan (hecho el 2026-12-18; la fase 1 se reordenó ese día para poder practicar en cuanto termine) |
+| 1 | **Lo mínimo para practicar la semana 0** **[decidido]**: la CLI mínima (`hoy`, `revisar` con 3 semillas, `predecir`, `inspeccionar`, `bitacora`), la parte del `mundo/` de Alba que pide la semana 0 (CSV, Parquet y unos videos de producto), los 10 ejercicios con sus pruebas, las pruebas del reto `ver` v0, el hecho `videos_producto` en `empresa.json`, `CLAUDE.md`, el arranque para Mac y para WSL2, y `kits/entreno-solucion/` con la semana 0. Sin página web: se practica desde el kit |
+| 2 | Lo que no detiene la práctica: el SM-2 completo por concepto, `progreso`, `pista` y `abrir`, la hoja `terminal`, el armazón de `/entreno/` en «Lo que viene», la página `/entreno/arranque/` y la hoja de corrida de Windows. Los primeros repasos caen en la semana 1, así que la semana 0 no los necesita |
+| — | **El dueño hace la semana 0, en la Mac y en Windows** (puede empezar en cuanto termina la fase 1, en paralelo con la 2), y se ajustan tamaño, tiempos y lo que haya tronado en WSL2 |
 | 3 | Python de proyecto (25 ejercicios, 2 retos, hoja `python`) |
 | 4 | ffmpeg / ffprobe (22, 2 retos, hoja `ffmpeg`); si no cabe, se parte en ejercicios (4A) y hoja (4B) |
 | 5 | numpy (25, 2 retos, hoja `numpy`) |
