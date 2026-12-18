@@ -476,3 +476,82 @@ La fase corrió en Opus: la sesión principal, un subagente constructor (≈ 150
 ### Qué sigue: fase 3
 
 La estación 3, «Contexto y memoria» (`/agentes/contexto/`, en Opus): el contador de tokens con el tokenizador del modelo, el presupuesto por llamada en 8,192 (ojo: el `exceed_context_size_error` es HTTP 400, no un truncado), el recorte y la compactación con los hechos duros guardados por el código, el prefijo idéntico para la caché, y el registro de pasos que reanuda sin repetir efectos. Hereda de esta fase `pipeline/tools.py` resuelto (con sus vistas cortas, que ya son el primer recorte) y el tipo de falla `codigo` si sus fallas viven en el código de la persona.
+
+## Fase 3: lo que quedó (2026-12-18)
+
+La estación 3, «Contexto y memoria», quedó en `/agentes/contexto/` (2026-12-18, f4d20dc, BUILD 35dca1051357 verificado en vivo). Kit en `kits/agentes-contexto/` (≈ 156 KB en zip), con la analogía del escritorio del pasante: caben tantas hojas, y lo que no cabe va al archivero con una ficha que dice dónde quedó. La persona escribe tres archivos:
+
+- **`pipeline/contexto.py`:** `contar` con el tokenizador del servidor (`/apply-template` + `/tokenize`), el presupuesto antes de cada llamada, el recorte de resultados viejos con un talón que guarda el id, y la compactación con los hechos duros (folios, montos, tickets, lo hecho contra lo pendiente) escritos por el código, no por el modelo.
+- **`pipeline/registro.py`:** el registro de pasos en SQLite (WAL, `synchronous=FULL` y `fullfsync` en macOS), escrito antes de ejecutar, con la llave de idempotencia, y `reanudar`.
+- **`pipeline/memoria.py`:** la nota por cliente, que se junta y no se reemplaza, y que nunca guarda texto del cliente.
+
+Lo demás de la estación:
+
+- **11 checks:** `mundo`, `servidor`, `tokens`, `presupuesto`, `recorte`, `compactacion`, `prefijo`, `registro`, `memoria`, `real` y `medicion`.
+- **6 fallas de tipo `codigo`:** compacta-sin-hechos, pendiente-como-hecho, cuenta-a-ojo, reanuda-a-ciegas, hora-en-las-reglas y memoria-con-instrucciones.
+- **`medir.py`:** escalera, largas, cache, resumen, bloque y reanudar.
+- **`agente.env`** trae `MODO=nada|recorte|completo`.
+
+Un revisor aparte encontró 25 cosas. Las dos graves:
+
+- la orilla de 8,190 tokens chocaba con el `TIMEOUT_S=60`;
+- se colaba una ruta del scratchpad en la página.
+
+Se corrigieron todas. Las notas con cifras ahora las arma `contenido.py` desde el log, y se corrió todo de nuevo en una carpeta limpia.
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, ventana 8,192; entre corchetes, Wilson al 95 %.
+
+| Modo (4 conversaciones largas × 2 semillas, temperatura 0.7) | resuelta | murió por 400 | pasó a persona | inventó un id | sin caché por conversación | llamada más grande |
+|---|---|---|---|---|---|---|
+| nada | 0/8 [0–32] | 7/8 [53–98] | 0/8 | 0/8 | 5,814 | 8,097 |
+| recorte | 0/8 | 0/8 | 7/8 [53–98] | 0/8 | 7,468 | 7,646 |
+| completo | 7/8 [53–98] | 0/8 | 0/8 | 1/8 [2–47] | 10,054 | 6,092 |
+
+- **Contar:**
+  - Caracteres ÷ 4 se queda corto entre 11 y 17 %, y más entre más JSON lleva el escritorio. Con la pregunta y las 8 tools: 1,689 contra 2,029.
+  - `contar()` dio exacto lo que cobró el servidor en los 3 escritorios.
+  - La orilla: 8,190 → 200 (2 tokens, `length`, 40.5 s sin caché); 8,191 → 200 (1 token, 0.2 s); 8,192 → HTTP 400 `exceed_context_size_error`. No hay truncado silencioso.
+- **La escalera (ana, temperatura 0):**
+  - T_0 = 2,034. El Δ de las 2 primeras llamadas (171) predice k_máx = 34, y cupieron 13.
+  - Los textos pegados saltan de 826 a 1,129 tokens de golpe: la fórmula sirve con el Δ promedio, no para predecir desde el principio.
+  - Sin nada, el servidor rechazó el turno 10 con 8,271 tokens. Con el recorte llega igual de lejos.
+- **Caché del prefijo (12 conversaciones, medianas):**
+  - Con el prefijo fijo, 1,995 de 2,027 tokens del caché, lectura 177 ms.
+  - Con la hora en las reglas, 166 del caché, lectura 8,987 ms (≈ 50 veces más).
+  - `timings.cache_n` = `cached_tokens` en todas.
+- **Resumen escrito por el 4B (n = 10):** guardó el folio 3/10 [11–60] y el monto y el ticket 10/10; 7/10 con al menos una falla. Por eso los hechos los guarda el código.
+- **Reanudar tras una caída (5 corridas por forma, 3 con caída):** pagaron dos veces 0/3 con `reanudar` y 3/3 a ciegas.
+
+### Hallazgos
+
+1. **El recorte y la compactación rompen el caché.** Completo leyó 10,782 tokens sin caché en ana, contra 5,311 sin nada. Lo que compran es que la conversación termine y que ninguna llamada pase de la ventana; no la abaratan. Se compacta pocas veces.
+2. **La lista de «pedidos de los que se habló» en el bloque de hechos hace daño.** Con ella, karla buscó el pedido nuevo 0/5 [0–43] y contestó que no existía; sin ella, 5/5 [57–100]. El bloque final lleva lo hecho y lo pendiente con «(el pedido trae: …)».
+3. **Pedirle al modelo en la nota de memoria que consulte `get_order` no garantiza que lo haga.** En la corrida final el 4B no consultó y contestó con lo de la nota. Lo que aguanta es la regla de la tool (`necesita_aprobacion`), no el modelo.
+4. **karla semilla 1 no se resuelve en ningún modo**, y no es por el contexto: es la misma conversación en los tres. En completo, el 4B contestó con un ticket que no existe. La página lo dice.
+5. **El caso, con las cifras de la fase 2:**
+   - Las ≈ 15.9k del caso son entrada más salida (15,150 de entrada).
+   - A 12 llamadas son 39,300 de entrada, y el tope de 40,000 y el de 12 llamadas llegan casi juntos.
+   - Con el prefijo real de 1,929 tokens (no 1,500), son ≈ 429 más por llamada.
+6. **`/apply-template` acepta `tools`, aunque el README de 1.2.0 no lo documenta.** El check `servidor` lo comprueba en cada Mac.
+7. **El Chrome sin cabeza de `npm run check` da timeouts si la Mac se duerme.** Correr con `caffeinate -dimsu npm run check`.
+8. **dojo.trueml.app le contesta a `curl` con el reto de bots de Vercel** (HTTP 403, `x-vercel-mitigated: challenge`). No es un deploy fallido. El BUILD se verifica en el navegador integrado (`/sw.js` y la página), y no se toca el firewall de Vercel.
+
+### Costo de uso
+
+La fase corrió en Opus, con tres partes:
+
+- la sesión principal;
+- un subagente constructor (≈ 110k tokens entre la construcción y las correcciones, con ≈ 3 horas de mediciones en total);
+- un revisor aparte.
+
+Empezó en 26 % de la ventana de 5 horas, cruzó un reinicio y cerró en 17 % de la nueva. El semanal total pasó de 14 % a 19 %, y Fable quedó sin cambio (6 %).
+
+### Qué sigue: fase 4
+
+La estación 4, «Permisos: permitir, preguntar, negar» (sección 5 del plan). Hereda de esta fase:
+
+- `pipeline/contexto.py`, `registro.py` y `memoria.py` resueltos;
+- la regla de que lo que debe aguantar va en el código o en la tool, no en el prompt (hallazgo 2 de la fase 2: «cárgame 200» lo para la política; hallazgo 3 de esta);
+- verificar el deploy con el navegador integrado, no con `curl`.
