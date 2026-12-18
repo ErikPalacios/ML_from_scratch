@@ -23,5 +23,7 @@ claude -p --allowedTools "mcp__tienda__get_order" "Usa la tool get_order del ser
 EOF
 fi
 paso "cc remove" claude mcp remove --scope local tienda
-paso "cc quedo" sh -c 'echo "servidores llamados tienda: $(claude mcp list | grep -c "^tienda")"'
+pasoh "cc quedo" <<'EOF'
+claude mcp list | grep "^tienda" || echo "ninguno llamado tienda"
+EOF
 paso "cc parar" python3 mundo/fondo.py parar

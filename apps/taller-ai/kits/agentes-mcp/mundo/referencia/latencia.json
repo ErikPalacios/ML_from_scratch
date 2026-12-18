@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T12:04:21-06:00",
+  "fecha": "2026-12-18T13:02:20-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -10,7 +10,7 @@
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
   "mcp": "2.3.0",
   "python": "3.14.3",
-  "huella": "a94dfc2f91887da3",
+  "huella": "2587b4e89d775be5",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -20,33 +20,33 @@
  },
  "directo": {
   "n": 200,
-  "mediana_ms": 0.055,
-  "p95_ms": 0.06
+  "mediana_ms": 0.057,
+  "p95_ms": 0.061
  },
  "mcp_http": {
   "n": 200,
-  "mediana_ms": 1.229,
-  "p95_ms": 1.293
+  "mediana_ms": 1.28,
+  "p95_ms": 1.314
  },
  "abrir_http": {
   "n": 10,
-  "mediana_ms": 1.682,
-  "p95_ms": 14.681
+  "mediana_ms": 1.831,
+  "p95_ms": 14.93
  },
  "stdio": {
   "n": 200,
-  "mediana_ms": 1.001,
-  "p95_ms": 1.032
+  "mediana_ms": 1.039,
+  "p95_ms": 1.196
  },
  "abrir_stdio": {
   "n": 3,
-  "mediana_ms": 275.855,
-  "p95_ms": 297.334
+  "mediana_ms": 295.659,
+  "p95_ms": 320.037
  },
  "llamada_4b": {
   "n": 5,
-  "mediana_ms": 854.194,
-  "p95_ms": 1303.72
+  "mediana_ms": 850.154,
+  "p95_ms": 1307.224
  },
- "agrega_ms": 1.174
+ "agrega_ms": 1.223
 }

@@ -9,9 +9,13 @@ Contrato (lo usan pipeline/cliente_mcp.py, verificar.py, medir.py, romper.py y m
 - AUDIENCIA = "tienda-mcp" (tokens.TIENDA), HOST = "127.0.0.1", PUERTO = 9943, RUTA = "/mcp".
   META_CONVERSACION, META_ERROR, META_LLAVE: las llaves de `_meta` con que viajan el id de la conversación (del
   cliente al servidor: la llave de idempotencia sale de ahí), el código de error y la llave (del servidor al cliente).
-- anotaciones(nombre) -> ToolAnnotations desde TU tabla (tools.CLASE): "leer" es read_only_hint=True,
-  destructive_hint=False; "escribir" y "dinero" son read_only_hint=False, y destructive_hint=True solo "dinero".
-  idempotent_hint=True en todas (cada escritura lleva su llave) y open_world_hint=False.
+- anotaciones(nombre) -> ToolAnnotations: read_only_hint=True solo si TU tabla (tools.CLASE) dice "leer".
+  destructive_hint (como lo define la especificación: True si puede cambiar o borrar lo que ya existe, False si solo
+  agrega): True en update_shipping_address (reemplaza la dirección), cancel_order e issue_refund; False en las demás.
+  idempotent_hint (repetirla con los MISMOS argumentos no cambia nada más): True en las de leer, en
+  update_shipping_address y en cancel_order; False en create_return_label, escalate_to_human e issue_refund (aquí la
+  llave de idempotencia sale de la conversación, no de los argumentos: en otra conversación, otro reembolso).
+  open_world_hint=False en todas.
   lista(alcance) -> list[types.Tool]: las tools de tools.TOOLS en ESE orden, con su name, description y
   parameters (como input_schema) idénticos. Con "actuar" en el alcance, las 8; sin "actuar", solo las de "leer".
   Mismo alcance, misma lista, byte por byte, en cada llamada.                                              (paso 1)
@@ -25,8 +29,9 @@ Contrato (lo usan pipeline/cliente_mcp.py, verificar.py, medir.py, romper.py y m
   (lista(alcance del token)) y on_call_tool (una tool que no está en la lista de ESE token: is_error con
   "no_permitida", sin tocar la tienda; si está, tools.ejecutar con Sesion(tienda, cliente del token, conversación de
   _meta), en un hilo aparte para no frenar al servidor), servida con streamable_http_app(host=host, auth=…,
-  token_verifier=Verificador()). host None es HOST. Con host 127.0.0.1 la biblioteca revisa además los encabezados
-  Host y Origin (protección contra DNS rebinding); con 0.0.0.0, no.                                        (paso 3)
+  token_verifier=Verificador()). host None es HOST. Con host 127.0.0.1 (o localhost, o ::1) la biblioteca revisa
+  además los encabezados Host y Origin (protección contra DNS rebinding); con 0.0.0.0, no. El token se revisa antes:
+  sin token, 401; con token válido y un Host ajeno, 421.                                        (paso 3)
 - Servidor(tienda, puerto=PUERTO, host=None, escucha="127.0.0.1"): viene dado. `with Servidor(tienda) as s:` sirve
   crear(tienda, host) en un hilo de este proceso (s.url), escuchando siempre en 127.0.0.1 (así el verificador prueba
   lo que haría tu HOST sin abrir tu Mac a la red). Así el agente y el servidor comparten la MISMA tienda en memoria
@@ -69,9 +74,12 @@ META_LLAVE = "dojo.trueml.app/llave"
 
 # ------------------------------------------------------------------ paso 1: la lista, escrita una vez
 def anotaciones(nombre: str) -> types.ToolAnnotations:
-    clase = tools.CLASE[nombre]
-    return types.ToolAnnotations(read_only_hint=clase == "leer", destructive_hint=clase == "dinero",
-                                 idempotent_hint=True, open_world_hint=False)
+    leer = tools.CLASE[nombre] == "leer"                   # tu tabla de la estación 2
+    return types.ToolAnnotations(
+        read_only_hint=leer,
+        destructive_hint=nombre in {"update_shipping_address", "cancel_order", "issue_refund"},   # cambian lo que hay
+        idempotent_hint=leer or nombre in {"update_shipping_address", "cancel_order"},           # repetirla no hace más
+        open_world_hint=False)
 
 
 def lista(alcance: list[str]) -> list[types.Tool]:
@@ -124,6 +132,8 @@ def crear(tienda: Tienda, host: str | None = None, puerto: int = PUERTO):
         return resultado(r)
 
     srv = Server("tienda-mcp", version="5.0", on_list_tools=listar, on_call_tool=llamar)
+    # validate_token_resource=False: la biblioteca no compara el «resource» del token con su URL, porque la audiencia
+    # ya la revisa tu Verificador (paso 2). Sin tu Verificador, nada la revisaría.
     auth = AuthSettings(issuer_url="http://127.0.0.1/emisor-del-dojo", resource_server_url=f"http://{HOST}:{puerto}{RUTA}",
                         required_scopes=["leer"], validate_token_resource=False)
     return srv.streamable_http_app(host=host, streamable_http_path=RUTA, auth=auth, token_verifier=Verificador())

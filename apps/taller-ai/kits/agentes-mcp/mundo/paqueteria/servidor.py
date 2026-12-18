@@ -28,7 +28,7 @@ import urllib.request
 from pathlib import Path
 
 from mcp.server import MCPServer
-from mcp.types import ToolAnnotations
+from mcp_types import ToolAnnotations   # mcp.types es el mismo paquete (lo reexporta): el kit usa mcp_types
 
 DATOS = Path(__file__).resolve().parent.parent / "datos" / "pedidos.json"
 CASA = os.environ.get("PAQUETERIA_CASA", "http://127.0.0.1:9944")

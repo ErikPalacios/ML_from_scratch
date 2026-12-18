@@ -191,7 +191,7 @@ def medir_latencia(n: int) -> None:
 
 
 def tabla_latencia(d: dict) -> None:
-    print(f"\nLatencia (n = {d['contexto']['n']} por fila; mediana y p95):")
+    print(f"\nLatencia (n = {d['contexto']['n']} salvo donde se indica; mediana y p95):")
     for k, t in (("directo", "get_order directo (tools.ejecutar)"), ("mcp_http", "get_order por tu servidor (HTTP)"),
                  ("stdio", "track_package por stdio (tercero)"), ("abrir_http", "abrir una conexión HTTP (n = 10)"),
                  ("abrir_stdio", "lanzar y abrir el tercero por stdio (n = 3)"), ("llamada_4b", "una llamada al 4B (n = 5)")):

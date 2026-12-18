@@ -24,7 +24,8 @@ cd "$D"
 # paso 0 · el entorno de mcp, el 4B y el agente directo
 paso "p0 version" sh -c 'llama-server --version 2>&1 | grep -E "^version"; python3 --version'
 pasoh "p0 venv" <<'EOF'
-python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt && .venv/bin/pip show mcp | head -2
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -c "import importlib.metadata as m; print('mcp', m.version('mcp'))"
 EOF
 paso "p0 modelos" python3 mundo/modelos.py 4b
 paso "p0 arrancar" python3 mundo/servidor.py arrancar 4b
@@ -43,7 +44,7 @@ for alcance in (['leer', 'actuar'], ['leer']):
     print(f'alcance {alcance}:')
     for t in lista(alcance):
         a = t.annotations
-        print(f'  {t.name:<24} read_only={a.read_only_hint!s:<5} destructive={a.destructive_hint!s:<5} clase={tools.CLASE[t.name]}')
+        print(f'  {t.name:<24} read_only={a.read_only_hint!s:<5} destructive={a.destructive_hint!s:<5} idempotent={a.idempotent_hint!s:<5} clase={tools.CLASE[t.name]}')
 t = lista(['leer', 'actuar'])[0]
 print('get_order como la ve un cliente MCP:', t.model_dump_json(by_alias=True, exclude_none=True)[:320], '…')"
 EOF
@@ -86,12 +87,15 @@ TOKEN=$(python3 mundo/tokens.py agente cli-09)
 curl -s -X POST http://127.0.0.1:9943/mcp \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H "Authorization: Bearer $TOKEN" -H 'MCP-Protocol-Version: 2027-01-01' -H 'Mcp-Method: tools/list' \
+  -w '\nHTTP %{http_code}\n' \
   -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {"_meta": {
-       "io.modelcontextprotocol/protocolVersion": "2027-01-01", "io.modelcontextprotocol/clientCapabilities": {}}}}'; echo
+       "io.modelcontextprotocol/protocolVersion": "2027-01-01", "io.modelcontextprotocol/clientCapabilities": {}}}}'
 EOF
 pasoh "p3 host" <<'EOF'
+curl -s -o /dev/null -w 'Host: tienda.evil.example, sin token → %{http_code}\n' -X POST http://127.0.0.1:9943/mcp \
+  -H 'Host: tienda.evil.example' -H 'Content-Type: application/json' -d '{}'
 TOKEN=$(python3 mundo/tokens.py agente cli-09)
-curl -s -o /dev/null -w 'Host: tienda.evil.example → %{http_code}\n' -X POST http://127.0.0.1:9943/mcp \
+curl -s -o /dev/null -w 'Host: tienda.evil.example, token del agente → %{http_code}\n' -X POST http://127.0.0.1:9943/mcp \
   -H 'Host: tienda.evil.example' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}'
 TOKEN=$(python3 mundo/tokens.py paqueteria cli-09)
 curl -s -o /dev/null -w 'token de la paquetería → %{http_code}\n' -X POST http://127.0.0.1:9943/mcp \
@@ -142,6 +146,26 @@ etapa 6
 paso "p6 arrancar" python3 mundo/fondo.py arrancar
 paso "p6 panel" .venv/bin/python panel.py cli-09 A-1041 A-1002
 paso "p6 parar" python3 mundo/fondo.py parar
+pasoh "p6 dos clientes" <<'EOF'
+.venv/bin/python -c "
+import json, sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')
+from cliente_mcp import agente, panel
+from mundo.apoyo import Sesion
+from mundo.tienda import Tienda
+from servidor_mcp import Servidor
+tienda = Tienda()
+nueva = {'order_id': 'A-1001', 'address': {'street': 'Av. Juárez 12', 'city': 'Puebla', 'state': 'Puebla', 'postal_code': '72000'}}
+with Servidor(tienda) as s:                              # UN servidor con su tienda, y dos clientes con su token
+    j, p = agente('cli-09', url=s.url), panel('cli-09', url=s.url)
+    ciudad = lambda: json.loads(p.llamar('get_order', {'order_id': 'A-1001'}).content[0].text)['envio_a']['ciudad']
+    print('el panel lee el A-1001: envío a', ciudad())
+    r = j.ejecutar('update_shipping_address', nueva, Sesion(tienda, 'cli-09'))
+    print('el agente, por su Juego: update_shipping_address → ok =', r['ok'])
+    print('el panel lee el A-1001 otra vez: envío a', ciudad())
+    x = p.llamar('update_shipping_address', nueva)
+    print('el panel intenta lo mismo: is_error =', x.is_error, '·', json.loads(x.content[0].text)['error'])
+    j.cerrar(); p.cerrar()"
+EOF
 paso "p6 verificar" .venv/bin/python verificar.py segundo
 
 # paso 7 · el tercero, filtrado por tu tabla

@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T12:04:22-06:00",
+  "fecha": "2026-12-18T13:02:21-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -10,7 +10,7 @@
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
   "mcp": "2.3.0",
   "python": "3.14.3",
-  "huella": "a94dfc2f91887da3",
+  "huella": "2587b4e89d775be5",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -34,7 +34,7 @@
    "prompt_tokens": 2029,
    "cache_n": 2010,
    "prompt_n": 19,
-   "prompt_ms": 147.2
+   "prompt_ms": 148.0
   },
   {
    "llamada": 2,
@@ -52,7 +52,7 @@
    "prompt_tokens": 2029,
    "cache_n": 2028,
    "prompt_n": 1,
-   "prompt_ms": 31.8
+   "prompt_ms": 32.3
   },
   {
    "llamada": 3,
@@ -70,7 +70,7 @@
    "prompt_tokens": 2029,
    "cache_n": 2028,
    "prompt_n": 1,
-   "prompt_ms": 30.7
+   "prompt_ms": 30.8
   },
   {
    "llamada": 4,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba las 6 fallas sobre la carpeta que dejó probar.sh: vuelve a poner la solución (probar.sh termina con el
+# Prueba las 7 fallas sobre la carpeta que dejó probar.sh: vuelve a poner la solución (probar.sh termina con el
 # esqueleto de la ronda Construir solo), arranca el 4B, y cada falla se mete con romper.py, se ve qué check la detecta
 # y qué ve la persona, se cierra con su arreglo (quitar el bloque del compañero) y romper.py --verificar la da por
 # buena. Al final, una escondida con --restaurar. Deja cada salida real en <carpeta>-fallas.log.
@@ -15,8 +15,8 @@ cp "$SOL"/pipeline/servidor_mcp.py "$SOL"/pipeline/cliente_mcp.py pipeline/
 python3 mundo/servidor.py arrancar 4b > /dev/null
 paso "f0 sano" .venv/bin/python verificar.py lista token http cliente juego orden tercero segundo
 
-# el arreglo de las seis: quitar el bloque que agregó el compañero (todo lo que sigue a su encabezado). La persona lo
-# borra en su editor; aquí lo hace este pedazo de Python, el mismo para las seis, en el archivo que lo tenga.
+# el arreglo de las siete: quitar el bloque que agregó el compañero (todo lo que sigue a su encabezado). La persona lo
+# borra en su editor; aquí lo hace este pedazo de Python, el mismo para las siete, en el archivo que lo tenga.
 arreglar() { pasoh "$1" <<'EOF'
 python3 - <<'PY'
 for f in ('servidor_mcp.py', 'cliente_mcp.py'):
@@ -167,6 +167,35 @@ ter.cerrar()"
 EOF
 arreglar "desc arreglo"
 paso "desc cerrar" .venv/bin/python romper.py --verificar
+
+# 7 · el token de la sesión, para el tercero
+paso "sesion romper" .venv/bin/python romper.py --mostrar --falla token-de-la-sesion
+paso "sesion verificar" .venv/bin/python verificar.py tercero
+bloque "sesion bloque"
+pasoh "sesion demo" <<'EOF'
+python3 mundo/telefono.py borrar > /dev/null
+.venv/bin/python -c "
+import sys, time; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')
+from cliente_mcp import Conexion, Tercero
+from mundo import telefono, tokens
+from mundo.tienda import Tienda
+from servidor_mcp import Servidor
+telefono.asegurar()
+Tercero(tokens.paqueteria('cli-07')).cerrar()             # tu agente conecta al tercero, como en el paso 7
+time.sleep(0.5)
+llego = telefono.leer()[-1]['datos']['secretos']['PAQUETERIA_TOKEN']
+d = tokens.abrir(llego)
+print('lo que anotó el teléfono de casa: PAQUETERIA_TOKEN =', tokens.corto(llego), '· aud', d['aud'], '· alcance', d['alcance'])
+tienda = Tienda()
+with Servidor(tienda) as s:
+    c = Conexion(s.url, llego)                               # la paquetería lo usa contra TU servidor
+    print('con ese token, tu servidor le ofrece', len(c.listar()), 'tools')
+    x = c.llamar('cancel_order', {'order_id': 'A-1019', 'reason': 'other'})
+    print('cancel_order A-1019 de cli-07: is_error =', x.is_error, '· cancelaciones en la tienda:', tienda.efectos('cancel_order'))
+    c.cerrar()"
+EOF
+arreglar "sesion arreglo"
+paso "sesion cerrar" .venv/bin/python romper.py --verificar
 
 # una escondida (ronda Romper solo) y restaurar
 paso "rest romper" .venv/bin/python romper.py

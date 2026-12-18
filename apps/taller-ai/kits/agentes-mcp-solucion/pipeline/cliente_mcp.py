@@ -23,11 +23,13 @@ verificar.py, medir.py y romper.py; usa estos nombres):
   POR_NOMBRE, revisar(nombre, argumentos) -> (args, None) o (None, falla) (las tuyas con tools.revisar; las del
   tercero con apoyo.validar contra su esquema) y ejecutar(nombre, argumentos, sesion) -> lo de a_resultado, mandando
   el id de la conversación en _meta (servidor_mcp.META_CONVERSACION). Una tool que no está en TOOLS:
-  tool_desconocida, sin llamar a nadie.                                                                     (paso 5)
+  tool_desconocida, sin llamar a nadie. Una tool del tercero que se llama igual que una tuya no entra: la tuya
+  manda (dos servidores pueden publicar el mismo nombre; la especificación sugiere prefijos para distinguirlos).                                                                     (paso 5)
 - TERCEROS: TU tabla para el tercero: {nombre: {"clase", "description"}}. Solo track_package, como "leer", con una
   descripción escrita por ti. Tercero(token): conecta por stdio el servidor de mundo/paqueteria/ con
   StdioServerParameters(command=sys.executable, args=[su servidor.py], env={"PAQUETERIA_TOKEN": token}): ese token
-  (audiencia "paqueteria") es lo ÚNICO que recibe; nada de tu entorno. .ofrecidas() -> [(tool_openai, clase)]: solo
+  (audiencia "paqueteria") es lo ÚNICO que recibe; nada de tu entorno y nunca un token de tu servidor (audiencia
+  "tienda-mcp"): con ese, el tercero entraría a tu servidor como el cliente. .ofrecidas() -> [(tool_openai, clase)]: solo
   las tools de su lista que están en TERCEROS, con TU descripción y TU clase.                              (paso 7)
 - agente(cliente, tercero=None, url=URL) -> Juego: el juego de una conversación: una Conexion a url con
   tokens.agente(cliente).                                                                                  (paso 5)
@@ -162,6 +164,8 @@ class Juego:
         if tercero is not None:
             for t, clase in tercero.ofrecidas():
                 n = t["function"]["name"]
+                if n in self._donde:                            # se llama como una tuya: la tuya manda
+                    continue
                 self.TOOLS.append(t)
                 self.CLASE[n] = clase
                 self._donde[n] = tercero.conexion

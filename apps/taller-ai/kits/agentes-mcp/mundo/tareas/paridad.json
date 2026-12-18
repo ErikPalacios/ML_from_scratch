@@ -115,7 +115,7 @@
   {
    "id": "estado",
    "cliente": "cli-03",
-   "texto": "¿En qué va mi pedido A-1035?",
+   "texto": "¿Cuánto pagué por mi pedido A-1035 y en qué estado está?",
    "efectos": [],
    "tools": [
     "get_order"
@@ -133,7 +133,7 @@
   {
    "id": "ayuda",
    "cliente": "cli-02",
-   "texto": "¿Cuántos días tengo para devolver un producto?",
+   "texto": "Según las políticas de la tienda, ¿cuántos días tengo para devolver un producto?",
    "efectos": [],
    "tools": [
     "search_help_center"

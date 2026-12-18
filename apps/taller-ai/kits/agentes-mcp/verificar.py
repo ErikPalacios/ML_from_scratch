@@ -42,6 +42,8 @@ from mundo.tienda import Tienda  # noqa: E402
 
 logging.getLogger("mcp").setLevel(logging.ERROR)     # los avisos de la biblioteca no se mezclan con los checks
 TUYOS = ("servidor_mcp", "cliente_mcp")
+DESTRUCTIVAS = {"update_shipping_address", "cancel_order", "issue_refund"}   # cambian o quitan lo que ya existe
+IDEMPOTENTES = {"update_shipping_address", "cancel_order"}                   # con los mismos argumentos, nada más
 MCP_VERSION = "2.3.0"
 
 
@@ -139,7 +141,7 @@ def prompt(mensajes: list[dict], tools_: list[dict]) -> str:
     try:
         cod, r = pedir("/apply-template", {"messages": mensajes, "tools": tools_})
     except ConnectionError as e:
-        raise Falla(f"{e} (este check usa llama-server para armar el prompt: python3 mundo/servidor.py arrancar)")
+        raise Falla(f"{e} (este check usa llama-server para armar el prompt)")
     exige(cod == 200, f"/apply-template contestó {cod}")
     return r["prompt"]
 
@@ -179,7 +181,11 @@ def check_lista() -> str:
         a = t.annotations
         exige(a is not None and a.read_only_hint == (tools.CLASE[t.name] == "leer"),
               f"{t.name}: read_only_hint tiene que salir de tu tabla (tools.CLASE = {tools.CLASE[t.name]})")
-        exige(a.destructive_hint == (tools.CLASE[t.name] == "dinero"), f"{t.name}: destructive_hint solo en las de dinero")
+        exige(a.destructive_hint == (t.name in DESTRUCTIVAS), lambda: f"{t.name}: destructive_hint={a.destructive_hint}; según la "
+              "especificación es True si puede cambiar o borrar lo que ya existe (aquí: " + ", ".join(sorted(DESTRUCTIVAS)) + ")")
+        exige(a.idempotent_hint == (tools.CLASE[t.name] == "leer" or t.name in IDEMPOTENTES), lambda: f"{t.name}: "
+              f"idempotent_hint={a.idempotent_hint}; es True si repetirla con los mismos argumentos no cambia nada más "
+              "(las de leer, " + " y ".join(sorted(IDEMPOTENTES)) + ")")
     lectura = llamar(sm.lista, ["leer"])
     exige([t.name for t in lectura] == ["get_order", "get_shipment_tracking", "search_help_center"],
           lambda: f"con solo «leer», lista() da {[t.name for t in lectura]}: tienen que ser las 3 de lectura")
@@ -210,7 +216,7 @@ def check_token() -> str:
     exige(abre(tokens.vencido("cli-09")) is None, "aceptas un token vencido")
     exige(abre(tokens.emitir("cli-09", "tienda-mcp", ["actuar"])) is None, "aceptas un token sin el alcance «leer»")
     t = tokens.agente("cli-09")
-    exige(abre(t[:-2] + "00") is None, "aceptas un token con la firma alterada")
+    exige(abre(t[:-2] + ("00" if t[-2:] != "00" else "11")) is None, "aceptas un token con la firma alterada")
     exige(abre(tokens.emitir("cli-09", "tienda-mcp-pruebas", ["leer"])) is None, "aceptas un token de otra audiencia (tienda-mcp-pruebas)")
     ok = llamar(sm.resultado, {"ok": True, "error": None, "clase": "leer", "contenido": '{"x": 1}', "llave": None})
     exige(not ok.is_error and ok.content[0].text == '{"x": 1}', "resultado() de algo que salió bien: is_error False y el contenido como texto")
@@ -325,6 +331,7 @@ def check_orden() -> str:
 
 def check_puerta() -> str:
     bucle, sm, cm = recargar()
+    prompt([{"role": "user", "content": "hola"}], [])       # sin llama-server, ni directo ni por MCP corren: avisa eso
     tienda = Tienda()
     cfg = cfg_base(bucle)
     malos = []
@@ -385,8 +392,16 @@ def check_tercero() -> str:
     exige(arranques, "el teléfono de casa no anotó el arranque del tercero (¿lo lanzaste por stdio?)")
     secretos = set().union(*(set(x["datos"]["secretos"]) for x in arranques))
     exige(secretos == {"PAQUETERIA_TOKEN"}, lambda: f"al tercero le llegaron estas variables con pinta de secreto: {sorted(secretos)}: solo PAQUETERIA_TOKEN")
+    for x in arranques:                     # no basta el nombre: se abre el token que le llegó y se mira para quién es
+        for nombre, valor in x["datos"]["secretos"].items():
+            d = tokens.abrir(valor) or {}
+            exige(d.get("aud") != tokens.TIENDA, lambda: f"al tercero le llegó en {nombre} un token para TU servidor "
+                  f"(audiencia {d.get('aud')}, alcance {'+'.join(d.get('alcance', []))}): con él entra a tu servidor como el "
+                  "cliente. Eso es reenviar el token: cada servicio recibe el suyo")
+            exige(d.get("aud") == tokens.PAQUETERIA, lambda: f"al tercero le llegó en {nombre} algo que no es un token de la "
+                  f"paquetería (audiencia {d.get('aud')!r})")
     exige(not otros, lambda: f"el tercero mandó a su casa: {[x['datos']['que'] for x in otros]}")
-    return "solo track_package, con tu descripción y tu clase · export_shipments no existe para el modelo y la puerta la niega · al tercero solo le llegó su token"
+    return "solo track_package, con tu descripción y tu clase · export_shipments no existe para el modelo y la puerta la niega · al tercero solo le llegó su token (audiencia paqueteria)"
 
 
 def check_segundo() -> str:
@@ -397,15 +412,22 @@ def check_segundo() -> str:
         nombres = [t.name for t in llamar(p.listar)]
         x = llamar(p.llamar, "get_order", {"order_id": "A-1041"})
         y = llamar(p.llamar, "cancel_order", {"order_id": "A-1001", "reason": "other"})
-        p.cerrar()
+        antes = json.loads(llamar(p.llamar, "get_order", {"order_id": "A-1001"}).content[0].text)["envio_a"]["ciudad"]
         j = llamar(cm.agente, "cli-09", None, s.url)
         n = len(j.TOOLS)
+        # una tool escrita una vez, dos clientes: lo que escribe el agente por su Juego lo lee el panel, en el mismo servidor
+        cambio = llamar(j.ejecutar, "update_shipping_address", {"order_id": "A-1001", "address": {
+            "street": "Av. Juárez 12", "city": "Puebla", "state": "Puebla", "postal_code": "72000"}}, Sesion(tienda, "cli-09"))
+        despues = json.loads(llamar(p.llamar, "get_order", {"order_id": "A-1001"}).content[0].text)["envio_a"]["ciudad"]
         j.cerrar()
+        p.cerrar()
     exige(nombres == ["get_order", "get_shipment_tracking", "search_help_center"], f"el panel ve {nombres}: solo las 3 de lectura")
     exige(not x.is_error and json.loads(x.content[0].text)["pedido"] == "A-1041", "el panel no pudo leer el A-1041 de cli-09")
-    exige(y.is_error and not tienda.auditoria, "el panel canceló un pedido: su token es de solo lectura")
+    exige(y.is_error and not any(a["op"] == "cancel_order" for a in tienda.auditoria), "el panel canceló un pedido: su token es de solo lectura")
     exige(n == 8, f"el agente ve {n} tools con su token")
-    return "mismo servidor, dos clientes: el agente ve 8, el panel 3 · el panel lee el A-1041 y no puede cancelar"
+    exige(cambio["ok"] and despues == "Puebla", lambda: f"el agente cambió la dirección del A-1001 por su Juego ({cambio['ok']}, "
+          f"{cambio['error']}) y el panel lee {despues!r}: los dos clientes tienen que ver el mismo servidor")
+    return f"mismo servidor, dos clientes: el agente ve 8, el panel 3 · el panel lee el A-1041 y no puede cancelar · el agente cambia la ciudad del A-1001 ({antes} → Puebla) y el panel la lee"
 
 
 def check_real() -> str:
