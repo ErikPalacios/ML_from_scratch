@@ -1,0 +1,6 @@
+inspeccionar:
+  - id: rotacion
+    pregunta: "¿Qué rotación reporta ffprobe para videos/rotado.mp4?"
+    con: "ffprobe -v error -show_streams -of json videos/rotado.mp4 | jq …"
+  - id: streams_mudo
+    pregunta: "¿Cuántos streams tiene videos/mudo.mp4?"

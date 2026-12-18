@@ -1,0 +1,13 @@
+inspeccionar:
+  - id: videos
+    pregunta: "¿Cuántos .mp4 hay en subidas/?"
+  - id: con_espacio
+    pregunta: "¿Cuántos de ellos tienen un espacio en el nombre?"
+    con: "find -name '* *'"
+predecir:
+  - codigo: "printf 'video 2.mp4\\n' | xargs -n 1 echo"
+    contexto: "xargs -n 1 corre echo una vez por cada argumento que recibe."
+    por_que: "xargs parte su entrada en los espacios: «video 2.mp4» llega como dos argumentos."
+  - codigo: "printf 'video 2.mp4\\0' | xargs -0 -n 1 echo"
+    contexto: "\\0 es el byte cero: el único carácter que no puede ir en el nombre de un archivo."
+    por_que: "Con -0, xargs parte solo en el byte cero. find lo escribe así con -print0."

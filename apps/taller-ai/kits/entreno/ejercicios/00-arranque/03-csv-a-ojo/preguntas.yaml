@@ -1,0 +1,26 @@
+inspeccionar:
+  - id: columnas
+    pregunta: "¿Cuántas columnas tiene publicaciones.csv?"
+    con: "head -n 1"
+  - id: lineas
+    pregunta: "¿Cuántas líneas tiene publicaciones.csv?"
+    con: "wc -l"
+  - id: filas
+    pregunta: "¿Cuántas publicaciones (filas de datos, sin el encabezado) tiene?"
+    por_que: "wc -l cuenta saltos de línea, no filas: algunos títulos traen un salto de línea adentro, entre comillas. Cuenta las filas un programa que entienda CSV (pandas), o el Parquet."
+  - id: ultima
+    pregunta: "¿Cuál es el publicacion_id de la última publicación del archivo?"
+    con: "tail"
+  - id: bytes_csv
+    pregunta: "¿Cuántos bytes pesa publicaciones.csv?"
+    con: "wc -c, o ls -l"
+  - id: bytes_parquet
+    pregunta: "¿Y cuántos bytes pesa publicaciones.parquet, con las mismas publicaciones?"
+    por_que: "Parquet guarda columna por columna, con tipos y comprimido: los mismos datos ocupan bastante menos."
+predecir:
+  - codigo: "printf 'titulo,precio\\n\"Lámpara\\nenvío gratis\",350\\n' | wc -l"
+    contexto: "Un CSV de 2 filas (encabezado y una publicación) cuyo título trae un salto de línea."
+    por_que: "wc -l no sabe qué es un CSV: cuenta los \\n, y el título trae uno adentro."
+  - codigo: "head -n 2 publicaciones.csv | tail -n 1 | tr ',' '\\n' | wc -l"
+    contexto: "tr cambia un carácter por otro: aquí, cada coma por un salto de línea."
+    por_que: "La segunda línea es la primera publicación; partida en las comas da una línea por columna."

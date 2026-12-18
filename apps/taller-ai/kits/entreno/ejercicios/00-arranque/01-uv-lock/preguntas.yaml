@@ -1,0 +1,28 @@
+# Las respuestas exactas las calcula datos.py para cada semilla.
+inspeccionar:
+  - id: directas
+    pregunta: "¿Cuántas dependencias directas pide pyproject.toml?"
+    por_que: "Las directas son las que tú escribes en dependencies = [...]. Todo lo demás lo trae alguna de ellas."
+  - id: python
+    pregunta: "¿Qué versiones de Python acepta el proyecto? Copia el valor de requires-python."
+  - id: version_pandas
+    pregunta: "¿Qué versión exacta de pandas instala el lock?"
+    por_que: "pyproject.toml dice un rango (lo que aceptas); uv.lock dice la versión exacta que se instala."
+  - id: paquetes
+    pregunta: "¿Cuántos paquetes hay en uv.lock, contando el propio proyecto?"
+    con: "grep -c"
+    por_que: "Cada paquete es un bloque que empieza con [[package]]. Contar esa línea es contar paquetes."
+  - id: quien_trae
+    pregunta: "Tú no pediste {hoja}. ¿Qué paquete del lock lo trae (de quién es dependencia)?"
+    con: "grep -B"
+    por_que: "Las dependencias de cada paquete están en su bloque, en dependencies = [...]. Así se ve de dónde sale algo que no pediste."
+predecir:
+  - codigo: "head -n 1 uv.lock"
+    por_que: "La primera línea del lock es la versión del formato del archivo, no la de tu proyecto."
+  - codigo: "uv run python -c \"import sys; print(sys.prefix.endswith('.venv'))\""
+    donde: kit
+    contexto: "Parado en la carpeta del kit."
+    por_que: "uv run usa el entorno virtual del proyecto (.venv/) sin que lo actives: sys.prefix apunta ahí."
+  - codigo: "grep -c '^\\[\\[package\\]\\]' uv.lock"
+    contexto: "Ya contaste los paquetes en inspeccionar."
+    por_que: "^ ancla al inicio de la línea y las \\[ escapan el corchete, que en grep tiene un significado especial."

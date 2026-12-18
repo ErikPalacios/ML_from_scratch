@@ -2244,6 +2244,14 @@
       "balanceo",
       "gestionados"
      ]
+    },
+    {
+     "id": "videos_producto",
+     "dato": "Videos de producto",
+     "valor": "hasta 3 videos cortos por publicación (≤ 60 s), grabados con el teléfono de quien vende; llegan con fps variable (VFR), rotación en los metadatos, códecs y resoluciones distintos, a veces sin audio y a veces sin hora de grabación; Alba saca de cada uno una vista previa de 15 s, una miniatura y cuadros para el clasificador de categoría, y moderación revisa los segundos que alguien reportó",
+     "unidad": "—",
+     "nota": "Supuesto agregado el 2026-12-18 para Entreno, el gimnasio diario del Dojo (docs/plan-entreno.md §4): es el material de los ejercicios de ffmpeg, numpy y OpenCV. Ninguna lección de Sensei lo usa todavía; si alguna lo usa, se toma de aquí tal cual.",
+     "lecciones": []
     }
    ]
   },

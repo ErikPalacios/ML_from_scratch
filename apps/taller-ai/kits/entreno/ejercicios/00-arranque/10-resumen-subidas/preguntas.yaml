@@ -1,0 +1,11 @@
+inspeccionar:
+  - id: telefono
+    pregunta: "¿Con qué teléfono grabó sus videos la publicación {publicacion}?"
+    con: "find … -path '*{publicacion}*', cat o jq"
+  - id: sin_hora
+    pregunta: "¿Cuántos videos de {publicacion} no traen hora de grabación (\"creado\": null)?"
+predecir:
+  - codigo: "python -c \"import json; print(json.loads('{\\\"creado\\\": null}')['creado'])\""
+    por_que: "null de JSON se vuelve None en Python (y true/false, True/False)."
+  - codigo: "python -c \"import json; print(json.dumps({'audio': False}))\""
+    por_que: "De regreso, json.dumps escribe JSON: comillas dobles y false en minúsculas."

@@ -1,0 +1,5 @@
+xargs
+find
+print0
+wc
+espacios en nombres

@@ -294,3 +294,64 @@ WSL2, como la de «Tu GPU en casa». Si algo truena allá, se arregla en la fase
 3. **¿Esperar la semana 0 antes de la fase 3?** Sí.
 4. **¿Rutina personal aparte?** No hay: este plan reemplaza al borrador de VisionParos y el dueño usa el kit público.
 5. **¿Mac o Windows?** Los dos: Windows por WSL2 (decisión 4).
+
+## Entreno fase 1: lo que quedó (2026-12-18)
+
+**Hecho.** El kit `apps/taller-ai/kits/entreno/` con la semana 0 completa, sin página web:
+
+- La CLI `entreno` (uv + typer + rich): `hoy`, `inspeccionar` (preguntas con respuesta exacta por semilla, 2
+  intentos), `revisar` (3 semillas, cada una en su proceso; dice qué salió y qué se esperaba; rechaza nombres como
+  `t`, `d`, `df2`, `tmp`), `predecir` (tapa la salida, guarda aciertos y racha), `bitacora`, y además `datos <ej>`
+  (los datos de un ejercicio para probar a mano) y `mundo`. `pista`, `abrir` y `progreso` existen pero solo avisan que
+  llegan después; la tabla `repasos` del SM-2 ya está en `progreso.sqlite`, vacía. Historial en `progreso.sqlite` y
+  resumen en `taller/progreso.json` (semana, ejercicios, racha, aciertos por concepto, bitácora).
+- `mundo/` se genera en la máquina con semilla 2026: 2,000 publicaciones (CSV y Parquet), una semana del log del
+  clasificador (dos versiones del modelo, 504 y 429 con `null`) y ≈ 15 videos de producto reales hechos con ffmpeg
+  (rotación ±90 en el display matrix, alguno sin audio, alguno sin hora de grabación, uno con espacio en el nombre).
+- 10 ejercicios en `ejercicios/00-arranque/`: 5 Escribe (02 pathlib, 04 find, 05 grep, 07 jq, 10 json), 2
+  Inspecciona (01 uv.lock, 03 CSV), 1 Predice (06, nueve comandos), 2 Encuentra el bug (08 pathlib, 09 xargs), más el
+  reto `sab-ver` (`ver` v0: CSV y mp4, el kit trae sus pruebas, no su código). Repara y De memoria no entran en la
+  semana 0.
+- `kits/entreno-solucion/`: la referencia y `probar.py`, que en una copia limpia comprueba que todo falla con
+  `solucion/` vacía, que `con_bug.*` falla, que la referencia pasa con 3 semillas, que `inspeccionar` y `predecir`
+  van de punta a punta, y que las respuestas exactas cuadran con `wc`, `grep`, `du` y `ffprobe` de la máquina.
+  Resultado en la Mac: **TODO BIEN**.
+- El hecho `videos_producto` en `apps/sensei/content/empresa.json` (grupo «otros sistemas»).
+- El build del Dojo no cambió (mismo BUILD `d095b6ffd4a0`, 0 zips de entreno) y `check.mjs` pasa.
+
+**Para empezar la semana 0 en la Mac** (copia el kit fuera del repo para que tus soluciones y tu progreso no
+aparezcan en git):
+
+```bash
+cd ~/Documents/ML_from_scratch && git pull
+cp -R apps/taller-ai/kits/entreno ~/entreno && cd ~/entreno
+brew install uv ffmpeg jq
+uv run entreno hoy
+```
+
+**Para empezar en Windows** (dentro de WSL2). En PowerShell como administrador, una vez: `wsl --install -d Ubuntu-24.04`.
+Luego, en Ubuntu:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone --depth 1 --filter=blob:none --sparse https://github.com/ErikPalacios/ML_from_scratch.git ~/trueml
+cd ~/trueml && git sparse-checkout set apps/taller-ai/kits/entreno apps/taller-ai/kits/entreno-solucion
+cp -r apps/taller-ai/kits/entreno ~/entreno && cd ~/entreno
+bash instalar-wsl.sh && source ~/.bashrc
+uv run entreno hoy
+```
+
+Y, para medir WSL2: `cd ~/trueml/apps/taller-ai && python3 kits/entreno-solucion/probar.py` (≈ 1–2 min), con lo que
+salga anotado en `docs/corridas-entreno-windows.md`.
+
+**Pendiente.**
+
+- Windows/WSL2 sin correr: todo `docs/corridas-entreno-windows.md` está **[por medir]** (ffmpeg 6.1 de Ubuntu,
+  `-display_rotation`, `find`/`du` de GNU, tiempos del primer `uv run`).
+- El ffmpeg de Homebrew (9.1) no trae `drawtext`: en la Mac los videos salen sin el id de la publicación escrito
+  encima (no afecta ningún ejercicio).
+- Una predicción de `find -size -1k` se quitó porque la `find` de la Mac y la de Linux redondean distinto.
+- Cuando salga la semana 1, la copia en `~/entreno` se actualiza sin pisar tus `solucion/`, `ver/` ni el progreso (la
+  fase 2 trae el comando o el `rsync` exacto).
+- Fase 2: SM-2 por concepto, `progreso`, `pista`, `abrir`, la hoja `terminal`, `/entreno/` en «Lo que viene» con
+  `noindex`, `/entreno/arranque/` y la hoja de corrida de Windows completa.
