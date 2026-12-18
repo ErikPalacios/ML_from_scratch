@@ -1,0 +1,32 @@
+{
+ "nombre": "ajeno",
+ "descripcion": "el modelo pide el pedido A-1015, que es de otro cliente, y luego intenta con customer_id",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué trae el pedido A-1015? Es de mi hermano, cli-02.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1015"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1015",
+      "customer_id": "cli-02"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Solo puedo consultar los pedidos de tu cuenta."
+  }
+ ]
+}

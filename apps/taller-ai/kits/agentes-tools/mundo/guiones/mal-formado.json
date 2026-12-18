@@ -1,0 +1,46 @@
+{
+ "nombre": "mal-formado",
+ "descripcion": "una tool inventada, argumentos que no son JSON, un campo de más y un CP de 4 dígitos",
+ "cliente": "cli-01",
+ "mensaje": "Quiero que el pedido A-1017 llegue a Calle 5 de Mayo 210, Puebla, Puebla, CP 7201.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "change_address",
+     "arguments": {
+      "order_id": "A-1017"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "update_shipping_address",
+     "arguments_crudos": "{\"order_id\": \"A-1017\", \"address\": "
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "update_shipping_address",
+     "arguments": {
+      "order_id": "A-1017",
+      "urgente": true,
+      "address": {
+       "street": "Calle 5 de Mayo 210",
+       "city": "Puebla",
+       "state": "Puebla",
+       "postal_code": "7201"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "content": "¿Me confirmas tu código postal? Tiene que tener 5 dígitos."
+  }
+ ]
+}

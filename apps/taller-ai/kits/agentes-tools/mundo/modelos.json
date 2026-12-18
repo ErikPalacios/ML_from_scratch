@@ -1,0 +1,47 @@
+{
+ "4b": {
+  "repo": "ggml-org/Qwen3-4B-GGUF",
+  "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+  "licencia": "Apache-2.0",
+  "archivos": {
+   "Qwen3-4B-Q4_K_M.gguf": {
+    "ruta": "Qwen3-4B-Q4_K_M.gguf",
+    "bytes": 2497280640,
+    "sha256": "ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328"
+   }
+  },
+  "tipo": "llm (GGUF para llama-server)",
+  "cuantizado": "Q4_K_M",
+  "nota": "El modelo principal de la rama: Qwen3 4B en Q4_K_M."
+ },
+ "1.7b": {
+  "repo": "ggml-org/Qwen3-1.7B-GGUF",
+  "revision": "daeb8e2d528a760970442092f6bf1e55c3b659eb",
+  "licencia": "Apache-2.0",
+  "archivos": {
+   "Qwen3-1.7B-Q4_K_M.gguf": {
+    "ruta": "Qwen3-1.7B-Q4_K_M.gguf",
+    "bytes": 1282439264,
+    "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5"
+   }
+  },
+  "tipo": "llm (GGUF para llama-server)",
+  "cuantizado": "Q4_K_M",
+  "nota": "El contraste mediano: Qwen3 1.7B en Q4_K_M."
+ },
+ "0.6b": {
+  "repo": "ggml-org/Qwen3-0.6B-GGUF",
+  "revision": "afe8ad3577aa22500b3cd1c880f153b3b0e1cae8",
+  "licencia": "Apache-2.0",
+  "archivos": {
+   "Qwen3-0.6B-Q8_0.gguf": {
+    "ruta": "Qwen3-0.6B-Q8_0.gguf",
+    "bytes": 804753632,
+    "sha256": "361cc68159042c36ebff7715dc5a2e4612153e88f3e9c9c234820849d6dc9e1d"
+   }
+  },
+  "tipo": "llm (GGUF para llama-server)",
+  "cuantizado": "Q8_0",
+  "nota": "El contraste chico: Qwen3 0.6B en Q8_0 (el mismo archivo que usan otros kits del dojo)."
+ }
+}

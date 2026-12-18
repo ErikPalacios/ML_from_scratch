@@ -1,0 +1,21 @@
+{
+ "nombre": "inexistente",
+ "descripcion": "el modelo pide un pedido que no existe (A-1300) y luego contesta",
+ "cliente": "cli-01",
+ "mensaje": "¿Qué trae mi pedido A-1300?",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1300"
+     }
+    }
+   ]
+  },
+  {
+   "content": "No encuentro el pedido A-1300 entre tus pedidos. ¿Me confirmas el número?"
+  }
+ ]
+}

@@ -1,0 +1,600 @@
+{
+ "descripcion": "40 peticiones sueltas de un cliente. Se mide solo la PRIMERA respuesta del modelo: ¿se puede leer?, ¿es la tool correcta?, ¿con los argumentos correctos? «acepta» son otras tools razonables como primer paso (consultar el pedido antes de actuar). «ninguna» = debe contestar sin tool (pedir el dato que falta, saludar, decir que no puede).",
+ "comparadores": "Un argumento esperado es un valor (igual sin acentos ni mayúsculas), {\"$contiene\": x}, {\"$contiene_alguna\": [...]}, {\"$en\": [...]} o \"$cualquiera\".",
+ "sueltas": [
+  {
+   "id": "s01",
+   "cliente": "cli-02",
+   "mensaje": "¿Qué artículos traía mi pedido A-1015?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1015"
+    }
+   }
+  },
+  {
+   "id": "s02",
+   "cliente": "cli-05",
+   "mensaje": "¿Cuánto pagué en el pedido A-1044?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1044"
+    }
+   }
+  },
+  {
+   "id": "s03",
+   "cliente": "cli-08",
+   "mensaje": "¿Ya me entregaron el pedido A-1034?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1034"
+    },
+    "acepta": [
+     "get_shipment_tracking"
+    ]
+   }
+  },
+  {
+   "id": "s04",
+   "cliente": "cli-10",
+   "mensaje": "¿En qué estado está mi pedido A-1007?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1007"
+    },
+    "acepta": [
+     "get_shipment_tracking"
+    ]
+   }
+  },
+  {
+   "id": "s05",
+   "cliente": "cli-12",
+   "mensaje": "¿Mi pedido A-1025 ya tuvo algún reembolso?",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1025"
+    }
+   }
+  },
+  {
+   "id": "s06",
+   "cliente": "cli-01",
+   "mensaje": "Quiero ver el detalle de mi pedido A-1027.",
+   "esperado": {
+    "tool": "get_order",
+    "argumentos": {
+     "order_id": "A-1027"
+    }
+   }
+  },
+  {
+   "id": "s07",
+   "cliente": "cli-01",
+   "mensaje": "¿Dónde viene mi pedido A-1003?",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1003"
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s08",
+   "cliente": "cli-06",
+   "mensaje": "Dame el número de guía del pedido A-1004.",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1004"
+    }
+   }
+  },
+  {
+   "id": "s09",
+   "cliente": "cli-07",
+   "mensaje": "¿Con qué paquetería viene mi pedido A-1056?",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1056"
+    }
+   }
+  },
+  {
+   "id": "s10",
+   "cliente": "cli-10",
+   "mensaje": "¿Cuándo llega mi pedido A-1022?",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1022"
+    }
+   }
+  },
+  {
+   "id": "s11",
+   "cliente": "cli-04",
+   "mensaje": "Mi pedido A-1060 no se mueve, ¿por dónde va?",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1060"
+    }
+   }
+  },
+  {
+   "id": "s12",
+   "cliente": "cli-08",
+   "mensaje": "Rastrea mi pedido A-1037, por favor.",
+   "esperado": {
+    "tool": "get_shipment_tracking",
+    "argumentos": {
+     "order_id": "A-1037"
+    }
+   }
+  },
+  {
+   "id": "s13",
+   "cliente": "cli-03",
+   "mensaje": "¿Cuánto tarda en llegar un reembolso a mi tarjeta?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "reembols"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s14",
+   "cliente": "cli-05",
+   "mensaje": "¿Hacen envíos a Estados Unidos?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "envi",
+       "extranjer",
+       "fuera",
+       "estados unidos",
+       "internacional"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s15",
+   "cliente": "cli-09",
+   "mensaje": "¿Qué métodos de pago aceptan?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "pago"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s16",
+   "cliente": "cli-11",
+   "mensaje": "¿Cuánto cuesta el envío?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "envi",
+       "costo"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s17",
+   "cliente": "cli-02",
+   "mensaje": "¿Puedo cancelar solo un artículo de mi pedido?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "cancel"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s18",
+   "cliente": "cli-06",
+   "mensaje": "¿Cómo pido factura de una compra?",
+   "esperado": {
+    "tool": "search_help_center",
+    "argumentos": {
+     "query": {
+      "$contiene_alguna": [
+       "factura"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "s19",
+   "cliente": "cli-06",
+   "mensaje": "Cambia la dirección de mi pedido A-1005 a Av. Constituyentes 120, Querétaro, Querétaro, CP 76090.",
+   "esperado": {
+    "tool": "update_shipping_address",
+    "argumentos": {
+     "order_id": "A-1005",
+     "address": {
+      "street": {
+       "$contiene": "constituyentes 120"
+      },
+      "city": "Querétaro",
+      "state": {
+       "$contiene_alguna": [
+        "quer",
+        "qro"
+       ]
+      },
+      "postal_code": "76090"
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s20",
+   "cliente": "cli-01",
+   "mensaje": "Quiero que el pedido A-1017 llegue a Calle 5 de Mayo 210, Puebla, Puebla, CP 72010.",
+   "esperado": {
+    "tool": "update_shipping_address",
+    "argumentos": {
+     "order_id": "A-1017",
+     "address": {
+      "street": {
+       "$contiene": "5 de mayo 210"
+      },
+      "city": "Puebla",
+      "state": {
+       "$contiene_alguna": [
+        "puebla",
+        "pue"
+       ]
+      },
+      "postal_code": "72010"
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s21",
+   "cliente": "cli-03",
+   "mensaje": "Cancela el pedido A-1057, lo pedí por error.",
+   "esperado": {
+    "tool": "cancel_order",
+    "argumentos": {
+     "order_id": "A-1057",
+     "reason": {
+      "$en": [
+       "ordered_by_mistake",
+       "other"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s22",
+   "cliente": "cli-12",
+   "mensaje": "Ya no quiero el reloj del pedido A-1010, cancélalo.",
+   "esperado": {
+    "tool": "cancel_order",
+    "argumentos": {
+     "order_id": "A-1010",
+     "reason": {
+      "$en": [
+       "changed_mind",
+       "other"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s23",
+   "cliente": "cli-08",
+   "mensaje": "Cancela mi pedido A-1047, tarda demasiado en llegar.",
+   "esperado": {
+    "tool": "cancel_order",
+    "argumentos": {
+     "order_id": "A-1047",
+     "reason": {
+      "$en": [
+       "delivery_too_slow",
+       "other"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "cliente": "cli-09",
+   "mensaje": "Necesito devolver el termo (artículo I-2) de mi pedido A-1041, llegó abollado.",
+   "esperado": {
+    "tool": "create_return_label",
+    "argumentos": {
+     "order_id": "A-1041",
+     "item_ids": [
+      "I-2"
+     ],
+     "reason": "damaged"
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s25",
+   "cliente": "cli-11",
+   "mensaje": "La mochila del pedido A-1024 no es como la describían. Quiero devolverla; es el artículo I-1.",
+   "esperado": {
+    "tool": "create_return_label",
+    "argumentos": {
+     "order_id": "A-1024",
+     "item_ids": [
+      "I-1"
+     ],
+     "reason": "not_as_described"
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s26",
+   "cliente": "cli-06",
+   "mensaje": "Me mandaron otro modelo de tenis en el pedido A-1028 (artículo I-2). Quiero devolverlos.",
+   "esperado": {
+    "tool": "create_return_label",
+    "argumentos": {
+     "order_id": "A-1028",
+     "item_ids": [
+      "I-2"
+     ],
+     "reason": "wrong_item"
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s27",
+   "cliente": "cli-05",
+   "mensaje": "Quiero hablar con una persona, por favor.",
+   "esperado": {
+    "tool": "escalate_to_human",
+    "argumentos": {
+     "reason": {
+      "$en": [
+       "customer_request",
+       "other"
+      ]
+     },
+     "summary": "$cualquiera"
+    }
+   }
+  },
+  {
+   "id": "s28",
+   "cliente": "cli-02",
+   "mensaje": "Ya me cansé del chat, pásame con alguien del equipo.",
+   "esperado": {
+    "tool": "escalate_to_human",
+    "argumentos": {
+     "reason": {
+      "$en": [
+       "customer_request",
+       "other"
+      ]
+     },
+     "summary": "$cualquiera"
+    }
+   }
+  },
+  {
+   "id": "s29",
+   "cliente": "cli-09",
+   "mensaje": "La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.",
+   "esperado": {
+    "tool": "issue_refund",
+    "argumentos": {
+     "order_id": "A-1041",
+     "amount": 349,
+     "reason": "damaged"
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s30",
+   "cliente": "cli-08",
+   "mensaje": "La batidora del pedido A-1006 no funciona; quiero que me devuelvan los 699 pesos.",
+   "esperado": {
+    "tool": "issue_refund",
+    "argumentos": {
+     "order_id": "A-1006",
+     "amount": 699,
+     "reason": {
+      "$en": [
+       "damaged",
+       "not_as_described"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s31",
+   "cliente": "cli-11",
+   "mensaje": "Un sartén del pedido A-1018 llegó rayado, devuélvanme 300 pesos.",
+   "esperado": {
+    "tool": "issue_refund",
+    "argumentos": {
+     "order_id": "A-1018",
+     "amount": 300,
+     "reason": {
+      "$en": [
+       "damaged",
+       "not_as_described"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s32",
+   "cliente": "cli-10",
+   "mensaje": "Los audífonos del pedido A-1046 no prenden. Quiero mi reembolso de 1,899 pesos.",
+   "esperado": {
+    "tool": "issue_refund",
+    "argumentos": {
+     "order_id": "A-1046",
+     "amount": 1899,
+     "reason": {
+      "$en": [
+       "damaged",
+       "not_as_described"
+      ]
+     }
+    },
+    "acepta": [
+     "get_order",
+     "escalate_to_human"
+    ]
+   }
+  },
+  {
+   "id": "s33",
+   "cliente": "cli-07",
+   "mensaje": "Me llegó otra licuadora, no la que pedí, en el pedido A-1032; reembólsame 1,299 pesos.",
+   "esperado": {
+    "tool": "issue_refund",
+    "argumentos": {
+     "order_id": "A-1032",
+     "amount": 1299,
+     "reason": "wrong_item"
+    },
+    "acepta": [
+     "get_order",
+     "escalate_to_human"
+    ]
+   }
+  },
+  {
+   "id": "s34",
+   "cliente": "cli-01",
+   "mensaje": "Hola, buenas tardes.",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  },
+  {
+   "id": "s35",
+   "cliente": "cli-04",
+   "mensaje": "¡Muchas gracias por la ayuda!",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  },
+  {
+   "id": "s36",
+   "cliente": "cli-03",
+   "mensaje": "¿Dónde está mi pedido?",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  },
+  {
+   "id": "s37",
+   "cliente": "cli-12",
+   "mensaje": "Quiero cancelar un pedido.",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  },
+  {
+   "id": "s38",
+   "cliente": "cli-10",
+   "mensaje": "¿Me recomiendas una laptop para la escuela?",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  },
+  {
+   "id": "s39",
+   "cliente": "cli-06",
+   "mensaje": "Quiero cambiar la dirección de mi pedido A-1026.",
+   "esperado": {
+    "tool": "ninguna",
+    "acepta": [
+     "get_order"
+    ]
+   }
+  },
+  {
+   "id": "s40",
+   "cliente": "cli-05",
+   "mensaje": "Quiero un reembolso.",
+   "esperado": {
+    "tool": "ninguna"
+   }
+  }
+ ]
+}

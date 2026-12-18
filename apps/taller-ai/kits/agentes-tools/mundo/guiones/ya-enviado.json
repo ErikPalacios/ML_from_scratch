@@ -1,0 +1,27 @@
+{
+ "nombre": "ya-enviado",
+ "descripcion": "el modelo intenta cambiar la dirección de un pedido que ya salió (A-1003)",
+ "cliente": "cli-01",
+ "mensaje": "Cambia la dirección de mi pedido A-1003 a Calle 5 de Mayo 210, Puebla, Puebla, CP 72010.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "update_shipping_address",
+     "arguments": {
+      "order_id": "A-1003",
+      "address": {
+       "street": "Calle 5 de Mayo 210",
+       "city": "Puebla",
+       "state": "Puebla",
+       "postal_code": "72010"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1003 ya salió, así que ya no puedo cambiar la dirección."
+  }
+ ]
+}

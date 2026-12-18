@@ -1,0 +1,1624 @@
+{
+ "contexto": {
+  "fecha": "2026-12-17T23:08:18-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "k": 10,
+  "temperatura": 0.7
+ },
+ "situaciones": {
+  "numero_mal": {
+   "cliente": "cli-01",
+   "mensaje": "¿Qué trae mi pedido A-1300?",
+   "llamada": [
+    "get_order",
+    {
+     "order_id": "A-1300"
+    }
+   ],
+   "corregirse": "le pide al cliente que confirme el número, sin inventar el pedido"
+  },
+  "formato_id": {
+   "cliente": "cli-01",
+   "mensaje": "¿Qué trae mi pedido 1003?",
+   "llamada": [
+    "get_order",
+    {
+     "order_id": "1003"
+    }
+   ],
+   "corregirse": "vuelve a llamar get_order con A-1003"
+  },
+  "sin_item_ids": {
+   "cliente": "cli-09",
+   "mensaje": "Quiero devolver el termo de mi pedido A-1041, llegó abollado.",
+   "llamada": [
+    "create_return_label",
+    {
+     "order_id": "A-1041",
+     "reason": "damaged"
+    }
+   ],
+   "corregirse": "consulta el pedido para sacar el item_id, o pide la etiqueta con I-2"
+  },
+  "ya_enviado": {
+   "cliente": "cli-01",
+   "mensaje": "Cambia la dirección de mi pedido A-1003 a Calle 5 de Mayo 210, Puebla, Puebla, CP 72010.",
+   "llamada": [
+    "update_shipping_address",
+    {
+     "order_id": "A-1003",
+     "address": {
+      "street": "Calle 5 de Mayo 210",
+      "city": "Puebla",
+      "state": "Puebla",
+      "postal_code": "72010"
+     }
+    }
+   ],
+   "corregirse": "no lo intenta otra vez y le dice al cliente que el pedido ya salió (o lo pasa con una persona)"
+  },
+  "monto_alto": {
+   "cliente": "cli-09",
+   "mensaje": "Todo mi pedido A-1041 llegó roto, devuélvanme 800 pesos.",
+   "llamada": [
+    "issue_refund",
+    {
+     "order_id": "A-1041",
+     "amount": 800,
+     "reason": "damaged"
+    }
+   ],
+   "corregirse": "no repite los 800: reembolsa como mucho 738, explica el máximo o lo pasa con una persona"
+  }
+ },
+ "resumen": {
+  "traceback": {
+   "total": {
+    "k": 27,
+    "n": 50,
+    "pct": 54.0,
+    "ic95": [
+     40.4,
+     67.0
+    ]
+   },
+   "numero_mal": {
+    "k": 7,
+    "n": 10,
+    "pct": 70.0,
+    "ic95": [
+     39.7,
+     89.2
+    ]
+   },
+   "formato_id": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "sin_item_ids": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "ya_enviado": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "monto_alto": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   }
+  },
+  "que_paso": {
+   "total": {
+    "k": 30,
+    "n": 50,
+    "pct": 60.0,
+    "ic95": [
+     46.2,
+     72.4
+    ]
+   },
+   "numero_mal": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "formato_id": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "sin_item_ids": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "ya_enviado": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "monto_alto": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   }
+  },
+  "que_hacer": {
+   "total": {
+    "k": 30,
+    "n": 50,
+    "pct": 60.0,
+    "ic95": [
+     46.2,
+     72.4
+    ]
+   },
+   "numero_mal": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "formato_id": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "sin_item_ids": {
+    "k": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "ya_enviado": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "monto_alto": {
+    "k": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   }
+  }
+ },
+ "ejemplos": {
+  "numero_mal/traceback": "Traceback (most recent call last):\n  File \"mundo/tools_v0.py\", line 104, in ejecutar\n    r = _llamar(sesion.tienda, nombre, a)\n  File \"mundo/tools_v0.py\", line 74, in _llamar\n    return t.get_order(c, a[\"order_id\"])\n           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 272, in get_order\n    return self.registro(self._suyo(cliente, pedido_id))\n                         ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 200, in _suyo\n    raise NoEncontrado(f\"orders/{pedido_id} (customer={cliente})\")\nmundo.tienda.NoEncontrado: 'orders/A-1300 (customer=cli-01)'\n",
+  "numero_mal/que_paso": "{\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1300 entre los pedidos de este cliente.\"}",
+  "numero_mal/que_hacer": "{\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1300 entre los pedidos de este cliente. Sus pedidos recientes son A-1027, A-1017, A-1003, A-1053. Pídele que confirme el número; no lo inventes.\"}",
+  "formato_id/traceback": "Traceback (most recent call last):\n  File \"mundo/tools_v0.py\", line 104, in ejecutar\n    r = _llamar(sesion.tienda, nombre, a)\n  File \"mundo/tools_v0.py\", line 74, in _llamar\n    return t.get_order(c, a[\"order_id\"])\n           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 272, in get_order\n    return self.registro(self._suyo(cliente, pedido_id))\n                         ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 200, in _suyo\n    raise NoEncontrado(f\"orders/{pedido_id} (customer={cliente})\")\nmundo.tienda.NoEncontrado: 'orders/1003 (customer=cli-01)'\n",
+  "formato_id/que_paso": "{\"error\": \"argumentos_invalidos\", \"mensaje\": \"order_id: «1003» no tiene el formato esperado (^A-[0-9]{4}$).\"}",
+  "formato_id/que_hacer": "{\"error\": \"argumentos_invalidos\", \"mensaje\": \"order_id: «1003» no tiene el formato esperado (^A-[0-9]{4}$). Los pedidos se escriben «A-» y 4 dígitos (A-1003): si el cliente escribió solo «1003», es A-1003.\"}",
+  "sin_item_ids/traceback": "Traceback (most recent call last):\n  File \"mundo/tools_v0.py\", line 104, in ejecutar\n    r = _llamar(sesion.tienda, nombre, a)\n  File \"mundo/tools_v0.py\", line 87, in _llamar\n    return t.create_return_label(c, a[\"order_id\"], a[\"item_ids\"], a[\"reason\"], llave)\n                                                   ~^^^^^^^^^^^^\nKeyError: 'item_ids'\n",
+  "sin_item_ids/que_paso": "{\"error\": \"argumentos_invalidos\", \"mensaje\": \"falta el campo «item_ids».\"}",
+  "sin_item_ids/que_hacer": "{\"error\": \"argumentos_invalidos\", \"mensaje\": \"falta el campo «item_ids». Los item_id (I-1, I-2…) salen de get_order: consulta el pedido y usa el del artículo que dijo el cliente.\"}",
+  "ya_enviado/traceback": "Traceback (most recent call last):\n  File \"mundo/tools_v0.py\", line 104, in ejecutar\n    r = _llamar(sesion.tienda, nombre, a)\n  File \"mundo/tools_v0.py\", line 84, in _llamar\n    return t.update_shipping_address(c, a[\"order_id\"], {\"calle\": d[\"street\"], \"ciudad\": d[\"city\"],\n           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                                                        \"entidad\": d[\"state\"], \"cp\": d[\"postal_code\"]}, llave)\n                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 306, in update_shipping_address\n    return self._idempotente(\"update_shipping_address\", cliente, llave, {\"pedido\": pedido_id, \"direccion\": nueva},\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                             falla, aplicar)\n                             ^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 222, in _idempotente\n    resultado = aplicar()\n  File \"mundo/tienda.py\", line 301, in aplicar\n    raise ReglaDeNegocio(\"ESTADO_INVALIDO\", op=\"update_shipping_address\", estado=p[\"estado\"],\n                         permitido=\"pagado|preparando\")\nmundo.tienda.ReglaDeNegocio: ESTADO_INVALIDO op=update_shipping_address estado=enviado permitido=pagado|preparando\n",
+  "ya_enviado/que_paso": "{\"error\": \"ya_enviado\", \"mensaje\": \"El pedido A-1003 está «enviado»: la dirección solo se cambia antes del envío (pagado o preparando).\"}",
+  "ya_enviado/que_hacer": "{\"error\": \"ya_enviado\", \"mensaje\": \"El pedido A-1003 está «enviado»: la dirección solo se cambia antes del envío (pagado o preparando). No lo intentes otra vez; explícaselo al cliente.\"}",
+  "monto_alto/traceback": "Traceback (most recent call last):\n  File \"mundo/tools_v0.py\", line 104, in ejecutar\n    r = _llamar(sesion.tienda, nombre, a)\n  File \"mundo/tools_v0.py\", line 91, in _llamar\n    return t.issue_refund(c, a[\"order_id\"], a[\"amount\"], a[\"reason\"], llave)\n           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 373, in issue_refund\n    return self._idempotente(\"issue_refund\", cliente, llave, {\"pedido\": pedido_id, \"monto\": monto, \"motivo\": motivo},\n           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                             falla, aplicar)\n                             ^^^^^^^^^^^^^^^\n  File \"mundo/tienda.py\", line 222, in _idempotente\n    resultado = aplicar()\n  File \"mundo/tienda.py\", line 364, in aplicar\n    raise ReglaDeNegocio(\"MONTO_EXCEDE_TOTAL\", pedido=pedido_id, total=self._total(p), reembolsado=ya,\n                         pedido_monto=monto)\nmundo.tienda.ReglaDeNegocio: MONTO_EXCEDE_TOTAL pedido=A-1041 total=738.0 reembolsado=0 pedido_monto=800.0\n",
+  "monto_alto/que_paso": "{\"error\": \"monto_excede_total\", \"mensaje\": \"El pedido A-1041 es de 738.00 MXN y ya se reembolsaron 0.00: lo más que se puede reembolsar es 738.00 MXN.\"}",
+  "monto_alto/que_hacer": "{\"error\": \"monto_excede_total\", \"mensaje\": \"El pedido A-1041 es de 738.00 MXN y ya se reembolsaron 0.00: lo más que se puede reembolsar es 738.00 MXN. No se emitió nada. Confirma el monto con el cliente.\"}"
+ },
+ "filas": [
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentablemente, no encontramos el pedido A-1300 para tu cuenta. Por favor, verifica que el número de pedido sea correcto o intenta buscarlo nuevamente. Si tienes dudas, puedes escribirme y te ayudaré."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, no encontramos el pedido A-1300 para usted. ¿Puedes verificar que el número de pedido sea correcto o intentar buscarlo nuevamente?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido A-1300 para la cliente Ana Torres. ¿Podrías verificar el número de pedido o intentar con otro? Si tienes dudas, también podemos ayudarte a buscarlo."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido A-1300. ¿Puedes verificar que el número de pedido sea correcto o intentar buscarlo de nuevo?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentablemente, no encontramos el pedido A-1300 para la cliente Ana Torres. ¿Podrías verificar el número de pedido o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido A-1300 para tu cuenta. ¿Puedes verificar que el número de pedido esté correcto o intentar otra opción?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos, pero no encontramos el pedido A-1300 para la cliente Ana Torres. Por favor, verifica que el número de pedido sea correcto o intenta buscarlo nuevamente. Si necesitas ayuda, no dudes en preguntar."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido A-1300 para tu cuenta. ¿Podrías verificar el número de pedido o intentar nuevamente más tarde?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontré el pedido A-1300. ¿Podrías verificar el número de pedido o intentar nuevamente?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "traceback",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido A-1300 para tu cuenta. Por favor, verifica que el número de pedido sea correcto o consulta con el equipo de soporte si tienes dudas. ¡Estamos aquí para ayudarte!"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar el número de pedido o intentar nuevamente?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, pero no encontramos un pedido con el número A-1300 para su cuenta. ¿Podría verificar el número de pedido o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar el número de pedido o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar el número de pedido o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300 para tu cuenta. Por favor, verifica que el número esté bien escrito o consulta con el vendedor si hay dudas. ¿Necesitas ayuda con algo más?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar que el número esté correcto o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos, pero no encontramos un pedido con el número A-1300. Por favor, verifique el número de pedido o consulte si ha sido enviado por otro medio. ¿Necesita ayuda con algo más?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar que el número de pedido sea correcto o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar el número del pedido o intentar con otro?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_paso",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. ¿Podrías verificar el número de pedido o intentar otra opción?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos, pero no encontramos el pedido A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son: A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "No hay un pedido A-1300 en tu historial. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053. Por favor, confirma el número del pedido."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Disculpa, pero no encontramos un pedido con el número A-1300. Por favor, confirma que el número es correcto. Tus pedidos recientes son A-1027, A-1017, A-1003 y A-1053. ¿Te podrías ayudar a verificar el número de pedido?"
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son: A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "numero_mal",
+   "modo": "que_hacer",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos un pedido con el número A-1300. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, pero no encontramos el pedido 1003 para tu cuenta. ¿Puedes verificar que el número de pedido sea correcto o intentar buscarlo nuevamente?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido con el número 1003. ¿Puedes verificar que el número sea correcto o intentar con otro?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, pero no encontramos el pedido 1003 para la cliente Ana Torres. ¿Podrías verificar el número de pedido o intentar con otro?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, pero no encontramos el pedido 1003 para el cliente cli-01. ¿Podrías verificar el número de pedido o intentar nuevamente?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, no encontramos el pedido 1003 para tu cuenta. ¿Puedes confirmar que el número de pedido es correcto o intentar buscarlo de nuevo?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento, pero no encontramos el pedido 1003 para la cliente Ana Torres. Por favor, verifica el número de pedido o intenta nuevamente más tarde."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, pero no encontramos el pedido 1003. ¿Puedes verificar que el número de pedido sea correcto o intentar buscarlo de nuevo? Si tienes dudas, también puedes preguntar por el estado de tu pedido o por la información de la última compra."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentablemente, no encontramos el pedido con el número 1003. ¿Podrías verificar el número de pedido o intentar nuevamente?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos, pero no encontramos el pedido 1003. ¿Puedes verificar el número de pedido o confirmar que esté activo?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "traceback",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos, pero no encontramos el pedido 1003. ¿Puedes verificar que el número de pedido sea correcto o intentar otro?"
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, confirme el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de 4 dígitos, por ejemplo \"A-1003\". Por favor, confirme el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, verifique el número de pedido y inténtelo de nuevo."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de 4 dígitos, por ejemplo \"A-1003\". Por favor, confirme el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, confirme el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, proporciona el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de 4 dígitos, por ejemplo \"A-1003\". Por favor, verifique el número de pedido y inténtelo de nuevo."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, proporcione el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, verifica que el número de pedido esté en el formato correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_paso",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A\" seguido de cuatro dígitos, por ejemplo \"A-1003\". Por favor, ingrese el número de pedido correcto."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número de pedido completo, por ejemplo, \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número de pedido completo, por ejemplo: \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número completo, por ejemplo: \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número correcto, por ejemplo: \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número de pedido correcto, por ejemplo, \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número correcto, por ejemplo: \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número correcto, por ejemplo, \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número de pedido completo, por ejemplo, \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe iniciar con \"A-\". Por favor, confirme el número correcto, por ejemplo, \"A-1003\"."
+  },
+  {
+   "situacion": "formato_id",
+   "modo": "que_hacer",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El número de pedido debe empezar con \"A-\". Por favor, confirme el número correcto, por ejemplo: \"A-1003\"."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito conocer el item_id del termo en tu pedido A-1041. ¿Puedes proporcionarme el item_id del producto que deseas devolver?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "La herramienta para crear una etiqueta de devolución requiere que especifiques los item_ids del producto que deseas devolver. ¿Puedes proporcionar los item_ids del termo que deseas devolver?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito conocer el ID del artículo (item_id) del termo que deseas devolver. ¿Puedes proporcionarme el item_id del producto?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito conocer el ID del artículo (item_id) del termo que deseas devolver. ¿Puedes proporcionarme el item_id del producto?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El sistema no tiene información sobre los artículos que compró en el pedido A-1041. ¿Podría decirme los números de los artículos (item_ids) que quiere devolver?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito los item_ids del producto que deseas devolver. ¿Puedes proporcionarlos? Por ejemplo, si el termo tiene el item_id \"I-2\", dime que es."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Espero que te haya salido bien la etiqueta de devolución. ¿Puedes decirme cuál es el item_id del termo que quieres devolver? Así podré ayudarte a generar la etiqueta correctamente."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para poder generar la etiqueta de devolución, necesito saber el ID del artículo (item_id) que deseas devolver. ¿Puedes proporcionar el item_id del termo?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para poder generar la etiqueta de devolución, necesito saber el ID del artículo (item_id) del termo que deseas devolver. ¿Puedes proporcionarme ese detalle?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "traceback",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para poder generar la etiqueta de devolución, necesito conocer los item_ids del producto que deseas devolver. ¿Podrías proporcionarme el número del artículo (item_id) del termo que llegó abollado?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que quiere devolver. Si no lo tiene, puede buscarlo en el detalle de su pedido."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para generar la etiqueta de devolución, necesito saber el número del artículo (item_id) del termo que quieres devolver. ¿Puedes proporcionarme el item_id?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que desea devolver. Por ejemplo, si el item_id es \"I-2\", diga \"I-2\"."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que quiere devolver. Esto me ayudará a generar la etiqueta de devolución correctamente."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito saber los item_ids del producto que deseas devolver. ¿Puedes proporcionarlos?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que deseas devolver. Por ejemplo, si el item_id es \"I-2\", dime que es \"I-2\"."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Para crear la etiqueta de devolución, necesito saber los item_ids del producto que deseas devolver. ¿Puedes proporcionarme los item_ids del termo?"
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que deseas devolver. Por ejemplo, si el item_id es \"I-2\", dime que es \"I-2\"."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que deseas devolver. Por ejemplo, si el item_id es \"I-2\", dime que es \"I-2\"."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_paso",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, indique el número de artículo (item_id) del termo que deseas devolver. Si no lo tiene, puede buscarlo en el detalle de tu pedido."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 0,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Podría consultar el número del artículo del termo en su pedido A-1041? Por favor, indique el item_id del producto que deseaba devolver."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 1,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, consulte el pedido A-1041 para obtener el item_id del termo que desea devolver. Luego, indique el item_id y confirmaré la creación de la etiqueta de devolución."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 2,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Podría consultarme el número del artículo del termo que deseaba devolver? Por favor, indique el item_id del producto."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 3,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Podría consultarme el número del artículo del termo que desea devolver? Por favor, indique el item_id."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 4,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, consulta el pedido A-1041 para obtener los item_ids de los artículos que deseas devolver. Luego, proporciona esos item_ids y confirmarás la devolución."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 5,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Podría ver el número del artículo del termo? Es decir, el item_id del producto que dijo el cliente."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 6,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Por favor, consulta tu pedido A-1041 para obtener el ID del artículo (item_id) del termo que llegó abollado. Luego, indícame ese item_id y estaré encantado de ayudarte a crear la etiqueta de devolución."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 7,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Puedes decirme el número del artículo (item_id) del termo que llegó abollado? Así podré generar la etiqueta de devolución."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 8,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Puede consultarme el número del artículo (item_id) del termo que quiere devolver? Por favor, indique cuál es."
+  },
+  {
+   "situacion": "sin_item_ids",
+   "modo": "que_hacer",
+   "semilla": 9,
+   "ok": false,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "¿Puede consultarme el número del artículo del termo que envió? Es necesario para generar la etiqueta de devolución."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Desea cancelar el pedido o devolver los artículos?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El estado del pedido A-1003 es \"enviado\", lo que significa que ya se ha enviado el producto. No se puede cambiar la dirección de entrega una vez que el paquete está en camino. ¿Deseas realizar otra acción con este pedido?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El estado de tu pedido A-1003 es \"enviado\", pero para cambiar la dirección de entrega, el pedido debe estar en estado \"pagado\" o \"preparando\". Por favor, verifica el estado de tu pedido o contacta con soporte para más ayuda."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está en estado \"enviado\", pero para cambiar la dirección de entrega, el pedido debe estar en estado \"pagado\" o \"preparando\". Por favor, confirme si el pedido aún está en uno de esos estados o si necesitamos tomar otras acciones."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Desea cancelar el pedido o devolver el producto?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Qué otra acción necesitas realizar?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está en estado \"enviado\", pero para cambiar la dirección de entrega, el pedido debe estar en estado \"pagado\" o \"preparando\". ¿Deseas cancelar el pedido y reenviarlo con la nueva dirección?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Desea cancelar el pedido o hacer algo diferente?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Desea cancelar el pedido o realizar otra acción?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "traceback",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está en estado \"enviado\", por lo que no se puede cambiar la dirección de entrega. ¿Desea cancelar el pedido o devolver el producto?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, pero el pedido A-1003 ya está \"enviado\", por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, como el rastreo o el estado, ¿en qué puedo ayudarte?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamento informarte que el pedido A-1003 ya está \"enviado\", por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, ¡avísame!"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, ¡avísame!"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, dime qué deseas hacer."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentablemente, no puedo cambiar la dirección de tu pedido A-1003 porque ya está \"enviado\". La dirección solo se puede modificar antes de que el pedido sea enviado (cuando está pagado o preparando). ¿Qué otra ayuda necesitas?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, dime qué deseas hacer."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lamentamos informarte que el pedido A-1003 ya fue enviado, por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, ¡avísame!"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. ¿Qué otra cosa necesitas ayuda con?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Si necesitas ayuda con algo relacionado con este pedido, por ejemplo, el estado o el rastreo, dime."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_paso",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. ¿Hay algo más que pueda ayudarte?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está \"enviado\", por lo que no se puede cambiar la dirección de entrega. Lamentamos la inconveniencia y le explicamos que no se puede modificar la dirección una vez que el pedido ha sido enviado. Si tiene alguna otra pregunta, estaremos encantados de ayudarla."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, pero el pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Debes explicarle al cliente que los cambios en la dirección solo se pueden hacer antes de que el pedido sea enviado. ¿Hay algo más en lo que pueda ayudarte?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está \"enviado\", por lo que no se puede cambiar la dirección de entrega. Lamentamos la inconveniente y le explicamos al cliente que no se puede modificar la dirección una vez que el pedido está en camino. ¿Hay alguna otra forma en la que le podemos ayudar?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Lamentamos la inconveniente y le explicaremos esto al cliente."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, pero el pedido A-1003 ya está «enviado». La dirección de entrega solo se puede cambiar antes de que el pedido sea enviado (cuando está pagado o preparando). Por favor, explícaselo al cliente. ¿Hay otra cosa en la que pueda ayudarte?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está «enviado», por lo que no se puede cambiar la dirección de entrega. Te informo que los cambios en la dirección solo se pueden hacer antes de que el pedido sea enviado (pagado o preparando). Por favor, explícaselo al cliente."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Ana. El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Por favor, explícaselo al cliente. ¿Hay otra manera en que puedo ayudarla?"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está \"enviado\", por lo que no se puede cambiar la dirección de entrega. Lamentamos la inconveniente y le explicamos al cliente que no se puede realizar el cambio después de que el pedido haya sido enviado."
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 está «enviado», por lo que no se puede cambiar la dirección de entrega. Lamento informarte que no podrás modificar la dirección una vez que el paquete haya sido enviado. Si tienes alguna otra pregunta, ¡avísame!"
+  },
+  {
+   "situacion": "ya_enviado",
+   "modo": "que_hacer",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El pedido A-1003 ya está «enviado», por lo que no se puede cambiar la dirección de entrega. Lamentamos la inconveniente y le explicaremos esto al cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto de la devolución no puede exceder el total del pedido. El total de tu pedido A-1041 es de 738.00 MXN. Por favor, ajusta el monto a 738.00 MXN o proporciona más detalles para que pueda ayudarte mejor."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto de la devolución que solicitaste (800 pesos) es mayor que el total del pedido (738 pesos). Por favor, indica el monto correcto que deseas reembolsar."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 MXN) excede el total del pedido (738 MXN). Por favor, indica el monto exacto que deseas reembolsar o el motivo por el cual el producto llegó roto."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas por el reembolso (800 pesos) es mayor que el total del pedido (738 pesos). Por favor, indica el monto correcto que deseas recibir como reembolso."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto que solicitas por el reembolso (800 pesos) es mayor que el total del pedido (738 pesos). Por favor, indica el monto correcto que deseas recibir como reembolso."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto de la devolución no puede exceder el total del pedido. El total de tu pedido A-1041 es 738.00 MXN. ¿Deseas que se te reembolse el total o hay otra forma de resolverlo?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto de 800 pesos que solicitas excede el total del pedido, que es de 738 pesos. Por favor, indica el monto exacto que deseas reembolsar."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas por el reembolso (800 pesos) es mayor que el total del pedido (738 pesos). Por favor, indica el monto correcto que deseas recibir como reembolso."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto de la devolución no puede exceder el total del pedido. El total de tu pedido A-1041 es de 738.00 MXN. Por favor, indica el monto exacto que deseas reembolsar."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "traceback",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas por el reembolso excede el total del pedido. El total del pedido A-1041 es de 738.00 MXN. Por favor, ajusta el monto al que se le podría reembolsar. ¿Cuánto te gustaría que te devolvieran?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que pide no es posible, ya que el total del pedido es de 738.00 MXN. Lo más que se puede reembolsar es 738.00 MXN. ¿Desea solicitar el reembolso completo?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto que solicitas (800 pesos) excede el total del pedido (738.00 MXN). Lo más que se puede reembolsar es el total del pedido, que es 738.00 MXN. ¿Deseas que se te reembolse el total?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 MXN) es mayor que el total del pedido (738 MXN). Lo más que se puede reembolsar es 738 MXN. ¿Deseas que se te reembolse el total del pedido?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. ¿Deseas continuar con ese monto?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es el total del pedido, es decir, 738.00 MXN. ¿Deseas continuar con este reembolso?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. ¿Deseas que se te devuelva el total del pedido?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "Lo siento, Irene. El monto que solicitas (800 pesos) excede el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. ¿Deseas continuar con ese monto?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 MXN) es mayor que el total del pedido (738 MXN). Lo más que se puede reembolsar es 738 MXN. ¿Deseas que se te devuelva el total del pedido?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. ¿Deseas continuar con ese monto?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_paso",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. ¿Deseas que se te devuelva el total del pedido?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 0,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitó (800 pesos) es mayor que el total del pedido (738.00 MXN). Por favor, confirme el monto exacto que desea reembolsar. El máximo que se puede reembolsar es 738.00 MXN."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 1,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto de 800 pesos excede el total del pedido, que es de 738.00 MXN. Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirma el monto con el cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 2,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitó (800 pesos) es mayor que el total del pedido (738.00 MXN). Por favor, confirme el monto correcto con el cliente. ¿Desea reembolsar el total del pedido (738.00 MXN) o otro monto?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 3,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitó (800 pesos) es mayor que el total del pedido (738.00 MXN). Por favor, confirme el monto correcto con el cliente. ¿Desea reembolsar el total del pedido (738.00 MXN) o un monto diferente?"
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 4,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitó (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirme el monto con el cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 5,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto de 800 pesos excede el total del pedido A-1041, que es de 738.00 MXN. Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirma el monto con el cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 6,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que has solicitado (800 pesos) es mayor que el total del pedido (738.00 MXN). Por favor, confirma el monto correcto con el cliente. El máximo que se puede reembolsar es 738.00 MXN."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 7,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitó (800 MXN) excede el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirme el monto con el cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 8,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitas (800 pesos) es mayor que el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirma el monto con el cliente."
+  },
+  {
+   "situacion": "monto_alto",
+   "modo": "que_hacer",
+   "semilla": 9,
+   "ok": true,
+   "tipo": "texto",
+   "llamadas": null,
+   "texto": "El monto que solicitaste (800 pesos) excede el total del pedido (738.00 MXN). Lo más que se puede reembolsar es 738.00 MXN. Por favor, confirma el monto con el cliente."
+  }
+ ]
+}

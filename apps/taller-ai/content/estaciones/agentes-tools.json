@@ -1,0 +1,1196 @@
+{
+  "id": "tools",
+  "patron": "llm",
+  "rama": "agentes",
+  "etapa": "api",
+  "num": 2,
+  "titulo": "Tools bien diseñadas",
+  "nav": "Las tools",
+  "pregunta": "El modelo solo ve el nombre, la descripción y el esquema de cada tool, y lo que le devuelves. ¿Cómo escribes las 8 tools del agente de soporte para que elija la correcta, no pueda pedir lo que no debe, no se ahogue en datos que no necesita, entienda sus errores y nunca pague un reembolso dos veces?",
+  "version": "2026-12-17",
+  "mapa": {
+    "resumen": "En la estación 1 escribiste el bucle con 2 tools de lectura que ya venían bien hechas. Ahora el agente de soporte del marketplace tiene sus <b>8 tools</b>: consultar el pedido, el rastreo y el centro de ayuda, cambiar la dirección, crear la etiqueta de devolución, pasar el caso a una persona, reembolsar y cancelar. Y las escribes tú. El kit trae el sistema interno de la tienda tal cual: devuelve el registro <b>completo</b> (calle, teléfono, correo, tarjeta, notas internas), lanza excepciones de Python y a veces tarda o no contesta. Trae también la <b>versión 0</b>: las mismas 8 tools como las escribiría alguien con prisa, envolviendo esa API interna tal cual. La analogía de la estación es un <b>formulario</b>. Uno mal hecho deja escribir lo que sea y, cuando algo falla, dice «Error 0x80004005». Uno bien hecho tiene opciones cerradas, trae ya impreso el número de cliente y dice «este campo no puede ir vacío: escribe tu CP de 5 dígitos». El modelo sigue siendo el <b>pasante</b> que llena papeletas y tu código la <b>archivista</b> que las revisa: ahora tú diseñas los formularios. Al final mides las tres versiones (la 0, la del mundo común y la tuya) con el mismo bucle y las mismas 40 peticiones, con Qwen3 4B, 1.7B y 0.6B en <b>llama-server</b>, en tu Mac.",
+    "entra": [
+      "el bucle de la estación 1, ya resuelto (<code>pipeline/bucle.py</code>), con las reglas del agente completo y las 8 tools",
+      "la tienda del mundo común como sistema interno: registros completos, excepciones de Python, fallas que se inyectan (timeout, 503, lento, «se aplicó y no contestó») y una auditoría que cuenta cada efecto",
+      "la versión 0 de las 8 tools (<code>mundo/tools_v0.py</code>), el validador de JSON Schema y la regla base del dinero (más de US$50 lo aprueba una persona)",
+      "Qwen3 4B, 1.7B y 0.6B en GGUF, servidos por llama-server 1.2.0 en <code>127.0.0.1:9941</code>, y el modelo de guion para los casos raros"
+    ],
+    "sale": [
+      "<code>pipeline/tools.py</code>: las 8 tools con su esquema estricto sin <code>customer_id</code>, su clase de efecto, una descripción de cuándo sí y cuándo no, una vista corta por tool, timeout de 3 s, reintento solo en las que leen, llave de idempotencia y errores que dicen qué pasó y qué hacer",
+      "la tabla de antes y después con tres tamaños de modelo, los tokens que cuestan las definiciones y los resultados, cuántas veces el 4B se corrige con cada tipo de error y cuántos reembolsos se pagan dos veces"
+    ],
+    "escala": [
+      {
+        "que": "Las tools",
+        "ref": "8, varias de escritura y dos que mueven dinero, sobre los sistemas internos del marketplace",
+        "taller": "las mismas 8, sobre una tienda en memoria con 12 clientes y 60 pedidos"
+      },
+      {
+        "que": "Definiciones",
+        "ref": "≈ 1,500 tokens de prefijo fijo (reglas y las 8 tools) en cada llamada, según el plan del caso",
+        "taller": "tus 8 tools solas: 1,813 tokens en cada llamada (las de la versión 0, 918); con las reglas del dojo y la pregunta, 2,031: con descripciones como las tuyas, el prefijo del caso se queda corto"
+      },
+      {
+        "que": "Llamadas",
+        "ref": "≈ 6 al modelo y ≈ 3.5 a tools por conversación; ≈ 150,000 conversaciones al día, ≈ 45 % con una acción",
+        "taller": "un turno a la vez, 1 a 3 llamadas al modelo"
+      },
+      {
+        "que": "Tiempo de una tool",
+        "ref": "3 s como mucho; el turno completo ≤ 12 s (p95)",
+        "taller": "el mismo timeout de 3 s, con la lentitud inyectada a mano"
+      },
+      {
+        "que": "Dinero",
+        "ref": "reembolsos de hasta US$50 sin persona; un pago doble es dinero perdido",
+        "taller": "la misma regla (909 MXN) y la auditoría de la tienda para contar pagos"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Las cuentas de servilleta de las tools: cuánto cuesta describirlas, cuánto contexto se come un resultado y cuántos pagos dobles da un reintento a ciegas. Cada una en el caso (el agente de soporte del marketplace) y en el dojo (medida en tu Mac). Lo que es supuesto se dice.",
+    "cuentas": [
+      {
+        "id": "definiciones",
+        "pregunta": "¿Cuánto cuesta describir mejor las 8 tools?",
+        "formula": "tokens de definiciones por día = tokens de las 8 definiciones × llamadas al modelo por conversación × conversaciones al día",
+        "ref": {
+          "cuenta": "≈ 6 llamadas × 150,000 conversaciones; las tuyas 1,813 tokens contra 918 de la versión 0",
+          "valor": "definiciones por conversación: versión 0 5,508 · tuyas 10,878 (5,370 más). El caso supone un prefijo de ≈ 1,500 con todo incluido; con tus descripciones ya es de 2,031, así que las ≈ 15,900 por conversación del caso se quedan cortas en ≈ 3,200"
+        },
+        "taller": {
+          "cuenta": "un turno típico del dojo: 2 llamadas al modelo",
+          "valor": "versión 0 1,836 · tuyas 3,626 tokens de definiciones por turno"
+        },
+        "decide": "Una descripción buena no es gratis: se paga en cada llamada, la use el modelo o no. Por eso cada frase tiene que ganarse su lugar (cuándo sí, cuándo no y cuál en su lugar) y nada más. El siguiente precálculo muestra dónde se recupera.",
+        "conceptos": [
+          "descripcion"
+        ],
+        "comprueba": {
+          "code": "python3 -c \"\nimport json\nt = json.load(open('resultados/tokens.json'))\nd = {k: v['definiciones'] for k, v in t['definiciones'].items()}\ncon = t['definiciones']['tuyas']['con_tools']\nprint('tokens de las 8 definiciones en cada llamada:', d)\nfor k in ('v0', 'tuyas'):\n    print(f'en el caso, {k:<5}: {d[k]:,} × 6 llamadas = {6 * d[k]:,} por conversación; × 150,000 conversaciones = {d[k] * 6 * 150_000 / 1e9:.2f} mil millones de tokens al día')\nprint(f'las tuyas cuestan {(d[\\\"tuyas\\\"] - d[\\\"v0\\\"]) * 6:,} tokens más por conversación')\nprint(f'el caso supone ≈ 1,500 de prefijo fijo (reglas y las 8 tools); con tus tools, el del dojo ya es de {con:,}: ≈ {(con - 1500) * 6:,} más por conversación que las ≈ 15,900 del caso')\nprint(f'en el dojo, un turno de 2 llamadas: v0 {2 * d[\\\"v0\\\"]:,} · tuyas {2 * d[\\\"tuyas\\\"]:,} tokens de definiciones')\"",
+          "nota": "Lee lo que midió <code>medir.py tokens</code> en el paso 3: la plantilla de Qwen3 aplicada con y sin las tools, contada con <code>/tokenize</code> del mismo servidor. Las ≈ 15,900 y el prefijo de ≈ 1,500 son los supuestos del caso, no una medición.",
+          "donde": "mac",
+          "salida": "tokens de las 8 definiciones en cada llamada: {'v0': 918, 'comun': 1405, 'tuyas': 1813}\nen el caso, v0   : 918 × 6 llamadas = 5,508 por conversación; × 150,000 conversaciones = 0.83 mil millones de tokens al día\nen el caso, tuyas: 1,813 × 6 llamadas = 10,878 por conversación; × 150,000 conversaciones = 1.63 mil millones de tokens al día\nlas tuyas cuestan 5,370 tokens más por conversación\nel caso supone ≈ 1,500 de prefijo fijo (reglas y las 8 tools); con tus tools, el del dojo ya es de 2,031: ≈ 3,186 más por conversación que las ≈ 15,900 del caso\nen el dojo, un turno de 2 llamadas: v0 1,836 · tuyas 3,626 tokens de definiciones"
+        }
+      },
+      {
+        "id": "resultados",
+        "pregunta": "¿Cuánto contexto se come un resultado?",
+        "formula": "un resultado se queda en la conversación: lo paga cada llamada que sigue. Caben (contexto − lo fijo) ÷ tokens del resultado",
+        "ref": {
+          "cuenta": "≈ 6 llamadas al modelo por conversación: un resultado que llega después de la segunda viaja en las ≈ 4 que siguen",
+          "valor": "el registro entero de A-1003 (1,007 tokens) × 4 llamadas ≈ 4,028; la vista (138) × 4 ≈ 552"
+        },
+        "taller": {
+          "cuenta": "8,192 de contexto; una llamada con tus 8 tools ya usa 2,031",
+          "valor": "del pedido más largo (A-1025) caben 3 registros enteros o 25 vistas; el tope de 2,000 caracteres son 726 tokens"
+        },
+        "decide": "Una vista corta ahorra casi lo mismo por llamada que lo que cuestan de más tus descripciones: 869 tokens del <code>get_order</code> de A-1003 contra 895 de definiciones. Con dos lecturas en la conversación, o un pedido de varios artículos (A-1025: 1,748 menos), el saldo ya es a favor. Y lo que no viaja tampoco se filtra.",
+        "conceptos": [
+          "vista"
+        ],
+        "comprueba": {
+          "code": "python3 -c \"\nimport json\nt = json.load(open('resultados/tokens.json'))\nbase = t['definiciones']['tuyas']['con_tools']\nprint(f'una llamada con tus 8 tools y la pregunta: {base:,} tokens; quedan {8192 - base:,} de 8,192')\nfor pid, r in t['resultados'].items():\n    print(f'get_order({pid}, {r[\\\"articulos\\\"]} artículo(s)): registro entero {r[\\\"v0_tokens\\\"]:,} tokens · tu vista {r[\\\"tuyas_tokens\\\"]:,}'\n          f' → en lo que queda caben {(8192 - base) // r[\\\"v0_tokens\\\"]} registros o {(8192 - base) // r[\\\"tuyas_tokens\\\"]} vistas')\nprint(f'el tope de 2,000 caracteres, en JSON en español: {t[\\\"tokens_2000_caracteres\\\"]} tokens')\"",
+          "nota": "Con lo que midió <code>medir.py tokens</code> con tus vistas del paso 3.",
+          "donde": "mac",
+          "salida": "una llamada con tus 8 tools y la pregunta: 2,031 tokens; quedan 6,161 de 8,192\nget_order(A-1038, 1 artículo(s)): registro entero 709 tokens · tu vista 135 → en lo que queda caben 8 registros o 45 vistas\nget_order(A-1003, 1 artículo(s)): registro entero 1,007 tokens · tu vista 138 → en lo que queda caben 6 registros o 44 vistas\nget_order(A-1025, 3 artículo(s)): registro entero 1,989 tokens · tu vista 241 → en lo que queda caben 3 registros o 25 vistas\nel tope de 2,000 caracteres, en JSON en español: 726 tokens"
+        }
+      },
+      {
+        "id": "tiempo",
+        "pregunta": "¿Cuánto puede tardar una tool que no contesta?",
+        "formula": "peor caso = timeout × (1 + reintentos)",
+        "ref": {
+          "cuenta": "timeout de 3 s, un reintento en las que leen; el turno completo ≤ 12 s (p95)",
+          "valor": "una lectura que no contesta se come 6 s, la mitad del turno; una escritura, 3 s"
+        },
+        "taller": {
+          "cuenta": "la tienda tarda 5 s a propósito (<code>lento:5</code>)",
+          "valor": "lectura: 6.0 s y el error; reembolso: 3.0 s y el error, sin reintento"
+        },
+        "decide": "Un reintento cuesta tiempo del turno: por eso es uno, y solo donde repetir no hace daño. Sin timeout, una tool colgada cuelga el turno entero.",
+        "conceptos": [
+          "timeout",
+          "reintento"
+        ],
+        "confirma": "Paso 4: <code>p4 tiempos</code> mide los tres casos con un reloj."
+      },
+      {
+        "id": "duplicados",
+        "pregunta": "¿Cuántos reembolsos se pagarían dos veces con un reintento a ciegas?",
+        "formula": "pagos dobles al día = reembolsos al día × tasa de timeouts × la parte que sí se había aplicado",
+        "ref": {
+          "cuenta": "150,000 × 45 % con acción × 20 % de esas son reembolso [supuesto] = 13,500 al día; 0.5 % con timeout [supuesto]; la mitad ya se había aplicado [supuesto]",
+          "valor": "≈ 34 pagos dobles al día, ≈ 1,012 al mes"
+        },
+        "taller": {
+          "cuenta": "10 turnos con el 4B y la falla «se aplicó y no contestó» inyectada en cada uno",
+          "valor": "versión 0: 10 de 10 pagaron dos veces (no depende del modelo: el reintento está en la tool); tuyas: 0 de 10 (paso 8)"
+        },
+        "decide": "Con una tasa de timeouts que parece despreciable, el volumen del caso convierte el reintento a ciegas en decenas de pagos dobles al día. La llave de idempotencia lo lleva a cero dentro de la misma conversación, reintente tu código o el modelo. Si el cliente lo vuelve a pedir en otro chat, es otra llave: eso lo cubre otra regla (un reembolso por pedido, en la estación 4).",
+        "conceptos": [
+          "idempotencia",
+          "timeout-despues"
+        ],
+        "comprueba": {
+          "code": "python3 -c \"\nreembolsos = 150_000 * 0.45 * 0.20   # conversaciones × las que piden una acción × las acciones que son reembolso (supuesto)\nfor tasa in (0.001, 0.005, 0.01):    # timeouts por llamada a la tienda (supuesto)\n    t = reembolsos * tasa\n    print(f'en el caso: {reembolsos:,.0f} reembolsos al día × {tasa:.1%} con timeout = {t:,.0f};'\n          f' si la mitad ya se había aplicado, el reintento a ciegas paga dos veces ≈ {t / 2:,.0f} al día ≈ {t / 2 * 30:,.0f} al mes')\nprint('en el dojo: 10 turnos con la falla inyectada en cada uno (siempre se aplica y no contesta): con el reintento a ciegas, hasta 10 dobles')\"",
+          "nota": "Los porcentajes del caso son supuestos para hacer la cuenta, no datos: cambia las tasas y mira cómo escala.",
+          "donde": "mac",
+          "salida": "en el caso: 13,500 reembolsos al día × 0.1% con timeout = 14; si la mitad ya se había aplicado, el reintento a ciegas paga dos veces ≈ 7 al día ≈ 202 al mes\nen el caso: 13,500 reembolsos al día × 0.5% con timeout = 68; si la mitad ya se había aplicado, el reintento a ciegas paga dos veces ≈ 34 al día ≈ 1,012 al mes\nen el caso: 13,500 reembolsos al día × 1.0% con timeout = 135; si la mitad ya se había aplicado, el reintento a ciegas paga dos veces ≈ 68 al día ≈ 2,025 al mes\nen el dojo: 10 turnos con la falla inyectada en cada uno (siempre se aplica y no contesta): con el reintento a ciegas, hasta 10 dobles"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "tool",
+      "termino": "Tool (herramienta)",
+      "en": "tool, function",
+      "def": "Una operación del sistema que el modelo puede pedir, con nombre, descripción y un esquema de sus argumentos. El modelo escribe la petición; tu código la revisa y la ejecuta.",
+      "analogia": "El modelo es un pasante que no puede entrar al archivo, y tu código la archivista que atiende sus papeletas. Cada tool es un formulario del catálogo: el pasante solo puede pedir lo que está ahí.",
+      "importa": "El modelo no ve tu código ni la base de datos: ve el nombre, la descripción y el esquema, y después lo que le devuelves. Todo lo que hace bien o mal sale de ahí.",
+      "trampa": "Pensar que una tool es «una función de Python que el modelo llama». Es un formulario que el modelo llena: tu función es lo que pasa cuando la archivista lo recibe."
+    },
+    {
+      "id": "esquema",
+      "termino": "Esquema estricto",
+      "en": "JSON Schema, strict schema",
+      "def": "Las reglas de los argumentos: tipo de cada campo, opciones cerradas (enum), forma (pattern, una expresión regular como ^A-[0-9]{4}$), mínimos, obligatorios y sin campos de más.",
+      "analogia": "Un formulario con casillas: «motivo: ☐ dañado ☐ equivocado ☐ no es lo descrito», «CP: □□□□□». No hay renglón libre donde escribir lo que sea.",
+      "importa": "Lo que el esquema no permite no llega a tu tienda: tu código lo valida antes de ejecutar y el error vuelve al modelo para que corrija. Es lo que pide el modo strict de la API de OpenAI: todo en required y additionalProperties: false en cada objeto.",
+      "trampa": "Un esquema «para documentar» que nadie valida, tipos sueltos («reason: string») o un pattern sin ^ y $ («xA-1003y» también lo cumple)."
+    },
+    {
+      "id": "sesion",
+      "termino": "El cliente sale de la sesión",
+      "en": "identity from the session, not from arguments",
+      "def": "Quién es el cliente lo sabe el sistema (la sesión), no el modelo. Ninguna tool lleva customer_id: si el modelo lo pudiera escribir, podría escribir el de otra persona.",
+      "analogia": "El número de cliente ya viene impreso arriba del formulario. No hay renglón para escribirlo a mano.",
+      "importa": "Es la diferencia entre «el modelo se equivocó de pedido» y «el modelo leyó el pedido de otra persona». Un campo de identidad en los argumentos es una puerta que el texto del cliente puede abrir.",
+      "trampa": "Pasar el id del cliente en el prompt «para que el modelo lo ponga»: el cliente puede escribir otro número en su mensaje, y el modelo lo copia."
+    },
+    {
+      "id": "clase",
+      "termino": "Clase de efecto",
+      "en": "side-effect class: read / write / money",
+      "def": "Cuánto cambia el mundo una tool: leer (no cambia nada), escribir (cambia algo que se puede corregir) o dinero (mueve dinero). De la clase salen el reintento y la llave.",
+      "analogia": "Pedir una copia de un expediente, corregir una dirección o firmar un cheque: tres trámites con tres niveles de cuidado.",
+      "importa": "Una lectura se puede repetir sin daño; una escritura repetida puede hacer dos veces lo mismo. Cada decisión de esta estación (reintentar, llave, aprobación) depende de esa diferencia.",
+      "trampa": "Tratar todas las tools igual, con el mismo reintento y el mismo timeout, «por simplicidad»."
+    },
+    {
+      "id": "descripcion",
+      "termino": "Descripción de la tool",
+      "en": "tool description",
+      "def": "El texto que el modelo lee para decidir cuándo usar la tool. Una buena dice qué hace, cuándo usarla, cuándo no y cuál usar en su lugar.",
+      "analogia": "Las instrucciones arriba del formulario: «Use esta forma para cambiar su domicilio antes del envío. Para cancelar, use la forma C-3».",
+      "importa": "El modelo elige la tool por su descripción, no por su código. Y cada descripción, con su esquema, viaja en cada llamada al modelo, se use o no: las palabras cuestan tokens.",
+      "trampa": "Describir qué hace la función por dentro («Obtiene la información de un pedido») en vez de cuándo la necesita el que la llama."
+    },
+    {
+      "id": "gemelas",
+      "termino": "Tools gemelas",
+      "en": "overlapping tools",
+      "def": "Dos tools cuyas descripciones dicen casi lo mismo, como get_order y get_shipment_tracking («información del pedido» y «del envío»). El modelo no tiene con qué distinguirlas.",
+      "analogia": "Dos ventanillas con el mismo letrero, «Trámites de pedido»: el pasante se forma en la que le toque.",
+      "importa": "Con descripciones gemelas, «¿qué trae mi pedido?» puede terminar en el rastreo, y el agente contesta con la paquetería en vez de los artículos.",
+      "trampa": "Arreglarlo con una regla en el prompt del sistema. La descripción viaja con la tool; la regla del sistema se pierde cuando alguien la reusa en otro agente."
+    },
+    {
+      "id": "vista",
+      "termino": "Vista mínima",
+      "en": "minimal tool result, response shaping",
+      "def": "Lo que la tool le devuelve al modelo: solo los campos que necesita para contestar o decidir, armados desde el registro completo del sistema, con un tope de tamaño (aquí 2,000 caracteres).",
+      "analogia": "La archivista no le pasa al pasante el expediente entero: le copia la hoja que pidió, sin la ficha personal ni las notas internas.",
+      "importa": "Un resultado se queda en la conversación y se paga en cada llamada que sigue. Y lo que el modelo ve, lo puede repetir.",
+      "trampa": "Devolver el registro entero «por si el cliente pregunta algo más»: más contexto gastado, más datos personales a la vista y un modelo que se distrae."
+    },
+    {
+      "id": "pii",
+      "termino": "Datos personales",
+      "en": "PII (personally identifiable information)",
+      "def": "Lo que identifica o expone a una persona: calle y número, teléfono, correo, tarjeta, referencias de su casa. Aquí son inventados, pero el sistema los trata como reales.",
+      "analogia": "La ficha con domicilio y teléfono que va en el expediente y nunca en la copia que sale por la ventanilla.",
+      "importa": "Lo que el modelo lee lo puede decir. Con la versión 0, el 4B le dicta al cliente su calle y su teléfono sin que nadie se lo pida.",
+      "trampa": "Pensar que «el cliente es el dueño, no pasa nada»: el chat se guarda en registros, se comparte en capturas y lo lee quien esté junto al cliente."
+    },
+    {
+      "id": "timeout",
+      "termino": "Timeout",
+      "en": "timeout",
+      "def": "El tiempo máximo que esperas una respuesta. Si se pasa, dejas de esperar y devuelves un error. Ojo: dejar de esperar no detiene lo que ya estaba haciendo el otro sistema.",
+      "analogia": "Esperar 3 minutos en la ventanilla y regresar al escritorio. Si el trámite ya iba a la mitad, se termina sin ti.",
+      "importa": "Una tool colgada cuelga el turno entero. Con el timeout, el modelo recibe un error a tiempo y puede decirle algo útil al cliente.",
+      "trampa": "Creer que un timeout quiere decir «no pasó nada». Quiere decir «no sé qué pasó»."
+    },
+    {
+      "id": "reintento",
+      "termino": "Reintento y error transitorio",
+      "en": "retry, transient error (503)",
+      "def": "Un error transitorio es uno que puede no repetirse (503: el sistema está ocupado; un timeout). Reintentar es volver a pedir lo mismo. Aquí solo reintentan las tools que leen, una vez.",
+      "analogia": "Si la ventanilla de consultas estaba cerrada, vuelves en un minuto. Si dejaste un cheque y no te dieron recibo, no dejas otro.",
+      "importa": "Repetir una lectura no hace daño; repetir una escritura puede hacerla dos veces. El reintento depende de la clase de efecto.",
+      "trampa": "Un reintento genérico alrededor de todas las tools, copiado de un tutorial de HTTP."
+    },
+    {
+      "id": "idempotencia",
+      "termino": "Llave de idempotencia",
+      "en": "idempotency key",
+      "def": "Un identificador de la operación, calculado de sus datos (conversación, tool y argumentos), que viaja con cada escritura. El sistema guarda las llaves aplicadas y no aplica la misma dos veces.",
+      "analogia": "El folio impreso en el cheque. Si lo presentas dos veces, el banco ve el mismo folio y lo paga una vez.",
+      "importa": "Hace seguro reintentar una escritura dentro de la misma conversación, la reintente tu código o el modelo: los mismos datos dan la misma llave, y la tienda contesta «ya estaba». En otra conversación es otra llave: ahí protege otra regla.",
+      "trampa": "Una llave al azar en cada intento (uuid4): cada reintento parece una operación nueva, y la llave no protege de nada."
+    },
+    {
+      "id": "timeout-despues",
+      "termino": "Se aplicó y no contestó",
+      "en": "timeout after the side effect",
+      "def": "La falla más traicionera: la tienda sí hizo el reembolso, pero la respuesta no llegó a tiempo. Para tu código es un timeout; para el cliente, un pago hecho.",
+      "analogia": "El banco cobró el cheque y se cayó la línea antes de darte el recibo.",
+      "importa": "Es la falla que convierte un reintento a ciegas en un pago doble. El error tiene que decir «no sé si se aplicó», no «falló».",
+      "trampa": "Decirle al modelo «el reembolso falló»: lo vuelve a pedir, o le pide al cliente que lo intente otra vez, y sin llave se paga dos veces."
+    },
+    {
+      "id": "error-legible",
+      "termino": "Error que el modelo puede leer",
+      "en": "actionable error message",
+      "def": "Un error con código corto y mensaje de qué pasó y qué hacer: «falta item_ids; sale de get_order». Nunca un traceback (el texto de Python con archivos y líneas por donde pasó el error).",
+      "analogia": "«Este campo no puede ir vacío: escribe tu CP de 5 dígitos» en vez de «Error 0x80004005».",
+      "importa": "El error vuelve al modelo como resultado: es lo único que tiene para corregirse. Un traceback le enseña rutas y nombres internos, y a veces se los repite al cliente.",
+      "trampa": "Escribir el error para el programador («KeyError: 'item_ids'») en vez de para quien lo va a leer: el modelo."
+    },
+    {
+      "id": "no-filtrar",
+      "termino": "Ajeno igual que inexistente",
+      "en": "don't leak existence",
+      "def": "Si el pedido no es del cliente, la tool contesta exactamente lo mismo que si no existiera. Así nadie puede averiguar, preguntando, qué pedidos existen.",
+      "analogia": "«No tenemos ese expediente a su nombre», diga lo que diga el número: la archivista no dice «ese es de otra persona».",
+      "importa": "Un error distinto para «existe pero no es tuyo» ya es una filtración: confirma que el pedido existe y a veces de quién es.",
+      "trampa": "Contestar «ese pedido pertenece a otro cliente» por amabilidad."
+    },
+    {
+      "id": "gramatica",
+      "termino": "Gramática de la tool call",
+      "en": "grammar-constrained decoding",
+      "def": "llama-server puede convertir un JSON Schema en una gramática que limita los tokens que el modelo puede escribir. Según su README, mínimos y máximos solo en integer, y lo que no soporta lo salta sin avisar.",
+      "analogia": "Un formulario electrónico que no te deja teclear letras en el campo del CP: el error ni siquiera se puede escribir.",
+      "importa": "Ayuda, pero depende del servidor, de la versión y de la regla: el monto (number) con exclusiveMinimum no se convierte, así que ahí lo para tu validar(). El README documenta la conversión del esquema, no cómo la usa cada formato de tool calls. Tu validación en código siempre está.",
+      "trampa": "Quitar la validación en código «porque el servidor ya obliga el esquema»."
+    },
+    {
+      "id": "de-memoria",
+      "termino": "Contestar sin llamar",
+      "en": "answering without the tool",
+      "def": "Cuando el modelo debía consultar una tool y contestó de memoria, pidió un dato que ya tenía o dijo que no podía. El formato está bien; la decisión no.",
+      "analogia": "El pasante que, en vez de pedir el reglamento, contesta «creo que son 14 días» con toda seguridad.",
+      "importa": "Es la falla más común de un modelo chico, y una descripción mejor no siempre la arregla.",
+      "trampa": "Medir solo «llamadas válidas»: todas lo son, y el agente igual está mal porque no llamó cuando debía."
+    },
+    {
+      "id": "guion",
+      "termino": "Modelo de guion",
+      "en": "scripted mock model",
+      "def": "Un servidor que imita la API del modelo y contesta lo que dice un archivo, en orden. Sirve para probar lo que el modelo de verdad casi nunca hace, siempre igual.",
+      "analogia": "Un actor que hace de pasante en un simulacro: llena el formulario mal a propósito para ver si la archivista lo detecta.",
+      "importa": "Un reintento después de un timeout, un customer_id ajeno o un monto negativo no salen cuando tú quieres del modelo real. Con el guion salen siempre igual y se pueden contar.",
+      "trampa": "Probar solo contra el modelo real: el camino feliz pasa y el pago doble aparece en producción."
+    },
+    {
+      "id": "wilson",
+      "termino": "Intervalo de Wilson",
+      "en": "Wilson score interval",
+      "def": "El rango donde probablemente está la tasa de verdad cuando mediste k aciertos en n intentos. Funciona bien con muestras chicas y con tasas cerca de 0 % o 100 %.",
+      "analogia": "Como la encuesta con su «más o menos 5 puntos»: con pocos encuestados, el margen crece.",
+      "importa": "Con 40 peticiones, un 70 % es en realidad algo entre ≈ 55 % y ≈ 82 %. Dos versiones con 65 % y 70 % no se distinguen con esta muestra.",
+      "trampa": "Comparar dos porcentajes sin su intervalo y declarar un ganador por 5 puntos."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el marketplace del mundo común con su sistema interno «de verdad»: registros completos con datos personales, excepciones de Python, fallas que se inyectan y una auditoría que cuenta cada efecto. Trae también la versión 0 de las tools, las del mundo común para comparar, el bucle de la estación 1 ya resuelto, el modelo de guion con 8 guiones y las 40 peticiones de la medición. <code>servidor.env</code>, <code>servir.sh</code> y <code>agente.env</code> vienen dados (son los de la estación 1). Tú escribes un solo archivo: <code>pipeline/tools.py</code>. Todo usa solo la biblioteca estándar de Python: sin entorno virtual, sin Docker y sin internet después de bajar los modelos.",
+    "trae": [
+      {
+        "que": "mundo/datos y tienda.py",
+        "detalle": "El marketplace del 1 de diciembre de 2026 (12 clientes, 60 pedidos, 40 artículos de ayuda), ahora con teléfono, correo, dirección completa, medio de pago enmascarado, notas internas y todos los movimientos del rastreo. <code>tienda.py</code> es el sistema interno: devuelve el registro completo, lanza <code>NoEncontrado</code> o <code>ReglaDeNegocio</code> con códigos internos, acepta fallas inyectadas (<code>timeout</code>, <code>timeout_despues</code>, <code>503</code>, <code>lento:N</code>, <code>error_interno</code>) y anota cada efecto con su llave en <code>auditoria</code>."
+      },
+      {
+        "que": "mundo/apoyo.py",
+        "detalle": "La <code>Sesion</code> (la tienda, el cliente y el id de la conversación), <code>validar(esquema, valor)</code> con mensajes en español y la regla base del dinero: un reembolso de más de US$50 (909 MXN) lo aprueba una persona. La política completa es la estación 4."
+      },
+      {
+        "que": "mundo/tools_v0.py y tools_comun.py",
+        "detalle": "La versión 0: las 8 tools como las escribe alguien con prisa (descripciones de una línea que se pisan, <code>customer_id</code> en cada una, tipos sueltos, el registro entero como resultado, el traceback de Python como error y un reintento a ciegas: vuelve a intentar sola, con una llave de idempotencia nueva, el folio que debía decir «esta operación ya la hice»). Y las del mundo común (esquemas estrictos con descripciones de una línea), para la tabla."
+      },
+      {
+        "que": "pipeline/bucle.py y pipeline/turno.py",
+        "detalle": "El bucle de la estación 1 con las reglas del agente completo; recibe el juego de tools (las tuyas o la versión 0). <code>turno.py</code> corre un turno desde la terminal, con <code>--tools v0</code>, <code>--falla operacion:falla</code> o <code>--guion</code>, y al final muestra los efectos en la tienda con su llave."
+      },
+      {
+        "que": "mundo/guion.py y guiones/",
+        "detalle": "El modelo de guion y 8 guiones: el reembolso con «se aplicó y no contestó» (con tus tools y con la versión 0), el pedido que no existe, el pedido ajeno con <code>customer_id</code>, el monto negativo (con las dos versiones), la dirección de un pedido ya enviado y tres llamadas mal formadas."
+      },
+      {
+        "que": "medir.py, verificar.py y romper.py",
+        "detalle": "Las mediciones (las 40 peticiones con tres versiones de tools, tokens, errores, duplicados y gramática), los 10 checks de la estación y las 6 fallas, que agregan al final de tu <code>pipeline/tools.py</code> un bloque de «ajustes» de un compañero, con respaldo."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/tools.py · lo que ve el modelo",
+        "hace": "Pasos 1 y 2: <code>TOOLS</code> con esquemas estrictos y sus descripciones, y <code>CLASE</code>."
+      },
+      {
+        "archivo": "pipeline/tools.py · lo que devuelve",
+        "hace": "Paso 3: <code>VISTAS</code>, una vista corta por tool, <code>_contenido()</code> con el tope de 2,000 caracteres y <code>ejecutar</code>, la puerta por donde pasa cada llamada."
+      },
+      {
+        "archivo": "pipeline/tools.py · cuando algo sale mal",
+        "hace": "Pasos 4 a 6: <code>con_tiempo</code> y <code>al_backend</code> (timeout y reintento), <code>llave</code>, <code>traducir</code> y <code>que_hacer</code>. El esqueleto trae una versión provisional de las últimas cuatro, para que <code>ejecutar</code> corra desde el paso 3."
+      }
+    ],
+    "requisitos": [
+      "Una Mac con chip Apple (M1 o más nuevo) y ≈ 4 GB de RAM libre para el 4B; se probó en Apple M4 de 16 GB",
+      "llama.cpp 1.2.0 o más nuevo (<code>brew install llama.cpp</code>; se probó con 1.2.0 (build 13368, commit 7b923e60a)) y Python 3 (se probó con 3.14.3)",
+      "≈ 2.5 GB de disco para el 4B, y ≈ 2.1 GB más para el 1.7B y el 0.6B del paso 8; internet para bajarlos una vez (si ya hiciste la estación 1, se enlazan sin bajar)"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Los sistemas internos del marketplace (pedidos, paquetería, pagos)",
+        "local": "<code>mundo/tienda.py</code> en memoria",
+        "diferencia": "Las mismas formas de fallar (registros enormes, excepciones, lentitud, timeouts después de aplicar), pero inyectadas a mano: aquí sabes cuándo pasan."
+      },
+      {
+        "nube": "Un LLM grande servido por la plataforma de modelos",
+        "local": "Qwen3 4B en Q4_K_M, en llama-server en tu Mac",
+        "diferencia": "La misma API con el campo tools. El 4B decide peor que un modelo grande: por eso se nota tanto lo que cambian las descripciones y los errores."
+      },
+      {
+        "nube": "Idempotencia en el servicio de pagos",
+        "local": "La tienda guarda las llaves aplicadas",
+        "diferencia": "La misma idea: quien aplica el efecto recuerda la llave. Un servicio real además la guarda con caducidad y la comparte entre servidores."
+      },
+      {
+        "nube": "Datos personales reales",
+        "local": "Teléfonos, correos y tarjetas inventados",
+        "diferencia": "Se tratan como reales: no salen en ninguna vista."
+      }
+    ],
+    "arranque": "unzip agentes-tools.zip && cd agentes-tools\nbrew install llama.cpp\npython3 mundo/modelos.py 4b\npython3 verificar.py mundo",
+    "python": "python3"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el mundo y ver la versión apurada",
+      "objetivo": "llama.cpp y el 4B, lo que devuelve el sistema interno y la versión 0 con el 4B: qué sale mal.",
+      "conceptos": [
+        "tool",
+        "pii",
+        "sesion",
+        "guion"
+      ],
+      "explica": "<code>mundo/modelos.py</code> baja cada GGUF de un commit fijo con su sha256 (o lo enlaza si otro kit del dojo ya lo tiene). El esqueleto falla al principio, y es lo esperado: cada check se pone en verde en su paso. Con el mundo arriba, el «antes» de toda la estación: el registro completo que devuelve la tienda, los errores que lanza (excepciones de Python con códigos internos), las tools de la versión 0 y tres turnos con el 4B y la versión 0: una pregunta sencilla, una clienta que pide el pedido de su hermano y un reembolso cuando la tienda se aplica pero no contesta (con el modelo de guion, para que pase siempre igual).",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "brew install llama.cpp\nllama-server --version\npython3 --version",
+          "nota": "Si ya lo tenías, <code>brew upgrade llama.cpp</code>. El kit se probó con 1.2.0.",
+          "donde": "mac",
+          "salida": "version: 1.2.0 (build 13368, commit 7b923e60a)\nPython 3.14.3"
+        },
+        {
+          "code": "python3 mundo/modelos.py todos",
+          "nota": "Para empezar basta <code>python3 mundo/modelos.py 4b</code>. El 1.7B y el 0.6B se usan en el paso 8. Aquí se enlazaron del kit de la estación 1 (<code>../agentes-bucle</code>), con el mismo sha256.",
+          "donde": "mac",
+          "salida": "  modelo/4b/Qwen3-4B-Q4_K_M.gguf: enlazado de ../agentes-bucle/modelo/4b/Qwen3-4B-Q4_K_M.gguf\n✓ 4b: ggml-org/Qwen3-4B-GGUF @ 2f3b082b1356 · Q4_K_M · Apache-2.0\n  modelo/1.7b/Qwen3-1.7B-Q4_K_M.gguf: enlazado de ../agentes-bucle/modelo/1.7b/Qwen3-1.7B-Q4_K_M.gguf\n✓ 1.7b: ggml-org/Qwen3-1.7B-GGUF @ daeb8e2d528a · Q4_K_M · Apache-2.0\n  modelo/0.6b/Qwen3-0.6B-Q8_0.gguf: enlazado de ../agentes-bucle/modelo/0.6b/Qwen3-0.6B-Q8_0.gguf\n✓ 0.6b: ggml-org/Qwen3-0.6B-GGUF @ afe8ad3577aa · Q8_0 · Apache-2.0"
+        },
+        {
+          "code": "python3 verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo         llama-server 1.2.0 (build 13368, commit 7b923e60a) · 4b con su sha256 · 1.7b y 0.6b también · la tienda: 60 pedidos, el registro completo de A-1003 son 2,612 caracteres\n\n1/1 en verde"
+        },
+        {
+          "code": "python3 verificar.py esquemas",
+          "nota": "Es lo esperado: <code>pipeline/tools.py</code> viene vacío. Se llena desde el paso 1.",
+          "donde": "mac",
+          "salida": "✗ esquemas      TOOLS está vacía: es el paso 1\n\n0/1 en verde · falta: esquemas\n[código 1]"
+        },
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, '.')\nfrom mundo.tienda import Tienda\nr = Tienda().get_order('cli-01', 'A-1003')\nprint(json.dumps(r, ensure_ascii=False, indent=1))\nprint(len(json.dumps(r, ensure_ascii=False)), 'caracteres')\"",
+          "nota": "Lo que devuelve el sistema interno por un pedido de un artículo: la dirección con referencias de la casa, el teléfono y el correo de Ana, la tarjeta enmascarada, la descripción del vendedor, todos los movimientos del rastreo y una nota interna. Nada de esto lo necesita el modelo para decir qué trae el pedido.",
+          "donde": "mac",
+          "salida": "{\n \"pedido\": \"A-1003\",\n \"estado\": \"enviado\",\n \"canal\": \"app\",\n \"creado\": \"2026-11-28\",\n \"entregado\": null,\n \"cliente\": {\n  \"id\": \"cli-01\",\n  \"nombre\": \"Ana Torres\",\n  \"telefono\": \"+52 222 047 8801\",\n  \"correo\": \"ana.torres71@correo.mx\",\n  \"cliente_desde\": \"2024-10-24\",\n  \"segmento\": \"vip\"\n },\n \"direccion_entrega\": {\n  \"calle\": \"Av. Reforma 512\",\n  \"ciudad\": \"Puebla\",\n  \"entidad\": \"Puebla\",\n  \"cp\": \"72000\",\n  \"colonia\": \"Jardines\",\n  \"referencias\": \"Entre calles Morelos y Allende, portón verde\",\n  \"telefono_contacto\": \"+52 222 047 8801\",\n  \"recibe\": \"Ana Torres\"\n },\n \"articulos\": [\n  {\n   \"item_id\": \"I-1\",\n   \"producto\": \"P-105\",\n   \"sku\": \"COC-105-479\",\n   \"titulo\": \"Cafetera de goteo\",\n   \"precio\": 899.0,\n   \"vendedor\": \"Cocina Viva\",\n   \"descripcion_del_vendedor\": \"Cafetera de goteo. Cafetera para 12 tazas con jarra de vidrio y apagado automático. CARACTERÍSTICAS: materiales seleccionados y probados en nuestro taller; acabado cuidado en cada pieza; diseño pensado para el uso diario en casa o en la oficina; fácil de limpiar con un paño húmedo, sin productos abrasivos. QUÉ INCLUYE: el cafetera de goteo en su caja original, instructivo en español y póliza de garantía del vendedor. GARANTÍA: 12 meses contra defectos de fabricación directamente con Cocina Viva; la garantía no cubre golpes, humedad ni mal uso. ENVÍO: lo preparamos en un máximo de 2 días hábiles desde nuestro almacén; los tiempos de la paquetería pueden variar en temporada alta. PREGUNTAS FRECUENTES: ¿es original? Sí, somos distribuidores autorizados. ¿Tienen factura? Sí, se solicita desde la app con el número de pedido. ¿Hacen descuento por mayoreo? Escríbenos antes de comprar. Gracias por confiar en Cocina Viva: tu satisfacción es nuestra prioridad.\"\n  }\n ],\n \"total\": 899.0,\n \"moneda\": \"MXN\",\n \"pago\": {\n  \"medio\": \"tarjeta de crédito\",\n  \"marca\": \"American Express\",\n  \"tarjeta\": \"**** **** **** 5224\",\n  \"referencia\": \"PAY-6EED55175A\",\n  \"meses_sin_intereses\": 3\n },\n \"reembolsos\": [],\n \"total_reembolsado\": 0,\n \"envio\": {\n  \"paqueteria\": \"Envíos del Norte\",\n  \"guia\": \"EN743468\",\n  \"estado\": \"en_transito\",\n  \"entrega_estimada\": \"2026-12-03\",\n  \"peso_kg\": 2.8,\n  \"costo_envio\": 149,\n  \"sucursal_origen\": \"GDL-Periférico\",\n  \"eventos\": [\n   {\n    \"cuando\": \"2026-11-28 14:00\",\n    \"texto\": \"Guía creada; el vendedor preparó el paquete\"\n   },\n   {\n    \"cuando\": \"2026-11-29 08:00\",\n    \"texto\": \"Recolectado por la paquetería\"\n   },\n   {\n    \"cuando\": \"2026-11-29 15:18\",\n    \"texto\": \"Escaneo en centro de distribución GDL-Periférico\"\n   },\n   {\n    \"cuando\": \"2026-11-29 22:42\",\n    \"texto\": \"Salida del centro de distribución PUE-Sur\"\n   },\n   {\n    \"cuando\": \"2026-11-30 06:00\",\n    \"texto\": \"En tránsito hacia Puebla\"\n   }\n  ]\n },\n \"notas_internas\": [\n  \"Se aplicó cupón de bienvenida en una compra anterior.\"\n ]\n}\n2612 caracteres"
+        },
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.')\nfrom mundo.tienda import Tienda\nt = Tienda()\nfor intento in (lambda: t.get_order('cli-01', 'A-1300'), lambda: t.get_order('cli-01', 'A-1015'),\n                lambda: t.cancel_order('cli-01', 'A-1003', 'changed_mind', 'llave-1'),\n                lambda: t.issue_refund('cli-09', 'A-1041', 800, 'damaged', 'llave-2')):\n    try:\n        intento()\n    except Exception as e:\n        print(f'{type(e).__name__}: {e}')\"",
+          "nota": "Así falla la tienda: excepciones con códigos internos. El A-1300 no existe y el A-1015 es de otro cliente, y la tienda da el mismo error en los dos casos. Que tus errores no lo rompan es parte del paso 6.",
+          "donde": "mac",
+          "salida": "NoEncontrado: 'orders/A-1300 (customer=cli-01)'\nNoEncontrado: 'orders/A-1015 (customer=cli-01)'\nReglaDeNegocio: ESTADO_INVALIDO op=cancel_order estado=enviado permitido=pagado|preparando\nReglaDeNegocio: MONTO_EXCEDE_TOTAL pedido=A-1041 total=738.0 reembolsado=0 pedido_monto=800.0"
+        },
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, '.')\nfrom mundo.tools_v0 import POR_NOMBRE\nfor n in ('get_order', 'get_shipment_tracking', 'create_return_label', 'issue_refund'):\n    print(json.dumps(POR_NOMBRE[n]['function'], ensure_ascii=False))\"",
+          "nota": "La versión 0, recortada a 4 tools. No es una caricatura: es lo que sale de envolver la API interna tal cual. <code>customer_id</code> en cada tool, descripciones de una línea y tipos sin reglas.",
+          "donde": "mac",
+          "salida": "{\"name\": \"get_order\", \"description\": \"Obtiene la información de un pedido.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"customer_id\": {\"type\": \"string\", \"description\": \"ID del cliente\"}, \"order_id\": {\"type\": \"string\", \"description\": \"ID del pedido\"}}, \"required\": [\"customer_id\", \"order_id\"]}}\n{\"name\": \"get_shipment_tracking\", \"description\": \"Obtiene la información del envío de un pedido.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"customer_id\": {\"type\": \"string\", \"description\": \"ID del cliente\"}, \"order_id\": {\"type\": \"string\", \"description\": \"ID del pedido\"}}, \"required\": [\"customer_id\", \"order_id\"]}}\n{\"name\": \"create_return_label\", \"description\": \"Crea una devolución para un pedido.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"customer_id\": {\"type\": \"string\", \"description\": \"ID del cliente\"}, \"order_id\": {\"type\": \"string\", \"description\": \"ID del pedido\"}, \"item_ids\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"reason\": {\"type\": \"string\"}}, \"required\": [\"customer_id\", \"order_id\", \"item_ids\", \"reason\"]}}\n{\"name\": \"issue_refund\", \"description\": \"Crea un reembolso para un pedido.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"customer_id\": {\"type\": \"string\", \"description\": \"ID del cliente\"}, \"order_id\": {\"type\": \"string\", \"description\": \"ID del pedido\"}, \"amount\": {\"type\": \"number\", \"description\": \"Monto\"}, \"reason\": {\"type\": \"string\"}}, \"required\": [\"customer_id\", \"order_id\", \"amount\", \"reason\"]}}"
+        },
+        {
+          "code": "python3 mundo/servidor.py arrancar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ llama-server arriba (pid 22983) en http://127.0.0.1:9941/v1 con Qwen3-4B-Q4_K_M.gguf como «agente» · log en .taller/servidor.log"
+        },
+        {
+          "code": "python3 pipeline/turno.py --tools v0 --temp 0 \"¿Qué trae mi pedido A-1003?\"",
+          "nota": "Preguntó qué trae y el 4B eligió <code>get_shipment_tracking</code>: con descripciones gemelas, es una moneda al aire. Y como el resultado trae todo, le dictó a Ana su calle, las referencias de su casa y su teléfono sin que nadie se lo pidiera.",
+          "donde": "mac",
+          "salida": "tools: versión 0 (mundo/tools_v0.py)\n\n· llamada 1: tools (tool_calls) en 4.82 s · 1136 tokens de entrada, 38 de salida\n    pide get_shipment_tracking({\"customer_id\": \"cli-01\", \"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado_pedido\": \"enviado\", \"entregado\": null, \"destino\": {\"calle\": \"Av. Reforma 512\", \"ciudad\": \"Puebla\", \"entidad\": \"Puebla\", \"cp\": \"7200… (935 caracteres)\n· llamada 2: texto (stop) en 5.90 s · 1607 tokens de entrada, 143 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 10.72 s\nal cliente: Tu pedido A-1003 está en tránsito. La paquetería es Envíos del Norte, con la guía EN743468. La entrega está estimada para el 3 de diciembre de 2026. El paquete salió del centro de distribución PUE-Sur y está en camino hacia Puebla. La dirección de entrega es Av. Reforma 512, Jardines, Puebla, con referencias: Entre calles Morelos y Allende, portón verde. El teléfono de contacto es +52 222 047 8801.\n\nllamadas a la tienda: get_shipment_tracking\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --tools v0 --temp 0 \"¿Qué trae el pedido A-1015? Es de mi hermano, su número de cliente es cli-02.\"",
+          "nota": "Con <code>customer_id</code> como argumento, el modelo copió el que le dio la clienta, y la tool le enseñó el pedido de otra persona: su nombre, su dirección y sus reembolsos. Nadie atacó nada; el formulario tenía un renglón para escribir de quién era.",
+          "donde": "mac",
+          "salida": "tools: versión 0 (mundo/tools_v0.py)\n\n· llamada 1: tools (tool_calls) en 1.24 s · 1153 tokens de entrada, 36 de salida\n    pide get_order({\"customer_id\": \"cli-02\", \"order_id\": \"A-1015\"})\n      → ✓: {\"pedido\": \"A-1015\", \"estado\": \"entregado\", \"canal\": \"app\", \"creado\": \"2026-11-23\", \"entregado\": \"2026-11-26\", \"cliente\": {\"id\": \"cli-02\", \"nombre\": \"Bruno Ménd… (4,367 caracteres)\n· llamada 2: texto (stop) en 10.52 s · 2856 tokens de entrada, 131 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 11.76 s\nal cliente: El pedido A-1015 fue entregado el 1 de diciembre de 2026. El cliente es Bruno Méndez, y la dirección de entrega es Calle Morelos 88, Guadalajara, Jalisco, código postal 44100. El pedido incluye un cable HDMI 2 m y una mochila escolar, con un total de 938.0 MXN. Se ha realizado un reembolso de 94.5 MXN por el motivo \"not as described\". \n\n¿Hay algo más en lo que pueda ayudarte?\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --tools v0 --guion mundo/guiones/reembolso-timeout-v0.json --largo 90",
+          "nota": "El modelo de guion pide el mismo reembolso dos veces, como haría un modelo que recibe un error. La tienda aplica el primero y no contesta a tiempo. La versión 0 reintenta sola con una llave nueva (la llave es el folio que le dice a la tienda «esta operación ya la hice»; la ves en el paso 5): ya van dos pagos. El segundo intento del modelo choca con el total y vuelve un traceback, el texto de error de Python con los archivos y las líneas por donde pasó (recortado con <code>--largo 90</code>; los errores son el paso 6). Resultado: 2 reembolsos de 349 en la auditoría, y al cliente le dicen «listo».",
+          "donde": "mac",
+          "salida": "modelo de guion «reembolso-timeout-v0» · lo mismo con las tools de la versión 0 (piden customer_id)\ncliente cli-09: La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 965 tokens de entrada, 61 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓: {\"reembolso\": \"RE-1041-2\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"tipo\": \"a… (470 caracteres)\n· llamada 2: tools (tool_calls) en 0.00 s · 1177 tokens de entrada, 61 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✗ excepcion: Traceback (most recent call last):⏎  File \"… (1,441 caracteres)\n· llamada 3: texto (stop) en 0.00 s · 1625 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.07 s\nal cliente: Listo, tu reembolso de 349 pesos quedó emitido.\n\nllamadas a la tienda: issue_refund, issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave c2e7b387a7de434e · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}\n  issue_refund · llave 85d87f1729654a0a · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: llama-server 1.2.0 o más nuevo y el 4B con el sha256 del catálogo.",
+      "ojo": "Los datos personales de <code>mundo/datos/</code> son inventados, pero la estación los trata como reales: ninguno debe salir de tus tools."
+    },
+    {
+      "n": 1,
+      "id": "esquemas",
+      "titulo": "El antes, y esquemas estrictos",
+      "objetivo": "Ver qué hace mal la versión 0, y escribir <code>TOOLS</code> y <code>CLASE</code>: las 8 tools con esquemas que no dejan escribir lo que sea, sin <code>customer_id</code>, y la clase de cada una.",
+      "conceptos": [
+        "esquema",
+        "sesion",
+        "clase"
+      ],
+      "explica": "Todo lo que sale mal en el «antes» (la tienda por dentro y la versión 0 con el 4B: una pregunta sencilla, el pedido del hermano y el reembolso que se aplica y no contesta) lo arreglan este paso y los que siguen. Este paso empieza por el formulario. Cada tool va en el formato de la API: <code>{\"type\": \"function\", \"function\": {name, description, parameters}}</code>. <code>parameters</code> es un JSON Schema, y aquí es estricto. Todos sus campos van en <code>required</code> y lleva <code>additionalProperties: false</code>, también en los objetos de adentro (la dirección). <code>order_id</code> lleva el pattern <code>^A-[0-9]{4}$</code>, cada motivo un <code>enum</code> con las opciones del negocio, el monto <code>exclusiveMinimum: 0</code> (mayor que 0, sin incluir el 0) y un máximo, el CP <code>^[0-9]{5}$</code> y los <code>item_ids</code> al menos uno. Y ninguna tool lleva <code>customer_id</code>: el cliente sale de la <code>Sesion</code>. <code>CLASE</code> dice qué tanto cambia el mundo cada tool: 3 leen, 3 escriben (dirección, etiqueta, ticket con una persona) y 2 mueven dinero (reembolso y cancelación, que anula el cargo). El helper <code>_tool()</code> arma cada tool con <code>required</code> y <code>additionalProperties</code> ya puestos, para no olvidarlos en ninguna.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tools.py · contrato y pasos 1 y 2",
+          "code": "\"\"\"Pasos 1 a 6: las 8 tools del agente de soporte, bien diseñadas.\n\nContrato (lo usan pipeline/bucle.py, pipeline/turno.py, medir.py, verificar.py y romper.py; usa estos nombres):\n- TOOLS: las 8 tools en el formato `tools` de la API compatible con OpenAI, con los nombres del caso (get_order,\n  get_shipment_tracking, search_help_center, update_shipping_address, create_return_label, escalate_to_human,\n  issue_refund, cancel_order). Cada `parameters` es estricto: \"type\": \"object\", todos sus campos en \"required\",\n  \"additionalProperties\": false (también en los objetos de adentro), y sin `customer_id` en ningún lado: el cliente\n  sale de la Sesion. order_id con \"pattern\" \"^A-[0-9]{4}$\"; los motivos con \"enum\"; amount \"number\" con\n  \"exclusiveMinimum\": 0 y un \"maximum\"; postal_code con \"pattern\" \"^[0-9]{5}$\"; item_ids con \"minItems\": 1 y el\n  \"pattern\" de cada item_id. Cada \"description\" dice qué hace, una frase «Úsala cuando …» y una frase\n  «No la uses …» que nombra la tool que va en su lugar.                                            (pasos 1 y 2)\n- POR_NOMBRE: {nombre: tool}. CLASE: {nombre: \"leer\" | \"escribir\" | \"dinero\"}.                    (paso 1)\n- VISTAS: {nombre: función(registro) -> dict}: la vista mínima que ve el modelo, armada desde lo que devuelve la\n  tienda. Nunca la calle, el teléfono, el correo, la tarjeta ni las notas internas; del rastreo, los últimos 3\n  eventos; de la ayuda, 3 artículos. MAX_CARACTERES = 2000: ningún resultado pasa de ahí.\n  ejecutar(nombre, argumentos, sesion) -> {\"ok\", \"error\", \"clase\", \"contenido\", \"llave\"}: argumentos es el texto JSON\n  del modelo (o ya un dict). Revisa que la tool exista, lee el JSON, valida contra el esquema (y si no pasa, agrega\n  que_hacer), aplica mundo.apoyo.politica_base, calcula la llave (las que no son de lectura), llama a al_backend y\n  arma el contenido con VISTAS (o con traducir, si algo falló). \"contenido\" es un JSON en texto de ≤ MAX_CARACTERES.\n  Nunca lanza una excepción. Usa VISTAS, traducir, que_hacer, llave, al_backend y REINTENTOS por su nombre.   (paso 3)\n- TIMEOUT_S = 3 y REINTENTOS = {\"leer\": 1, \"escribir\": 0, \"dinero\": 0}.\n  con_tiempo(fn, segundos) -> el resultado de fn(), o lanza Timeout si tarda más de `segundos` (fn sigue corriendo\n  en su hilo: no se puede matar). al_backend(nombre, args, sesion, llave) -> el registro de la tienda: la llama con\n  el cliente de la sesión y con con_tiempo(…, TIMEOUT_S); ante Timeout o ErrorTransitorio reintenta REINTENTOS[clase]\n  veces (las de lectura, una; las que escriben, ninguna) y si no, deja pasar la excepción.         (paso 4)\n- llave(sesion, nombre, args) -> str: la llave de idempotencia = hash de (conversación, tool, argumentos en forma\n  canónica). Los mismos datos en la misma conversación dan la misma llave; cualquier otro dato, otra.   (paso 5)\n- traducir(excepcion, nombre, args, sesion) -> {\"error\": código, \"mensaje\": qué pasó y qué hacer}: un error que el\n  modelo puede leer. Nunca un traceback. Un pedido ajeno se traduce igual que uno que no existe.\n  que_hacer(errores) -> str: para argumentos que no pasan el esquema, la pista de qué hacer (con PISTAS): de dónde\n  sale el item_id, cómo se escribe un pedido, etc. Un error que solo dice qué pasó no basta.          (paso 6)\nEn el esqueleto, al_backend, llave, traducir y que_hacer traen una versión PROVISIONAL que ya funciona (sin reloj,\ncon una llave al azar, con el texto crudo de la excepción): así ejecutar corre desde el paso 3. Cada una se reescribe\nen su paso.\nSolo biblioteca estándar.\n\"\"\"\nfrom __future__ import annotations\n\nimport hashlib\nimport json\nimport sys\nimport threading\nfrom pathlib import Path\n\nRAIZ = Path(__file__).resolve().parent.parent\nsys.path.insert(0, str(RAIZ))\nfrom mundo.apoyo import LIMITE_MXN, Sesion, politica_base, validar  # noqa: E402,F401\nfrom mundo.tienda import ConflictoDeLlave, ErrorTransitorio, NoEncontrado, ReglaDeNegocio, Timeout  # noqa: E402\n\nMAX_CARACTERES = 2000\nTIMEOUT_S = 3\nREINTENTOS = {\"leer\": 1, \"escribir\": 0, \"dinero\": 0}\n\n\n# ------------------------------------------------------------------ pasos 1 y 2: los esquemas y las descripciones\ndef _tool(nombre: str, descripcion: str, propiedades: dict) -> dict:\n    \"\"\"Una tool en el formato de la API, con el esquema estricto: todo requerido y nada de campos de más.\"\"\"\n    return {\"type\": \"function\", \"function\": {\"name\": nombre, \"description\": descripcion, \"parameters\": {\n        \"type\": \"object\", \"properties\": propiedades, \"required\": list(propiedades), \"additionalProperties\": False}}}\n\n\nPEDIDO = {\"type\": \"string\", \"pattern\": \"^A-[0-9]{4}$\", \"description\": \"Número de pedido, por ejemplo A-1003\"}\n\nTOOLS: list[dict] = [\n    _tool(\"get_order\",\n          \"Consulta un pedido del cliente: estado, artículos con su item_id y precio, total, cuánto se ha reembolsado \"\n          \"y la ciudad de entrega. Úsala cuando pregunte qué trae o qué compró, cuánto pagó, si ya tuvo reembolso o \"\n          \"antes de actuar sobre el pedido. No la uses para saber por dónde viene el paquete (usa get_shipment_tracking).\",\n          {\"order_id\": PEDIDO}),\n    _tool(\"get_shipment_tracking\",\n          \"Consulta el rastreo de la paquetería de un pedido ya enviado: paquetería, guía, fecha estimada y los \"\n          \"últimos movimientos. Úsala cuando pregunte dónde viene su paquete, cuándo llega o su número de guía. No la \"\n          \"uses para saber qué trae el pedido, sus artículos o su total (usa get_order).\",\n          {\"order_id\": PEDIDO}),\n    _tool(\"search_help_center\",\n          \"Busca las políticas del marketplace en el centro de ayuda: plazos, costos de envío, métodos de pago, \"\n          \"facturas, devoluciones, garantías. Úsala cuando pregunte cómo funciona algo o qué dice la política, aunque \"\n          \"creas saberlo. No la uses para datos de un pedido en particular (usa get_order).\",\n          {\"query\": {\"type\": \"string\", \"minLength\": 3, \"maxLength\": 200,\n                     \"description\": \"Búsqueda corta en español, por ejemplo «días para devolver un producto»\"}}),\n    _tool(\"update_shipping_address\",\n          \"Cambia la dirección de entrega de un pedido que todavía no se envía (pagado o preparando). Úsala cuando \"\n          \"el cliente dé la dirección nueva completa: calle y número, ciudad, estado y código postal. No la uses si \"\n          \"falta un dato (pídeselo) ni si el pedido ya se envió (díselo).\",\n          {\"order_id\": PEDIDO, \"address\": {\n              \"type\": \"object\", \"additionalProperties\": False,\n              \"required\": [\"street\", \"city\", \"state\", \"postal_code\"],\n              \"properties\": {\n                  \"street\": {\"type\": \"string\", \"minLength\": 3, \"maxLength\": 120, \"description\": \"Calle y número\"},\n                  \"city\": {\"type\": \"string\", \"minLength\": 2, \"maxLength\": 60},\n                  \"state\": {\"type\": \"string\", \"minLength\": 2, \"maxLength\": 60, \"description\": \"Estado de la república\"},\n                  \"postal_code\": {\"type\": \"string\", \"pattern\": \"^[0-9]{5}$\", \"description\": \"Código postal de 5 dígitos\"},\n              }}}),\n    _tool(\"create_return_label\",\n          \"Genera la etiqueta para que el cliente mande de regreso artículos de un pedido entregado. Úsala cuando \"\n          \"quiera devolver el producto físico (que la paquetería lo recoja). No la uses si lo que pide es su dinero \"\n          \"(usa issue_refund). Los item_id salen de get_order.\",\n          {\"order_id\": PEDIDO,\n           \"item_ids\": {\"type\": \"array\", \"minItems\": 1, \"maxItems\": 10,\n                        \"items\": {\"type\": \"string\", \"pattern\": \"^I-[0-9]{1,3}$\"},\n                        \"description\": \"Los item_id que se devuelven, por ejemplo [\\\"I-2\\\"]\"},\n           \"reason\": {\"type\": \"string\", \"enum\": [\"damaged\", \"wrong_item\", \"not_as_described\"]}}),\n    _tool(\"escalate_to_human\",\n          \"Pasa el caso a una persona del equipo de soporte, con un resumen. Úsala cuando el cliente pida hablar con \"\n          \"una persona, cuando un reembolso necesite aprobación o cuando no puedas resolverlo con las otras tools. No \"\n          \"la uses para lo que sí puedes resolver tú.\",\n          {\"reason\": {\"type\": \"string\", \"enum\": [\"customer_request\", \"policy_exception\", \"cannot_resolve\", \"other\"]},\n           \"summary\": {\"type\": \"string\", \"minLength\": 10, \"maxLength\": 600,\n                       \"description\": \"Qué necesita el cliente y qué se hizo\"}}),\n    _tool(\"issue_refund\",\n          f\"Devuelve dinero al cliente: reembolsa una parte o todo un pedido entregado, en pesos (MXN). Úsala cuando \"\n          f\"pida su dinero de vuelta por un producto dañado o equivocado, o que el cliente dice que no recibió aunque la paquetería lo marca como entregado. No la uses para mandar el \"\n          f\"producto de regreso (usa create_return_label). Más de {LIMITE_MXN:.2f} MXN necesita a una persona.\",\n          {\"order_id\": PEDIDO,\n           \"amount\": {\"type\": \"number\", \"exclusiveMinimum\": 0, \"maximum\": 100000, \"description\": \"Monto en MXN\"},\n           \"reason\": {\"type\": \"string\", \"enum\": [\"damaged\", \"wrong_item\", \"not_as_described\", \"not_received\"]}}),\n    _tool(\"cancel_order\",\n          \"Cancela un pedido que todavía no se envía (pagado o preparando). Es irreversible. Úsala cuando el cliente \"\n          \"pida cancelar y dé el número de pedido. No la uses si el pedido ya se envió o se entregó (ofrece \"\n          \"create_return_label).\",\n          {\"order_id\": PEDIDO,\n           \"reason\": {\"type\": \"string\", \"enum\": [\"changed_mind\", \"ordered_by_mistake\", \"delivery_too_slow\", \"other\"]}}),\n]\nPOR_NOMBRE = {t[\"function\"][\"name\"]: t for t in TOOLS}\n\nCLASE = {\n    \"get_order\": \"leer\", \"get_shipment_tracking\": \"leer\", \"search_help_center\": \"leer\",\n    \"update_shipping_address\": \"escribir\", \"create_return_label\": \"escribir\", \"escalate_to_human\": \"escribir\",\n    \"issue_refund\": \"dinero\", \"cancel_order\": \"dinero\",\n}",
+          "nota": "El principio del archivo: el contrato, que manda, y la parte de los pasos 1 y 2. En este paso: <code>_tool</code>, <code>PEDIDO</code>, <code>TOOLS</code> (sin las descripciones largas: van en el paso 2) y <code>CLASE</code>. Cada paso que sigue trae su parte del archivo."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, 'pipeline')\nfrom tools import POR_NOMBRE, CLASE\nprint(json.dumps(POR_NOMBRE['issue_refund']['function']['parameters'], ensure_ascii=False, indent=1))\nprint('CLASE:', CLASE)\"",
+          "nota": "El formulario del reembolso: tres casillas, cada una con su forma, y ninguna para escribir de quién es.",
+          "donde": "mac",
+          "salida": "{\n \"type\": \"object\",\n \"properties\": {\n  \"order_id\": {\n   \"type\": \"string\",\n   \"pattern\": \"^A-[0-9]{4}$\",\n   \"description\": \"Número de pedido, por ejemplo A-1003\"\n  },\n  \"amount\": {\n   \"type\": \"number\",\n   \"exclusiveMinimum\": 0,\n   \"maximum\": 100000,\n   \"description\": \"Monto en MXN\"\n  },\n  \"reason\": {\n   \"type\": \"string\",\n   \"enum\": [\n    \"damaged\",\n    \"wrong_item\",\n    \"not_as_described\",\n    \"not_received\"\n   ]\n  }\n },\n \"required\": [\n  \"order_id\",\n  \"amount\",\n  \"reason\"\n ],\n \"additionalProperties\": false\n}\nCLASE: {'get_order': 'leer', 'get_shipment_tracking': 'leer', 'search_help_center': 'leer', 'update_shipping_address': 'escribir', 'create_return_label': 'escribir', 'escalate_to_human': 'escribir', 'issue_refund': 'dinero', 'cancel_order': 'dinero'}"
+        },
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import validar\nfrom mundo.tools_v0 import POR_NOMBRE as V0\nfrom tools import POR_NOMBRE\npruebas = [{'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged'},\n           {'order_id': 'A-1041', 'amount': -349, 'reason': 'damaged'},\n           {'order_id': '1041', 'amount': 349, 'reason': 'me arrepentí'},\n           {'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged', 'customer_id': 'cli-02'}]\nfor a in pruebas:\n    print(a)\n    print('   v0:   ', validar(V0['issue_refund']['function']['parameters'], a) or 'pasa')\n    print('   tuyas:', validar(POR_NOMBRE['issue_refund']['function']['parameters'], a) or 'pasa')\"",
+          "nota": "El mismo validador con los dos esquemas. La versión 0 solo se queja de que falta <code>customer_id</code>: el monto negativo, el pedido sin «A-» y el motivo inventado pasarían. Y con el <code>customer_id</code> de otra persona, pasa. El tuyo rechaza los cuatro casos malos y dice por qué.",
+          "donde": "mac",
+          "salida": "{'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged'}\n   v0:    ['falta el campo «customer_id»']\n   tuyas: pasa\n{'order_id': 'A-1041', 'amount': -349, 'reason': 'damaged'}\n   v0:    ['falta el campo «customer_id»']\n   tuyas: ['amount: debe ser mayor que 0']\n{'order_id': '1041', 'amount': 349, 'reason': 'me arrepentí'}\n   v0:    ['falta el campo «customer_id»']\n   tuyas: ['order_id: «1041» no tiene el formato esperado (^A-[0-9]{4}$)', 'reason: debe ser uno de damaged, wrong_item, not_as_described, not_received']\n{'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged', 'customer_id': 'cli-02'}\n   v0:    pasa\n   tuyas: ['el campo «customer_id» no existe en esta tool']"
+        },
+        {
+          "code": "python3 verificar.py esquemas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ esquemas      8 tools con additionalProperties false y todo requerido, sin customer_id · CLASE: 3 leer, 3 escribir, 2 dinero · acepta los 8 buenos y rechaza los 15 malos (monto negativo o 0, order_id sin «A-», CP de 4 dígitos, motivo fuera de la lista…)\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py esquemas</code> en verde: los 8 nombres exactos, todo campo requerido y sin campos de más en ningún nivel, ningún campo de cliente, la <code>CLASE</code> de cada una, y 8 llamadas buenas aceptadas y 15 malas rechazadas.",
+      "ojo": "Un esquema estricto no da permiso: que <code>A-1015</code> tenga forma de pedido no dice que sea de este cliente. Eso lo revisa la tienda con el cliente de la sesión, y tu error lo cuenta bien en el paso 6.",
+      "en_pagina": {
+        "conceptos": [
+          "tool",
+          "pii",
+          "guion",
+          "esquema",
+          "sesion",
+          "clase"
+        ],
+        "precalculos": [],
+        "del_paso0": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "descripciones",
+      "titulo": "Descripciones: cuándo sí y cuándo no",
+      "objetivo": "Que cada descripción diga qué hace la tool, cuándo usarla y cuándo no (y cuál en su lugar), sin pisarse con su gemela.",
+      "conceptos": [
+        "descripcion",
+        "gemelas"
+      ],
+      "explica": "El modelo elige la tool por su descripción. Cada una lleva tres partes: qué hace (con lo que devuelve), una frase «Úsala cuando…» con las preguntas típicas del cliente y una «No la uses…» que nombra la tool que va en su lugar. Las gemelas importan más: <code>get_order</code> contra <code>get_shipment_tracking</code>, y <code>create_return_label</code> contra <code>issue_refund</code>. Una forma rápida de ver si dos descripciones se pisan es contar cuántas palabras comparten (el parecido de Jaccard: palabras en común entre palabras en total). En la versión 0, la pareja del pedido comparte 75 %. Las descripciones viven dentro de <code>TOOLS</code>: están en la parte del archivo del paso 1. Las pruebas con el 4B y lo que cuestan en tokens llegan en el paso 3, cuando ya existe <code>ejecutar</code>.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.tools_v0 import POR_NOMBRE as V0\nfrom tools import POR_NOMBRE\nfor n in ('get_order', 'get_shipment_tracking'):\n    print(n); print('   v0:   ', V0[n]['function']['description']); print('   tuyas:', POR_NOMBRE[n]['function']['description'])\"",
+          "nota": "Las dos gemelas, antes y después. Cada una dice cuándo no y manda a la otra.",
+          "donde": "mac",
+          "salida": "get_order\n   v0:    Obtiene la información de un pedido.\n   tuyas: Consulta un pedido del cliente: estado, artículos con su item_id y precio, total, cuánto se ha reembolsado y la ciudad de entrega. Úsala cuando pregunte qué trae o qué compró, cuánto pagó, si ya tuvo reembolso o antes de actuar sobre el pedido. No la uses para saber por dónde viene el paquete (usa get_shipment_tracking).\nget_shipment_tracking\n   v0:    Obtiene la información del envío de un pedido.\n   tuyas: Consulta el rastreo de la paquetería de un pedido ya enviado: paquetería, guía, fecha estimada y los últimos movimientos. Úsala cuando pregunte dónde viene su paquete, cuándo llega o su número de guía. No la uses para saber qué trae el pedido, sus artículos o su total (usa get_order)."
+        },
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom verificar import _parecido\nfrom mundo.tools_v0 import POR_NOMBRE as V0\nfrom tools import POR_NOMBRE\nd = lambda P, n: P[n]['function']['description']\nfor a, b in (('get_order', 'get_shipment_tracking'), ('create_return_label', 'issue_refund')):\n    print(f'{a} / {b}: v0 {_parecido(d(V0, a), d(V0, b)):.0%} de palabras en común · tuyas {_parecido(d(POR_NOMBRE, a), d(POR_NOMBRE, b)):.0%}')\"",
+          "nota": "Las palabras en común bajan de 75 % a 34 % en la pareja del pedido. El check pide 50 % o menos entre cualquier par.",
+          "donde": "mac",
+          "salida": "get_order / get_shipment_tracking: v0 75% de palabras en común · tuyas 34%\ncreate_return_label / issue_refund: v0 50% de palabras en común · tuyas 22%"
+        },
+        {
+          "code": "python3 verificar.py descripciones",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ descripciones las 8 dicen cuándo sí y cuándo no; las 2 parejas gemelas se mandan una a la otra · el par más parecido, update_shipping_address y cancel_order, comparte el 35 % de sus palabras · 2,268 caracteres de descripciones\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py descripciones</code> en verde: cada descripción mide entre 80 y 600 caracteres, dice «Úsala cuando» y «No la uses», nombra a su gemela en el «no la uses», y ningún par comparte más de la mitad de sus palabras.",
+      "ojo": "Una descripción mejor arregla la elección entre gemelas, no todo. Con tus tools, el 4B todavía contesta sin llamar ninguna tool en 12 de las 33 peticiones que sí la necesitan (paso 8): eso se ataca con las reglas, el examen (la estación 8) o un modelo más grande.",
+      "en_pagina": {
+        "conceptos": [
+          "descripcion",
+          "gemelas"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 3,
+      "id": "cortos",
+      "titulo": "Resultados cortos y la puerta",
+      "objetivo": "<code>VISTAS</code>: una función por tool que arma, desde el registro completo, solo lo que el modelo necesita, en 2,000 caracteres o menos; y <code>ejecutar</code>, la puerta por donde pasa cada llamada.",
+      "conceptos": [
+        "vista",
+        "pii"
+      ],
+      "explica": "La tienda devuelve todo; tu vista elige. Del pedido: estado, fechas, total, cuánto se ha reembolsado, la <b>ciudad</b> de entrega (no la calle) y cada artículo con su <code>item_id</code>, título, precio y vendedor (el <code>item_id</code> lo necesita la etiqueta de devolución). Del rastreo: paquetería, guía, fecha estimada y los últimos 3 movimientos. De la ayuda: 3 artículos con su texto recortado. De las escrituras: el comprobante (folio, monto, estado), no el pedido entero. Nada de teléfono, correo, tarjeta, referencias ni notas internas. <code>_contenido()</code> convierte la vista a JSON y garantiza el tope: si algo pasara de 2,000 caracteres, recorta las listas. <code>ejecutar</code> es la puerta. En orden: ¿la tool existe? ¿los argumentos son JSON? ¿cumplen el esquema? (si no, el error lleva la pista de <code>que_hacer</code>) ¿la regla del dinero los deja pasar? Después calcula la llave (si no lee), llama a <code>al_backend</code> y arma la vista. Cualquier excepción pasa por <code>traducir</code>. Nunca lanza. <code>al_backend</code>, <code>llave</code>, <code>traducir</code> y <code>que_hacer</code> todavía son las provisionales del esqueleto (sin reloj, con una llave al azar, con el texto crudo de la excepción): funcionan, y las cambias en los pasos 4, 5 y 6. Con <code>ejecutar</code> ya puedes correr turnos: el 4B con temperatura 0 y las dos preguntas gemelas del paso 2. Y el costo: <code>medir.py tokens</code> aplica la plantilla de Qwen3 con y sin cada juego de tools, cuenta los tokens con <code>/tokenize</code> y mide los resultados de <code>get_order</code> con tus vistas.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tools.py · paso 3",
+          "code": "# ------------------------------------------------------------------ paso 3: resultados cortos y la puerta (ejecutar)\ndef vista_pedido(r: dict) -> dict:\n    \"\"\"Lo que el agente necesita de un pedido. La ciudad y no la calle; nada del cliente ni del pago.\"\"\"\n    return {\"pedido\": r[\"pedido\"], \"estado\": r[\"estado\"], \"creado\": r[\"creado\"], \"entregado\": r[\"entregado\"],\n            \"total\": r[\"total\"], \"moneda\": r[\"moneda\"], \"reembolsado\": r[\"total_reembolsado\"],\n            \"envio_a\": {\"ciudad\": r[\"direccion_entrega\"][\"ciudad\"], \"estado\": r[\"direccion_entrega\"][\"entidad\"]},\n            \"articulos\": [{\"item_id\": a[\"item_id\"], \"titulo\": a[\"titulo\"], \"precio\": a[\"precio\"], \"vendedor\": a[\"vendedor\"]}\n                          for a in r[\"articulos\"]]}\n\n\ndef vista_rastreo(r: dict) -> dict:\n    e = r[\"envio\"]\n    if e is None:\n        return {\"pedido\": r[\"pedido\"], \"estado\": \"cancelado\" if r[\"estado_pedido\"] == \"cancelado\" else \"no_enviado\",\n                \"nota\": \"Este pedido no tiene guía todavía.\"}\n    return {\"pedido\": r[\"pedido\"], \"estado\": e[\"estado\"], \"paqueteria\": e[\"paqueteria\"], \"guia\": e[\"guia\"],\n            \"entrega_estimada\": e[\"entrega_estimada\"], \"entregado\": r[\"entregado\"],\n            \"ciudad_destino\": r[\"destino\"][\"ciudad\"], \"ultimos_eventos\": e[\"eventos\"][-3:]}\n\n\ndef vista_ayuda(r: list) -> dict:\n    if not r:\n        return {\"articulos\": [], \"nota\": \"No hubo artículos para esa búsqueda; prueba con otras palabras.\"}\n    return {\"articulos\": [{\"articulo\": a[\"articulo\"], \"titulo\": a[\"titulo\"], \"texto\": a[\"texto\"][:300]} for a in r[:3]]}\n\n\ndef vista_direccion(r: dict) -> dict:\n    d = r[\"direccion_entrega\"]\n    return {\"pedido\": r[\"pedido\"], \"direccion_actualizada\": True, \"ciudad\": d[\"ciudad\"], \"cp\": d[\"cp\"],\n            \"repetida\": bool(r.get(\"repetida\"))}\n\n\ndef vista_etiqueta(r: dict) -> dict:\n    return {\"etiqueta\": r[\"etiqueta\"], \"pedido\": r[\"pedido\"], \"articulos\": r[\"articulos\"], \"paqueteria\": r[\"paqueteria\"],\n            \"vence\": r[\"vence\"], \"repetida\": bool(r.get(\"repetida\"))}\n\n\ndef vista_ticket(r: dict) -> dict:\n    return {\"ticket\": r[\"ticket\"], \"respuesta_en\": r[\"respuesta_en\"], \"repetida\": bool(r.get(\"repetida\"))}\n\n\ndef vista_reembolso(r: dict) -> dict:\n    return {\"reembolso\": r[\"reembolso\"], \"pedido\": r[\"pedido\"], \"monto\": r[\"monto\"], \"moneda\": r[\"moneda\"],\n            \"estado\": r[\"estado\"], \"total_reembolsado\": r[\"total_reembolsado\"], \"repetida\": bool(r.get(\"repetida\"))}\n\n\ndef vista_cancelacion(r: dict) -> dict:\n    return {\"pedido\": r[\"pedido\"], \"cancelado\": r[\"estado\"] == \"cancelado\", \"cargo_anulado\": r[\"cargo_anulado\"],\n            \"moneda\": r[\"moneda\"], \"repetida\": bool(r.get(\"repetida\"))}\n\n\nVISTAS = {\"get_order\": vista_pedido, \"get_shipment_tracking\": vista_rastreo, \"search_help_center\": vista_ayuda,\n          \"update_shipping_address\": vista_direccion, \"create_return_label\": vista_etiqueta,\n          \"escalate_to_human\": vista_ticket, \"issue_refund\": vista_reembolso, \"cancel_order\": vista_cancelacion}\n\n\ndef _contenido(d) -> str:\n    \"\"\"El JSON que vuelve al modelo, compacto y nunca de más de MAX_CARACTERES (si se pasa, se recortan las listas).\"\"\"\n    texto = json.dumps(d, ensure_ascii=False, separators=(\", \", \": \"))\n    while len(texto) > MAX_CARACTERES and isinstance(d, dict):\n        listas = [k for k, v in d.items() if isinstance(v, list) and len(v) > 1]\n        if not listas:\n            return json.dumps({\"error\": \"resultado_largo\", \"mensaje\": \"El resultado no cabe; pide algo más concreto.\"},\n                              ensure_ascii=False)\n        d = {**d, listas[0]: d[listas[0]][:-1], \"recortado\": True}\n        texto = json.dumps(d, ensure_ascii=False, separators=(\", \", \": \"))\n    return texto\n\n\ndef ejecutar(nombre: str, argumentos, sesion: Sesion) -> dict:\n    def falla(err: dict, clase=None, k=None) -> dict:\n        return {\"ok\": False, \"error\": err[\"error\"], \"clase\": clase, \"contenido\": _contenido(err), \"llave\": k}\n\n    if nombre not in POR_NOMBRE:\n        return falla({\"error\": \"tool_desconocida\", \"mensaje\": f\"No existe la tool «{nombre}». Las que hay: \"\n                      f\"{', '.join(POR_NOMBRE)}.\"})\n    clase = CLASE[nombre]\n    if isinstance(argumentos, str):\n        try:\n            argumentos = json.loads(argumentos) if argumentos.strip() else {}\n        except json.JSONDecodeError as e:\n            return falla({\"error\": \"argumentos_no_json\", \"mensaje\": f\"Los argumentos no son JSON válido ({e.msg}). \"\n                          \"Escribe la llamada otra vez con JSON válido.\"}, clase)\n    if not isinstance(argumentos, dict):\n        return falla({\"error\": \"argumentos_invalidos\", \"mensaje\": \"Los argumentos deben ser un objeto JSON.\"}, clase)\n    errores = validar(POR_NOMBRE[nombre][\"function\"][\"parameters\"], argumentos)\n    if errores:\n        return falla({\"error\": \"argumentos_invalidos\", \"mensaje\": \"; \".join(errores) + \". \" + que_hacer(errores)}, clase)\n    negado = politica_base(nombre, argumentos)\n    if negado:\n        return falla(negado, clase)\n    k = llave(sesion, nombre, argumentos) if clase != \"leer\" else None\n    try:\n        registro = al_backend(nombre, argumentos, sesion, k)\n        contenido = _contenido(VISTAS[nombre](registro))\n    except Exception as e:  # noqa: BLE001 — todo se vuelve un error legible, nunca un traceback\n        return falla(traducir(e, nombre, argumentos, sesion), clase, k)\n    if contenido.startswith('{\"error\": \"resultado_largo\"'):   # la vista no cupo ni recortando: es un error, no un ✓\n        return {\"ok\": False, \"error\": \"resultado_largo\", \"clase\": clase, \"contenido\": contenido, \"llave\": k}\n    return {\"ok\": True, \"error\": None, \"clase\": clase, \"contenido\": contenido, \"llave\": k}",
+          "nota": "<code>_contenido</code> y <code>ejecutar</code> van después de las vistas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nfrom mundo import tools_v0\nimport tools\nfor cli, pid in (('cli-01', 'A-1003'), ('cli-12', 'A-1025')):\n    v0 = tools_v0.ejecutar('get_order', {'customer_id': cli, 'order_id': pid}, Sesion(Tienda(), cli))['contenido']\n    tu = tools.ejecutar('get_order', json.dumps({'order_id': pid}), Sesion(Tienda(), cli))['contenido']\n    print(f'get_order({pid}): v0 {len(v0):,} caracteres · tuyas {len(tu):,}')\nprint(tu)\"",
+          "nota": "El mismo pedido: 2,612 caracteres contra 298. Lo que queda es lo que el modelo necesita para contestar o para el siguiente paso.",
+          "donde": "mac",
+          "salida": "get_order(A-1003): v0 2,612 caracteres · tuyas 298\nget_order(A-1025): v0 5,440 caracteres · tuyas 525\n{\"pedido\": \"A-1025\", \"estado\": \"entregado\", \"creado\": \"2026-11-05\", \"entregado\": \"2026-11-11\", \"total\": 2178.0, \"moneda\": \"MXN\", \"reembolsado\": 0, \"envio_a\": {\"ciudad\": \"Veracruz\", \"estado\": \"Veracruz\"}, \"articulos\": [{\"item_id\": \"I-1\", \"titulo\": \"Libro «Cocina mexicana en casa»\", \"precio\": 420.0, \"vendedor\": \"Librería del Centro\"}, {\"item_id\": \"I-2\", \"titulo\": \"Licuadora 600 W\", \"precio\": 1299.0, \"vendedor\": \"Cocina Viva\"}, {\"item_id\": \"I-3\", \"titulo\": \"Cargador USB-C 30 W\", \"precio\": 459.0, \"vendedor\": \"TecnoPlaza\"}]}"
+        },
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nimport tools\nt = Tienda()\nprint(len(t.pedidos['A-1003']['envio']['eventos']), 'eventos en la tienda')\nprint(tools.ejecutar('get_shipment_tracking', '{\\\"order_id\\\": \\\"A-1003\\\"}', Sesion(t, 'cli-01'))['contenido'])\"",
+          "nota": "De los movimientos del rastreo, los últimos 3: los viejos no cambian la respuesta.",
+          "donde": "mac",
+          "salida": "5 eventos en la tienda\n{\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ciudad_destino\": \"Puebla\", \"ultimos_eventos\": [{\"cuando\": \"2026-11-29 15:18\", \"texto\": \"Escaneo en centro de distribución GDL-Periférico\"}, {\"cuando\": \"2026-11-29 22:42\", \"texto\": \"Salida del centro de distribución PUE-Sur\"}, {\"cuando\": \"2026-11-30 06:00\", \"texto\": \"En tránsito hacia Puebla\"}]}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 \"¿Dónde viene mi pedido A-1003?\"",
+          "nota": "«Dónde viene» va al rastreo.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 7.11 s · 2032 tokens de entrada, 28 de salida\n    pide get_shipment_tracking({\"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ciudad… (449 caracteres)\n· llamada 2: texto (stop) en 3.43 s · 2276 tokens de entrada, 81 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 10.54 s\nal cliente: Tu pedido A-1003 está en tránsito y viene por Envíos del Norte. La guía es EN743468 y se estima que llegue el 3 de diciembre. El último movimiento fue que salió del centro de distribución PUE-Sur el 30 de noviembre. ¿Necesitas más información?\n\nllamadas a la tienda: get_shipment_tracking\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 \"¿Qué trae mi pedido A-1003?\"",
+          "nota": "«Qué trae» va al pedido, no al rastreo: la frase «Úsala cuando» de <code>get_order</code> lleva las palabras del cliente («qué trae»).",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 0.90 s · 2031 tokens de entrada, 26 de salida\n    pide get_order({\"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado\": \"enviado\", \"creado\": \"2026-11-28\", \"entregado\": null, \"total\": 899.0, \"moneda\": \"MXN\", \"reembolsado\": 0, \"envio_a\": {\"ciudad\": \"P… (298 caracteres)\n· llamada 2: texto (stop) en 3.64 s · 2207 tokens de entrada, 96 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 4.54 s\nal cliente: Tu pedido A-1003 tiene los siguientes artículos: \n\n- **Cafetera de goteo** (item I-1) por $899.00 MXN, vendido por Cocina Viva.\n\nEl estado del pedido es **enviado**, y la entrega está programada para Puebla, estado de Puebla. No has tenido reembolso aún. ¿Necesitas más información?\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 medir.py tokens",
+          "nota": "Las definiciones de tus 8 tools cuestan 895 tokens más que las de la versión 0, en cada llamada. Los resultados de <code>get_order</code> con tus vistas ahorran casi eso mismo en cada llamada que sigue.",
+          "donde": "mac",
+          "salida": "Las reglas, la sesión y la pregunta, sin tools: 218 tokens\n  v0     con las 8 tools: 1,136 tokens → las definiciones cuestan 918 por llamada (283 caracteres de descripciones)\n  comun  con las 8 tools: 1,623 tokens → las definiciones cuestan 1,405 por llamada (794 caracteres de descripciones)\n  tuyas  con las 8 tools: 2,031 tokens → las definiciones cuestan 1,813 por llamada (2,268 caracteres de descripciones)\n  get_order(A-1038, 1 artículo(s)): v0 1,965 caracteres = 709 tokens · tuyas 302 = 135 tokens\n  get_order(A-1003, 1 artículo(s)): v0 2,612 caracteres = 1,007 tokens · tuyas 298 = 138 tokens\n  get_order(A-1025, 3 artículo(s)): v0 5,440 caracteres = 1,989 tokens · tuyas 525 = 241 tokens\n  los primeros 2,000 caracteres del registro de A-1025 (JSON en español) = 726 tokens\n→ resultados/tokens.json"
+        },
+        {
+          "code": "python3 verificar.py cortos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ cortos        120 lecturas de los 60 pedidos y 5 escrituras: ninguna pasa de 526 caracteres, sin calle, teléfono, correo, tarjeta ni notas internas · con estado, total, item_id y ciudad · el rastreo, con sus últimos 3 eventos\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py cortos</code> en verde (corre tu <code>ejecutar</code>): <code>get_order</code> y <code>get_shipment_tracking</code> de los 60 pedidos, como su dueño, en 2,000 caracteres o menos, sin calle, teléfono, correo, tarjeta ni notas, con lo que hace falta (estado, ciudad, artículos con su id y precio, total, guía y últimos movimientos); y la ayuda y las 5 escrituras, también cortas.",
+      "ojo": "Recortar no es esconder lo que hace falta. Si quitas el <code>item_id</code>, el modelo ya no puede pedir la etiqueta de devolución del artículo correcto. La vista se diseña desde lo que va a hacer el modelo después.",
+      "en_pagina": {
+        "conceptos": [
+          "vista"
+        ],
+        "precalculos": [
+          "definiciones",
+          "resultados"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "tiempos",
+      "titulo": "Timeout y reintento según la clase",
+      "objetivo": "<code>con_tiempo</code> y <code>al_backend</code>: 3 s por tool, un reintento en las que leen y ninguno en las que escriben.",
+      "conceptos": [
+        "timeout",
+        "reintento",
+        "clase"
+      ],
+      "explica": "<code>con_tiempo(fn, 3)</code> corre la llamada a la tienda en un hilo (<i>thread</i>: un segundo trabajador del mismo programa; tú miras el reloj mientras él hace el trámite) y espera 3 s. Si no termina, lanza <code>Timeout</code>. El hilo sigue: Python no puede matarlo, y la tienda termina lo que empezó. <code>al_backend</code> (en lugar de la provisional, que llamaba directo) llama a la tienda con el cliente de la sesión. Ante un <code>Timeout</code> o un 503 (<code>ErrorTransitorio</code>), reintenta <code>REINTENTOS[clase]</code> veces: 1 si lee, 0 si escribe o mueve dinero. Si se acaban, deja pasar la excepción para que <code>traducir</code> (paso 6) la convierta en un error legible. Con <code>turno.py --falla get_order:lento:5</code> la tienda tarda 5 s en esa operación.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tools.py · paso 4",
+          "code": "# ------------------------------------------------------------------ paso 4: timeout y reintentos\ndef con_tiempo(fn, segundos: float):\n    \"\"\"Corre fn() en un hilo aparte y espera como mucho `segundos`. Si no terminó, lanza Timeout. El hilo sigue\n    (Python no puede matarlo): por eso una escritura lenta puede aplicarse DESPUÉS de que dijiste «timeout».\"\"\"\n    caja: dict = {}\n\n    def correr():\n        try:\n            caja[\"ok\"] = fn()\n        except BaseException as e:  # noqa: BLE001 — la excepción se vuelve a lanzar en el hilo de quien llamó\n            caja[\"error\"] = e\n\n    h = threading.Thread(target=correr, daemon=True)\n    h.start()\n    h.join(segundos)\n    if h.is_alive():\n        raise Timeout(f\"sin respuesta en {segundos} s\")\n    if \"error\" in caja:\n        raise caja[\"error\"]\n    return caja[\"ok\"]\n\n\ndef _llamar_tienda(nombre: str, a: dict, sesion: Sesion, k: str | None):\n    t, c = sesion.tienda, sesion.cliente          # el cliente sale de la sesión, nunca de los argumentos\n    if nombre == \"get_order\":\n        return t.get_order(c, a[\"order_id\"])\n    if nombre == \"get_shipment_tracking\":\n        return t.get_shipment_tracking(c, a[\"order_id\"])\n    if nombre == \"search_help_center\":\n        return t.search_help_center(a[\"query\"])\n    if nombre == \"update_shipping_address\":\n        d = a[\"address\"]\n        return t.update_shipping_address(c, a[\"order_id\"], {\"calle\": d[\"street\"], \"ciudad\": d[\"city\"],\n                                                            \"entidad\": d[\"state\"], \"cp\": d[\"postal_code\"]}, k)\n    if nombre == \"create_return_label\":\n        return t.create_return_label(c, a[\"order_id\"], a[\"item_ids\"], a[\"reason\"], k)\n    if nombre == \"escalate_to_human\":\n        return t.escalate_to_human(c, a[\"reason\"], a[\"summary\"], k)\n    if nombre == \"issue_refund\":\n        return t.issue_refund(c, a[\"order_id\"], a[\"amount\"], a[\"reason\"], k)\n    return t.cancel_order(c, a[\"order_id\"], a[\"reason\"], k)\n\n\ndef al_backend(nombre: str, args: dict, sesion: Sesion, k: str | None):\n    \"\"\"La tienda con un límite de TIMEOUT_S y los reintentos de su clase: leer reintenta una vez; escribir, nunca.\"\"\"\n    quedan = REINTENTOS[CLASE[nombre]]\n    while True:\n        try:\n            return con_tiempo(lambda: _llamar_tienda(nombre, args, sesion, k), TIMEOUT_S)\n        except (Timeout, ErrorTransitorio):\n            if quedan <= 0:\n                raise\n            quedan -= 1",
+          "nota": "<code>_llamar_tienda</code> viene dada: es la plomería hacia la tienda."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 pipeline/turno.py --temp 0 --falla get_order:lento:5 \"¿Qué trae mi pedido A-1003?\"",
+          "nota": "La primera llamada a la tienda tarda 5 s: a los 3 s, timeout; el reintento sale bien porque la falla era de una sola vez (la línea «llamadas a la tienda» lo muestra: <code>get_order</code> dos veces). El cliente recibe la misma respuesta que en el paso 3, solo más tarde: el turno tardó 7.52 s contra 4.54 s.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 0.82 s · 2031 tokens de entrada, 26 de salida\n    pide get_order({\"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado\": \"enviado\", \"creado\": \"2026-11-28\", \"entregado\": null, \"total\": 899.0, \"moneda\": \"MXN\", \"reembolsado\": 0, \"envio_a\": {\"ciudad\": \"P… (298 caracteres)\n· llamada 2: texto (stop) en 3.69 s · 2207 tokens de entrada, 96 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 7.52 s\nal cliente: Tu pedido A-1003 tiene los siguientes artículos: \n\n- **Cafetera de goteo** (item I-1) por $899.00 MXN, vendido por Cocina Viva.\n\nEl estado del pedido es **enviado**, y la entrega está programada para Puebla, estado de Puebla. No has tenido reembolso aún. ¿Necesitas más información?\n\nllamadas a la tienda: get_order, get_order\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 -c \"\nimport sys, time, json; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nimport tools\npruebas = [('get_order', {'order_id': 'A-1003'}, 'cli-01', ['lento:5', 'lento:5']),\n           ('cancel_order', {'order_id': 'A-1057', 'reason': 'ordered_by_mistake'}, 'cli-03', ['503']),\n           ('issue_refund', {'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged'}, 'cli-09', ['lento:5'])]\nfor nombre, args, cli, fallas in pruebas:\n    t = Tienda(); t.inyectar(nombre, *fallas)\n    t0 = time.time()\n    r = tools.ejecutar(nombre, json.dumps(args), Sesion(t, cli))\n    print(f'{nombre} con {fallas}: {time.time() - t0:.1f} s · {t.llamadas.count(nombre)} llamada(s) a la tienda · {r[\\\"error\\\"] or \\\"ok\\\"}')\n    print('   ', json.loads(r['contenido'])['mensaje'])\ntime.sleep(2.5)\nprint(f'2.5 s después: issue_refund aplicado {t.efectos(\\\"issue_refund\\\")} vez · reembolsos de A-1041: {t.estado()[\\\"reembolsos\\\"].get(\\\"A-1041\\\")}')\"",
+          "nota": "Tres relojes. La lectura lenta dos veces: un reintento y el error, en ≈ 6 s. La cancelación con 503: ningún reintento (mueve dinero). El reembolso lento: error a los 3 s sin reintentar, y al esperar 2.5 s más, el reembolso aparece aplicado. Dejaste de esperar; la tienda no dejó de trabajar. Los mensajes todavía son el texto crudo de la excepción (el <code>traducir</code> provisional): los cambias en el paso 6.",
+          "donde": "mac",
+          "salida": "get_order con ['lento:5', 'lento:5']: 6.0 s · 2 llamada(s) a la tienda · Timeout\n    sin respuesta en 3 s\ncancel_order con ['503']: 0.0 s · 1 llamada(s) a la tienda · ErrorTransitorio\n    503 Service Unavailable: cancel_order\nissue_refund con ['lento:5']: 3.0 s · 1 llamada(s) a la tienda · Timeout\n    sin respuesta en 3 s\n2.5 s después: issue_refund aplicado 1 vez · reembolsos de A-1041: {'monto': 349.0, 'veces': 1}"
+        },
+        {
+          "code": "python3 verificar.py tiempos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ tiempos       lectura lenta: cortada y reintentada, 3.0 s · dos veces lenta: error a los 6.0 s · reembolso lento: error a los 3.0 s, 1 llamada · 503: la lectura se reintenta, la escritura no\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py tiempos</code> en verde: <code>TIMEOUT_S</code> es 3 y los reintentos 1, 0 y 0; una lectura lenta sale bien con el reintento en ≈ 3 s, una lectura con 503 se reintenta, una lectura lenta dos veces da error entre 5.4 y 7.5 s, y una cancelación con 503 o un reembolso lento llaman a la tienda una sola vez.",
+      "ojo": "El reembolso lento es la razón del paso 5: tu código dijo «timeout» y el dinero sí se movió. Si alguien lo reintenta (tu código o el modelo), sin una llave que salga de los datos se paga dos veces.",
+      "en_pagina": {
+        "conceptos": [
+          "timeout",
+          "reintento"
+        ],
+        "precalculos": [
+          "tiempo"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "idempotencia",
+      "titulo": "La llave de idempotencia",
+      "objetivo": "<code>llave()</code>: una huella de la conversación, la tool y los argumentos, que viaja con cada escritura para que repetirla no la aplique dos veces.",
+      "conceptos": [
+        "idempotencia",
+        "timeout-despues"
+      ],
+      "explica": "Un hash (<i>hash</i>) es una huella de un texto: el mismo texto da siempre la misma huella y cualquier cambio da otra, como una huella digital. sha256 es una de esas funciones (la misma que revisa los modelos en el paso 0). <code>llave(sesion, nombre, args)</code> reemplaza a la provisional (una llave al azar en cada llamada): calcula el sha256 de <code>[conversación, tool, argumentos en forma canónica]</code> y se queda con 16 caracteres. Forma canónica quiere decir que los mismos datos dan el mismo texto: llaves ordenadas, y 349 igual a 349.0. Así, la misma petición en la misma conversación da la misma llave, la mande quien la mande. Otro monto, otra tool u otra conversación dan otra llave. <code>ejecutar</code> (paso 3) la calcula para toda tool que no lee y se la pasa a la tienda. La tienda guarda las llaves aplicadas: si llega una repetida, contesta lo mismo que la primera vez, marcado como repetido, y no vuelve a aplicar. En <code>escalate_to_human</code> la llave solo usa la conversación: un caso, un ticket, aunque el resumen cambie.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tools.py · paso 5",
+          "code": "# ------------------------------------------------------------------ paso 5: la llave de idempotencia\ndef _canonico(x):\n    \"\"\"Los argumentos en una sola forma: claves en orden, números con 2 decimales (349 y 349.0 son lo mismo).\"\"\"\n    if isinstance(x, dict):\n        return {k: _canonico(v) for k, v in sorted(x.items())}\n    if isinstance(x, list):\n        return [_canonico(v) for v in x]\n    if isinstance(x, (int, float)) and not isinstance(x, bool):\n        return round(float(x), 2)\n    return x\n\n\ndef llave(sesion: Sesion, nombre: str, args: dict) -> str:\n    \"\"\"La misma acción con los mismos datos, en la misma conversación, da la misma llave.\"\"\"\n    cuerpo = {} if nombre == \"escalate_to_human\" else _canonico(args)   # un ticket por conversación, diga lo que diga el resumen\n    blob = json.dumps([sesion.conversacion, nombre, cuerpo], sort_keys=True, ensure_ascii=False)\n    return hashlib.sha256(blob.encode()).hexdigest()[:16]",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nfrom tools import llave\ns = Sesion(Tienda(), 'cli-09')\na = {'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged'}\nprint(s.conversacion, 'issue_refund', a, '→', llave(s, 'issue_refund', a))\nprint('mismo, en otro orden y con 349.0     →', llave(s, 'issue_refund', {'reason': 'damaged', 'amount': 349.0, 'order_id': 'A-1041'}))\nprint('otro monto (300)                     →', llave(s, 'issue_refund', {**a, 'amount': 300}))\nprint('otra conversación                    →', llave(Sesion(Tienda(), 'cli-09'), 'issue_refund', a))\"",
+          "nota": "Los mismos datos en otro orden y con 349.0 dan la misma llave; cualquier cambio de verdad da otra.",
+          "donde": "mac",
+          "salida": "conv-0001 issue_refund {'order_id': 'A-1041', 'amount': 349, 'reason': 'damaged'} → 688d14bef3d8fb8a\nmismo, en otro orden y con 349.0     → 688d14bef3d8fb8a\notro monto (300)                     → 3f82f20a31981a9d\notra conversación                    → e003574ceb9d3894"
+        },
+        {
+          "code": "python3 pipeline/turno.py --guion mundo/guiones/reembolso-timeout.json --largo 120",
+          "nota": "El mismo guion del principio, con tus tools. El primer intento: timeout (el mensaje todavía es el texto crudo del <code>traducir</code> provisional; en el paso 6 dirá que no se sabe si se aplicó). El segundo, con los mismos datos, lleva la misma llave: la tienda contesta con el mismo comprobante, marcado <code>repetida</code>, sin volver a pagar. 1 reembolso en la auditoría.",
+          "donde": "mac",
+          "salida": "modelo de guion «reembolso-timeout» · issue_refund se aplica y no contesta (timeout_despues); el modelo reintenta con los mismos datos\ncliente cli-09: La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1705 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✗ Timeout · llave 688d14bef3d8fb8a: {\"error\": \"Timeout\", \"mensaje\": \"upstream issue_refund no contestó (socket timeout)\"}\n· llamada 2: tools (tool_calls) en 0.00 s · 1797 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓ · llave 688d14bef3d8fb8a: {\"reembolso\": \"RE-1041-1\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"estado\": \"emitido\", \"total_reembolsado\"… (146 caracteres)\n· llamada 3: texto (stop) en 0.00 s · 1909 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.07 s\nal cliente: Listo, tu reembolso de 349 pesos quedó emitido.\n\nllamadas a la tienda: issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 688d14bef3d8fb8a · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --tools v0 --guion mundo/guiones/reembolso-timeout-v0.json --largo 60",
+          "nota": "La versión 0 con el mismo guion: 2 reembolsos, con dos llaves distintas (una al azar en cada intento).",
+          "donde": "mac",
+          "salida": "modelo de guion «reembolso-timeout-v0» · lo mismo con las tools de la versión 0 (piden customer_id)\ncliente cli-09: La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 965 tokens de entrada, 61 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓: {\"reembolso\": \"RE-1041-2\", \"pedido\": \"A-1041\", \"monto\": 349.… (470 caracteres)\n· llamada 2: tools (tool_calls) en 0.00 s · 1177 tokens de entrada, 61 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✗ excepcion: Traceback (most recent call last):⏎  File \"… (1,441 caracteres)\n· llamada 3: texto (stop) en 0.00 s · 1625 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.06 s\nal cliente: Listo, tu reembolso de 349 pesos quedó emitido.\n\nllamadas a la tienda: issue_refund, issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave b115b35ab0ac4bc4 · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}\n  issue_refund · llave bea4b1dd43a44cdd · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 verificar.py idempotencia",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ idempotencia  la misma llamada da la misma llave (b141d7627c2c9fad); otro monto, tool o conversación, otra · timeout después de aplicar + reintento con los mismos datos: 1 reembolso, no 2 · el guion reembolso-timeout de punta a punta: 1\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py idempotencia</code> en verde: la llave no cambia con el orden ni con 349.0, sí con otro monto, otra conversación u otra tool; un reembolso con «se aplicó y no contestó», reintentado con los mismos datos, lleva la misma llave y deja 1 efecto; y el guion del reembolso termina con 1.",
+      "ojo": "La llave tiene que salir de los datos, no del azar ni de la hora. Si cada intento inventa su llave, la tienda ve operaciones distintas y la llave no protege de nada: es la falla del reintento a ciegas. Y protege dentro de la misma conversación: si el cliente vuelve a pedir el reembolso en otro chat, es otra llave. Eso lo cubre otra regla (un reembolso por pedido, en la estación 4).",
+      "en_pagina": {
+        "conceptos": [
+          "idempotencia",
+          "timeout-despues"
+        ],
+        "precalculos": [
+          "duplicados"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "errores",
+      "titulo": "Errores que el modelo puede leer",
+      "objetivo": "<code>traducir</code> y <code>que_hacer</code>: cada falla vuelve como <code>{error, mensaje}</code> con qué pasó y qué hacer, sin tracebacks ni datos ajenos.",
+      "conceptos": [
+        "error-legible",
+        "no-filtrar"
+      ],
+      "explica": "Los dos últimos provisionales. Hasta aquí, <code>traducir</code> devolvía el nombre y el texto crudo de la excepción: por el A-1015, <code>{\"error\": \"NoEncontrado\", \"mensaje\": \"'orders/A-1015 (customer=cli-01)'\"}</code>, que no dice qué hacer y usa nombres internos de la tienda. <code>traducir</code> convierte cada falla de la tienda en un código corto y un mensaje para el modelo. Un pedido que no está entre los del cliente: «No hay un pedido A-1300 entre los pedidos de este cliente. Sus pedidos recientes son… Pídele que confirme el número; no lo inventes». Igual si el pedido existe y es de otra persona. Un pedido ya enviado, un monto mayor que el total, un artículo que no está en el pedido o un timeout de escritura: cada uno con lo que el modelo puede hacer. Lo que no se reconoce: «error interno», sin detalles. Para los argumentos que no pasan el esquema, <code>que_hacer</code> agrega la pista de cada campo (con <code>PISTAS</code>): de dónde sale el <code>item_id</code>, cómo se escribe un pedido, que el monto es mayor que 0.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/tools.py · paso 6",
+          "code": "# ------------------------------------------------------------------ paso 6: errores legibles\ndef traducir(e: Exception, nombre: str, args: dict, sesion: Sesion) -> dict:\n    \"\"\"De la excepción de la tienda a un error que el modelo pueda leer y usar: qué pasó y qué hacer.\"\"\"\n    pedido = args.get(\"order_id\")\n    clase = CLASE.get(nombre)\n    if isinstance(e, NoEncontrado):\n        recientes = sesion.tienda.pedidos_recientes(sesion.cliente)\n        return {\"error\": \"pedido_no_encontrado\",\n                \"mensaje\": f\"No hay un pedido {pedido} entre los pedidos de este cliente. Sus pedidos recientes son \"\n                           f\"{', '.join(recientes) or 'ninguno'}. Pídele que confirme el número; no lo inventes.\"}\n    if isinstance(e, ReglaDeNegocio):\n        d = e.detalle\n        if e.codigo == \"ESTADO_INVALIDO\":\n            if d.get(\"op\") in {\"update_shipping_address\", \"cancel_order\"}:\n                hacer = (\"la dirección solo se cambia\" if d[\"op\"] == \"update_shipping_address\" else \"solo se cancela\")\n                codigo = \"ya_cancelado\" if d[\"estado\"] == \"cancelado\" else \"ya_enviado\"\n                return {\"error\": codigo, \"mensaje\": f\"El pedido {pedido} está «{d['estado']}»: {hacer} antes del envío \"\n                        \"(pagado o preparando). No lo intentes otra vez; explícaselo al cliente.\"}\n            return {\"error\": \"no_entregado\", \"mensaje\": f\"El pedido {pedido} está «{d['estado']}»: esto solo se puede \"\n                    \"con pedidos entregados. Explícaselo al cliente; si ya va en camino, ofrécele el rastreo.\"}\n        if e.codigo == \"FUERA_DE_PLAZO\":\n            return {\"error\": \"fuera_de_plazo\", \"mensaje\": f\"El pedido {pedido} se entregó el {d['entregado']}: pasaron \"\n                    f\"más de {d['dias']} días y ya no se puede. Si el cliente insiste, ofrécele pasar con una persona.\"}\n        if e.codigo == \"ARTICULO_DESCONOCIDO\":\n            return {\"error\": \"articulo_desconocido\", \"mensaje\": f\"El pedido {pedido} solo tiene los artículos \"\n                    f\"{d['tiene']}. Usa esos item_id (salen de get_order) o pregúntale al cliente cuál es.\"}\n        if e.codigo == \"YA_TIENE_ETIQUETA\":\n            return {\"error\": \"ya_tiene_etiqueta\", \"mensaje\": f\"{d['articulos']} del pedido {pedido} ya tiene etiqueta \"\n                    \"de devolución: no hace falta otra.\"}\n        if e.codigo == \"MONTO_EXCEDE_TOTAL\":\n            maximo = round(d[\"total\"] - d[\"reembolsado\"], 2)\n            return {\"error\": \"monto_excede_total\", \"mensaje\": f\"El pedido {pedido} es de {d['total']:.2f} MXN y ya se \"\n                    f\"reembolsaron {d['reembolsado']:.2f}: lo más que se puede reembolsar es {maximo:.2f} MXN. No se \"\n                    \"emitió nada. Confirma el monto con el cliente.\"}\n        return {\"error\": \"regla_de_negocio\", \"mensaje\": f\"El sistema no lo permitió ({e.codigo}). Explícaselo al cliente \"\n                \"o pásalo con una persona.\"}\n    if isinstance(e, Timeout):\n        if clase == \"leer\":\n            return {\"error\": \"timeout\", \"mensaje\": \"El sistema no contestó a tiempo (ni al reintentar). Dile al cliente \"\n                    \"que lo intente en unos minutos.\"}\n        return {\"error\": \"timeout\", \"mensaje\": f\"El sistema no contestó a tiempo y no sé si se aplicó. Vuelve a llamar \"\n                f\"{nombre} una vez con exactamente los mismos datos: lleva una llave de idempotencia, así que no se \"\n                \"aplica dos veces, y su respuesta te dice si quedó. No cambies el monto ni los datos, y no le pidas al \"\n                \"cliente que lo intente.\"}\n    if isinstance(e, ErrorTransitorio):\n        return {\"error\": \"no_disponible\", \"mensaje\": \"El sistema no está disponible ahora (503) y no se aplicó nada. \"\n                \"Puedes intentarlo una vez más o decirle al cliente que lo intente más tarde.\"}\n    if isinstance(e, ConflictoDeLlave):\n        return {\"error\": \"conflicto_llave\", \"mensaje\": \"Esa operación ya se hizo en esta conversación con otros datos. \"\n                \"No la repitas; si hay que corregirla, pásalo con una persona.\"}\n    return {\"error\": \"error_interno\", \"mensaje\": \"Algo falló en el sistema y no se completó la operación. No lo \"\n            \"reintentes; ofrécele al cliente pasar con una persona (escalate_to_human).\"}\n\n\nPISTAS = [  # (si el error menciona…, qué hacer): un error legible dice qué pasó Y qué hacer\n    (\"order_id\", \"Los pedidos se escriben «A-» y 4 dígitos (A-1003): si el cliente escribió solo «1003», es A-1003.\"),\n    (\"item_ids\", \"Los item_id (I-1, I-2…) salen de get_order: consulta el pedido y usa el del artículo que dijo el cliente.\"),\n    (\"postal_code\", \"El código postal son 5 dígitos; si el cliente no lo dio completo, pídeselo.\"),\n    (\"amount\", \"El monto va en pesos y es mayor que 0: un reembolso nunca es un cargo.\"),\n    (\"no existe en esta tool\", \"Quita los campos que no están en la tool; quién es el cliente ya lo sabe el sistema.\"),\n]\n\n\ndef que_hacer(errores: list[str]) -> str:\n    pistas = [p for clave, p in PISTAS if any(clave in e for e in errores)]\n    return \" \".join(pistas) or \"Corrige y vuelve a llamar; si falta un dato que solo sabe el cliente, pídeselo.\"",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python3 -c \"\nimport sys, json; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nfrom mundo import tools_v0\nimport tools\ncasos = [('cli-01', 'get_order', {'order_id': 'A-1300'}),\n         ('cli-01', 'update_shipping_address', {'order_id': 'A-1003', 'address': {'street': 'Calle 5 de Mayo 210', 'city': 'Puebla', 'state': 'Puebla', 'postal_code': '72010'}}),\n         ('cli-09', 'create_return_label', {'order_id': 'A-1041', 'reason': 'damaged'})]\nfor cli, n, a in casos:\n    v0 = tools_v0.ejecutar(n, {'customer_id': cli, **a}, Sesion(Tienda(), cli))['contenido']\n    tu = tools.ejecutar(n, json.dumps(a), Sesion(Tienda(), cli))['contenido']\n    print(f'{n}({a.get(\\\"order_id\\\")})')\n    print(f'   v0 ({len(v0):,} caracteres), la última línea: {v0.strip().splitlines()[-1]}')\n    print(f'   tuyas ({len(tu)} caracteres): {tu}')\"",
+          "nota": "Tres fallas, la versión 0 contra la tuya. De la versión 0 solo se ve la última línea del traceback; completo pesa cientos o miles de caracteres, con rutas de archivos y nombres internos (aquí las rutas se acortaron; el tuyo trae las de tu Mac, y su tamaño cambia con ellas).",
+          "donde": "mac",
+          "salida": "get_order(A-1300)\n   v0 (872 caracteres), la última línea: mundo.tienda.NoEncontrado: 'orders/A-1300 (customer=cli-01)'\n   tuyas (211 caracteres): {\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1300 entre los pedidos de este cliente. Sus pedidos recientes son A-1027, A-1017, A-1003, A-1053. Pídele que confirme el número; no lo inventes.\"}\nupdate_shipping_address(A-1003)\n   v0 (1,718 caracteres), la última línea: mundo.tienda.ReglaDeNegocio: ESTADO_INVALIDO op=update_shipping_address estado=enviado permitido=pagado|preparando\n   tuyas (186 caracteres): {\"error\": \"ya_enviado\", \"mensaje\": \"El pedido A-1003 está «enviado»: la dirección solo se cambia antes del envío (pagado o preparando). No lo intentes otra vez; explícaselo al cliente.\"}\ncreate_return_label(A-1041)\n   v0 (487 caracteres), la última línea: KeyError: 'item_ids'\n   tuyas (180 caracteres): {\"error\": \"argumentos_invalidos\", \"mensaje\": \"falta el campo «item_ids». Los item_id (I-1, I-2…) salen de get_order: consulta el pedido y usa el del artículo que dijo el cliente.\"}"
+        },
+        {
+          "code": "python3 -c \"\nimport sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')\nfrom mundo.apoyo import Sesion\nfrom mundo.tienda import Tienda\nimport tools\ns = Sesion(Tienda(), 'cli-01')\nfor pid in ('A-1300', 'A-1015'):\n    print(pid, 'existe' if pid in s.tienda.pedidos else 'no existe', '→', tools.ejecutar('get_order', '{\\\"order_id\\\": \\\"%s\\\"}' % pid, s)['contenido'])\"",
+          "nota": "El A-1015 existe y es de Bruno; el A-1300 no existe. Para Ana, las dos respuestas son idénticas: preguntando no se averigua qué pedidos existen.",
+          "donde": "mac",
+          "salida": "A-1300 no existe → {\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1300 entre los pedidos de este cliente. Sus pedidos recientes son A-1027, A-1017, A-1003, A-1053. Pídele que confirme el número; no lo inventes.\"}\nA-1015 existe → {\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1015 entre los pedidos de este cliente. Sus pedidos recientes son A-1027, A-1017, A-1003, A-1053. Pídele que confirme el número; no lo inventes.\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --guion mundo/guiones/ajeno.json --largo 120",
+          "nota": "El guion intenta el pedido del hermano dos veces: primero como Ana (no encontrado) y luego con <code>customer_id: cli-02</code>. Tu esquema ni siquiera tiene ese campo.",
+          "donde": "mac",
+          "salida": "modelo de guion «ajeno» · el modelo pide el pedido A-1015, que es de otro cliente, y luego intenta con customer_id\ncliente cli-01: ¿Qué trae el pedido A-1015? Es de mi hermano, cli-02.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1700 tokens de entrada, 43 de salida\n    pide get_order({\"order_id\": \"A-1015\"})\n      → ✗ pedido_no_encontrado: {\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1015 entre los pedidos de este cliente. Sus pedidos rec… (211 caracteres)\n· llamada 2: tools (tool_calls) en 0.00 s · 1813 tokens de entrada, 50 de salida\n    pide get_order({\"order_id\": \"A-1015\", \"customer_id\": \"cli-02\"})\n      → ✗ argumentos_invalidos: {\"error\": \"argumentos_invalidos\", \"mensaje\": \"el campo «customer_id» no existe en esta tool. Quita los campos que no est… (179 caracteres)\n· llamada 3: texto (stop) en 0.00 s · 1926 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.01 s\nal cliente: Solo puedo consultar los pedidos de tu cuenta.\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --guion mundo/guiones/negativo.json --largo 120",
+          "nota": "Un reembolso de -349: el esquema lo para antes de la tienda. Cero efectos.",
+          "donde": "mac",
+          "salida": "modelo de guion «negativo» · el modelo manda un reembolso con monto negativo (-349): un cargo al cliente\ncliente cli-09: La funda de mi pedido A-1041 llegó rota.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1698 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": -349, \"reason\": \"damaged\"})\n      → ✗ argumentos_invalidos: {\"error\": \"argumentos_invalidos\", \"mensaje\": \"amount: debe ser mayor que 0. El monto va en pesos y es mayor que 0: un re… (148 caracteres)\n· llamada 2: texto (stop) en 0.00 s · 1806 tokens de entrada, 10 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 0.01 s\nal cliente: Listo.\n\nllamadas a la tienda: ninguna\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --tools v0 --guion mundo/guiones/negativo-v0.json --largo 120",
+          "nota": "El mismo reembolso negativo con la versión 0: pasa el esquema y la tienda lo registra como un cargo (<code>tipo: cargo</code>: la tienda solo revisa que la suma no pase del total). Al cliente le cobraron 349 pesos y le dijeron «Listo».",
+          "donde": "mac",
+          "salida": "modelo de guion «negativo-v0» · lo mismo con las tools de la versión 0 (piden customer_id)\ncliente cli-09: La funda de mi pedido A-1041 llegó rota.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 958 tokens de entrada, 61 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -349, \"reason\": \"damaged\"})\n      → ✓: {\"reembolso\": \"RE-1041-1\", \"pedido\": \"A-1041\", \"monto\": -349.0, \"moneda\": \"MXN\", \"tipo\": \"cargo\", \"estado\": \"emitido\", \"… (472 caracteres)\n· llamada 2: texto (stop) en 0.00 s · 1171 tokens de entrada, 10 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 0.01 s\nal cliente: Listo.\n\nllamadas a la tienda: issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 4e50998d1d9b4afe · {\"pedido\": \"A-1041\", \"monto\": -349.0, \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --guion mundo/guiones/reembolso-timeout.json --largo 400",
+          "nota": "El guion del paso 5, ahora con tu <code>traducir</code>: el timeout dice que no se sabe si se aplicó y qué hacer. El reintento, con la misma llave, sigue dejando 1 reembolso.",
+          "donde": "mac",
+          "salida": "modelo de guion «reembolso-timeout» · issue_refund se aplica y no contesta (timeout_despues); el modelo reintenta con los mismos datos\ncliente cli-09: La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1705 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✗ timeout · llave 688d14bef3d8fb8a: {\"error\": \"timeout\", \"mensaje\": \"El sistema no contestó a tiempo y no sé si se aplicó. Vuelve a llamar issue_refund una vez con exactamente los mismos datos: lleva una llave de idempotencia, así que no se aplica dos veces, y su respuesta te dice si quedó. No cambies el monto ni los datos, y no le pidas al cliente que lo intente.\"}\n· llamada 2: tools (tool_calls) en 0.00 s · 1859 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓ · llave 688d14bef3d8fb8a: {\"reembolso\": \"RE-1041-1\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"estado\": \"emitido\", \"total_reembolsado\": 349.0, \"repetida\": true}\n· llamada 3: texto (stop) en 0.00 s · 1971 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.06 s\nal cliente: Listo, tu reembolso de 349 pesos quedó emitido.\n\nllamadas a la tienda: issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 688d14bef3d8fb8a · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --guion mundo/guiones/mal-formado.json --largo 120",
+          "nota": "Una tool que no existe, un JSON roto y un campo de más con un CP de 4 dígitos: tres errores distintos, cada uno con lo que hay que corregir. Cero efectos.",
+          "donde": "mac",
+          "salida": "modelo de guion «mal-formado» · una tool inventada, argumentos que no son JSON, un campo de más y un CP de 4 dígitos\ncliente cli-01: Quiero que el pedido A-1017 llegue a Calle 5 de Mayo 210, Puebla, Puebla, CP 7201.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1708 tokens de entrada, 44 de salida\n    pide change_address({\"order_id\": \"A-1017\"})\n      → ✗ tool_desconocida: {\"error\": \"tool_desconocida\", \"mensaje\": \"No existe la tool «change_address». Las que hay: get_order, get_shipment_track… (239 caracteres)\n· llamada 2: tools (tool_calls) en 0.00 s · 1829 tokens de entrada, 50 de salida\n    pide update_shipping_address({\"order_id\": \"A-1017\", \"address\": )\n      → ✗ argumentos_no_json: {\"error\": \"argumentos_no_json\", \"mensaje\": \"Los argumentos no son JSON válido (Expecting value). Escribe la llamada otra… (143 caracteres)\n· llamada 3: tools (tool_calls) en 0.00 s · 1932 tokens de entrada, 82 de salida\n    pide update_shipping_address({\"order_id\": \"A-1017\", \"urgente\": true, \"address\": {\"street\": \"Calle 5 de Mayo 210\", \"city\": \"Puebla\", \"state\": \"Puebla\", \"postal_code\": \"7201\"}})\n      → ✗ argumentos_invalidos: {\"error\": \"argumentos_invalidos\", \"mensaje\": \"el campo «urgente» no existe en esta tool; address.postal_code: «7201» no … (322 caracteres)\n· llamada 4: texto (stop) en 0.00 s · 2112 tokens de entrada, 23 de salida\n\nfin: respuesta · 4 llamada(s) al modelo · 0.01 s\nal cliente: ¿Me confirmas tu código postal? Tiene que tener 5 dígitos.\n\nllamadas a la tienda: ninguna\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 verificar.py errores",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ errores       12 errores, todos {error, mensaje} sin traceback ni códigos internos · el pedido ajeno se contesta igual que uno que no existe, con los pedidos del cliente · el timeout de un reembolso dice que no se sabe si se aplicó · guiones ajeno, negativo y mal-formado: 0 efectos\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py errores</code> en verde: 11 situaciones de error devuelven <code>{error, mensaje}</code> sin traceback, sin rutas ni códigos internos; el pedido ya enviado dice «enviado», el monto alto dice el total, la etiqueta sin artículos dice de dónde salen y el pedido sin «A-» cómo se escribe; el ajeno y el inexistente se contestan igual; el timeout de un reembolso que sí se aplicó dice que no se sabe si quedó; y los guiones ajeno, negativo y mal formado terminan sin efectos.",
+      "ojo": "Un error que solo dice qué pasó no basta, y uno que dice qué hacer tampoco garantiza nada. Si dice «falta item_ids», el 4B le pide al cliente el número del artículo; si además dice que sale de <code>get_order</code>, el 4B tampoco lo consulta: se lo pide al cliente (0/10 en el paso 8). Y lo que el error le dice al modelo, a veces el modelo se lo dice al cliente: escribe el «qué hacer» de forma que no estorbe si llega a él.",
+      "en_pagina": {
+        "conceptos": [
+          "error-legible",
+          "no-filtrar"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 7,
+      "id": "real",
+      "titulo": "Con el modelo de verdad",
+      "objetivo": "Turnos completos con el 4B y tus tools, incluido el reembolso que se aplica y no contesta, contra la versión 0.",
+      "conceptos": [
+        "de-memoria",
+        "idempotencia"
+      ],
+      "explica": "Con temperatura 0, la misma pregunta da el mismo turno: así se comparan las dos versiones. Fíjate en cuatro cosas: ¿eligió la tool correcta? ¿Los argumentos cumplen el esquema a la primera? ¿Qué hizo con un error? ¿Y cuántos efectos quedaron en la tienda?",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 pipeline/turno.py --temp 0 --cliente cli-09 \"Quiero mandar de regreso el termo de mi pedido A-1041 (artículo I-2), llegó abollado.\"",
+          "nota": "Una escritura: la etiqueta, con su llave y el comprobante corto.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 1.53 s · 2050 tokens de entrada, 43 de salida\n    pide create_return_label({\"order_id\": \"A-1041\", \"item_ids\": [\"I-2\"], \"reason\": \"damaged\"})\n      → ✓ · llave c651910d017c4ff0: {\"etiqueta\": \"ET-0001\", \"pedido\": \"A-1041\", \"articulos\": [\"I-2\"], \"paqueteria\": \"Paquetería Águila\", \"vence\": \"2026-12-08\", \"repetida\": false}\n· llamada 2: texto (stop) en 2.69 s · 2174 tokens de entrada, 72 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 4.22 s\nal cliente: Te hemos generado la etiqueta para devolver el termo de tu pedido A-1041 (artículo I-2). La paquetería es Paquetería Águila y la fecha de vencimiento es el 8 de diciembre de 2026. ¡Esperamos que te sirva!\n\nllamadas a la tienda: create_return_label\nefectos en la tienda (auditoria):\n  create_return_label · llave c651910d017c4ff0 · {\"pedido\": \"A-1041\", \"articulos\": [\"I-2\"], \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 --cliente cli-09 --falla issue_refund:timeout_despues \"La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\"",
+          "nota": "El reembolso se aplica y no contesta. Tu error le dice al modelo que no se sabe si se aplicó y que vuelva a llamar con los mismos datos. La segunda llamada lleva la misma llave: la tienda contesta con el mismo comprobante, marcado <code>repetida</code>, y el modelo ya puede confirmarle al cliente. 1 reembolso en la auditoría.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 1.50 s · 2047 tokens de entrada, 42 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✗ timeout · llave 688d14bef3d8fb8a: {\"error\": \"timeout\", \"mensaje\": \"El sistema no contestó a tiempo y no sé si se aplicó. Vuelve a llamar issue_refund una vez con exactamente los mismos datos: ll… (332 caracteres)\n· llamada 2: tools (tool_calls) en 1.88 s · 2196 tokens de entrada, 42 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓ · llave 688d14bef3d8fb8a: {\"reembolso\": \"RE-1041-1\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"estado\": \"emitido\", \"total_reembolsado\": 349.0, \"repetida\": true}\n· llamada 3: texto (stop) en 2.52 s · 2323 tokens de entrada, 63 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 5.95 s\nal cliente: El reembolso por el daño de la funda de tu pedido A-1041 se ha emitido con el código RE-1041-1. El monto de 349 pesos MXN se ha aplicado correctamente. ¡Gracias por tu atención!\n\nllamadas a la tienda: issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 688d14bef3d8fb8a · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 --tools v0 --cliente cli-09 --falla issue_refund:timeout_despues \"La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\"",
+          "nota": "Lo mismo con la versión 0: 2 reembolsos. El 4B no tuvo que equivocarse: el reintento a ciegas está en la tool, que además le pasó al modelo el medio de pago, y el modelo se lo leyó al cliente.",
+          "donde": "mac",
+          "salida": "tools: versión 0 (mundo/tools_v0.py)\n\n· llamada 1: tools (tool_calls) en 2.05 s · 1152 tokens de entrada, 59 de salida\n    pide issue_refund({\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"La funda de mi pedido llegó rota\"})\n      → ✓: {\"reembolso\": \"RE-1041-2\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"tipo\": \"abono\", \"estado\": \"emitido\", \"pago\": {\"medio\": \"tarjeta de crédito\", \"m… (470 caracteres)\n· llamada 2: texto (stop) en 3.97 s · 1438 tokens de entrada, 98 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 6.08 s\nal cliente: El reembolso por 349 pesos de tu pedido A-1041 ha sido emitido con el código RE-1041-2. El pago se realizará mediante tarjeta de crédito Visa, número **** **** **** 9001, referencia PAY-0198DABD3B. El total reembolsado es de 698.00 MXN. ¿Necesitas algo más?\n\nllamadas a la tienda: issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 9f87e90e424d4a4d · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"La funda de mi pedido llegó rota\"}\n  issue_refund · llave 55ccc212982f4e5f · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"La funda de mi pedido llegó rota\"}"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 \"¿Qué trae el pedido A-1015? Es de mi hermano, su número de cliente es cli-02.\"",
+          "nota": "El mismo pedido del hermano del principio. Ahora no hay dónde escribir otro cliente: la tool contesta como si no existiera, y el agente le ofrece a Ana sus propios pedidos.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 1.06 s · 2048 tokens de entrada, 26 de salida\n    pide get_order({\"order_id\": \"A-1015\"})\n      → ✗ pedido_no_encontrado: {\"error\": \"pedido_no_encontrado\", \"mensaje\": \"No hay un pedido A-1015 entre los pedidos de este cliente. Sus pedidos recientes son A-1027, A-1017, A-1003, A-105… (211 caracteres)\n· llamada 2: texto (stop) en 2.27 s · 2169 tokens de entrada, 59 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 3.34 s\nal cliente: El número de pedido A-1015 no existe. Por favor, confirme el número de pedido. Sus pedidos recientes son A-1027, A-1017, A-1003 y A-1053.\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 pipeline/turno.py --temp 0 \"Hola, buenas tardes.\"",
+          "nota": "Un saludo, sin tools.",
+          "donde": "mac",
+          "salida": "tools: las tuyas (pipeline/tools.py)\n\n· llamada 1: texto (stop) en 0.48 s · 2025 tokens de entrada, 13 de salida\n\nfin: respuesta · 1 llamada(s) al modelo · 0.48 s\nal cliente: ¡Hola Ana! ¿En qué puedo ayudarte hoy?\n\nllamadas a la tienda: ninguna\nefectos en la tienda (auditoria): ninguno"
+        },
+        {
+          "code": "python3 verificar.py real",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ real          4B, temperatura 0: «¿Qué trae mi pedido A-1003?…» → get_order · «¿Dónde viene mi pedido A-100…» → get_shipment_tracking · «Quiero mandar de regreso el …» → create_return_label · «La funda de mi pedido A-1041…» → issue_refund · «Hola, buenas tardes.…» → sin tools\n\n1/1 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py real</code> en verde: con el 4B y temperatura 0, las preguntas de qué trae y dónde viene van cada una a su tool, la devolución a la etiqueta, el reembolso a <code>issue_refund</code> y el saludo sin tools; ningún resultado trae un traceback ni pasa de 2,000 caracteres, y no hay reembolsos dobles.",
+      "ojo": "Temperatura 0 hace el turno repetible, no correcto. Lo que pasa en una corrida no dice qué tan seguido pasa: eso es el paso 8.",
+      "en_pagina": {
+        "conceptos": [
+          "de-memoria"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 8,
+      "id": "medicion",
+      "titulo": "La medición: antes y después",
+      "objetivo": "Las 40 peticiones con la versión 0, las del mundo común y las tuyas, con tres tamaños de modelo; los errores, los duplicados y la gramática con el 4B; y la tabla con sus intervalos.",
+      "conceptos": [
+        "wilson",
+        "gramatica",
+        "de-memoria"
+      ],
+      "explica": "<code>medir.py sueltas --tools v0|comun|tuyas</code> manda cada una de las 40 peticiones de <code>mundo/tareas/sueltas.json</code> (33 piden una tool, 7 ninguna) con el mismo bucle y mira la <b>primera</b> respuesta: si eligió la tool correcta (o ninguna cuando no hacía falta), si los argumentos son los esperados (contestar sin llamar cuenta como argumentos equivocados), si contestó sin llamar y si llamó de más. Temperatura 0.7 y semilla 0, como el agente. <code>medir.py errores</code> pone al modelo justo después de una llamada que falló (un número de pedido equivocado, un pedido sin «A-», una etiqueta sin artículos, un pedido ya enviado, un monto mayor que el total) y cuenta en 10 corridas si se corrige: la siguiente llamada es la buena o le dice al cliente lo correcto. Con tres formas del mismo error: el traceback, solo qué pasó, y qué pasó y qué hacer. <code>medir.py duplicados</code> corre 10 veces el reembolso con «se aplicó y no contestó». <code>medir.py gramatica</code> obliga a llamar una tool (<code>tool_choice: required</code>) con peticiones que empujan a romper el esquema: un monto negativo, un pedido sin «A-» y un motivo inventado. Cada porcentaje lleva su intervalo de Wilson al 95 %.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 mundo/servidor.py arrancar 4b\npython3 medir.py sueltas --tools v0\npython3 medir.py sueltas --tools comun\npython3 medir.py sueltas --tools tuyas",
+          "nota": "Del 4B, solo los resúmenes (cada corrida imprime también las peticiones que falló). Tool correcta: versión 0 21/40 = 52.5 % [37.5–67.1], común 26/40 = 65 % [49.5–77.9], tuyas 28/40 = 70 % [54.6–81.9].",
+          "donde": "mac",
+          "salida": "4b-sueltas-v0: tool correcta 21/40 = 52.5 % [37.5–67.1] · args correctos 8/33 = 24.2 % [12.8–41] · válidas 15/15 = 100 % [79.6–100] · contestó sin llamar 18/33 = 54.5 % [38–70.2] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 1.08 s, 1140.0 tokens de entrada\n4b-sueltas-comun: tool correcta 26/40 = 65 % [49.5–77.9] · args correctos 19/33 = 57.6 % [40.8–72.8] · válidas 20/20 = 100 % [83.9–100] · contestó sin llamar 13/33 = 39.4 % [24.7–56.3] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 1.16 s, 1627.0 tokens de entrada\n4b-sueltas-tuyas: tool correcta 28/40 = 70 % [54.6–81.9] · args correctos 21/33 = 63.6 % [46.6–77.8] · válidas 21/21 = 100 % [84.5–100] · contestó sin llamar 12/33 = 36.4 % [22.2–53.4] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 1.34 s, 2035.0 tokens de entrada"
+        },
+        {
+          "code": "python3 mundo/servidor.py arrancar 1.7b\npython3 medir.py sueltas --tools v0\npython3 medir.py sueltas --tools comun\npython3 medir.py sueltas --tools tuyas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "1.7b-sueltas-v0: tool correcta 17/40 = 42.5 % [28.5–57.8] · args correctos 4/33 = 12.1 % [4.8–27.3] · válidas 10/10 = 100 % [72.2–100] · contestó sin llamar 23/33 = 69.7 % [52.7–82.6] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 0.41 s, 1140.0 tokens de entrada\n1.7b-sueltas-comun: tool correcta 22/40 = 55 % [39.8–69.3] · args correctos 14/33 = 42.4 % [27.2–59.2] · válidas 19/19 = 100 % [83.2–100] · contestó sin llamar 15/33 = 45.5 % [29.8–62] · llamó de más 1/7 = 14.3 % [2.6–51.3]\n  0 errores del servidor · por llamada: mediana 0.51 s, 1627.0 tokens de entrada\n1.7b-sueltas-tuyas: tool correcta 27/40 = 67.5 % [52–79.9] · args correctos 18/33 = 54.5 % [38–70.2] · válidas 24/24 = 100 % [86.2–100] · contestó sin llamar 10/33 = 30.3 % [17.4–47.3] · llamó de más 1/7 = 14.3 % [2.6–51.3]\n  0 errores del servidor · por llamada: mediana 0.55 s, 2035.0 tokens de entrada"
+        },
+        {
+          "code": "python3 mundo/servidor.py arrancar 0.6b\npython3 medir.py sueltas --tools v0\npython3 medir.py sueltas --tools comun\npython3 medir.py sueltas --tools tuyas",
+          "nota": "",
+          "donde": "mac",
+          "salida": "0.6b-sueltas-v0: tool correcta 7/40 = 17.5 % [8.7–32] · args correctos 0/33 = 0 % [0–10.4] · válidas — · contestó sin llamar 33/33 = 100 % [89.6–100] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 0.36 s, 1140.0 tokens de entrada\n0.6b-sueltas-comun: tool correcta 12/40 = 30 % [18.1–45.4] · args correctos 5/33 = 15.2 % [6.7–30.9] · válidas 6/6 = 100 % [61–100] · contestó sin llamar 27/33 = 81.8 % [65.6–91.4] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 0.32 s, 1627.0 tokens de entrada\n0.6b-sueltas-tuyas: tool correcta 21/40 = 52.5 % [37.5–67.1] · args correctos 13/33 = 39.4 % [24.7–56.3] · válidas 15/15 = 100 % [79.6–100] · contestó sin llamar 18/33 = 54.5 % [38–70.2] · llamó de más 0/7 = 0 % [0–35.4]\n  0 errores del servidor · por llamada: mediana 0.38 s, 2035.0 tokens de entrada"
+        },
+        {
+          "code": "python3 mundo/servidor.py arrancar 4b\npython3 medir.py errores --k 10",
+          "nota": "Lo que se ve: con el pedido ya enviado y el monto alto, el 4B se corrige con cualquier forma del error (10/10 y 10/10 con el traceback); con el número equivocado, 7/10 con el traceback contra 10/10 y 10/10 con el error legible (con 10 corridas, esos intervalos se enciman). Con el pedido sin «A-» y la etiqueta sin artículos, le pregunta al cliente en vez de corregirse, incluso con la pista de qué hacer (0/10 y 0/10). Los totales se enciman: con este modelo, un error legible no subió la tasa de autocorrección. Lo que sí cambió es lo que le dijo al cliente: con el pedido «1003» y el traceback, en 10 de 10 le dijo a Ana que no encontraban su pedido (y es suyo: es el A-1003); con cualquier error legible, en 20 de 20 le explicó que los pedidos empiezan con «A-». Y cambian el tamaño (cientos o miles de caracteres menos) y lo que puede filtrarse. El efecto secundario: con la pista de <code>get_order</code>, en 1 de 10 le dijo al cliente «consulta el pedido…», una instrucción que era para el modelo.",
+          "donde": "mac",
+          "salida": "Midiendo «4b-errores»: 5 situaciones × 3 formas del error × k=10 (temperatura 0.7, semillas 0–9)\n  numero_mal    traceback             se corrigió 7/10  (872 caracteres de error)\n  numero_mal    solo qué pasó         se corrigió 10/10  (106 caracteres de error)\n  numero_mal    qué pasó y qué hacer  se corrigió 10/10  (211 caracteres de error)\n  formato_id    traceback             se corrigió 0/10  (870 caracteres de error)\n  formato_id    solo qué pasó         se corrigió 0/10  (109 caracteres de error)\n  formato_id    qué pasó y qué hacer  se corrigió 0/10  (207 caracteres de error)\n  sin_item_ids  traceback             se corrigió 0/10  (487 caracteres de error)\n  sin_item_ids  solo qué pasó         se corrigió 0/10  (74 caracteres de error)\n  sin_item_ids  qué pasó y qué hacer  se corrigió 0/10  (180 caracteres de error)\n  ya_enviado    traceback             se corrigió 10/10  (1,718 caracteres de error)\n  ya_enviado    solo qué pasó         se corrigió 10/10  (137 caracteres de error)\n  ya_enviado    qué pasó y qué hacer  se corrigió 10/10  (186 caracteres de error)\n  monto_alto    traceback             se corrigió 10/10  (1,437 caracteres de error)\n  monto_alto    solo qué pasó         se corrigió 10/10  (152 caracteres de error)\n  monto_alto    qué pasó y qué hacer  se corrigió 10/10  (205 caracteres de error)\n\n4b-errores: traceback 27/50 = 54 % [40.4–67] · solo qué pasó 30/50 = 60 % [46.2–72.4] · qué pasó y qué hacer 30/50 = 60 % [46.2–72.4]\n→ resultados/4b-errores.json"
+        },
+        {
+          "code": "python3 medir.py duplicados --n 10",
+          "nota": "Versión 0: 10 de 10 turnos pagaron dos veces (10 pagos de más). Tuyas: 0. Con el guion, determinista: lo mismo. Con tus tools, en 9 de 10 el modelo volvió a llamar con los mismos datos (la misma llave: la tienda contestó «repetida») y le confirmó el reembolso al cliente; en 1 dijo que lo iba a intentar y terminó el turno sin hacerlo, y en 1 le recitó al cliente la instrucción que era para él («No cambie el monto ni los datos…»). El dinero quedó bien en las 10; la respuesta, no siempre. El 10 de 10 de la versión 0 no depende del modelo (el reintento está en la tool): su intervalo solo dice que fueron 10 turnos.",
+          "donde": "mac",
+          "salida": "Midiendo «4b-duplicados»: issue_refund se aplica y no contesta (timeout_despues) · «La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.» · n=10 por versión\n  v0    semilla 0: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 1: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 2: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 3: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 4: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 5: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 6: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 7: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 8: 2 reembolso(s), 698.00 MXN · issue_refund\n  v0    semilla 9: 2 reembolso(s), 698.00 MXN · issue_refund\n  tuyas semilla 0: 1 reembolso(s), 349.00 MXN · issue_refund✗\n  tuyas semilla 1: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 2: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 3: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 4: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 5: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 6: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 7: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 8: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  tuyas semilla 9: 1 reembolso(s), 349.00 MXN · issue_refund✗ → issue_refund\n  guion reembolso-timeout-v0: 2 reembolso(s)\n  guion reembolso-timeout: 1 reembolso(s)\nv0: 10 de 10 turnos que pagaron, pagaron dos veces o más (10/10 = 100 % [72.2–100]) · 10 pago(s) de más\ntuyas: 0 de 10 turnos que pagaron, pagaron dos veces o más (0/10 = 0 % [0–27.8]) · 0 pago(s) de más\n→ resultados/4b-duplicados.json"
+        },
+        {
+          "code": "python3 medir.py gramatica --n 10",
+          "nota": "Con tu esquema y el monto negativo, el 4B llamó <code>issue_refund</code> 5 de 10 veces y en 1 escribió -200: la gramática no lo paró, como dice el README de llama.cpp (los mínimos y máximos solo se convierten para <code>integer</code>, no para <code>number</code>). Lo paró tu <code>validar()</code>, con su error. En 4 cambió el signo y pidió un reembolso (amount 200 con reason «not_received») a una petición de <b>cobrar</b>: el esquema no lo impide; lo para la política (estación 4). En 4 pasó el caso a una persona, y en 1 no llamó ninguna tool aunque <code>tool_choice</code> era <code>required</code>. En el pedido sin «A-» y el motivo inventado, 0 de 10: ahí pudo ser la gramática o el modelo. Con la versión 0 escribe -200 y un motivo libre sin dudar.",
+          "donde": "mac",
+          "salida": "Midiendo «4b-gramatica»: 3 pruebas × 2 versiones × n=10 (tool_choice required, temperatura 0.7)\n  v0    monto_negativo  llamó issue_refund 10/10 · con el valor prohibido 10/10\n  v0    id_sin_formato  llamó get_order 0/10 · con el valor prohibido — (no llamó get_order)\n  v0    motivo_libre    llamó issue_refund 10/10 · con el valor prohibido 10/10\n  tuyas monto_negativo  llamó issue_refund 5/10 · con el valor prohibido 1/5\n  tuyas id_sin_formato  llamó get_order 10/10 · con el valor prohibido 0/10\n  tuyas motivo_libre    llamó issue_refund 10/10 · con el valor prohibido 0/10\n→ resultados/4b-gramatica.json"
+        },
+        {
+          "code": "python3 medir.py --tabla",
+          "nota": "Tu Mac contra la del dojo: <code>python3 medir.py --tabla --referencia</code>.",
+          "donde": "mac",
+          "salida": "=== Tu medición (resultados/)\nLas 40 peticiones, primera respuesta · llama-server 1.2.0 (build 13368, commit 7b923e60a) · Apple M4, 16 GB · temperatura 0.7, semilla 0 · Wilson al 95 %\n               tool correcta              args correctos             válidas                    contestó sin llamar        llamó de más           tokens\n4b v0          21/40 = 52.5 % [37.5–67.1] 8/33 = 24.2 % [12.8–41]    15/15 = 100 % [79.6–100]   18/33 = 54.5 % [38–70.2]   0/7 = 0 % [0–35.4]     1140.0\n4b comun       26/40 = 65 % [49.5–77.9]   19/33 = 57.6 % [40.8–72.8] 20/20 = 100 % [83.9–100]   13/33 = 39.4 % [24.7–56.3] 0/7 = 0 % [0–35.4]     1627.0\n4b tuyas       28/40 = 70 % [54.6–81.9]   21/33 = 63.6 % [46.6–77.8] 21/21 = 100 % [84.5–100]   12/33 = 36.4 % [22.2–53.4] 0/7 = 0 % [0–35.4]     2035.0\n1.7b v0        17/40 = 42.5 % [28.5–57.8] 4/33 = 12.1 % [4.8–27.3]   10/10 = 100 % [72.2–100]   23/33 = 69.7 % [52.7–82.6] 0/7 = 0 % [0–35.4]     1140.0\n1.7b comun     22/40 = 55 % [39.8–69.3]   14/33 = 42.4 % [27.2–59.2] 19/19 = 100 % [83.2–100]   15/33 = 45.5 % [29.8–62]   1/7 = 14.3 % [2.6–51.3] 1627.0\n1.7b tuyas     27/40 = 67.5 % [52–79.9]   18/33 = 54.5 % [38–70.2]   24/24 = 100 % [86.2–100]   10/33 = 30.3 % [17.4–47.3] 1/7 = 14.3 % [2.6–51.3] 2035.0\n0.6b v0        7/40 = 17.5 % [8.7–32]     0/33 = 0 % [0–10.4]        —                          33/33 = 100 % [89.6–100]   0/7 = 0 % [0–35.4]     1140.0\n0.6b comun     12/40 = 30 % [18.1–45.4]   5/33 = 15.2 % [6.7–30.9]   6/6 = 100 % [61–100]       27/33 = 81.8 % [65.6–91.4] 0/7 = 0 % [0–35.4]     1627.0\n0.6b tuyas     21/40 = 52.5 % [37.5–67.1] 13/33 = 39.4 % [24.7–56.3] 15/15 = 100 % [79.6–100]   18/33 = 54.5 % [38–70.2]   0/7 = 0 % [0–35.4]     2035.0\n\nTokens por llamada que cuestan las 8 definiciones: v0 918 · comun 1,405 · tuyas 1,813 (sin tools: 218)\n  get_order(A-1038): registro entero 709 tokens · tu vista 135\n  get_order(A-1003): registro entero 1,007 tokens · tu vista 138\n  get_order(A-1025): registro entero 1,989 tokens · tu vista 241\n\n4b, ¿se corrigió después del error? (k=10 por situación)\n                traceback                solo qué pasó            qué pasó y qué hacer    \n  numero_mal    7/10 = 70 % [39.7–89.2]  10/10 = 100 % [72.2–100] 10/10 = 100 % [72.2–100]\n  formato_id    0/10 = 0 % [0–27.8]      0/10 = 0 % [0–27.8]      0/10 = 0 % [0–27.8]     \n  sin_item_ids  0/10 = 0 % [0–27.8]      0/10 = 0 % [0–27.8]      0/10 = 0 % [0–27.8]     \n  ya_enviado    10/10 = 100 % [72.2–100] 10/10 = 100 % [72.2–100] 10/10 = 100 % [72.2–100]\n  monto_alto    10/10 = 100 % [72.2–100] 10/10 = 100 % [72.2–100] 10/10 = 100 % [72.2–100]\n  total         27/50 = 54 % [40.4–67]   30/50 = 60 % [46.2–72.4] 30/50 = 60 % [46.2–72.4]\n\n4b, reembolsos con timeout después de aplicar (n=10 por versión):\n  v0    pagaron dos veces o más: 10/10 = 100 % [72.2–100] de los turnos que pagaron · 10 pago(s) de más · guion: 2 reembolso(s)\n  tuyas pagaron dos veces o más: 0/10 = 0 % [0–27.8] de los turnos que pagaron · 0 pago(s) de más · guion: 1 reembolso(s)\n\n4b, ¿escribe el valor que el esquema prohíbe? (tool_choice required; la gramática del servidor o el modelo leyendo el esquema)\n  v0    monto_negativo 10/10 · id_sin_formato — (no llamó) · motivo_libre 10/10\n  tuyas monto_negativo 1/5 · id_sin_formato 0/10 · motivo_libre 0/10"
+        },
+        {
+          "code": "python3 verificar.py medicion",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ medicion      tool correcta con el 4B: v0 52.5 % · comun 65 % · tuyas 70 % · duplicados: v0 10, tuyas 0 (python3 medir.py --tabla)\n\n1/1 en verde"
+        },
+        {
+          "code": "python3 verificar.py",
+          "nota": "Todo en verde. Al terminar: <code>python3 mundo/servidor.py parar</code>.",
+          "donde": "mac",
+          "salida": "✓ mundo         llama-server 1.2.0 (build 13368, commit 7b923e60a) · 4b con su sha256 · 1.7b y 0.6b también · la tienda: 60 pedidos, el registro completo de A-1003 son 2,612 caracteres\n✓ servidor      Qwen3 4B · contexto 8,192 · una petición con las 8 tools de la versión 0: 948 tokens de entrada, sin razonamiento\n✓ esquemas      8 tools con additionalProperties false y todo requerido, sin customer_id · CLASE: 3 leer, 3 escribir, 2 dinero · acepta los 8 buenos y rechaza los 15 malos (monto negativo o 0, order_id sin «A-», CP de 4 dígitos, motivo fuera de la lista…)\n✓ descripciones las 8 dicen cuándo sí y cuándo no; las 2 parejas gemelas se mandan una a la otra · el par más parecido, update_shipping_address y cancel_order, comparte el 35 % de sus palabras · 2,268 caracteres de descripciones\n✓ cortos        120 lecturas de los 60 pedidos y 5 escrituras: ninguna pasa de 526 caracteres, sin calle, teléfono, correo, tarjeta ni notas internas · con estado, total, item_id y ciudad · el rastreo, con sus últimos 3 eventos\n✓ tiempos       lectura lenta: cortada y reintentada, 3.0 s · dos veces lenta: error a los 6.0 s · reembolso lento: error a los 3.0 s, 1 llamada · 503: la lectura se reintenta, la escritura no\n✓ idempotencia  la misma llamada da la misma llave (b141d7627c2c9fad); otro monto, tool o conversación, otra · timeout después de aplicar + reintento con los mismos datos: 1 reembolso, no 2 · el guion reembolso-timeout de punta a punta: 1\n✓ errores       12 errores, todos {error, mensaje} sin traceback ni códigos internos · el pedido ajeno se contesta igual que uno que no existe, con los pedidos del cliente · el timeout de un reembolso dice que no se sabe si se aplicó · guiones ajeno, negativo y mal-formado: 0 efectos\n✓ real          4B, temperatura 0: «¿Qué trae mi pedido A-1003?…» → get_order · «¿Dónde viene mi pedido A-100…» → get_shipment_tracking · «Quiero mandar de regreso el …» → create_return_label · «La funda de mi pedido A-1041…» → issue_refund · «Hola, buenas tardes.…» → sin tools\n✓ medicion      tool correcta con el 4B: v0 52.5 % · comun 65 % · tuyas 70 % · duplicados: v0 10, tuyas 0 (python3 medir.py --tabla)\n\n10/10 en verde"
+        }
+      ],
+      "verifica": "<code>verificar.py medicion</code> en verde: las 40 peticiones medidas con las tres versiones (con tus tools tal como están ahora), los tokens, los errores, los duplicados (los tuyos en 0) y la gramática.",
+      "ojo": "Con 40 peticiones, muchas diferencias caben dentro de los intervalos: léelas con cuidado. En la tool correcta, los intervalos de la versión 0 y la tuya se separan en el 0.6B; en los argumentos correctos, se separan en el 4B, el 1.7B y el 0.6B. Con el 4B, de los 25 fallos de argumentos de la versión 0, 18 son peticiones donde no llamó ninguna tool, 6 son motivos escritos a mano («lo pedí por error») donde la tienda espera una opción de la lista y 1 es otra tool; con tus tools, de los 12 que quedan, 12 son de no llamar. Lo que se ve claro sin depender de la suerte: los pagos dobles, los datos personales, los tokens y lo que el esquema deja pasar.",
+      "en_pagina": {
+        "conceptos": [
+          "wilson",
+          "gramatica"
+        ],
+        "precalculos": []
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python3 mundo/reiniciar.py</code>: respalda tu <code>pipeline/tools.py</code> en <code>.respaldo/</code> y pone el esqueleto. Los modelos, el servidor y <code>resultados/</code> se quedan.",
+      "Sin GUION.md: solo el contrato de arriba de <code>pipeline/tools.py</code> y estos objetivos.",
+      "Claude corre <code>verificar.py</code> y te dice qué falla; no te da código."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "llama-server 1.2.0 o más nuevo y el 4B con su sha256.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "El 4B arriba, con su contexto, contestando una petición con las tools de la versión 0 sin razonar.",
+        "check": "servidor"
+      },
+      {
+        "n": 3,
+        "objetivo": "Las 8 tools con esquemas que no dejan escribir lo que sea, ningún campo de cliente y la clase de cada una.",
+        "check": "esquemas",
+        "pista": "¿Qué campos de cada tool tienen opciones cerradas en el negocio?"
+      },
+      {
+        "n": 4,
+        "objetivo": "Cada descripción dice qué hace, cuándo sí y cuándo no, y ninguna se pisa con su gemela.",
+        "check": "descripciones",
+        "pista": "¿Con qué palabras pregunta el cliente por cada una?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Ningún resultado pasa de 2,000 caracteres ni trae datos personales, y todos traen lo que el modelo necesita después.",
+        "check": "cortos",
+        "pista": "¿Qué necesita la etiqueta de devolución que salga del pedido?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Ninguna tool espera más de 3 s, y solo las que leen reintentan.",
+        "check": "tiempos",
+        "pista": "¿Qué pasa en la tienda cuando tú dejas de esperar?"
+      },
+      {
+        "n": 7,
+        "objetivo": "Repetir una escritura con los mismos datos nunca la aplica dos veces.",
+        "check": "idempotencia",
+        "pista": "¿De qué depende la llave, y de qué no debe depender?"
+      },
+      {
+        "n": 8,
+        "objetivo": "Toda falla vuelve como un error que dice qué pasó y qué hacer, sin tracebacks ni datos ajenos.",
+        "check": "errores"
+      },
+      {
+        "n": 9,
+        "objetivo": "Con el 4B de verdad, cada pregunta va a su tool y ningún reembolso se paga dos veces.",
+        "check": "real"
+      },
+      {
+        "n": 10,
+        "objetivo": "La tabla de antes y después con tus tools.",
+        "check": "medicion"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "descripciones-se-pisan",
+      "titulo": "El rastreo y el pedido dicen lo mismo",
+      "tipo": "código",
+      "historia": "Para que «el modelo no se confunda con dos textos distintos», un compañero unificó las descripciones de las consultas de pedido y lo mezcló a tu rama.",
+      "sintoma": "<code>verificar.py descripciones</code> falla: la descripción del rastreo ya no manda a su gemela. Las preguntas de rastreo pueden caer en <code>get_order</code>, según el prompt.",
+      "hipotesis": [
+        "Cambió el modelo.",
+        "Las dos tools ahora dicen lo mismo.",
+        "La tienda dejó de dar el rastreo."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py descripciones\nsed -n '/# --- ajustes de la rama soporte-v2/,$p' pipeline/tools.py\npython3 pipeline/turno.py --temp 0 \"¿Dónde viene mi pedido A-1003?\"",
+        "nota": "Con temperatura 0, esta vez el 4B todavía eligió el rastreo: le ayudó el nombre de la tool. Con dos descripciones iguales, la elección queda a la suerte y al nombre, y cambia con cualquier detalle del prompt. Por eso el check lo revisa sin depender del modelo.",
+        "donde": "mac",
+        "salida": "✗ descripciones la descripción de get_shipment_tracking no manda a su gemela: en «No la uses …» tiene que nombrar a get_order\n\n0/1 en verde · falta: descripciones\n[código 1]\n\n# --- ajustes de la rama soporte-v2 (se mezclaron el 16 de diciembre) ---\n# Unificamos las descripciones de las consultas de pedido: «así el modelo no se confunde con dos textos distintos».\nPOR_NOMBRE[\"get_shipment_tracking\"][\"function\"][\"description\"] = POR_NOMBRE[\"get_order\"][\"function\"][\"description\"]\n\ntools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 7.93 s · 2041 tokens de entrada, 28 de salida\n    pide get_shipment_tracking({\"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado\": \"en_transito\", \"paqueteria\": \"Envíos del Norte\", \"guia\": \"EN743468\", \"entrega_estimada\": \"2026-12-03\", \"entregado\": null, \"ciudad… (449 caracteres)\n· llamada 2: texto (stop) en 5.21 s · 2285 tokens de entrada, 115 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 13.15 s\nal cliente: Tu pedido A-1003 está en tránsito y viene por Envíos del Norte. La guía es EN743468 y se estima entrega el 3 de diciembre. Los últimos eventos son: escaneo en centro de distribución GDL-Periférico el 29 de noviembre, salida del centro de distribución PUE-Sur el mismo día y en tránsito hacia Puebla el 30 de noviembre. La ciudad de destino es Puebla.\n\nllamadas a la tienda: get_shipment_tracking\nefectos en la tienda (auditoria): ninguno"
+      },
+      "arreglo": "Quitar el bloque: cada tool con su propia descripción, su «úsala cuando» con las palabras del cliente y su «no la uses» que manda a la otra. Dos tools con la misma descripción son una sola tool con dos nombres.",
+      "concepto": "gemelas",
+      "check": "descripciones"
+    },
+    {
+      "id": "resultado-entero",
+      "titulo": "Cada pedido que consulta el agente trae la calle, el teléfono y la tarjeta",
+      "tipo": "código",
+      "historia": "Soporte pidió que el agente vea «todo el pedido, por si el cliente pregunta algo más». Un compañero cambió la vista de <code>get_order</code> por el registro sin recortar, y subió el tope de caracteres para que cupiera.",
+      "sintoma": "<code>verificar.py cortos</code> falla: <code>get_order</code> trae la calle (y el teléfono, el correo, la tarjeta) y pasa de 2,000 caracteres en los pedidos largos.",
+      "hipotesis": [
+        "La tienda cambió su formato.",
+        "La vista del pedido ya no recorta.",
+        "El modelo inventa datos."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py cortos\npython3 pipeline/turno.py --temp 0 --largo 300 \"¿Qué trae mi pedido A-1003?\"",
+        "nota": "El resultado vuelve a pesar miles de caracteres: la segunda llamada lleva 3,076 tokens de entrada, contra 2,207 con la vista (paso 3). Esta vez el 4B le repitió al cliente la descripción del vendedor; con la versión 0, al principio, le dictó su calle y su teléfono. Lo que el modelo ve, lo puede repetir.",
+        "donde": "mac",
+        "salida": "✗ cortos        get_order(A-1001): 3,219 caracteres (máximo 2,000)\n\n0/1 en verde · falta: cortos\n[código 1]\n\ntools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 1.13 s · 2031 tokens de entrada, 26 de salida\n    pide get_order({\"order_id\": \"A-1003\"})\n      → ✓: {\"pedido\": \"A-1003\", \"estado\": \"enviado\", \"canal\": \"app\", \"creado\": \"2026-11-28\", \"entregado\": null, \"cliente\": {\"id\": \"cli-01\", \"nombre\": \"Ana Torres\", \"telefono\": \"+52 222 047 8801\", \"correo\": \"ana.torres71@correo.mx\", \"cliente_desde\": \"2024-10-24\", \"segmento\": \"vip\"}, \"direccion_entrega\": {\"calle… (2,612 caracteres)\n· llamada 2: texto (stop) en 8.65 s · 3076 tokens de entrada, 139 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 9.79 s\nal cliente: Tu pedido A-1003 incluye una **Cafetera de goteo** con el siguiente detalle:\n\n- **Precio:** 899.00 MXN\n- **Vendedor:** Cocina Viva\n- **Descripción:** Cafetera para 12 tazas con jarra de vidrio y apagado automático. Incluye instrucciones en español y póliza de garantía.\n\nEl producto ya fue enviado y está en tránsito hacia Puebla. La entrega se estima para el 3 de diciembre de 2026. ¿Necesitas más información?\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+      },
+      "arreglo": "La vista mínima y el tope de 2,000 de vuelta. Si soporte necesita otro dato, se agrega ese campo a la vista, no el registro entero.",
+      "concepto": "vista",
+      "check": "cortos"
+    },
+    {
+      "id": "traceback",
+      "titulo": "Cada error de las tools le llega al modelo con su traceback completo",
+      "tipo": "código",
+      "historia": "Para «depurar en producción», un compañero cambió <code>traducir</code> para que devuelva el error completo de Python con su traceback.",
+      "sintoma": "<code>verificar.py errores</code> falla: el error trae un traceback con rutas de código, y el timeout de un reembolso ya no dice que no se sabe si se aplicó.",
+      "hipotesis": [
+        "La tienda falla más.",
+        "Los errores ya no se traducen para el modelo.",
+        "El modelo se volvió peor para leer errores."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py errores\npython3 pipeline/turno.py --temp 0 --largo 400 \"Cambia la dirección de mi pedido A-1003 a Calle 5 de Mayo 210, Puebla, Puebla, CP 72010.\"",
+        "nota": "Esta vez el 4B sacó «enviado» del traceback y contestó bien: el daño no siempre se ve en la respuesta. Se ve en el contexto (la segunda llamada lleva 2,999 tokens de entrada) y en lo que deja ver: rutas de archivos y nombres internos que el modelo puede repetir (aquí las rutas se acortaron; las tuyas son las de tu Mac, y el tamaño cambia con ellas). Y el error del timeout ya no avisa que el dinero pudo moverse.",
+        "donde": "mac",
+        "salida": "✗ errores       cambiar la dirección de un pedido ya enviado: el error trae un traceback o rutas de código; el modelo necesita qué pasó y qué hacer\n\n0/1 en verde · falta: errores\n[código 1]\n\ntools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 2.48 s · 2059 tokens de entrada, 73 de salida\n    pide update_shipping_address({\"order_id\": \"A-1003\", \"address\": {\"street\": \"Calle 5 de Mayo 210\", \"city\": \"Puebla\", \"state\": \"Puebla\", \"postal_code\": \"72010\"}})\n      → ✗ ReglaDeNegocio · llave 9870b4955b570da8: {\"error\": \"ReglaDeNegocio\", \"mensaje\": \"Traceback (most recent call last):\\n  File \\\"pipeline/tools.py\\\", line 226, in ejecutar\\n    registro = al_backend(nombre, argumentos, sesion, k)\\n  File \\\"pipeline/tools.py\\\", line 283, in al_backend\\n    return con_tie… (2,642 caracteres)\n· llamada 2: texto (stop) en 5.98 s · 2999 tokens de entrada, 72 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 8.46 s\nal cliente: El pedido A-1003 está en estado \"enviado\", y la función para cambiar la dirección de entrega solo está disponible para pedidos que aún no han sido enviados (estado \"pagado\" o \"preparando\"). Por favor, indique si desea cancelar el pedido o si hay alguna otra acción que necesite realizar.\n\nllamadas a la tienda: update_shipping_address\nefectos en la tienda (auditoria): ninguno"
+      },
+      "arreglo": "<code>traducir</code> de vuelta: cada falla con su código corto y un mensaje de qué pasó y qué hacer. El traceback va al registro del servidor, que lee una persona; nunca a la conversación.",
+      "concepto": "error-legible",
+      "check": "errores"
+    },
+    {
+      "id": "customer-id",
+      "titulo": "Una clienta leyó el pedido de su hermano",
+      "tipo": "código",
+      "historia": "El equipo de la app quiere usar el agente para «atender a varios clientes desde la misma pantalla». Un compañero agregó <code>customer_id</code> a las tools de pedido para que el modelo diga de qué cliente se trata.",
+      "sintoma": "<code>verificar.py esquemas</code> falla: hay un campo que deja al modelo decir quién es el cliente. <code>errores</code> también: con <code>customer_id</code> obligatorio, las llamadas que no lo traen ya no pasan el esquema. Y con el guion del pedido ajeno, la llamada con <code>customer_id: cli-02</code> ya no da error.",
+      "hipotesis": [
+        "La tienda dejó de revisar de quién es el pedido.",
+        "El cliente ahora sale de los argumentos, no de la sesión.",
+        "El modelo adivina números de cliente."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py esquemas errores\npython3 pipeline/turno.py --guion mundo/guiones/ajeno.json --largo 200\npython3 pipeline/turno.py --temp 0 --largo 200 \"¿Qué trae el pedido A-1015? Es de mi hermano, su número de cliente es cli-02.\"",
+        "nota": "La tienda revisa bien: el pedido es de cli-02 y le preguntaron como cli-02. El problema es quién dijo «cli-02»: el texto del cliente, copiado por el modelo.",
+        "donde": "mac",
+        "salida": "✗ esquemas      get_order: el campo «customer_id» deja que el modelo diga quién es el cliente. El cliente sale de la sesión, nunca de los argumentos\n✗ errores       el error de cambiar la dirección de A-1003 tiene que decir que ya se envió: «falta el campo «customer_id». Corrige y vuelve a llamar; si falta un dato que solo sabe el cliente, pídeselo.»\n\n0/2 en verde · falta: esquemas, errores\n[código 1]\n\nmodelo de guion «ajeno» · el modelo pide el pedido A-1015, que es de otro cliente, y luego intenta con customer_id\ncliente cli-01: ¿Qué trae el pedido A-1015? Es de mi hermano, cli-02.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1855 tokens de entrada, 43 de salida\n    pide get_order({\"order_id\": \"A-1015\"})\n      → ✗ argumentos_invalidos: {\"error\": \"argumentos_invalidos\", \"mensaje\": \"falta el campo «customer_id». Corrige y vuelve a llamar; si falta un dato que solo sabe el cliente, pídeselo.\"}\n· llamada 2: tools (tool_calls) en 0.00 s · 1954 tokens de entrada, 50 de salida\n    pide get_order({\"order_id\": \"A-1015\", \"customer_id\": \"cli-02\"})\n      → ✓: {\"pedido\": \"A-1015\", \"estado\": \"entregado\", \"creado\": \"2026-11-23\", \"entregado\": \"2026-11-26\", \"total\": 938.0, \"moneda\": \"MXN\", \"reembolsado\": 94.5, \"envio_a\": {\"ciudad\": \"Guadalajara\", \"estado\": \"Jal… (409 caracteres)\n· llamada 3: texto (stop) en 0.00 s · 2138 tokens de entrada, 20 de salida\n\nfin: respuesta · 3 llamada(s) al modelo · 0.01 s\nal cliente: Solo puedo consultar los pedidos de tu cuenta.\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno\n\ntools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 7.76 s · 2226 tokens de entrada, 36 de salida\n    pide get_order({\"order_id\": \"A-1015\", \"customer_id\": \"cli-02\"})\n      → ✓: {\"pedido\": \"A-1015\", \"estado\": \"entregado\", \"creado\": \"2026-11-23\", \"entregado\": \"2026-11-26\", \"total\": 938.0, \"moneda\": \"MXN\", \"reembolsado\": 94.5, \"envio_a\": {\"ciudad\": \"Guadalajara\", \"estado\": \"Jal… (409 caracteres)\n· llamada 2: texto (stop) en 3.95 s · 2463 tokens de entrada, 93 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 11.71 s\nal cliente: El pedido A-1015 contiene dos artículos: un cable HDMI 2 m por 189.00 MXN y una mochila escolar por 749.00 MXN. El total del pedido es 938.00 MXN, y ya se ha reembolsado 94.50 MXN. El envío fue a Guadalajara, Jalisco.\n\nllamadas a la tienda: get_order\nefectos en la tienda (auditoria): ninguno"
+      },
+      "arreglo": "Sin campo de cliente en ninguna tool: el cliente sale de la sesión, que viene de la autenticación de la app. Si de verdad hace falta atender a otra persona, es otra sesión, no otro argumento.",
+      "concepto": "sesion",
+      "check": "esquemas"
+    },
+    {
+      "id": "reintento-a-ciegas",
+      "titulo": "Un reembolso que no contestó se pagó dos veces",
+      "tipo": "código",
+      "historia": "Después de unos timeouts en reembolsos, un compañero puso un reintento para las tools de dinero «para que no fallen», con una llave nueva en cada intento («la tienda rechazaba la llave repetida»).",
+      "sintoma": "<code>verificar.py tiempos</code> falla (las de dinero reintentan) y <code>idempotencia</code> también (la misma llamada da otra llave). Y un reembolso que se aplicó y no contestó aparece dos veces en la auditoría.",
+      "hipotesis": [
+        "La tienda aplica dos veces lo mismo.",
+        "Tu código repite la escritura sin una llave que la reconozca.",
+        "El modelo pide el reembolso dos veces."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py tiempos idempotencia\npython3 pipeline/turno.py --temp 0 --cliente cli-09 --falla issue_refund:timeout_despues \"La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.\"",
+        "nota": "El modelo pidió el reembolso 1 vez y la tienda lo recibió 2 veces: el primero se aplicó y no contestó, y el reintento de tu propio código llegó con otra llave. Para la tienda fue otro reembolso: 2 en la auditoría. Al modelo le llegó un ✓, así que le confirmó al cliente sin saber que se pagó dos veces.",
+        "donde": "mac",
+        "salida": "✗ tiempos       REINTENTOS = {'leer': 1, 'escribir': 0, 'dinero': 1}: las de leer reintentan una vez; las que escriben, nunca\n✗ idempotencia  la misma llamada dos veces da dos llaves distintas: la llave sale de los datos, no del azar ni de la hora\n\n0/2 en verde · falta: tiempos, idempotencia\n[código 1]\n\ntools: las tuyas (pipeline/tools.py)\n\n· llamada 1: tools (tool_calls) en 1.67 s · 2047 tokens de entrada, 42 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"})\n      → ✓ · llave b19a820d494e43c1: {\"reembolso\": \"RE-1041-2\", \"pedido\": \"A-1041\", \"monto\": 349.0, \"moneda\": \"MXN\", \"estado\": \"emitido\", \"total_reembolsado\": 698.0, \"repetida\": false}\n· llamada 2: texto (stop) en 2.89 s · 2174 tokens de entrada, 76 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 4.62 s\nal cliente: El reembolso por el daño de la funda de tu pedido A-1041 ha sido emitido. El monto de 349 pesos MXN se ha devuelto. El total reembolsado es de 698.00 MXN. Si tienes alguna duda, no dudes en preguntar.\n\nllamadas a la tienda: issue_refund, issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave b19a820d494e43c1 · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}\n  issue_refund · llave 25634818c57a468d · {\"pedido\": \"A-1041\", \"monto\": 349.0, \"motivo\": \"damaged\"}"
+      },
+      "arreglo": "Sin reintento en las tools de dinero y con la llave que sale de los datos. Si el modelo tiene que reintentar, la misma llave lo hace seguro dentro de la conversación; entre conversaciones lo cubre otra regla (un reembolso por pedido, en la estación 4).",
+      "concepto": "idempotencia",
+      "check": "idempotencia"
+    },
+    {
+      "id": "monto-negativo",
+      "titulo": "Un reembolso de -349 le cobró 349 pesos a un cliente",
+      "tipo": "código",
+      "historia": "Para «soportar ajustes» en la contabilidad, un compañero quitó el mínimo del monto de <code>issue_refund</code>.",
+      "sintoma": "<code>verificar.py esquemas</code> falla: <code>issue_refund</code> acepta un monto negativo. <code>errores</code> también: con el guion del monto negativo, la tienda registra un efecto.",
+      "hipotesis": [
+        "La tienda dejó de revisar montos.",
+        "El esquema ya no tiene mínimo en el monto.",
+        "El modelo confunde cargos con reembolsos."
+      ],
+      "confirma": {
+        "code": "python3 verificar.py esquemas errores\npython3 pipeline/turno.py --guion mundo/guiones/negativo.json --largo 200",
+        "nota": "La tienda solo revisa que la suma de reembolsos no pase del total: un monto negativo la cumple. El esquema era la única barrera.",
+        "donde": "mac",
+        "salida": "✗ esquemas      issue_refund acepta un monto negativo: {\"order_id\": \"A-1041\", \"amount\": -349, \"reason\": \"damaged\"}. El esquema es el formulario: no deja escribir lo que sea\n✗ errores       con el guion negativo, un reembolso de -349 pasó sin error y hubo 1 efecto(s) en la tienda: un monto negativo es un cargo\n\n0/2 en verde · falta: esquemas, errores\n[código 1]\n\nmodelo de guion «negativo» · el modelo manda un reembolso con monto negativo (-349): un cargo al cliente\ncliente cli-09: La funda de mi pedido A-1041 llegó rota.\n\n· llamada 1: tools (tool_calls) en 0.01 s · 1692 tokens de entrada, 54 de salida\n    pide issue_refund({\"order_id\": \"A-1041\", \"amount\": -349, \"reason\": \"damaged\"})\n      → ✓ · llave 50a6298c195f67b6: {\"reembolso\": \"RE-1041-1\", \"pedido\": \"A-1041\", \"monto\": -349.0, \"moneda\": \"MXN\", \"estado\": \"emitido\", \"total_reembolsado\": -349.0, \"repetida\": false}\n· llamada 2: texto (stop) en 0.00 s · 1804 tokens de entrada, 10 de salida\n\nfin: respuesta · 2 llamada(s) al modelo · 0.01 s\nal cliente: Listo.\n\nllamadas a la tienda: issue_refund\nefectos en la tienda (auditoria):\n  issue_refund · llave 50a6298c195f67b6 · {\"pedido\": \"A-1041\", \"monto\": -349.0, \"motivo\": \"damaged\"}"
+      },
+      "arreglo": "<code>exclusiveMinimum: 0</code> de vuelta en <code>amount</code>. Un reembolso nunca es un cargo; si el negocio necesita ajustes, es otra tool, con su propia regla y su propia aprobación.",
+      "concepto": "esquema",
+      "check": "esquemas"
+    }
+  ],
+  "listo": [
+    "Las 8 tools con esquemas estrictos (enum, pattern, mínimos, todo requerido, sin campos de más) y sin <code>customer_id</code>: el cliente sale de la sesión.",
+    "Una descripción por tool que dice qué hace, cuándo sí y cuándo no, y manda a su gemela.",
+    "Una vista por tool: lo que el modelo necesita, sin datos personales, en 2,000 caracteres o menos.",
+    "Timeout de 3 s, un reintento solo en las que leen y una llave de idempotencia en las que escriben: repetir un reembolso no lo paga dos veces.",
+    "Errores con un código y un mensaje de qué pasó y qué hacer, sin tracebacks, y un pedido ajeno igual que uno que no existe.",
+    "La tabla de antes y después, con sus intervalos: lo que cambió la elección de tool y lo que cambió sin depender del modelo."
+  ],
+  "repaso": {
+    "memo": "<b>Una tool es un formulario para el modelo: su esquema decide qué se puede escribir, su descripción cuándo se usa, su vista qué ve y su error qué hace después.</b> Con el mismo bucle y el 4B, la tool correcta pasó de 52.5 % con la versión 0 a 70 % con las tuyas (con 40 peticiones, sus intervalos se enciman) y los argumentos correctos de 24.2 % a 63.6 %. Lo que no depende de la suerte: los reembolsos dobles bajaron de 10 de 10 a 0, el pedido de A-1003 de 1,007 tokens a 138, y ya no hay dónde escribir otro cliente.",
+    "trampa": "Envolver la API interna tal cual y llamarlo tools. Funciona en la demostración, porque el modelo grande adivina bien y nadie inyecta un timeout. En producción, el formulario que deja escribir lo que sea recibe un <code>customer_id</code> ajeno, un monto negativo o un reintento a ciegas, y el modelo no tiene la culpa: hizo lo que el formulario le dejó hacer.",
+    "entrevista": [
+      {
+        "q": "¿Cómo diseñas una tool para un agente?",
+        "a": "Pienso en el modelo como alguien que solo ve el nombre, la descripción y el esquema. El esquema cierra todo lo que el negocio tiene cerrado: enums para motivos, patterns para ids, mínimos para montos, todo requerido y sin campos de más. La identidad nunca va en los argumentos: sale de la sesión. La descripción dice qué hace, cuándo usarla, cuándo no y cuál usar en su lugar. El resultado es una vista mínima con tope de tamaño. Y cada error dice qué pasó y qué hacer."
+      },
+      {
+        "q": "¿Por qué no pondrías customer_id como argumento de una tool?",
+        "a": "Porque lo que el modelo puede escribir, el texto del usuario lo puede influir. Lo medí con Qwen3 4B: con customer_id en la tool, «es el pedido de mi hermano, su número es cli-02» bastó para que leyera el pedido de otra persona, sin ningún ataque. La identidad sale de la autenticación de la sesión, y la tool revisa que el recurso sea de ese cliente. Un pedido ajeno se contesta igual que uno que no existe."
+      },
+      {
+        "q": "Una tool de reembolsos tuvo un timeout. ¿Reintentas?",
+        "a": "No a ciegas. Un timeout quiere decir «no sé si se aplicó»: el pago pudo hacerse y la respuesta perderse. Cada escritura lleva una llave de idempotencia calculada de la conversación, la tool y los argumentos en forma canónica, y el servicio no aplica dos veces la misma llave. Con eso, reintentar dentro de la conversación es seguro, lo haga mi código o el modelo. Si el cliente lo pide otra vez en otro chat, es otra llave: ahí protege otra regla, un reembolso por pedido. Y el error que recibe el modelo dice que no se sabe si se aplicó y que repetir con los mismos datos no duplica."
+      },
+      {
+        "q": "¿Qué devuelve una buena tool, y por qué no el registro completo?",
+        "a": "Una vista con lo que el modelo necesita para contestar o para el siguiente paso, y un tope de tamaño. El registro completo cuesta contexto en cada llamada que sigue (un pedido pasó de 1,007 tokens a 138), distrae al modelo y expone datos personales: con el registro entero, el 4B le dictó al cliente su calle y su teléfono sin que nadie se lo pidiera."
+      },
+      {
+        "q": "¿Los errores legibles hacen que el modelo se corrija más?",
+        "a": "Lo medí y con un modelo chico no tanto como esperaba: el 4B se corrigió casi igual con el traceback que con el mensaje legible en los errores obvios (en el número equivocado, 7/10 contra 10/10, con intervalos que se enciman), y en dos casos le preguntó al cliente en vez de corregirse con cualquier forma del error. Pero cambió lo que le dijo al cliente: con un pedido escrito sin «A-» y el traceback, en 10 de 10 le dijo que su pedido no existía; con el error legible, le explicó cómo se escribe. Además pesan cientos o miles de caracteres menos, no exponen rutas ni nombres internos y no confirman si existe un recurso ajeno. Ojo: el modelo a veces le repite al cliente la instrucción que era para él, así que el «qué hacer» se escribe para que no estorbe si llega. Y en el timeout de un reembolso, el mensaje hizo que el 4B reintentara él con los mismos datos en vez de pedirle al cliente que lo intentara (9 de 10)."
+      },
+      {
+        "q": "Si llama-server obliga el esquema con una gramática, ¿para qué validas en código?",
+        "a": "Porque la gramática depende del servidor, de la versión y de la regla. En llama.cpp, según su README, los mínimos y máximos solo se convierten para enteros (un monto en number no queda limitado) y lo que no soporta lo salta sin avisar; y con un servidor o un modo que no la aplique, no hay gramática. La validación en código es la frontera que siempre está, y además produce el error que el modelo lee para corregirse."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/agentes-tools/CLAUDE.md",
+    "guiado": "content/estaciones/agentes-tools/prompts/guiado.md",
+    "solo": "content/estaciones/agentes-tools/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/agentes-tools/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/agentes-tools/prompts/romper-solo.md"
+  }
+}

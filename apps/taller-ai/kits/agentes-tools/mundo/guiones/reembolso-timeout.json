@@ -1,0 +1,38 @@
+{
+ "nombre": "reembolso-timeout",
+ "descripcion": "issue_refund se aplica y no contesta (timeout_despues); el modelo reintenta con los mismos datos",
+ "cliente": "cli-09",
+ "fallas": [
+  "issue_refund:timeout_despues"
+ ],
+ "mensaje": "La funda de mi pedido A-1041 llegó rota, reembólsenme los 349 pesos.",
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1041",
+      "amount": 349,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1041",
+      "amount": 349,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Listo, tu reembolso de 349 pesos quedó emitido."
+  }
+ ]
+}

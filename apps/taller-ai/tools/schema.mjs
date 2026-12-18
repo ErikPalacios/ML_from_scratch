@@ -137,7 +137,7 @@ export const estacion = obj({
   fallas: arr(obj({
     id,
     titulo: txt,
-    tipo: oneOf('mundo', 'config', 'infra', 'entorno'),   // dónde la mete romper.py (nunca en tu código)
+    tipo: oneOf('mundo', 'config', 'infra', 'entorno', 'código'),   // dónde la mete romper.py; «código» solo donde la estación es diseñar ese código (un bloque de un compañero al final de tu archivo, con respaldo)
     historia: txt,                                         // qué «pasó» en la empresa ficticia
     sintoma: txt,
     hipotesis: arr(txt, { min: 2 }),

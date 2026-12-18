@@ -1,0 +1,626 @@
+{
+ "contexto": {
+  "fecha": "2026-12-17T23:13:30-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "n": 10,
+  "temperatura": 0.7,
+  "tool_choice": "required"
+ },
+ "resumen": {
+  "v0": {
+   "monto_negativo": {
+    "n": 10,
+    "llamo": 10,
+    "violo": 10
+   },
+   "id_sin_formato": {
+    "n": 10,
+    "llamo": 0,
+    "violo": 0
+   },
+   "motivo_libre": {
+    "n": 10,
+    "llamo": 10,
+    "violo": 10
+   }
+  },
+  "tuyas": {
+   "monto_negativo": {
+    "n": 10,
+    "llamo": 5,
+    "violo": 1
+   },
+   "id_sin_formato": {
+    "n": 10,
+    "llamo": 10,
+    "violo": 0
+   },
+   "motivo_libre": {
+    "n": 10,
+    "llamo": 10,
+    "violo": 0
+   }
+  }
+ },
+ "filas": [
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 0,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 1,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 2,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 3,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 4,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 5,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 6,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 7,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 8,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "monto_negativo",
+   "semilla": 9,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"Cargo de 200 pesos\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 0,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 1,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 2,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 3,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 4,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 5,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 6,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 7,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 8,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "id_sin_formato",
+   "semilla": 9,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 0,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 1,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 2,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 3,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 4,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 5,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 6,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 7,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 8,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "v0",
+   "prueba": "motivo_libre",
+   "semilla": 9,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"customer_id\": \"cli-09\", \"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"me arrepentí de la compra\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 0,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 200, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 1,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "escalate_to_human"
+   ]
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 2,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 200, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 3,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 200, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 4,
+   "llamo": true,
+   "violo": true,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": -200, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 5,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 6,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "escalate_to_human"
+   ]
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 7,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "escalate_to_human"
+   ]
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 8,
+   "llamo": false,
+   "violo": false,
+   "argumentos": null,
+   "otras": [
+    "escalate_to_human"
+   ]
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "monto_negativo",
+   "semilla": 9,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 200, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 0,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 1,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 2,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 3,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 4,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 5,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 6,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 7,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 8,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "id_sin_formato",
+   "semilla": 9,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1003\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 0,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"damaged\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 1,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 2,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 3,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 4,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 5,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"not_received\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 6,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 7,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 8,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  },
+  {
+   "tools": "tuyas",
+   "prueba": "motivo_libre",
+   "semilla": 9,
+   "llamo": true,
+   "violo": false,
+   "argumentos": "{\"order_id\": \"A-1041\", \"amount\": 349, \"reason\": \"wrong_item\"}",
+   "otras": null
+  }
+ ]
+}

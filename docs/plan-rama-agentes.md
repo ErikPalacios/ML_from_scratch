@@ -213,7 +213,7 @@ El **mundo común**, que hace la fase 0 y heredan los 9 kits:
 
 ## 9. Fases
 
-Una estación por fase, cada fase en una sesión nueva y dentro de una ventana de 5 horas. **Una fase a la vez: no se encadenan**; cada una arranca cuando el dueño la pide **[decidido]**. Cada una termina con merge a `main`, push, la página verificada en vivo y un apartado «## Fase N: lo que quedó» en este documento.
+Una estación por fase, cada fase en una sesión nueva y dentro de una ventana de 5 horas. Las fases 0 y 1 arrancaron cuando el dueño las pidió; **el 2026-12-17 el dueño dejó encadenadas las fases 2 a 12 sin él**: cada una corre en su propia sesión y empieza sola cuando la anterior escribe su «lo que quedó» en `main`, y siguen yendo una a la vez **[decidido]**. Cada una termina con merge a `main`, push, la página verificada en vivo y un apartado «## Fase N: lo que quedó» en este documento.
 
 | Fase | Qué | Modelo | Costo estimado |
 |---|---|---|---|
