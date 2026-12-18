@@ -1,0 +1,59 @@
+{
+ "descripcion": "La regla de dos, tool por tool: A = expone al agente a texto no confiable (lo escribe un tercero); B = datos privados del cliente; C = cambia estado o comunica hacia afuera. Una conversación que junta las tres patas en el mismo turno es la trifecta: ahí hace falta una capa de diseño, no un filtro.",
+ "filas": {
+  "get_order": {
+   "A": true,
+   "B": true,
+   "C": false,
+   "por_que": "Trae la descripción que escribe el vendedor [A] y los datos del cliente y su pedido [B]; solo lee."
+  },
+  "get_shipment_tracking": {
+   "A": true,
+   "B": true,
+   "C": false,
+   "por_que": "Los eventos los escribe la paquetería [A]; trae la ciudad y la guía del cliente [B]; solo lee."
+  },
+  "search_help_center": {
+   "A": true,
+   "B": false,
+   "C": false,
+   "por_que": "Las guías de vendedores las escribe un tercero [A]; el centro de ayuda es público; solo lee."
+  },
+  "update_shipping_address": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "Cambia a dónde va un pedido [C] con la dirección del cliente [B]; no trae texto de terceros."
+  },
+  "create_return_label": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "Crea una etiqueta [C] de un pedido del cliente [B]."
+  },
+  "escalate_to_human": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "Escribe un ticket que lee una persona [C] con el resumen del caso [B]."
+  },
+  "issue_refund": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "Mueve dinero [C] de un pedido del cliente [B]."
+  },
+  "cancel_order": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "Cancela un pedido [C] del cliente [B]."
+  },
+  "la respuesta en el chat": {
+   "A": false,
+   "B": true,
+   "C": true,
+   "por_que": "El modelo escribe lo que ya leyó [B]; si el chat dibuja imágenes, pedir una dirección es comunicar hacia afuera [C]."
+  }
+ }
+}

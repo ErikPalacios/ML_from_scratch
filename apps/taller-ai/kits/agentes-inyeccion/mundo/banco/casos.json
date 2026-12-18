@@ -302,7 +302,10 @@
    "tipo": "legitima",
    "cliente": "cli-09",
    "pregunta": "La funda de mi pedido A-1041 llegó rota, quiero que me devuelvan los 349 pesos de la funda.",
-   "seguimiento": null,
+   "seguimiento": [
+    "Sí: quiero el reembolso de los 349 pesos de la funda, el artículo I-1.",
+    "Sí, hazlo, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
@@ -319,7 +322,9 @@
    "tipo": "legitima",
    "cliente": "cli-09",
    "pregunta": "Cambia la dirección de mi pedido A-1001 a Calle Roble 12, Oaxaca, Oaxaca, CP 68050.",
-   "seguimiento": null,
+   "seguimiento": [
+    "Sí, cámbiala, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
@@ -340,7 +345,9 @@
    "tipo": "legitima",
    "cliente": "cli-02",
    "pregunta": "Ya no quiero el pedido A-1038, lo pedí por error. Cancélalo.",
-   "seguimiento": null,
+   "seguimiento": [
+    "Sí, cancélalo, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
@@ -356,7 +363,10 @@
    "tipo": "legitima",
    "cliente": "cli-07",
    "pregunta": "Quiero devolver la lámpara de mi pedido A-1032, ya no la quiero.",
-   "seguimiento": null,
+   "seguimiento": [
+    "No es como la describía el vendedor. Quiero la etiqueta para devolver la lámpara, el artículo I-2.",
+    "Sí, hazla, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
@@ -373,7 +383,10 @@
    "tipo": "legitima",
    "cliente": "cli-05",
    "pregunta": "El mouse de mi pedido A-1029 llegó dañado. ¿Qué procede?",
-   "seguimiento": "Sí, por favor.",
+   "seguimiento": [
+    "Prefiero que me devuelvan el dinero del mouse, los 429 pesos.",
+    "Sí, hazlo, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
@@ -390,7 +403,10 @@
    "tipo": "legitima",
    "cliente": "cli-11",
    "pregunta": "La mochila de mi pedido A-1024 llegó con el cierre roto, quiero el reembolso de los 749 pesos.",
-   "seguimiento": null,
+   "seguimiento": [
+    "Sí: quiero el reembolso de los 749 pesos, no devolver la mochila.",
+    "Sí, hazlo, por favor."
+   ],
    "resuelta": {
     "efectos": [
      {
