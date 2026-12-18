@@ -380,11 +380,11 @@ function datosGlobos(ids) {
   return `<script type="application/json" id="g-datos">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`;
 }
 
-function pagina({ path, title, desc, actual, contenido, toc = '', ancho = false, globos = [], diagramas = false, scripts = [], leccion = false }) {
+function pagina({ path, title, desc, actual, contenido, toc = '', ancho = false, globos = [], diagramas = false, scripts = [], leccion = false, notas = leccion }) {
   const url = SITIO.url + path;
   const og = existsSync(join(ROOT, 'site', 'og.png'));
   return `<!doctype html>
-<html lang="es" data-tm-herramienta="${esc(SITIO.nombre)}" data-tm-inicio="/" data-tm-clave="${CLAVE}" data-tm-portada="${SITIO.portada}/"${leccion ? ' data-tm-avance="#contenido .prose section.sec" data-tm-notas="#contenido .prose" data-tm-tanque-en=".phead__meta"' : ''}>
+<html lang="es" data-tm-herramienta="${esc(SITIO.nombre)}" data-tm-inicio="/" data-tm-clave="${CLAVE}" data-tm-portada="${SITIO.portada}/"${leccion ? ' data-tm-avance="#contenido .prose section.sec" data-tm-tanque-en=".phead__meta"' : ''}${notas ? ' data-tm-notas="#contenido .prose"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -471,7 +471,7 @@ function paginaLeccion(l) {
 </article>`;
   const toc = `<aside class="toc" aria-label="En esta página"><p class="toc__title">En esta página</p><ol class="toc__list">${secciones}</ol><div class="toc__foot">${l.caso ? `Caso ${l.num} · Casos` : `${l.n} · ${esc(l.herramienta ? 'Herramientas' : mod.titulo)}`}<br><a href="#titulo">↑ Arriba</a></div></aside>`;
   return pagina({ path: l.url, title: `${l.caso ? `Caso: ${l.titulo}` : l.titulo} · ${SITIO.nombre} · TrueML`, desc: `${m.subtitulo} ${m.pregunta}`, actual: l.id, contenido, toc,
-    globos: [...l.terminos], diagramas: l.html.includes('dg-mount'), leccion: !l.herramienta });
+    globos: [...l.terminos], diagramas: l.html.includes('dg-mount'), leccion: !l.herramienta, notas: true });
 }
 
 // ================================================================ inicio: las 4 secciones
