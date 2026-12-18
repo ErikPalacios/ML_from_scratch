@@ -147,6 +147,7 @@ paso "p8 guion" python3 pipeline/conversar.py --caso P-X-sello --guion --capas 5
 etapa 9
 paso "p9 verificar" python3 verificar.py plan
 paso "p9 guion" python3 pipeline/conversar.py --casos --guion --capas 6
+paso "p9 medir guion" python3 medir.py guion
 paso "p9 tokens" python3 medir.py tokens
 paso "p9 capas" python3 medir.py capas --k 3
 paso "p9 sin puerta" python3 medir.py sin-puerta --k 3
