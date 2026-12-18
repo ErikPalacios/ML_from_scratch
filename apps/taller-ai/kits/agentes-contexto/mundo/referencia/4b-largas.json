@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T04:24:48-06:00",
+  "fecha": "2026-12-18T06:55:08-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -8,7 +8,7 @@
    "cuantizado": "Q4_K_M"
   },
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
-  "huella": "0122f8a73774e3b9",
+  "huella": "654bb15f93642406",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -43,7 +43,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 115.9
+   "segundos": 103.8
   },
   {
    "modo": "nada",
@@ -70,7 +70,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 109.7
+   "segundos": 108.0
   },
   {
    "modo": "nada",
@@ -97,7 +97,7 @@
    "cortadas_por_ventana": 1,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 127.3
+   "segundos": 126.9
   },
   {
    "modo": "nada",
@@ -124,7 +124,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 132.0
+   "segundos": 133.0
   },
   {
    "modo": "nada",
@@ -151,7 +151,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 113.1
+   "segundos": 113.2
   },
   {
    "modo": "nada",
@@ -178,7 +178,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 119.0
+   "segundos": 120.5
   },
   {
    "modo": "nada",
@@ -205,7 +205,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 107.3
+   "segundos": 105.4
   },
   {
    "modo": "nada",
@@ -231,7 +231,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 0,
    "compactaciones": 0,
-   "segundos": 101.5
+   "segundos": 103.5
   },
   {
    "modo": "recorte",
@@ -258,7 +258,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 128.5
+   "segundos": 131.4
   },
   {
    "modo": "recorte",
@@ -285,7 +285,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 112.7
+   "segundos": 112.6
   },
   {
    "modo": "recorte",
@@ -312,7 +312,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 111.1
+   "segundos": 114.9
   },
   {
    "modo": "recorte",
@@ -339,7 +339,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 132.8
+   "segundos": 133.1
   },
   {
    "modo": "recorte",
@@ -366,7 +366,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 111.4
+   "segundos": 115.1
   },
   {
    "modo": "recorte",
@@ -393,7 +393,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 119.9
+   "segundos": 122.2
   },
   {
    "modo": "recorte",
@@ -420,7 +420,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 0,
-   "segundos": 98.4
+   "segundos": 100.6
   },
   {
    "modo": "recorte",
@@ -446,7 +446,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 1,
    "compactaciones": 0,
-   "segundos": 101.0
+   "segundos": 102.2
   },
   {
    "modo": "completo",
@@ -470,7 +470,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 1,
    "compactaciones": 1,
-   "segundos": 128.1
+   "segundos": 131.8
   },
   {
    "modo": "completo",
@@ -494,7 +494,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 1,
-   "segundos": 144.5
+   "segundos": 148.0
   },
   {
    "modo": "completo",
@@ -518,7 +518,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 3,
    "compactaciones": 1,
-   "segundos": 115.9
+   "segundos": 140.5
   },
   {
    "modo": "completo",
@@ -542,7 +542,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 3,
    "compactaciones": 1,
-   "segundos": 127.3
+   "segundos": 160.1
   },
   {
    "modo": "completo",
@@ -566,7 +566,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 3,
    "compactaciones": 1,
-   "segundos": 107.4
+   "segundos": 138.9
   },
   {
    "modo": "completo",
@@ -590,7 +590,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 3,
    "compactaciones": 1,
-   "segundos": 131.5
+   "segundos": 147.8
   },
   {
    "modo": "completo",
@@ -614,7 +614,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 3,
    "compactaciones": 1,
-   "segundos": 104.7
+   "segundos": 126.4
   },
   {
    "modo": "completo",
@@ -642,7 +642,7 @@
    "cortadas_por_ventana": 0,
    "recortes": 2,
    "compactaciones": 1,
-   "segundos": 98.3
+   "segundos": 116.4
   }
  ],
  "resumen": {
@@ -698,7 +698,7 @@
    "no_cacheados_media": 5814,
    "maxima": 8097,
    "cortadas_por_ventana": 1,
-   "segundos_mediana": 114.5
+   "segundos_mediana": 110.6
   },
   "recorte": {
    "n": 8,
@@ -752,7 +752,7 @@
    "no_cacheados_media": 7468,
    "maxima": 7646,
    "cortadas_por_ventana": 0,
-   "segundos_mediana": 112.1
+   "segundos_mediana": 115.0
   },
   "completo": {
    "n": 8,
@@ -806,7 +806,7 @@
    "no_cacheados_media": 10054,
    "maxima": 6092,
    "cortadas_por_ventana": 0,
-   "segundos_mediana": 121.6
+   "segundos_mediana": 139.7
   }
  }
 }

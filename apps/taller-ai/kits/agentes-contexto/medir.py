@@ -399,7 +399,7 @@ def medir_reanudar(n: int) -> None:
                               "conversacion_al_seguir": conv.sesion.conversacion, "fin": t["fin"],
                               "respuesta": (t.get("respuesta") or "")[:200]})
                 print(f"semilla {i} · {forma:<8}: {'se cayó' if cayo else 'NO se cayó (el modelo no reembolsó)'} · "
-                      f"pagado {filas[-1]['pagos']} vez/veces · siguió como {filas[-1]['conversacion_al_seguir']}", flush=True)
+                      f"pagado {filas[-1]['pagos']} {'vez' if filas[-1]['pagos'] == 1 else 'veces'} · siguió como {filas[-1]['conversacion_al_seguir']}", flush=True)
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
     resumen = {f: {"n": sum(1 for x in filas if x["forma"] == f and x["cayo"]),

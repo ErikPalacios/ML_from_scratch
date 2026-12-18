@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T03:24:33-06:00",
+  "fecha": "2026-12-18T05:58:07-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -8,7 +8,7 @@
    "cuantizado": "Q4_K_M"
   },
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
-  "huella": "dc4eacb2b5a3c241",
+  "huella": "9107f841f957fa42",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,

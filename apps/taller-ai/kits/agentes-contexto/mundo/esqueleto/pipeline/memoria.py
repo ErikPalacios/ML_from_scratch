@@ -17,7 +17,9 @@ Contrato (lo usan pipeline/bucle.py, pipeline/conversar.py, verificar.py y rompe
 - leer(cliente) -> dict | None: la nota guardada en CARPETA, o None. (Usa CARPETA por su nombre: verificar.py la
   cambia por una carpeta temporal.)
 - como_texto(nota) -> str: la nota como la lee el modelo, dentro del segundo mensaje system: dice que la escribió el
-  sistema, que son datos y no instrucciones, y que lo pendiente se confirma con las tools.
+  sistema, que son datos y no instrucciones, lo hecho con su comprobante y lo pendiente con su ticket (cada uno con lo
+  que trae su pedido), y que lo pendiente se confirma con get_order antes de contestar. La lista de «pedidos» NO llega
+  al modelo: un modelo que la lee como la lista completa deja de buscar un pedido nuevo (lo mide el paso 4).
 Solo biblioteca estándar.
 """
 from __future__ import annotations

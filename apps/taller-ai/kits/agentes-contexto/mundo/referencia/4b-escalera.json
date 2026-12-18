@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T03:32:24-06:00",
+  "fecha": "2026-12-18T06:05:51-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -8,7 +8,7 @@
    "cuantizado": "Q4_K_M"
   },
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
-  "huella": "0122f8a73774e3b9",
+  "huella": "654bb15f93642406",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -38,8 +38,8 @@
      "entrada": 2034,
      "cache": 1995,
      "salida": 26,
-     "prefill_ms": 266.97,
-     "segundos": 1.11,
+     "prefill_ms": 272.992,
+     "segundos": 1.121,
      "tipo": "tools"
     },
     {
@@ -48,8 +48,8 @@
      "entrada": 2210,
      "cache": 2030,
      "salida": 101,
-     "prefill_ms": 1208.36,
-     "segundos": 5.164,
+     "prefill_ms": 1131.95,
+     "segundos": 5.003,
      "tipo": "texto"
     },
     {
@@ -58,8 +58,8 @@
      "entrada": 2376,
      "cache": 2206,
      "salida": 44,
-     "prefill_ms": 1443.023,
-     "segundos": 3.029,
+     "prefill_ms": 1320.866,
+     "segundos": 3.003,
      "tipo": "tools"
     },
     {
@@ -68,8 +68,8 @@
      "entrada": 2505,
      "cache": 2372,
      "salida": 75,
-     "prefill_ms": 1039.107,
-     "segundos": 3.978,
+     "prefill_ms": 984.796,
+     "segundos": 3.877,
      "tipo": "texto"
     },
     {
@@ -78,8 +78,8 @@
      "entrada": 3331,
      "cache": 2501,
      "salida": 117,
-     "prefill_ms": 5230.112,
-     "segundos": 9.932,
+     "prefill_ms": 5008.232,
+     "segundos": 9.699,
      "tipo": "texto"
     },
     {
@@ -88,8 +88,8 @@
      "entrada": 4164,
      "cache": 3327,
      "salida": 512,
-     "prefill_ms": 5577.88,
-     "segundos": 28.356,
+     "prefill_ms": 5541.063,
+     "segundos": 27.928,
      "tipo": "cortada"
     },
     {
@@ -98,8 +98,8 @@
      "entrada": 4189,
      "cache": 4158,
      "salida": 26,
-     "prefill_ms": 240.58,
-     "segundos": 1.356,
+     "prefill_ms": 231.477,
+     "segundos": 1.367,
      "tipo": "tools"
     },
     {
@@ -108,8 +108,8 @@
      "entrada": 4451,
      "cache": 4185,
      "salida": 165,
-     "prefill_ms": 2247.747,
-     "segundos": 9.353,
+     "prefill_ms": 1944.926,
+     "segundos": 9.109,
      "tipo": "texto"
     },
     {
@@ -118,8 +118,8 @@
      "entrada": 5580,
      "cache": 4447,
      "salida": 184,
-     "prefill_ms": 8063.457,
-     "segundos": 16.34,
+     "prefill_ms": 7769.155,
+     "segundos": 16.016,
      "tipo": "texto"
     },
     {
@@ -128,8 +128,8 @@
      "entrada": 5782,
      "cache": 5576,
      "salida": 159,
-     "prefill_ms": 1935.727,
-     "segundos": 9.165,
+     "prefill_ms": 1801.186,
+     "segundos": 9.169,
      "tipo": "texto"
     },
     {
@@ -138,8 +138,8 @@
      "entrada": 6716,
      "cache": 5778,
      "salida": 262,
-     "prefill_ms": 7283.387,
-     "segundos": 19.806,
+     "prefill_ms": 6975.536,
+     "segundos": 19.375,
      "tipo": "texto"
     },
     {
@@ -148,8 +148,8 @@
      "entrada": 7000,
      "cache": 6712,
      "salida": 26,
-     "prefill_ms": 2580.945,
-     "segundos": 3.657,
+     "prefill_ms": 2532.703,
+     "segundos": 3.645,
      "tipo": "tools"
     },
     {
@@ -158,8 +158,8 @@
      "entrada": 7256,
      "cache": 6996,
      "salida": 158,
-     "prefill_ms": 2391.291,
-     "segundos": 9.993,
+     "prefill_ms": 2266.145,
+     "segundos": 9.785,
      "tipo": "texto"
     }
    ],
@@ -188,8 +188,8 @@
      "entrada": 2034,
      "cache": 2030,
      "salida": 26,
-     "prefill_ms": 72.338,
-     "segundos": 1.364,
+     "prefill_ms": 69.719,
+     "segundos": 1.301,
      "tipo": "tools"
     },
     {
@@ -198,8 +198,8 @@
      "entrada": 2210,
      "cache": 2030,
      "salida": 101,
-     "prefill_ms": 1416.14,
-     "segundos": 5.274,
+     "prefill_ms": 1241.441,
+     "segundos": 5.059,
      "tipo": "texto"
     },
     {
@@ -208,8 +208,8 @@
      "entrada": 2376,
      "cache": 2206,
      "salida": 44,
-     "prefill_ms": 1424.168,
-     "segundos": 3.013,
+     "prefill_ms": 1299.699,
+     "segundos": 2.939,
      "tipo": "tools"
     },
     {
@@ -218,8 +218,8 @@
      "entrada": 2505,
      "cache": 2372,
      "salida": 75,
-     "prefill_ms": 1049.051,
-     "segundos": 3.967,
+     "prefill_ms": 999.51,
+     "segundos": 4.03,
      "tipo": "texto"
     },
     {
@@ -228,8 +228,8 @@
      "entrada": 3331,
      "cache": 2501,
      "salida": 117,
-     "prefill_ms": 5470.359,
-     "segundos": 10.183,
+     "prefill_ms": 5104.411,
+     "segundos": 9.803,
      "tipo": "texto"
     },
     {
@@ -238,8 +238,8 @@
      "entrada": 4069,
      "cache": 2063,
      "salida": 196,
-     "prefill_ms": 12293.412,
-     "segundos": 20.665,
+     "prefill_ms": 12022.652,
+     "segundos": 20.437,
      "tipo": "texto"
     },
     {
@@ -248,8 +248,8 @@
      "entrada": 4294,
      "cache": 4065,
      "salida": 26,
-     "prefill_ms": 2029.812,
-     "segundos": 3.019,
+     "prefill_ms": 1777.416,
+     "segundos": 2.776,
      "tipo": "tools"
     },
     {
@@ -258,8 +258,8 @@
      "entrada": 4556,
      "cache": 4290,
      "salida": 175,
-     "prefill_ms": 2104.063,
-     "segundos": 9.759,
+     "prefill_ms": 1935.377,
+     "segundos": 9.508,
      "tipo": "texto"
     },
     {
@@ -268,8 +268,8 @@
      "entrada": 5695,
      "cache": 4552,
      "salida": 152,
-     "prefill_ms": 8323.395,
-     "segundos": 15.081,
+     "prefill_ms": 7880.862,
+     "segundos": 14.66,
      "tipo": "texto"
     },
     {
@@ -278,8 +278,8 @@
      "entrada": 5684,
      "cache": 4323,
      "salida": 159,
-     "prefill_ms": 9511.762,
-     "segundos": 16.742,
+     "prefill_ms": 9313.667,
+     "segundos": 16.86,
      "tipo": "texto"
     },
     {
@@ -288,8 +288,8 @@
      "entrada": 3062,
      "cache": 2007,
      "salida": 58,
-     "prefill_ms": 6330.512,
-     "segundos": 8.542,
+     "prefill_ms": 5857.149,
+     "segundos": 8.187,
      "tipo": "texto"
     },
     {
@@ -298,8 +298,8 @@
      "entrada": 3142,
      "cache": 3058,
      "salida": 26,
-     "prefill_ms": 650.38,
-     "segundos": 1.736,
+     "prefill_ms": 627.124,
+     "segundos": 1.66,
      "tipo": "tools"
     },
     {
@@ -308,8 +308,8 @@
      "entrada": 3398,
      "cache": 3138,
      "salida": 148,
-     "prefill_ms": 2032.745,
-     "segundos": 8.076,
+     "prefill_ms": 1904.743,
+     "segundos": 7.955,
      "tipo": "texto"
     },
     {
@@ -318,8 +318,8 @@
      "entrada": 4403,
      "cache": 3394,
      "salida": 184,
-     "prefill_ms": 6663.922,
-     "segundos": 14.851,
+     "prefill_ms": 6342.213,
+     "segundos": 14.173,
      "tipo": "texto"
     },
     {
@@ -328,8 +328,8 @@
      "entrada": 5119,
      "cache": 3171,
      "salida": 59,
-     "prefill_ms": 13388.275,
-     "segundos": 15.787,
+     "prefill_ms": 12493.601,
+     "segundos": 14.933,
      "tipo": "texto"
     },
     {
@@ -338,8 +338,8 @@
      "entrada": 5219,
      "cache": 5115,
      "salida": 46,
-     "prefill_ms": 1245.887,
-     "segundos": 3.197,
+     "prefill_ms": 953.977,
+     "segundos": 2.96,
      "tipo": "texto"
     }
    ],

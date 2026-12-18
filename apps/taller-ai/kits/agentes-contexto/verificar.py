@@ -395,8 +395,9 @@ def check_registro() -> str:
                 raise Falla("la tienda tenía que «tirar» el proceso con caida_despues y el turno terminó normal")
             except Caida:
                 pass
-            sync = reg.db.execute("PRAGMA synchronous").fetchone()[0] if hasattr(reg, "db") else None
-            exige(sync in (None, 2), f"synchronous es {sync}: usa FULL (2), que en WAL no pierde lo ya confirmado si se va la luz")
+            exige(hasattr(reg, "db"), "Registro no tiene .db (la conexión de sqlite3): el contrato la pide")
+            sync = reg.db.execute("PRAGMA synchronous").fetchone()[0]
+            exige(sync == 2, f"synchronous es {sync}: usa FULL (2), que en WAL no pierde lo ya confirmado si se va la luz")
             args = {"order_id": "A-1041", "amount": 349, "reason": "damaged"}
             llave = tools.llave(conv.sesion, "issue_refund", args)
             del conv

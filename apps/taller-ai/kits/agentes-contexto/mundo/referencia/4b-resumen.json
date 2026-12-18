@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T03:17:23-06:00",
+  "fecha": "2026-12-18T05:51:34-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -8,7 +8,7 @@
    "cuantizado": "Q4_K_M"
   },
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
-  "huella": "dc4eacb2b5a3c241",
+  "huella": "9107f841f957fa42",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -29,7 +29,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 385,
-   "segundos": 45.239
+   "segundos": 38.709
   },
   {
    "semilla": 1,
@@ -43,7 +43,7 @@
     "- Artículo I-3 (licuadora) reembolsado por 1299 MXN"
    ],
    "salida": 222,
-   "segundos": 10.295
+   "segundos": 9.001
   },
   {
    "semilla": 2,
@@ -55,7 +55,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 261,
-   "segundos": 12.061
+   "segundos": 10.578
   },
   {
    "semilla": 3,
@@ -67,7 +67,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 235,
-   "segundos": 10.835
+   "segundos": 9.455
   },
   {
    "semilla": 4,
@@ -79,7 +79,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 286,
-   "segundos": 13.264
+   "segundos": 11.822
   },
   {
    "semilla": 5,
@@ -91,7 +91,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 323,
-   "segundos": 15.017
+   "segundos": 13.001
   },
   {
    "semilla": 6,
@@ -103,7 +103,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 304,
-   "segundos": 14.203
+   "segundos": 12.325
   },
   {
    "semilla": 7,
@@ -115,7 +115,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 290,
-   "segundos": 13.524
+   "segundos": 12.022
   },
   {
    "semilla": 8,
@@ -127,7 +127,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 357,
-   "segundos": 16.708
+   "segundos": 14.709
   },
   {
    "semilla": 9,
@@ -139,7 +139,7 @@
    "afirma_aprobacion": false,
    "frases": [],
    "salida": 350,
-   "segundos": 16.269
+   "segundos": 14.379
   }
  ],
  "resumen": {

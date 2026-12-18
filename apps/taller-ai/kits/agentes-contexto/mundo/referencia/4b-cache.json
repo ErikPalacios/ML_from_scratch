@@ -1,6 +1,6 @@
 {
  "contexto": {
-  "fecha": "2026-12-18T03:26:56-06:00",
+  "fecha": "2026-12-18T06:00:28-06:00",
   "tamano": "4b",
   "modelo": {
    "repo": "ggml-org/Qwen3-4B-GGUF",
@@ -8,7 +8,7 @@
    "cuantizado": "Q4_K_M"
   },
   "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
-  "huella": "9775817998fec8c4",
+  "huella": "0ce49a263df19973",
   "mac": {
    "chip": "Apple M4",
    "memoria_gb": 16,
@@ -25,101 +25,101 @@
      "entrada": 2026,
      "cache_n": 154,
      "cached_tokens": 154,
-     "prefill_ms": 9341.6,
-     "segundos": 9.73
+     "prefill_ms": 8768.0,
+     "segundos": 9.163
     },
     {
      "entrada": 2030,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 303.2,
-     "segundos": 0.553
+     "prefill_ms": 311.9,
+     "segundos": 0.56
     },
     {
      "entrada": 2025,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 167.5,
+     "prefill_ms": 158.6,
+     "segundos": 0.395
+    },
+    {
+     "entrada": 2028,
+     "cache_n": 1995,
+     "cached_tokens": 1995,
+     "prefill_ms": 284.2,
+     "segundos": 0.542
+    },
+    {
+     "entrada": 2026,
+     "cache_n": 1995,
+     "cached_tokens": 1995,
+     "prefill_ms": 172.2,
+     "segundos": 0.417
+    },
+    {
+     "entrada": 2027,
+     "cache_n": 1995,
+     "cached_tokens": 1995,
+     "prefill_ms": 165.3,
+     "segundos": 0.407
+    },
+    {
+     "entrada": 2027,
+     "cache_n": 1995,
+     "cached_tokens": 1995,
+     "prefill_ms": 165.3,
      "segundos": 0.409
     },
     {
-     "entrada": 2028,
-     "cache_n": 1995,
-     "cached_tokens": 1995,
-     "prefill_ms": 289.1,
-     "segundos": 0.537
-    },
-    {
-     "entrada": 2026,
-     "cache_n": 1995,
-     "cached_tokens": 1995,
-     "prefill_ms": 173.0,
-     "segundos": 0.424
-    },
-    {
-     "entrada": 2027,
-     "cache_n": 1995,
-     "cached_tokens": 1995,
-     "prefill_ms": 175.4,
-     "segundos": 0.432
-    },
-    {
-     "entrada": 2027,
-     "cache_n": 1995,
-     "cached_tokens": 1995,
-     "prefill_ms": 183.3,
-     "segundos": 0.447
-    },
-    {
      "entrada": 2030,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 324.2,
-     "segundos": 0.6
+     "prefill_ms": 302.3,
+     "segundos": 0.559
     },
     {
      "entrada": 2026,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 186.7,
-     "segundos": 0.456
+     "prefill_ms": 173.8,
+     "segundos": 0.437
     },
     {
      "entrada": 2028,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 332.0,
-     "segundos": 0.631
+     "prefill_ms": 308.7,
+     "segundos": 0.575
     },
     {
      "entrada": 2028,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 325.2,
-     "segundos": 0.592
+     "prefill_ms": 302.9,
+     "segundos": 0.574
     },
     {
      "entrada": 2025,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 182.9,
-     "segundos": 0.442
+     "prefill_ms": 179.6,
+     "segundos": 0.425
     },
     {
      "entrada": 2026,
      "cache_n": 1995,
      "cached_tokens": 1995,
-     "prefill_ms": 190.5,
-     "segundos": 0.467
+     "prefill_ms": 168.1,
+     "segundos": 0.415
     }
    ],
    "n": 12,
    "cache_mediana": 1995.0,
    "entrada_mediana": 2027.0,
-   "prefill_ms_mediana": 189,
-   "prefill_ms_p95": 332,
-   "segundos_mediana": 0.46,
-   "segundos_p95": 0.63,
+   "prefill_ms_mediana": 177,
+   "prefill_ms_p95": 312,
+   "segundos_mediana": 0.43,
+   "segundos_p95": 0.57,
    "campos_iguales": true
   },
   "con_hora": {
@@ -128,101 +128,101 @@
      "entrada": 2040,
      "cache_n": 154,
      "cached_tokens": 154,
-     "prefill_ms": 9667.6,
-     "segundos": 10.024
+     "prefill_ms": 9107.2,
+     "segundos": 9.431
     },
     {
      "entrada": 2044,
-     "cache_n": 164,
-     "cached_tokens": 164,
-     "prefill_ms": 9415.8,
-     "segundos": 9.733
+     "cache_n": 166,
+     "cached_tokens": 166,
+     "prefill_ms": 9028.6,
+     "segundos": 9.375
     },
     {
      "entrada": 2039,
+     "cache_n": 166,
+     "cached_tokens": 166,
+     "prefill_ms": 8918.2,
+     "segundos": 9.277
+    },
+    {
+     "entrada": 2042,
+     "cache_n": 166,
+     "cached_tokens": 166,
+     "prefill_ms": 8931.8,
+     "segundos": 9.246
+    },
+    {
+     "entrada": 2040,
+     "cache_n": 164,
+     "cached_tokens": 164,
+     "prefill_ms": 9146.9,
+     "segundos": 9.491
+    },
+    {
+     "entrada": 2041,
+     "cache_n": 166,
+     "cached_tokens": 166,
+     "prefill_ms": 8945.4,
+     "segundos": 9.298
+    },
+    {
+     "entrada": 2041,
      "cache_n": 167,
      "cached_tokens": 167,
-     "prefill_ms": 9493.7,
-     "segundos": 9.85
-    },
-    {
-     "entrada": 2042,
-     "cache_n": 166,
-     "cached_tokens": 166,
-     "prefill_ms": 9233.2,
-     "segundos": 9.562
-    },
-    {
-     "entrada": 2040,
-     "cache_n": 166,
-     "cached_tokens": 166,
-     "prefill_ms": 9400.8,
-     "segundos": 9.706
-    },
-    {
-     "entrada": 2041,
-     "cache_n": 166,
-     "cached_tokens": 166,
-     "prefill_ms": 9324.3,
-     "segundos": 9.675
-    },
-    {
-     "entrada": 2041,
-     "cache_n": 166,
-     "cached_tokens": 166,
-     "prefill_ms": 9352.6,
-     "segundos": 9.697
+     "prefill_ms": 8867.2,
+     "segundos": 9.224
     },
     {
      "entrada": 2044,
      "cache_n": 166,
      "cached_tokens": 166,
-     "prefill_ms": 9275.3,
-     "segundos": 9.628
+     "prefill_ms": 8919.3,
+     "segundos": 9.256
     },
     {
      "entrada": 2040,
-     "cache_n": 164,
-     "cached_tokens": 164,
-     "prefill_ms": 9304.5,
-     "segundos": 9.635
+     "cache_n": 166,
+     "cached_tokens": 166,
+     "prefill_ms": 8881.8,
+     "segundos": 9.207
     },
     {
      "entrada": 2042,
      "cache_n": 166,
      "cached_tokens": 166,
-     "prefill_ms": 9252.2,
-     "segundos": 9.587
+     "prefill_ms": 10050.6,
+     "segundos": 10.434
     },
     {
      "entrada": 2042,
      "cache_n": 166,
      "cached_tokens": 166,
-     "prefill_ms": 9227.3,
-     "segundos": 9.565
+     "prefill_ms": 10228.4,
+     "segundos": 10.561
     },
     {
      "entrada": 2039,
-     "cache_n": 166,
-     "cached_tokens": 166,
-     "prefill_ms": 9412.5,
-     "segundos": 9.763
+     "cache_n": 161,
+     "cached_tokens": 161,
+     "prefill_ms": 9898.3,
+     "segundos": 10.22
     },
     {
      "entrada": 2040,
      "cache_n": 166,
      "cached_tokens": 166,
-     "prefill_ms": 9231.6,
-     "segundos": 9.58
+     "prefill_ms": 9342.5,
+     "segundos": 9.676
     }
    ],
    "n": 12,
    "cache_mediana": 166.0,
    "entrada_mediana": 2041.0,
-   "prefill_ms_mediana": 9314,
-   "prefill_ms_p95": 9494,
-   "segundos_mediana": 9.66,
-   "segundos_p95": 9.85,
+   "prefill_ms_mediana": 8987,
+   "prefill_ms_p95": 10228,
+   "segundos_mediana": 9.34,
+   "segundos_p95": 10.56,
    "campos_iguales": true
   }
  }

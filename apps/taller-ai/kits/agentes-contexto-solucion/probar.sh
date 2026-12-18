@@ -77,8 +77,9 @@ pasoh "p2 frontera" <<'EOF'
 python3 -c "
 import sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')
 from dataclasses import replace
-import bucle, contexto
-cfg = replace(bucle.Config.cargar(), max_tokens=512, temperatura=0)
+import time, bucle, contexto
+# timeout_s=300: la primera lee 8,190 tokens sin caché, y eso tarda más que los 60 s de agente.env
+cfg = replace(bucle.Config.cargar(), max_tokens=512, temperatura=0, timeout_s=300)
 texto, pruebas = 'hola ' * 4000, {}
 while len(pruebas) < 3:   # crece de a poco hasta tener una entrada de 8,190, una de 8,191 y una de 8,192 tokens
     n = contexto.contar([{'role': 'user', 'content': texto}], None, cfg)
@@ -88,11 +89,12 @@ while len(pruebas) < 3:   # crece de a poco hasta tener una entrada de 8,190, un
         sys.exit(f'me pasé: {n}')
     texto += ' ok' if n < 8191 else '.'
 for n, t in sorted(pruebas.items()):
+    t0 = time.time()
     try:
         r = bucle.llamar([{'role': 'user', 'content': t}], cfg, None)
-        print(f'entrada {n:,}: HTTP 200 · {r[\"usage\"][\"completion_tokens\"]} token(s) de respuesta de 512 · finish_reason {r[\"choices\"][0][\"finish_reason\"]}')
+        print(f'entrada {n:,}: HTTP 200 en {time.time() - t0:.1f} s · {r[\"usage\"][\"completion_tokens\"]} token(s) de respuesta de 512 · finish_reason {r[\"choices\"][0][\"finish_reason\"]}')
     except bucle.ErrorModelo as e:
-        print(f'entrada {n:,}: {e}')"
+        print(f'entrada {n:,}: {e} ({time.time() - t0:.1f} s)')"
 EOF
 paso "p2 ana" python3 pipeline/conversar.py --tarea ana --modo recorte
 paso "p2 verificar" python3 verificar.py presupuesto
@@ -198,10 +200,12 @@ p = json.load(open('resultados/4b-escalera.json'))['prediccion']
 t0, d = 1900, 250
 E = lambda n: n * t0 + d * n * (n - 1) // 2
 print(f'en el caso: E_k = {t0:,} + (k − 1)·{d} → la llamada 6 lleva {t0 + 5 * d:,} y la 12 (el tope de llamadas), {t0 + 11 * d:,}')
-print(f'  6 llamadas: n·T0 + Δ·n(n−1)/2 = {6 * t0:,} + {d * 15:,} = {E(6):,} tokens de entrada · × 150,000 al día = {E(6) * 150_000 / 1e9:.2f} mil millones')
-print(f'  12 llamadas: {E(12):,} (el doble de llamadas, {E(12) / E(6):.1f} veces los tokens) contra el tope de 40,000 por conversación')
-print(f'en el dojo (ana, sin nada, temperatura 0): T0 = {p[\"t0\"]:,}, Δ promedio = {p[\"delta_promedio\"]:,} → k_máx = {p[\"k_max_con_delta_promedio\"]}; cupieron {p[\"llamadas_que_cupieron\"]}')
-print(f'  la suma con la fórmula: {p[\"total_formula\"]:,} · la medida: {p[\"total_medido\"]:,}')"
+s = 150   # salida por llamada en el caso (≈ 900 en 6 llamadas)
+print(f'  6 llamadas: n·T0 + Δ·n(n−1)/2 = {6 * t0:,} + {d * 15:,} = {E(6):,} tokens de entrada · con ≈ {6 * s} de salida, ≈ {(E(6) + 6 * s) / 1000:.0f}k por conversación (el caso lo redondea a ≈ 15.9k) · × 150,000 al día = {E(6) * 150_000 / 1e9:.2f} mil millones de entrada')
+print(f'  12 llamadas: {E(12):,} de entrada (el doble de llamadas, {E(12) / E(6):.1f} veces los tokens) · con ≈ {12 * s:,} de salida, ≈ {(E(12) + 12 * s) / 1000:.0f}k: el tope de 40,000 por conversación (entrada más salida) y el de 12 llamadas llegan casi juntos')
+print(f'en el dojo (ana, sin nada, temperatura 0): T0 = {p[\"t0\"]:,}; con el Δ de las 2 primeras llamadas ({p[\"delta_primeras\"]:,}), k_máx = {p[\"k_max_con_delta_primeras\"]}; cupieron {p[\"llamadas_que_cupieron\"]}')
+print(f'  con el Δ promedio de toda la conversación ({p[\"delta_promedio\"]:,}) sale {p[\"k_max_con_delta_promedio\"]}, pero ese Δ ya salió de la conversación medida: no es una predicción')
+print(f'  la suma con la fórmula (Δ promedio): {p[\"total_formula\"]:,} · la medida: {p[\"total_medido\"]:,}')"
 EOF
 pasoh "pc cache" <<'EOF'
 python3 -c "

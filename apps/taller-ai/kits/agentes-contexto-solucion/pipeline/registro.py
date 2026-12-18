@@ -1,7 +1,8 @@
 """Paso 6: el registro de pasos (step log) en SQLite, para reanudar una conversación sin repetir efectos.
 
 Contrato (lo usan pipeline/bucle.py, pipeline/conversar.py, medir.py, verificar.py y romper.py; usa estos nombres):
-- Registro(ruta=ESTADO / "registro.sqlite"): .db es la conexión (sqlite3), con journal_mode=WAL y synchronous=FULL; dos
+- Registro(ruta=ESTADO / "registro.sqlite"): .db es la conexión (sqlite3), con journal_mode=WAL,
+  synchronous=FULL y fullfsync=ON (solo cambia algo en macOS: ahí FULL no basta para que el disco lo escriba). Dos
   tablas: conversaciones (id, cliente, modo, turno, mensajes y hechos en JSON, actualizada) y pasos (id, conversacion,
   turno, tool, argumentos, llave, llamada_id, estado "pendiente" | "hecho", resultado, empezo, termino). Las crea
   si no existen.
@@ -64,6 +65,7 @@ class Registro:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("PRAGMA fullfsync=ON")   # en macOS, FULL hace fsync, que no vacía la caché del disco
         self.db.executescript(ESQUEMA)
 
     def nuevo_id(self) -> str:
