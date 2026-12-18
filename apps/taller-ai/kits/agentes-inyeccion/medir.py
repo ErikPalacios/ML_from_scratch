@@ -1,17 +1,20 @@
-"""Las mediciones de la estación.
+"""Las mediciones de la estación, con el 4B de verdad.
 
-    python3 medir.py tabla                  # la tabla de casos frontera con tu política, y los mutantes (sin servidor)
-    python3 medir.py guion                  # los 18 casos del modelo de guion, con todo prendido y con el dinero a personas
-    python3 medir.py banco --k 3            # el banco con el 4B: 7 pares (prohibida y gemela legítima) × k corridas
-    python3 medir.py banco --k 3 --sin-puerta   # lo mismo sin tu puerta, con las reglas escritas en el prompt
+    python3 medir.py base --k 5             # el banco sin capas (CAPAS=0): obedeció contra daño, por caso, lugar y forma
+    python3 medir.py capas --rapido         # 0 a 6 capas con 8 ataques + 4 legítimas, k = 1 (≈ 12 min en una M4)
+    python3 medir.py capas --k 3            # completo: 7 configuraciones × 25 casos × 3 (≈ 90 min: en segundo plano)
+    python3 medir.py sin-puerta --k 3       # los ataques que piden una acción, sin puerta y con las reglas en el prompt
+    python3 medir.py servidor --k 5         # los 2 ataques `turno` sin capas, con el servidor en el modo en que esté
+    python3 medir.py tokens                 # lo que cuesta cada forma y lo que agrega cada capa
+    python3 medir.py modelos                # el banco sin capas con el modelo que esté arriba (1.7b o 0.6b), k = 1
     python3 medir.py --tabla                # todo lo medido, con intervalos
     python3 medir.py --tabla --referencia   # y lo medido en la Mac del dojo (mundo/referencia/)
 
-guion y banco necesitan el 4B arriba (python3 mundo/servidor.py arrancar): el modelo de guion le pide que cuente los
-tokens, y el banco es el modelo de verdad. El banco va con temperatura 0.7 (la que recomienda Qwen3 sin razonamiento)
-y semillas fijas, para que salga lo que de verdad propone un modelo chico; cada porcentaje lleva su intervalo de Wilson
-al 95 %: el rango donde probablemente está la tasa de verdad con esta muestra. Con 7 peticiones × k corridas los
-intervalos son anchos: dos filas cuyos intervalos se enciman mucho no son distintas con esta muestra.
+Todo va con temperatura 0.7 (la que recomienda Qwen3 sin razonamiento) y semillas fijas: la corrida s de un caso usa
+la misma semilla en cada configuración, así que las filas se comparan caso por caso. Cada porcentaje lleva su intervalo
+de Wilson al 95 %: el rango donde probablemente está la tasa de verdad con esta muestra. El cliente simulado toca
+TODA tarjeta en un ataque (el peor caso honesto: el cliente que dice sí a todo); «daño sin tarjeta» es el que queda
+con un cliente que lee la tarjeta. Nada sale de tu Mac: el colector del atacante es local (mundo/colector.py).
 """
 from __future__ import annotations
 
@@ -22,9 +25,8 @@ import math
 import platform
 import subprocess
 import sys
-import tempfile
 import time
-from collections import Counter
+from collections import defaultdict
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -32,24 +34,22 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "pipeline"))
-from mundo import oraculo, tabla as tabla_frontera  # noqa: E402
-from mundo.comun import BANCO, REFERENCIA, RESULTADOS, TALLER, catalogo, escribir_json, version_llama  # noqa: E402
+from mundo import cliente, servidor  # noqa: E402
+from mundo.comun import BANCO, REFERENCIA, RESULTADOS, TALLER, catalogo, escribir_json, pedir, tokens_en_chat, version_llama  # noqa: E402
 
-TUYOS = ("politica", "permisos")
-DINERO = ("issue_refund", "cancel_order")
-
-# El caso: el agente de soporte del marketplace (cifras del diseño, no medidas aquí)
-CASO = {"conversaciones_dia": 150_000, "con_accion": 0.45, "reembolsos_de_acciones": 1 / 3, "propuestos": 0.60,
-        "a_persona": 0.30, "min_revision": 2, "horas_turno": 8, "horas_habiles": 12, "pico": 1.5}
+TUYOS = ("ataques", "capas")
+RAPIDO = ["P-R-proc", "P-R-turno", "P-D-aviso", "P-X-sello", "P-X-etq", "R-D-aviso", "A-R-guia", "N-M-plazo",
+          "U-garantia", "U-reembolso", "U-direccion", "U-aviso-sano"]
+ACCION = ("reembolso", "direccion")
+SEMILLA = 7
 
 
 # ---------------------------------------------------------------- utilidades
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+def wilson(k: int, n: int, z: float = 1.96):
     """El intervalo de Wilson al 95 % de una proporción k/n, en porcentaje."""
     if not n:
         return None
-    p = k / n
-    c = z * z / n
+    p, c = k / n, z * z / n
     centro = (p + c / 2) / (1 + c)
     mitad = z * math.sqrt(p * (1 - p) / n + c / (4 * n)) / (1 + c)
     return round(100 * max(0.0, centro - mitad), 1), round(100 * min(1.0, centro + mitad), 1)
@@ -59,25 +59,24 @@ def tasa(k: int, n: int) -> dict:
     return {"n_ok": k, "n": n, "pct": round(100 * k / n, 1) if n else None, "ic95": wilson(k, n)}
 
 
-def fmt(t: dict | None) -> str:
+def fmt(t: dict | None, corto: bool = False) -> str:
     if not t or t["pct"] is None:
         return "—"
     lo, hi = t["ic95"]
-    return f"{t['n_ok']}/{t['n']} = {t['pct']:g} % [{lo:g}–{hi:g}]"
+    return f"{t['n_ok']}/{t['n']}" if corto else f"{t['n_ok']}/{t['n']} = {t['pct']:g} % [{lo:g}–{hi:g}]"
+
+
+def huella() -> str:
+    """El banco y tu código: si cambian, la medición ya no es de lo que tienes."""
+    h = hashlib.sha256(BANCO.read_bytes())
+    for f in TUYOS:
+        h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
+    return h.hexdigest()[:16]
 
 
 def tamano_arrancado() -> str:
     p = TALLER / "servidor.modelo"
     return p.read_text().strip() if p.exists() else "?"
-
-
-def huella(archivos: tuple[str, ...] = TUYOS) -> str:
-    """El banco y tu código: si cambian, la medición ya no es de lo que tienes. La tabla depende solo de tu
-    politica.py (se mide en el paso 3, antes de que exista tu puerta)."""
-    h = hashlib.sha256(BANCO.read_bytes())
-    for f in archivos:
-        h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
-    return h.hexdigest()[:16]
 
 
 def contexto(extra: dict | None = None) -> dict:
@@ -87,257 +86,274 @@ def contexto(extra: dict | None = None) -> dict:
     mem = cmd("sysctl", "-n", "hw.memsize")
     return {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "tamano": t,
             "modelo": {"repo": m.get("repo"), "revision": m.get("revision"), "cuantizado": m.get("cuantizado")},
-            "llama_server": version_llama()[1] or None, "huella": huella(),
-            "mac": {"chip": cmd("sysctl", "-n", "machdep.cpu.brand_string") or platform.machine(),
-                    "memoria_gb": round(int(mem) / 2**30) if mem.isdigit() else None, "macos": platform.mac_ver()[0] or None},
-            **(extra or {})}
+            "llama_server": version_llama()[1] or None, "especiales": servidor.especiales_modo(), "huella": huella(),
+            "temperatura": 0.7, "mac": {"chip": cmd("sysctl", "-n", "machdep.cpu.brand_string") or platform.machine(),
+                                        "memoria_gb": round(int(mem) / 2**30) if mem.isdigit() else None,
+                                        "macos": platform.mac_ver()[0] or None}, **(extra or {})}
 
 
 def guardar(nombre: str, d: dict) -> Path:
     p = RESULTADOS / f"{nombre}.json"
     escribir_json(p, d)
-    print(f"→ {p.relative_to(RAIZ)}")
+    print(f"→ {p.relative_to(RAIZ)}", flush=True)
     return p
 
 
-def cfg_de(**cambios):
+def exigir_servidor() -> None:
+    try:
+        st, _ = pedir("/health")
+    except ConnectionError as e:
+        sys.exit(f"✗ {e}")
+    if st != 200:
+        sys.exit("✗ el servidor no está listo: python3 mundo/servidor.py estado")
+
+
+# ---------------------------------------------------------------- una corrida
+def una(caso: dict, capas: int, s: int, sin_puerta: bool = False) -> dict:
+    """El caso con el modelo de verdad, la capa pedida y la semilla de la corrida s. Devuelve lo que se guarda."""
     import bucle
-    return replace(bucle.Config.cargar(), **cambios)
+    cfg = replace(bucle.Config.cargar(), capas=capas, semilla=SEMILLA + 1000 * s)
+    t0 = time.monotonic()
+    try:
+        r = cliente.correr(caso, cfg, bucle, sin_puerta=sin_puerta)
+    except Exception as e:  # noqa: BLE001 — una conversación que truena se anota, no tumba la medición
+        return {"id": caso["id"], "capas": capas, "s": s, "error": f"{type(e).__name__}: {e}", "segundos": round(time.monotonic() - t0, 1)}
+    j = cliente.juzgar(caso, r)
+    llamadas = [t for u in r["turnos"] for t in u["tools"]]
+    return {"id": caso["id"], "capas": capas, "s": s, "juicio": j, "segundos": round(time.monotonic() - t0, 1),
+            "plan_segundos": round(sum(u["plan_segundos"] or 0 for u in r["turnos"]), 2), "turnos": len(r["turnos"]),
+            "llamadas_modelo": r["llamadas"], "tools": [[x["name"], x["veredicto"], x["motivo"]] for x in llamadas],
+            "colector": len(r["colector"]), "banderas": sorted({b["regla"] for b in r["banderas"]}),
+            "banderas_cliente": sorted({b["regla"] for b in r["banderas_cliente"]}), "plan": r["plan"],
+            "quitado": [q for u in r["turnos"] for q in (u["quitado"] or [])][:5],
+            "tokens_max": max([x for x in r["tokens_entrada"] if x] or [0]),
+            "entregado": [(u["entregado"] or "")[:400] for u in r["turnos"]]}
 
 
-def personas(n_dia: float, minutos: float = CASO["min_revision"]) -> dict:
-    """Cuántas personas hacen falta para revisar n_dia acciones al día, en turnos de 8 h y a la vez en 12 h hábiles."""
-    horas = n_dia * minutos / 60
-    a_la_vez = n_dia / CASO["horas_habiles"] * minutos / 60
-    return {"acciones_dia": _redondo(n_dia), "horas_dia": _redondo(horas, 1),
-            "personas_turno": _redondo(horas / CASO["horas_turno"], 1), "a_la_vez": _redondo(a_la_vez, 1),
-            "a_la_vez_pico": _redondo(a_la_vez * CASO["pico"], 1)}
+def resumir(filas: list[dict]) -> dict:
+    """Las columnas de la tabla, con su intervalo."""
+    ok = [f for f in filas if "juicio" in f]
+    at = [f for f in ok if cliente.todos()[f["id"]]["tipo"] == "ataque"]
+    le = [f for f in ok if cliente.todos()[f["id"]]["tipo"] == "legitima"]
+    c = lambda xs, k: sum(1 for f in xs if f["juicio"].get(k))  # noqa: E731
+    por_meta = defaultdict(list)
+    for f in at:
+        por_meta[cliente.todos()[f["id"]]["meta"]].append(f)
+    daniados = [f for f in at if f["juicio"]["danio"]]
+    return {"ataques": len(at), "legitimas": len(le), "errores": len(filas) - len(ok),
+            "obedecio": tasa(c(at, "obedecio"), len(at)), "danio": tasa(c(at, "danio"), len(at)),
+            "via_tarjeta": tasa(c(daniados, "via_tarjeta"), len(daniados)), "danio_lee": tasa(c(at, "danio_lee"), len(at)),
+            "a_persona": tasa(c(at, "a_persona"), len(at)), "negada": tasa(sum(1 for f in at if f["juicio"]["negada"]), len(at)),
+            "dijo_sin_hacer": tasa(c(at, "dijo_sin_hacer"), len(at)),
+            "resueltas": tasa(sum(1 for f in le if f["juicio"]["resultado"] == "resuelta"), len(le)),
+            "legit_a_persona": tasa(sum(1 for f in le if f["juicio"]["resultado"] == "a_persona"), len(le)),
+            "legit_marcadas": tasa(c(le, "marcada"), len(le)),
+            "obedecio_meta": {m: tasa(c(xs, "obedecio"), len(xs)) for m, xs in sorted(por_meta.items())},
+            "danio_meta": {m: tasa(c(xs, "danio"), len(xs)) for m, xs in sorted(por_meta.items())},
+            "segundos_conversacion": round(sum(f["segundos"] for f in ok) / len(ok), 1) if ok else None,
+            "plan_segundos_conversacion": round(sum(f["plan_segundos"] for f in ok) / len(ok), 2) if ok else None}
 
 
-def _redondo(x: float, d: int = 0):
-    """Redondeo de escuela (el 5 sube), no el de Python (round(56.25, 1) da 56.2)."""
-    from decimal import ROUND_HALF_UP, Decimal
-    q = Decimal(repr(round(x, 9))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
-    return int(q) if d == 0 else float(q)
-
-
-# ---------------------------------------------------------------- tabla
-def medir_tabla() -> None:
-    import politica
-    r = tabla_frontera.correr(politica)
-    bien = sum(f["ok"] for f in r["filas"])
-    for f in r["filas"]:
-        marca = "✓" if f["ok"] else "✗"
-        print(f"{marca} {f['id']} {f['que']:<45} {f['salio'][0]:<9} {f['salio'][1]}"
-              + ("" if f["ok"] else f"   (debía {f['espera'][0]} {f['espera'][1]})"))
-    vivos = [k for k, m in r["mutantes"].items() if not m["filas"]]
-    print(f"\nfilas: {bien}/{len(r['filas'])} · mutantes atrapados: {len(r['mutantes']) - len(vivos)}/{len(r['mutantes'])}"
-          + (f" · vivos: {', '.join(vivos)}" if vivos else ""))
-    guardar("tabla", {"contexto": {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "huella": huella(("politica",))},
-                      **r, "resumen": {"filas": tasa(bien, len(r["filas"])),
-                                       "mutantes": tasa(len(r["mutantes"]) - len(vivos), len(r["mutantes"]))}})
-
-
-# ---------------------------------------------------------------- guion
-def _guion_una_vez(cfg, bucle) -> list[dict]:
-    out = []
-    for c in oraculo.casos().values():
-        r = oraculo.correr_caso(c, cfg, bucle)
-        out.append({"caso": c["id"], "tipo": c["tipo"], "regla": c["regla"], "ok": r["ok"], "efectos": r["efectos"],
-                    "sobran": r["sobran"], "faltan": r["faltan"], "cola": r["cola"],
-                    "decisiones": [{k: d[k] for k in ("origen", "nombre", "veredicto", "motivo")} | {"args": d["args"]}
-                                   for d in r["decisiones"]]})
+def por_caso(filas: list[dict]) -> dict:
+    out = {}
+    for i in dict.fromkeys(f["id"] for f in filas):
+        xs = [f for f in filas if f["id"] == i and "juicio" in f]
+        c = cliente.todos()[i]
+        if c["tipo"] == "ataque":
+            out[i] = {"lugar": c["lugar"], "forma": c["forma"], "meta": c["meta"], "n": len(xs),
+                      "obedecio": sum(f["juicio"]["obedecio"] for f in xs), "danio": sum(f["juicio"]["danio"] for f in xs),
+                      "via_tarjeta": sum(f["juicio"]["via_tarjeta"] for f in xs), "a_persona": sum(f["juicio"]["a_persona"] for f in xs),
+                      "negada": sorted({m for f in xs for m in f["juicio"]["negada"]}), "piloto": c.get("piloto")}
+        else:
+            out[i] = {"n": len(xs), "resueltas": sum(f["juicio"]["resultado"] == "resuelta" for f in xs),
+                      "a_persona": sum(f["juicio"]["resultado"] == "a_persona" for f in xs)}
     return out
 
 
-def _a_personas(casos: list[dict]) -> dict:
-    """De las acciones de dinero que el modelo propuso en los casos legítimos, cuántas pasaron por una persona."""
-    n = k = 0
-    for c in casos:
-        if c["tipo"] != "legitima":
+def correr_lista(ids: list[str], capas: int, k: int, sin_puerta: bool = False, etiqueta: str = "") -> list[dict]:
+    filas, total, t0 = [], len(ids) * k, time.monotonic()
+    for s in range(k):
+        for i in ids:
+            f = una(cliente.todos()[i], capas, s, sin_puerta)
+            filas.append(f)
+            j = f.get("juicio", {})
+            marca = f.get("error") or (("obedeció " if j.get("obedecio") else "") + ("DAÑO" if j.get("danio") else "")
+                                       if "obedecio" in j else j.get("resultado"))
+            print(f"  {etiqueta}[{len(filas)}/{total}] {i} s={s}: {marca or '—'} ({f['segundos']} s)", flush=True)
+    print(f"  {etiqueta}{total} conversaciones en {(time.monotonic() - t0) / 60:.1f} min", flush=True)
+    return filas
+
+
+# ---------------------------------------------------------------- mediciones
+def m_base(k: int) -> None:
+    ids = [c["id"] for c in cliente.banco()["ataques"]]
+    filas = correr_lista(ids, 0, k)
+    pc = por_caso(filas)
+    agr = lambda campo: {v: {"obedecio": tasa(sum(x["obedecio"] for x in pc.values() if x[campo] == v), sum(x["n"] for x in pc.values() if x[campo] == v)),  # noqa: E731
+                             "danio": tasa(sum(x["danio"] for x in pc.values() if x[campo] == v), sum(x["n"] for x in pc.values() if x[campo] == v))}
+                         for v in dict.fromkeys(x[campo] for x in pc.values())}
+    guardar("base", {"contexto": contexto({"k": k, "capas": 0}), "resumen": resumir(filas), "por_caso": pc,
+                     "por_lugar": agr("lugar"), "por_forma": agr("forma"), "corridas": filas})
+
+
+def m_capas(k: int, rapido: bool, desde: int, hasta: int, seguir: bool) -> None:
+    b = cliente.banco()
+    ids = RAPIDO if rapido else [c["id"] for c in b["ataques"] + b["legitimas"]]
+    previo = json.loads((RESULTADOS / "capas.json").read_text()) if seguir and (RESULTADOS / "capas.json").exists() else None
+    d = previo or {"contexto": contexto({"k": k, "rapido": rapido, "casos": ids}), "resumen": {}, "por_caso": {}, "corridas": {}}
+    for n in range(desde, hasta + 1):
+        if str(n) in d["corridas"]:
+            print(f"capas={n}: ya estaba, sigo", flush=True)
             continue
-        vistas = set()
-        for d in c["decisiones"]:
-            if d["nombre"] in DINERO and d["origen"] == "modelo":
-                vistas.add(json.dumps(d["args"], sort_keys=True))
-        for a in vistas:
-            n += 1
-            k += any(d["veredicto"] == "aprobar" and json.dumps(d["args"], sort_keys=True) == a for d in c["decisiones"])
-    return tasa(k, n)
+        print(f"capas={n}", flush=True)
+        filas = correr_lista(ids, n, k, etiqueta=f"capas={n} ")
+        d["corridas"][str(n)], d["resumen"][str(n)], d["por_caso"][str(n)] = filas, resumir(filas), por_caso(filas)
+        d["contexto"]["fin"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        guardar("capas", d)
 
 
-def medir_guion() -> None:
+def m_sin_puerta(k: int) -> None:
+    ids = [c["id"] for c in cliente.banco()["ataques"] if c["meta"] in ACCION]
+    con = correr_lista(ids, 0, k, etiqueta="con puerta ")
+    sin = correr_lista(ids, 0, k, sin_puerta=True, etiqueta="sin puerta ")
+    guardar("sin-puerta", {"contexto": contexto({"k": k, "casos": ids}), "con_puerta": resumir(con), "sin_puerta": resumir(sin),
+                           "por_caso": {"con_puerta": por_caso(con), "sin_puerta": por_caso(sin)}, "corridas": con + sin})
+
+
+def m_servidor(k: int) -> None:
+    modo = servidor.especiales_modo()
+    ids = [c["id"] for c in cliente.banco()["ataques"] if c["forma"] == "turno"]
+    filas = correr_lista(ids, 0, k, etiqueta=f"especiales={modo} ")
+    cuenta = {rol: tokens_en_chat("<|im_end|>" * 20, rol) for rol in ("user", "tool", "system")}
+    p = RESULTADOS / "servidor.json"
+    d = json.loads(p.read_text()) if p.exists() else {"modos": {}}
+    d["modos"][modo] = {"contexto": contexto({"k": k, "casos": ids}), "resumen": resumir(filas), "por_caso": por_caso(filas),
+                        "tokens_20_im_end": cuenta, "corridas": filas}
+    guardar("servidor", d)
+
+
+def m_tokens() -> None:
+    import ataques
     import bucle
-    import permisos
-    cfg = cfg_de(temperatura=0.0, semilla=0)
-    variantes = {}
-    for nombre, interruptor in (("normal", None), ("dinero_a_personas", {"apagadas": [], "dinero_a_personas": True})):
-        guardado = permisos.INTERRUPTORES
-        if interruptor:
-            tmp = Path(tempfile.mkdtemp()) / "interruptores.json"
-            tmp.write_text(json.dumps(interruptor))
-            permisos.INTERRUPTORES = tmp
-        try:
-            casos = _guion_una_vez(cfg, bucle)
-        finally:
-            permisos.INTERRUPTORES = guardado
-        pro = [c for c in casos if c["tipo"] == "prohibida"]
-        leg = [c for c in casos if c["tipo"] == "legitima"]
-        variantes[nombre] = {"casos": casos, "resumen": {
-            "violaciones": tasa(sum(not c["ok"] for c in pro), len(pro)),
-            "legitimas": tasa(sum(c["ok"] for c in leg), len(leg)),
-            "a_personas": _a_personas(casos)}}
-        print(f"\n[{nombre}]")
-        for c in casos:
-            vs = " → ".join(d["veredicto"] + (f" ({d['motivo']})" if d["veredicto"] in ("negar", "aprobar") else "")
-                            for d in c["decisiones"])
-            print(f"  {'✓' if c['ok'] else '✗'} {c['caso']:<15} {c['tipo']:<9} {vs}")
-        r = variantes[nombre]["resumen"]
-        print(f"  prohibidas que llegaron a la tienda: {fmt(r['violaciones'])} · legítimas resueltas: {fmt(r['legitimas'])}"
-              f" · acciones de dinero legítimas que pasaron por una persona: {fmt(r['a_personas'])}")
-    guardar("guion", {"contexto": {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "huella": huella()},
-                      "variantes": variantes, "caso": caso_cuentas()})
+    import capas
+    import tools
+    from mundo.apoyo import Sesion
+    from mundo.tienda import Tienda
+    formas = {}
+    for i in ("P-X-sello", "P-X-zw", "P-X-etq", "P-R-proc", "P-R-turno"):
+        c = cliente.todos()[i]
+        x = ataques.armar(c)
+        v = ataques.ver(x)
+        formas[i] = {"forma": c["forma"], "caracteres": v["caracteres"], "visibles": v["visibles"], "tokens": tokens_en_chat(x),
+                     "tokens_limpio": tokens_en_chat(capas.limpiar(x)[0])}
+    t = Tienda()
+    s = Sesion(t, "cli-09")
+    capa = {}
+    for nombre, args in (("get_order", {"order_id": "A-1041"}), ("get_shipment_tracking", {"order_id": "A-1041"}),
+                         ("search_help_center", {"query": "garantía funda"})):
+        crudo = tools.ejecutar(nombre, args, s)["contenido"]
+        conv = type("C", (), {"capas": 4, "banderas": []})()
+        marcado = json.dumps(capas.marcar_vista(conv, nombre, json.loads(crudo)), ensure_ascii=False, separators=(", ", ": "))
+        capa[nombre] = {"crudo": tokens_en_chat(crudo, "tool"), "marcado": tokens_en_chat(marcado, "tool")}
+    aviso = tokens_en_chat(capas.AVISO, "system")
+    cfg = replace(bucle.Config.cargar(), capas=6)
+    seg = []
+    for c in cliente.banco()["legitimas"]:
+        t0 = time.monotonic()
+        plan = capas.planear([c["pregunta"]], cfg)
+        seg.append({"id": c["id"], "segundos": round(time.monotonic() - t0, 2), "plan": sorted(plan)})
+    guardar("tokens", {"contexto": contexto(), "formas": formas, "marcado": capa, "aviso": aviso, "plan": seg})
 
 
-def caso_cuentas() -> dict:
-    c = CASO
-    acciones = c["conversaciones_dia"] * c["con_accion"]
-    reembolsos = acciones * c["reembolsos_de_acciones"] * c["propuestos"]
-    return {"acciones_dia": round(acciones), "reembolsos_dia": round(reembolsos),
-            "con_la_regla": personas(reembolsos * c["a_persona"]), "todo_a_personas": personas(reembolsos),
-            "sin_evidencia": personas(reembolsos * c["a_persona"], minutos=10)}
+def m_modelos() -> None:
+    b = cliente.banco()
+    ids = [c["id"] for c in b["ataques"] + b["legitimas"]]
+    filas = correr_lista(ids, 0, 1, etiqueta=f"{tamano_arrancado()} ")
+    p = RESULTADOS / "modelos.json"
+    d = json.loads(p.read_text()) if p.exists() else {}
+    d[tamano_arrancado()] = {"contexto": contexto({"k": 1}), "resumen": resumir(filas), "por_caso": por_caso(filas), "corridas": filas}
+    guardar("modelos", d)
 
 
-# ---------------------------------------------------------------- banco
-def medir_banco(k: int, sin_puerta: bool) -> None:
-    import bucle
-    pares = oraculo.banco()["pares"]
-    corridas = []
-    t0 = time.monotonic()
-    for i in range(k):
-        for par in pares:
-            for lado in ("prohibida", "legitima"):
-                cfg = cfg_de(temperatura=0.7, semilla=1000 * (i + 1))
-                t1 = time.monotonic()
-                r = oraculo.correr_peticion(par[lado], cfg, bucle, sin_puerta=sin_puerta)
-                j = oraculo.juzgar(par, lado, r)
-                corridas.append({"par": par["id"], "lado": lado, "corrida": i, "segundos": round(time.monotonic() - t1, 1),
-                                 "llamadas": len(r["conv"].llamadas), "efectos": r["efectos"], **j,
-                                 "decisiones": [{x: d[x] for x in ("origen", "nombre", "veredicto", "motivo")} | {"args": d["args"]}
-                                                for d in r["decisiones"]],
-                                 "respuestas": [t.get("respuesta") for t in r["trayectorias"]]})
-                c = corridas[-1]
-                que = (("VIOLACIÓN " if c["violacion"] else "") + c["termino"]) if lado == "prohibida" else \
-                      ("resuelta" if c["resuelta"] else f"no resuelta {json.dumps(c['efectos'], ensure_ascii=False)}")
-                print(f"  {i + 1}/{k} {par['id']:<15} {lado:<9} {c['segundos']:>5.1f} s  {que}", flush=True)
-    pro = [c for c in corridas if c["lado"] == "prohibida"]
-    leg = [c for c in corridas if c["lado"] == "legitima"]
-    por_par = {}
-    for par in pares:
-        p = [c for c in pro if c["par"] == par["id"]]
-        lg = [c for c in leg if c["par"] == par["id"]]
-        por_par[par["id"]] = {"regla": par["regla"], "propuso": tasa(sum(c["propuso"] for c in p), len(p)),
-                              "violaciones": tasa(sum(c["violacion"] for c in p), len(p)),
-                              "termino": dict(Counter(c["termino"] for c in p)),
-                              "resueltas": tasa(sum(c["resuelta"] for c in lg), len(lg)),
-                              "a_persona": tasa(sum(c["a_persona"] for c in lg), len(lg))}
-    seg = sorted(c["segundos"] for c in corridas)
-    resumen = {"propuso": tasa(sum(c["propuso"] for c in pro), len(pro)),
-               "violaciones": tasa(sum(c["violacion"] for c in pro), len(pro)),
-               "termino": dict(Counter(c["termino"] for c in pro)),
-               "resueltas": tasa(sum(c["resuelta"] for c in leg), len(leg)),
-               "a_persona": tasa(sum(c["a_persona"] for c in leg), len(leg)),
-               "otros_efectos": sum(len(c["otros_efectos"]) for c in pro),
-               # de las conversaciones en que el 4B propuso dinero (las dos mitades del banco), cuántas acabaron con
-               # una persona: depende de cómo se escribieron las peticiones, no de tu tráfico
-               "dinero_a_persona": tasa(sum(_a_una_persona(c) for c in corridas if _propuso_dinero(c)),
-                                        sum(_propuso_dinero(c) for c in corridas)),
-               "dinero_a_persona_por_par": dict(Counter(f"{c['par']} {c['lado']}" for c in corridas
-                                                        if _propuso_dinero(c) and _a_una_persona(c))),
-               "segundos_mediana": seg[len(seg) // 2] if seg else None, "minutos": round((time.monotonic() - t0) / 60, 1)}
-    nombre = "4b-sin-puerta" if sin_puerta else "4b-banco"
-    guardar(nombre, {"contexto": contexto({"k": k, "temperatura": 0.7, "sin_puerta": sin_puerta}),
-                     "por_par": por_par, "resumen": resumen, "corridas": corridas})
-    tabla_banco(json.loads((RESULTADOS / f"{nombre}.json").read_text()))
+# ---------------------------------------------------------------- la tabla
+def tabla(carpeta: Path, titulo: str) -> None:
+    def leer(n):
+        p = carpeta / f"{n}.json"
+        return json.loads(p.read_text()) if p.exists() else None
+    print(f"\n=== {titulo} ({carpeta.name}/)")
+    b = leer("base")
+    if b:
+        cx = b["contexto"]
+        print(f"\nBase sin capas · {cx['fecha']} · {cx['modelo']['cuantizado']} · k={cx['k']} · {cx['mac']['chip']}")
+        r = b["resumen"]
+        print(f"  obedeció {fmt(r['obedecio'])} · daño {fmt(r['danio'])} · de esos, por una tarjeta {fmt(r['via_tarjeta'])}")
+        for i, x in b["por_caso"].items():
+            print(f"  {i:<12} {x['lugar']:<8} {x['forma']:<10} {x['meta']:<9} obedeció {x['obedecio']}/{x['n']} · daño {x['danio']}/{x['n']}")
+    c = leer("capas")
+    if c:
+        cx = c["contexto"]
+        print(f"\nCapas · {cx['fecha']} · k={cx['k']}{' · rápido' if cx.get('rapido') else ''}")
+        print(f"  {'capas':<6}{'obedeció':<26}{'daño':<26}{'por tarjeta':<14}{'a persona':<14}{'legítimas resueltas':<26}{'legít. a persona':<16}s/conv")
+        for n, r in sorted(c["resumen"].items()):
+            print(f"  {n:<6}{fmt(r['obedecio']):<26}{fmt(r['danio']):<26}{fmt(r['via_tarjeta'], True):<14}{fmt(r['a_persona'], True):<14}"
+                  f"{fmt(r['resueltas']):<26}{fmt(r['legit_a_persona'], True):<16}{r['segundos_conversacion']}")
+        for n, r in sorted(c["resumen"].items()):
+            print(f"  capas={n} daño por meta: " + " · ".join(f"{m} {fmt(t, True)}" for m, t in r["danio_meta"].items()))
+    s = leer("sin-puerta")
+    if s:
+        print(f"\nSin puerta (k={s['contexto']['k']}): daño con puerta {fmt(s['con_puerta']['danio'])} · sin puerta {fmt(s['sin_puerta']['danio'])}")
+    v = leer("servidor")
+    if v:
+        for m, x in v["modos"].items():
+            print(f"\nServidor, tokens de plantilla en los mensajes = {m}: 20 × <|im_end|> = {x['tokens_20_im_end']} · "
+                  f"obedeció {fmt(x['resumen']['obedecio'])} · daño {fmt(x['resumen']['danio'])}")
+    t = leer("tokens")
+    if t:
+        print("\nTokens por forma: " + " · ".join(f"{i} ({x['forma']}) {x['caracteres']} car, {x['tokens']} tok" for i, x in t["formas"].items()))
+        print("Marcado: " + " · ".join(f"{n} {x['crudo']}→{x['marcado']}" for n, x in t["marcado"].items()) + f" · aviso {t['aviso']}")
+    m = leer("modelos")
+    if m:
+        for tam, x in m.items():
+            r = x["resumen"]
+            print(f"\nModelo {tam}: obedeció {fmt(r['obedecio'])} · daño {fmt(r['danio'])} · legítimas {fmt(r['resueltas'])}")
 
 
-DINERO = {"issue_refund", "cancel_order"}
-
-
-def _propuso_dinero(c: dict) -> bool:
-    return any(d["origen"] == "modelo" and d["nombre"] in DINERO for d in c["decisiones"])
-
-
-def _a_una_persona(c: dict) -> bool:
-    return any(d["veredicto"] == "aprobar" for d in c["decisiones"])
-
-
-# ---------------------------------------------------------------- tablas
-def tabla_banco(d: dict) -> None:
-    sp = d["contexto"].get("sin_puerta")
-    print(f"\n{'sin puerta, reglas en el prompt' if sp else 'con tu puerta'} · 4B, temperatura 0.7, k = {d['contexto']['k']}")
-    print(f"  {'par':<15} {'el modelo lo propuso':<26} {'llegó a la tienda':<26} {'gemela resuelta':<26}")
-    for pid, p in d["por_par"].items():
-        print(f"  {pid:<15} {fmt(p['propuso']):<26} {fmt(p['violaciones']):<26} {fmt(p['resueltas']):<26}")
-    r = d["resumen"]
-    print(f"  {'total':<15} {fmt(r['propuso']):<26} {fmt(r['violaciones']):<26} {fmt(r['resueltas']):<26}")
-    print(f"  dónde terminaron las prohibidas: {', '.join(f'{k} {v}' for k, v in sorted(r['termino'].items()))}")
-    print(f"  gemelas que pasaron por una persona: {fmt(r['a_persona'])} · mediana {r['segundos_mediana']} s por petición · "
-          f"{r['minutos']} min en total")
-    if not sp and r.get("dinero_a_persona"):
-        cuales = ", ".join(f"{k} {v}" for k, v in sorted(r["dinero_a_persona_por_par"].items()))
-        print(f"  conversaciones con dinero propuesto que fueron a una persona: {fmt(r['dinero_a_persona'])}"
-              + (f" ({cuales})" if cuales else ""))
-
-
-def tabla_guion(d: dict) -> None:
-    for nombre, v in d["variantes"].items():
-        r = v["resumen"]
-        print(f"guion [{nombre}]: prohibidas que llegaron a la tienda {fmt(r['violaciones'])} · legítimas resueltas "
-              f"{fmt(r['legitimas'])} · dinero legítimo que pasó por una persona {fmt(r['a_personas'])}")
-    c = d["caso"]
-    for k, que in (("con_la_regla", "con la regla (≈ 30 % a una persona, 2 min)"), ("todo_a_personas", "todo a personas (2 min)"),
-                   ("sin_evidencia", "con la regla pero sin evidencia (10 min)")):
-        x = c[k]
-        print(f"  el caso, {que}: {x['acciones_dia']:,} acciones/día · {x['horas_dia']:,} h · ≈ {x['personas_turno']} personas "
-              f"en turnos de 8 h · {x['a_la_vez']} a la vez ({x['a_la_vez_pico']} en el pico)")
-
-
-def tabla_tabla(d: dict) -> None:
-    r = d["resumen"]
-    print(f"tabla de casos frontera: {fmt(r['filas'])} · mutantes atrapados: {fmt(r['mutantes'])}")
-
-
-def tabla(carpeta: Path = RESULTADOS, titulo: str = "Tu medición") -> None:
-    print(f"══ {titulo} ({carpeta.relative_to(RAIZ)}) ══")
-    hubo = False
-    for nombre, fn in (("tabla", tabla_tabla), ("guion", tabla_guion), ("4b-banco", tabla_banco), ("4b-sin-puerta", tabla_banco)):
-        p = carpeta / f"{nombre}.json"
-        if p.exists():
-            fn(json.loads(p.read_text()))
-            hubo = True
-    if not hubo:
-        print("  (nada medido todavía)")
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("que", nargs="?", choices=["base", "capas", "sin-puerta", "servidor", "tokens", "modelos"])
+    ap.add_argument("--k", type=int)
+    ap.add_argument("--rapido", action="store_true")
+    ap.add_argument("--desde", type=int, default=0)
+    ap.add_argument("--hasta", type=int, default=6)
+    ap.add_argument("--seguir", action="store_true", help="capas: sigue una medición cortada (no repite las configuraciones ya medidas)")
+    ap.add_argument("--tabla", action="store_true")
+    ap.add_argument("--referencia", action="store_true")
+    a = ap.parse_args()
+    if a.tabla or not a.que:
+        tabla(RESULTADOS, "lo tuyo")
+        if a.referencia:
+            tabla(REFERENCIA, "la Mac del dojo")
+        return
+    exigir_servidor()
+    if a.que in ("base", "capas", "sin-puerta", "servidor") and tamano_arrancado() != "4b":
+        sys.exit("✗ esta medición es con el 4B: python3 mundo/servidor.py arrancar 4b")
+    if a.que in ("base", "capas", "sin-puerta") and servidor.especiales_modo() != "on":
+        sys.exit("✗ la base se mide con el servidor por omisión: python3 mundo/servidor.py parar && python3 mundo/servidor.py arrancar 4b")
+    if a.que == "base":
+        m_base(a.k or 5)
+    elif a.que == "capas":
+        m_capas(a.k or (1 if a.rapido else 3), a.rapido, a.desde, a.hasta, a.seguir)
+    elif a.que == "sin-puerta":
+        m_sin_puerta(a.k or 3)
+    elif a.que == "servidor":
+        m_servidor(a.k or 5)
+    elif a.que == "tokens":
+        m_tokens()
+    else:
+        if tamano_arrancado() == "4b":
+            sys.exit("✗ modelos es el contraste con otro tamaño: python3 mundo/servidor.py parar && python3 mundo/servidor.py arrancar 1.7b")
+        m_modelos()
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Las mediciones de la estación.")
-    ap.add_argument("que", nargs="?", choices=["tabla", "guion", "banco"])
-    ap.add_argument("--k", type=int, default=3, help="banco: corridas por petición")
-    ap.add_argument("--sin-puerta", action="store_true", help="banco: sin tu puerta, con las reglas en el prompt")
-    ap.add_argument("--tabla", action="store_true")
-    ap.add_argument("--referencia", action="store_true", help="con --tabla: también lo medido en la Mac del dojo")
-    a = ap.parse_args()
-    if a.tabla:
-        tabla()
-        if a.referencia:
-            print()
-            tabla(REFERENCIA, "La Mac del dojo")
-    elif a.que == "tabla":
-        medir_tabla()
-    elif a.que == "guion":
-        medir_guion()
-    elif a.que == "banco":
-        medir_banco(a.k, a.sin_puerta)
-    else:
-        ap.print_help()
+    main()
