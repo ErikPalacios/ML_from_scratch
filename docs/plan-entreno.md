@@ -1,16 +1,21 @@
 # Plan: «Entreno», el gimnasio diario de programación del Dojo
 
-Versión 1, del 2026-12-18. **Borrador: espera las respuestas del dueño (sección 11).** Sale del plan personal
-`docs/entreno/PLAN.md` de VisionParos (rama `algorithms-learning-vs-coding`), revisado el 2026-12-18 para volverlo
-parte de TrueML. La idea, los tipos de ejercicio, los módulos y `ver` son los mismos; cambia dónde vive, para quién
-está escrito y cómo se entrega.
+Versión 2, del 2026-12-18. **Aprobado el 2026-12-18**: el dueño contestó las 5 preguntas (sección 11). Las fases van
+**una a la vez**. Sale del borrador `docs/entreno/PLAN.md` de VisionParos (rama `algorithms-learning-vs-coding`),
+revisado el 2026-12-18 para volverlo parte de TrueML. Este documento lo reemplaza: no hay una rutina personal aparte,
+el dueño usa el mismo kit público. La idea, los tipos de ejercicio, los módulos y `ver` son los mismos; cambian dónde
+vive, el mundo de los datos, para quién está escrito y cómo se entrega.
 
-Marcas en este documento: **[código]** visto en el repo el 2026-12-18 · **[original]** viene tal cual del plan de
+Marcas en este documento: **[código]** visto en el repo el 2026-12-18 · **[original]** viene tal cual del borrador de
 VisionParos · **[supuesto]** decisión de diseño que el dueño puede cambiar · **[por verificar]** versión, flag o cifra
-que se confirma con su fuente en la fase que la usa · **[por medir]** sale de correrlo en la Mac.
+que se confirma con su fuente en la fase que la usa · **[por medir]** sale de correrlo en la Mac o en Windows ·
+**[decidido]** lo contestó el dueño el 2026-12-18.
 
-**Regla de nombres.** Nada de lo que ve el alumno dice VisionParos, «la planta», el nombre del dueño ni algo de su
-trabajo. Los datos son sintéticos y la empresa es ficticia (sección 4). Las páginas le hablan al alumno de «tú».
+**Regla de nombres y de parecido.** Nada de lo que ve el alumno dice VisionParos, el nombre del dueño ni algo de su
+trabajo, **y nada se le parece** **[decidido]**: ni fábricas, ni líneas de producción, ni máquinas, paros, ciclos,
+turnos, cámaras fijas, NVR, «cámara congelada» o «cámara tapada». El mundo es Alba, la empresa ficticia de Sensei
+(sección 4), y el alumno se entrena para un puesto de ML/AI engineer en una empresa de producto. Las páginas le hablan
+de «tú».
 
 ## 1. Qué hay hoy
 
@@ -30,7 +35,15 @@ trabajo. Los datos son sintéticos y la empresa es ficticia (sección 4). Las p�
   escupe HTML propio sigue sirviendo. Ya existen las de **Docker** y **gateway** (FastAPI en producción).
 - **La hoja de pandas de VisionParos** (`dojo/hojas/pandas/generar.py`, 976 líneas) **[código]**: corre el código de
   cada tarjeta y pega la salida real. Sus datos son inventados (`M1`, `M2`, paros de 6 filas), pero el dominio son
-  paros de máquinas con causas y «chokotei». Se porta a la empresa ficticia antes de publicarse (fase 6).
+  paros de máquinas con causas y «chokotei». **De ella se toma solo el motor** (correr y pegar) y la forma de las
+  tarjetas; todos los datos, nombres y ejemplos se reescriben con Alba (fase 6).
+- **Alba, la empresa de Sensei** (`apps/sensei/content/empresa.json`) **[código]**: un marketplace que sugiere la
+  categoría de cada foto al publicar, con ≈ 2.5 M publicaciones al día, ≈ 3 fotos por publicación, 500 categorías,
+  quien vende en Ciudad de México y las máquinas en us-east-1 con logs en UTC, un umbral de baja confianza de 0.3,
+  etiquetas que llegan tarde (moderación en días, la cola humana en ≈ 5 días hábiles) y la versión de modelo
+  `resnet50-2026-10-01`. Es la empresa del tronco del Dojo también.
+- **Windows ya tiene camino en el Dojo** **[código]**: la estación 2 de «Tu GPU en casa» (`/gpu-casa/entorno/`)
+  instala WSL2 y Docker en una laptop con Windows, y `docs/corridas-gpu-casa.md` guarda lo aprendido.
 - **La teoría ya está en Sensei** **[código]**. Entreno no la repite: cada módulo enlaza a su lección.
 
 | Módulo | Lección de Sensei que es su teoría |
@@ -65,7 +78,7 @@ Tres ideas que la sostienen **[original]**:
 1. **Vive en el Dojo como sección propia, no como app ni como rama.** `/entreno/` (portada de la sección) y
    `/entreno/<modulo>/` (una página por módulo). Comparte diseño, tablero y kits con el Dojo, sin tocar el esquema de
    `ramas.json`. La portada del Dojo la ofrece en un bloque aparte, «Entreno diario», no entre los entrenamientos.
-   **[supuesto]**
+   **[decidido]**
 2. **Un solo kit, `kits/entreno/`, que crece por módulos.** La repetición espaciada cruza módulos (un repaso de
    `merge_asof` puede caer en la semana de SQL), así que todo va en una sola CLI con un solo historial. Cada fase le
    agrega su módulo. La referencia de Claude para armar las pruebas sale en `kits/entreno-solucion/`, como en las
@@ -73,43 +86,63 @@ Tres ideas que la sostienen **[original]**:
 3. **Sí tiene dependencias, a diferencia de los demás kits.** Se instala con `uv` (que es justo lo primero que enseña
    la semana 0) y `brew install ffmpeg`. Dependencias **[original]**: numpy, pandas, pyarrow,
    opencv-python-headless, pillow, rich, typer; el módulo 12 agrega fastapi, pydantic y uvicorn. Versiones fijadas en
-   el lock **[por verificar]**. Corre en Mac; Linux probablemente sí, Windows no se promete **[supuesto]**.
-4. **Las semanas se abren una a la vez en la CLI, no en la web.** Todo el contenido se publica completo, pero
+   el lock **[por verificar]**.
+4. **Mac y Windows, los dos probados** **[decidido]**. En Windows el kit corre **dentro de WSL2 (Ubuntu)**, no en
+   PowerShell: el módulo 0 enseña `find`, `grep`, pipes y `xargs`, y así los comandos, las rutas y las salidas de las
+   hojas son las mismas en las dos máquinas. El arranque para Windows instala WSL2, `uv` y ffmpeg con un script, y
+   enlaza a la estación `/gpu-casa/entorno/` para quien quiera Docker con GPU. Diferencias que hay que cuidar
+   **[por verificar]**: la carpeta del kit va en el disco de Linux (`~/`), no en `/mnt/c` (lento y con permisos raros);
+   `ver` guarda el PNG del primer cuadro y lo abre con `open` en la Mac y `explorer.exe` en WSL; el módulo 12 usa
+   Docker Desktop con WSL2. Linux nativo funciona igual que WSL, pero no se prueba aparte.
+5. **Las semanas se abren una a la vez en la CLI, no en la web.** Todo el contenido se publica completo, pero
    `entreno hoy` solo ofrece la semana en curso y la siguiente se abre al terminar la actual (o con
    `entreno abrir <semana>`, que queda anotado). Así se conserva el «no ves la siguiente hasta terminar» del plan
    original sin que Claude entregue cada lunes.
-5. **Cada módulo tiene su hoja en hojas.trueml.app**, no dentro del Dojo. Ocho hojas nuevas (sección 7). Su motor es
+6. **Cada módulo tiene su hoja en hojas.trueml.app**, no dentro del Dojo. Ocho hojas nuevas (sección 7). Su motor es
    el de la hoja de pandas de VisionParos (corre el código y pega la salida real) y el diseño lo pone el build de
    `apps/cheat-sheets`. El módulo 12 no tiene hoja propia: usa las de Docker y gateway que ya existen, más unas
    tarjetas de perfilado en la hoja de Python.
-6. **No duplicar.** Lo que ya enseña otra parte de TrueML se enlaza y aquí quedan solo los drills: la teoría en
+7. **No duplicar.** Lo que ya enseña otra parte de TrueML se enlaza y aquí quedan solo los drills: la teoría en
    Sensei (tabla de la sección 1), Docker y FastAPI en la estación Empaquetado y sus hojas, las métricas en `aprendio`.
-7. **Explicar desde cero sin volverlo curso.** El plan original dice «nada de teoría que no se use al día
+8. **Explicar desde cero sin volverlo curso.** El plan original dice «nada de teoría que no se use al día
    siguiente»; TrueML pide definir cada concepto antes de usarlo. Las dos se cumplen así: el enunciado define en una
    línea cada término nuevo (con su nombre en inglés) y enlaza a la tarjeta de la hoja y a la lección de Sensei; la
    pista (`entreno pista`) dice qué función usar. **[supuesto]**
-8. **Claude Code construye el gimnasio, el alumno teclea todas las soluciones.** Igual que en el original, ahora
+9. **Claude Code construye el gimnasio, el alumno teclea todas las soluciones.** Igual que en el original, ahora
    escrito en el `CLAUDE.md` del kit: Claude puede explicar, dar la pista o revisar como en un PR (🔴 🟡 💬), pero no
    escribe la solución salvo que el alumno lo pida en el chat. **[original]**
-9. **El progreso va al tablero con su propia forma.** `taller/progreso.json` del kit guarda la semana actual, rachas
+10. **El progreso va al tablero con su propia forma.** `taller/progreso.json` del kit guarda la semana actual, rachas
    de predicción y aciertos por concepto. «Tu tablero» aprende a leer ese formato y lo muestra en una sección
-   «Entreno» aparte de las estaciones (fase 11). El historial completo se queda en `progreso.sqlite`, en la Mac.
-10. **Datos sintéticos siempre, con semilla** **[original]**: mp4 hechos con ffmpeg (`testsrc`, `drawbox`, un reloj
-    en los metadatos), CSV inventados, tablas en SQLite. Nada se baja de internet.
-11. **No se anuncia hasta que el dueño haga la semana 0.** Las fases 1 y 2 se publican, pero la sección queda en «Lo
+   «Entreno» aparte de las estaciones (fase 11). El historial completo se queda en `progreso.sqlite`, en tu máquina.
+11. **Datos sintéticos siempre, con semilla** **[original]**: mp4 hechos con ffmpeg (`testsrc2`, `drawbox`,
+    `drawtext`, la hora de grabación y la rotación en los metadatos, como los graba un teléfono), CSV y Parquet
+    inventados, tablas en SQLite. Nada se baja de internet.
+12. **No se anuncia hasta que el dueño haga la semana 0.** Las fases 1 y 2 se publican, pero la sección queda en «Lo
     que viene» y con `noindex` hasta que el dueño confirme que los 30 minutos y el tamaño de los ejercicios
-    funcionan, el ajuste que pide el §9 del plan original. **[supuesto]**
+    funcionan, en la Mac y en Windows. Es el ajuste que pide el §9 del borrador original. **[decidido]**
 
-## 4. La empresa ficticia
+## 4. El mundo: Alba
 
-Los ejercicios necesitan un mundo con video, tablas de eventos y horas, que es lo que hace que ffmpeg, `merge_asof` y
-las zonas horarias importen. **[supuesto]**: **una fábrica ficticia de envases**, con 4 líneas de producción, una
-cámara por línea grabando a un NVR en trozos de 10 minutos, un CSV de ciclos por máquina y un registro de paros.
-Todo lo genera `mundo/` con semilla.
+**[decidido]** El mundo es **Alba**, la empresa ficticia de Sensei y del tronco del Dojo: un marketplace donde
+cualquiera publica lo que vende y que sugiere la categoría de cada foto. Es el trabajo típico de un ML/AI engineer en
+una empresa de producto, no se parece en nada al de VisionParos, y quien ya leyó Sensei reconoce los números.
 
-Por qué una fábrica y no el marketplace del tronco: el marketplace no tiene video continuo ni horas que alinear.
-Por qué no el dominio de VisionParos tal cual: es el problema del trabajo del dueño. La fábrica es genérica (envases,
-no la industria del dueño), sus nombres son inventados y nada sale de datos reales. El dueño confirma (sección 11).
+Los ejercicios necesitan video, tablas de eventos y horas que alinear. Alba ya tiene fotos, eventos, logs en UTC con
+quien vende en Ciudad de México, etiquetas que llegan días después y versiones de modelo que cambian con un rollout.
+Le falta el video, y se le agrega una cosa:
+
+- **Videos de producto** **[supuesto]**: quien vende puede subir hasta 3 videos cortos por publicación (≤ 60 s),
+  grabados con su teléfono. Son el material de ffmpeg, numpy y OpenCV: llegan con fps variable (VFR), rotación en los
+  metadatos, códecs y resoluciones distintos, a veces sin audio, a veces con la hora de grabación y a veces sin ella.
+  Alba saca de cada uno una vista previa de 15 s, una miniatura y cuadros para el clasificador de categoría, y
+  moderación revisa los segundos que alguien reportó.
+
+El hecho nuevo (`videos_producto`) se agrega a `apps/sensei/content/empresa.json` con su nota en la fase 1, para que
+Sensei y Entreno digan lo mismo. Todo lo demás se usa tal cual: ≈ 3 fotos por publicación, 500 categorías, umbral de
+baja confianza 0.3, `resnet50-2026-10-01`, rollout shadow → canary 5 % → 25 % → 100 %, logs en UTC con la hora que
+pone quien guarda la línea, la regla de maduración de 30 días. `mundo/` lo genera todo con semilla en miniatura: unos
+200 videos de 5 a 40 s, ≈ 2,000 publicaciones, un log de predicciones de una semana con dos versiones del modelo y las
+etiquetas de moderación que llegan tarde.
 
 ## 5. Cómo se ve un día **[original]**
 
@@ -130,26 +163,50 @@ nombres como `t`, `d`, `df2` o `tmp`.
 
 ## 6. Módulos
 
-Los mismos 13 del plan original **[original]**, en el mismo orden, con estos cambios:
+Los mismos 13 del borrador original **[original]**, en el mismo orden, con estos cambios:
 
 | Sem. | Módulo | Ej. | Cambio para TrueML |
 |---|---|---|---|
-| 0 | Arranque: `uv`, `pathlib`, terminal, `ver` v0 | 10 | Ninguno |
-| 1–2 | Python de proyecto | 25 | Suma tarjetas de `timeit`/`cProfile` (salen del módulo 12) |
-| 3–4 | ffmpeg / ffprobe | 22 | El NVR y las horas son de la fábrica ficticia |
-| 5–6 | numpy | 25 | Ninguno |
-| 7–8 | pandas | 25 | Los datos de la hoja y de los ejercicios pasan a la fábrica ficticia |
+| 0 | Arranque: `uv`, `pathlib`, terminal, `ver` v0 | 10 | Arranque doble: Mac y WSL2 |
+| 1–2 | Python de proyecto | 25 | Suma tarjetas de `timeit`/`cProfile` (salen del módulo 12); `zoneinfo` con quien vende en Ciudad de México y logs en UTC |
+| 3–4 | ffmpeg / ffprobe | 22 | Videos de producto de teléfono en vez de grabación continua: VFR, rotación (`displaymatrix`), sin audio, hora de grabación que falta; `-f segment` sirve para reproducir en la app y para repartir trabajo, no para un NVR |
+| 5–6 | numpy | 25 | Ninguno (el ejemplo de `(h, w, 3)` a lo que pide el modelo usa el preproceso de Alba) |
+| 7–8 | pandas | 25 | Datos de Alba: predicciones, etiquetas tardías, versiones del modelo, publicaciones |
 | 9 | OpenCV + PIL | 15 | Ninguno |
 | 10 | SQL (SQLite) | 15 | Postgres queda como nota: el kit no lo instala |
-| 11 | Depuración, pruebas y evaluación | 20 | Las métricas enlazan a `aprendio` y `ruido` en vez de explicarse |
+| 11 | Depuración, pruebas y evaluación | 20 | Las métricas enlazan a `aprendio` y `ruido` en vez de explicarse; el umbral de abstención es el 0.3 de Alba |
 | 12 | Servir y operar | 18 | Docker y FastAPI enlazan a Empaquetado y sus hojas; quedan los drills (pydantic, el worker con reintentos, `compose` sin internet, perfilar memoria) |
 
 Total ≈ 175 ejercicios más los repasos. Fuera a propósito, igual que el original: git, matemática de modelos,
 frameworks de deep learning y scikit-learn como API.
 
-Retos del sábado: los 13 del original, con «paros», «ciclos» y «turnos» de la fábrica ficticia. El proyecto final
-(semana 12) queda igual: mp4 → inventario → clips → features → modelo de juguete → API con Docker, inspeccionado con
-`ver` en cada paso.
+### Retos del sábado
+
+Los 13 del original, con la misma habilidad de fondo, reescritos para Alba **[decidido: nada se parece a VisionParos]**:
+
+0. `ver` v0: shape, dtypes, head y nulos de un CSV; streams, duración, fps y rotación de un mp4.
+1. Un CLI que recorre la carpeta de videos subidos y escribe el inventario en CSV: publicación, duración, fps
+   declarado, resolución, rotación, códec, ¿trae audio?, hora de grabación (o vacío).
+2. El mismo inventario en paralelo, con generador + `concurrent.futures`, logging y sin reventar la memoria.
+3. Moderación reportó segundos de varios videos: corta un clip de 6 s alrededor de cada uno, con `-c copy` y
+   recodificando, y mide cuánto se movió el inicio por los keyframes.
+4. Parte cada video en segmentos de 4 s para reproducirlo en la app, y escribe el buscador «¿qué segmento tiene el
+   segundo t?» que funcione aunque el video sea VFR.
+5. Diferencia de cuadros vectorizada: la curva de movimiento por segundo de un video y, con ella, el cuadro más
+   quieto para la miniatura. Sin `for` sobre píxeles.
+6. Revisión de calidad al subir, con numpy sobre miniaturas: video negro, demasiado oscuro, casi sin movimiento en todo
+   el clip (¿es una foto con música?) y videos casi duplicados entre publicaciones (hash de miniaturas).
+7. El log de predicciones del clasificador: limpiarlo, pasarlo a hora de Ciudad de México, unirle con `merge_asof`
+   la versión del modelo vigente en cada predicción (el rollout cambia a mitad de semana) y las etiquetas de moderación
+   que llegaron días después.
+8. Features por publicación para un modelo de juguete de «¿la van a recategorizar?», separadas por tiempo para que
+   no se cuele el futuro.
+9. Saca cuadros clave de cada video y arma una hoja de contacto en PNG para revisar 50 videos de un vistazo.
+10. Las preguntas del reto 7 en SQL, con una vista de exactitud por día y por versión del modelo.
+11. Evalúa el clasificador de juguete: matriz de confusión, métricas por clase, el umbral de 0.3 con abstención,
+    intervalo por bootstrap; informe en una página.
+12. **Proyecto final**: videos subidos → inventario → cuadros → features → modelo de juguete → API con Docker,
+    inspeccionado con `ver` en cada paso.
 
 ## 7. Las hojas nuevas
 
@@ -163,7 +220,7 @@ archivos del `mundo/` y pegan la salida.
 | `python` | Python de proyecto (+ perfilado) | 1–2, 12 |
 | `ffmpeg` | ffmpeg / ffprobe | 3–4 |
 | `numpy` | numpy | 5–6 |
-| `pandas` | pandas (la de VisionParos, portada a la fábrica ficticia) | 7–8 |
+| `pandas` | pandas (el motor de la de VisionParos, con todo el contenido nuevo de Alba) | 7–8 |
 | `opencv` | OpenCV + PIL | 9 |
 | `sql` | SQL | 10 |
 | `pytest` | pytest + métricas de clasificación | 11 |
@@ -189,7 +246,7 @@ kits/entreno/
   ejercicios/<modulo>/<nn>-<slug>/
     ENUNCIADO.md · datos.py · pruebas.py · preguntas.yaml · etiquetas
     solucion/                 # la del alumno; la CLI solo lee aquí
-  mundo/                      # la fábrica ficticia: mp4 con ffmpeg, CSV de ciclos y paros, tablas
+  mundo/                      # Alba en miniatura: videos de producto, publicaciones, log de predicciones, etiquetas
   ver/                        # vacío al empezar: es el primer reto
   hojas/mis-tarjetas.md
   datos/                      # generados, en .gitignore
@@ -204,32 +261,36 @@ adelanta el repaso de ese concepto; tres aciertos seguidos lo alejan.
 ## 10. Fases
 
 Cada fase cabe en una ventana de 5 horas: un módulo, sus ejercicios, su reto del sábado, su hoja y su página.
-Termina con merge a main, push y la página verificada en vivo. **Una a la vez**; las fases 3 en adelante esperan a
-que el dueño termine la semana 0.
+Termina con merge a main, push y la página verificada en vivo. **Una a la vez** **[decidido]**, y las fases 3 en
+adelante esperan a que el dueño termine la semana 0.
+
+**Windows en cada fase.** La sesión construye y prueba en la Mac. Lo que depende del sistema (rutas, `open` contra
+`explorer.exe`, la versión de ffmpeg de Ubuntu contra la de Homebrew, Docker Desktop) se escribe para los dos y entra
+como **[por medir]** en `docs/corridas-entreno-windows.md`: una hoja de corrida que el dueño ejecuta en su laptop con
+WSL2, como la de «Tu GPU en casa». Si algo truena allá, se arregla en la fase siguiente antes de seguir.
 
 | Fase | Qué |
 |---|---|
-| 0 | Respuestas del dueño (sección 11) y el ajuste de este plan |
-| 1 | La CLI completa (`hoy`, `revisar` con 3 semillas, `predecir`, `inspeccionar`, `pista`, `abrir`, `progreso`, `bitacora`), el SM-2 por concepto, el `mundo/` de la fábrica, `CLAUDE.md` y el armazón de `/entreno/` en «Lo que viene» |
+| 0 | Respuestas del dueño y el ajuste de este plan (hecho el 2026-12-18) |
+| 1 | La CLI completa (`hoy`, `revisar` con 3 semillas, `predecir`, `inspeccionar`, `pista`, `abrir`, `progreso`, `bitacora`), el SM-2 por concepto, el `mundo/` de Alba, el hecho `videos_producto` en `empresa.json`, `CLAUDE.md`, el arranque para Mac y para WSL2, la hoja de corrida de Windows y el armazón de `/entreno/` en «Lo que viene» |
 | 2 | Semana 0: 10 ejercicios, el reto `ver` v0, la hoja `terminal` y la página `/entreno/arranque/` |
-| — | **El dueño hace la semana 0** y se ajustan tamaño y tiempos |
+| — | **El dueño hace la semana 0, en la Mac y en Windows**, y se ajustan tamaño, tiempos y lo que haya tronado en WSL2 |
 | 3 | Python de proyecto (25 ejercicios, 2 retos, hoja `python`) |
 | 4 | ffmpeg / ffprobe (22, 2 retos, hoja `ffmpeg`); si no cabe, se parte en ejercicios (4A) y hoja (4B) |
 | 5 | numpy (25, 2 retos, hoja `numpy`) |
-| 6 | pandas (25, 2 retos, la hoja `pandas` portada a la fábrica ficticia) |
+| 6 | pandas (25, 2 retos, la hoja `pandas` con el motor de VisionParos y todo el contenido de Alba) |
 | 7 | OpenCV + PIL (15, reto, hoja `opencv`) |
 | 8 | SQL (15, reto, hoja `sql`) |
 | 9 | Depuración, pruebas y evaluación (20, reto, hoja `pytest`) |
-| 10 | Servir y operar (18, el proyecto final) |
+| 10 | Servir y operar (18, el proyecto final, Docker Desktop en los dos sistemas) |
 | 11 | «Tu tablero» lee el progreso de Entreno, la portada del Dojo lo ofrece, sale de «Lo que viene» y se quita el `noindex` |
-| 12 | Revisión final: hechos (flags de ffmpeg, versiones), explicaciones desde cero, celular y tablet, enlaces a Sensei y a las hojas |
+| 12 | Revisión final: hechos (flags de ffmpeg, versiones), explicaciones desde cero, nada que se parezca a VisionParos, celular y tablet, enlaces a Sensei y a las hojas, y la hoja de corrida de Windows completa de punta a punta |
 
-## 11. Preguntas para el dueño
+## 11. Lo que contestó el dueño (2026-12-18)
 
-1. ¿La sección va en el Dojo (`/entreno/`), o prefieres una app aparte (`entreno.trueml.app`)? Mi recomendación: el
-   Dojo.
-2. ¿La fábrica ficticia de envases te sirve como mundo, o prefieres otro? ¿Hay algo de VisionParos que no deba
-   parecerse ni de lejos (nombres de causas, formato del CSV de ciclos, el NVR)?
-3. ¿Esperamos a que hagas la semana 0 antes de seguir con la fase 3, como pide tu plan, o se encadenan todas?
-4. ¿El plan original de VisionParos se queda como tu rutina personal, o este lo reemplaza y tú usas el kit público?
-5. ¿Mac solamente, o hay que probarlo también en tu Windows con la RTX 2060?
+1. **¿Dojo o app aparte?** Dojo: sección `/entreno/`.
+2. **¿Qué mundo?** Que nada se parezca a VisionParos y que sirva para un puesto de ML/AI en la industria. Se usa
+   Alba (sección 4); la regla de parecido va al principio de este documento y se revisa en la fase 12.
+3. **¿Esperar la semana 0 antes de la fase 3?** Sí.
+4. **¿Rutina personal aparte?** No hay: este plan reemplaza al borrador de VisionParos y el dueño usa el kit público.
+5. **¿Mac o Windows?** Los dos: Windows por WSL2 (decisión 4).
