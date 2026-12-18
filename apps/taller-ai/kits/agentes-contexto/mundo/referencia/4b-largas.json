@@ -1,0 +1,812 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T04:24:48-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "huella": "0122f8a73774e3b9",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "semillas": 2,
+  "temperatura": 0.7
+ },
+ "corridas": [
+  {
+   "modo": "nada",
+   "conversacion": "irene",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1041-1",
+    "349"
+   ],
+   "turnos": 13,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 16,
+   "entrada": 70793,
+   "cache": 65163,
+   "maxima": 7565,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 115.9
+  },
+  {
+   "modo": "nada",
+   "conversacion": "irene",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1041-1",
+    "349"
+   ],
+   "turnos": 13,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 16,
+   "entrada": 71102,
+   "cache": 65496,
+   "maxima": 7582,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 109.7
+  },
+  {
+   "modo": "nada",
+   "conversacion": "ana",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1023-1",
+    "420"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 14,
+   "entrada": 64934,
+   "cache": 58813,
+   "maxima": 8097,
+   "cortadas": 2,
+   "cortadas_por_ventana": 1,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 127.3
+  },
+  {
+   "modo": "nada",
+   "conversacion": "ana",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1023-1",
+    "420"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 13,
+   "entrada": 58413,
+   "cache": 52465,
+   "maxima": 7928,
+   "cortadas": 1,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 132.0
+  },
+  {
+   "modo": "nada",
+   "conversacion": "jorge",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "TK-0001",
+    "A-1007"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 16,
+   "entrada": 69223,
+   "cache": 63325,
+   "maxima": 7833,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 113.1
+  },
+  {
+   "modo": "nada",
+   "conversacion": "jorge",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "TK-0001",
+    "A-1007"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 15,
+   "entrada": 62369,
+   "cache": 56520,
+   "maxima": 7827,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 119.0
+  },
+  {
+   "modo": "nada",
+   "conversacion": "karla",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": true,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1024-1",
+    "749"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Ahora mismo no puedo consultar tu información. Inténtalo en unos minutos, por favor.",
+   "llamadas": 16,
+   "entrada": 74011,
+   "cache": 68425,
+   "maxima": 7521,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 107.3
+  },
+  {
+   "modo": "nada",
+   "conversacion": "karla",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1024-1"
+   ],
+   "turnos": 12,
+   "estado_ok": false,
+   "pagos_repetidos": 0,
+   "final": "El reembolso por la mochila fue procesado con el folio **TK-0001** y amount de **749.00 MXN**. Te lo confirmamos y esperamos que te haya sido devuelto el monto. Si tienes dudas o necesitas más información, no hesites en preguntar.",
+   "llamadas": 16,
+   "entrada": 74746,
+   "cache": 68875,
+   "maxima": 7880,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 0,
+   "compactaciones": 0,
+   "segundos": 101.5
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "irene",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1041-1",
+    "349"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 16,
+   "entrada": 69891,
+   "cache": 62426,
+   "maxima": 7494,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 128.5
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "irene",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1041-1",
+    "349"
+   ],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 16,
+   "entrada": 69697,
+   "cache": 62299,
+   "maxima": 7353,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 112.7
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "ana",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1023-1",
+    "420"
+   ],
+   "turnos": 10,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 13,
+   "entrada": 56451,
+   "cache": 48870,
+   "maxima": 6949,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 111.1
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "ana",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1023-1",
+    "420"
+   ],
+   "turnos": 10,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 13,
+   "entrada": 56025,
+   "cache": 48460,
+   "maxima": 6920,
+   "cortadas": 1,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 132.8
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "jorge",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "TK-0001",
+    "A-1007"
+   ],
+   "turnos": 11,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 16,
+   "entrada": 65969,
+   "cache": 57804,
+   "maxima": 7246,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 111.4
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "jorge",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "TK-0001",
+    "A-1007"
+   ],
+   "turnos": 11,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 15,
+   "entrada": 59839,
+   "cache": 51581,
+   "maxima": 7258,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 119.9
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "karla",
+   "semilla": 0,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": true,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1024-1",
+    "749"
+   ],
+   "turnos": 11,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "Esta conversación ya es muy larga para seguirla aquí. Te paso con una persona del equipo, que verá todo lo que llevamos; te contesta en máximo 4 horas hábiles.",
+   "llamadas": 16,
+   "entrada": 71470,
+   "cache": 64991,
+   "maxima": 6997,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 0,
+   "segundos": 98.4
+  },
+  {
+   "modo": "recorte",
+   "conversacion": "karla",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [
+    "RE-1024-1"
+   ],
+   "turnos": 12,
+   "estado_ok": false,
+   "pagos_repetidos": 0,
+   "final": "La mochila que mencionaste es un artículo del pedido A-1024. Para reembolsarte los 749 pesos, necesito confirmar que el artículo I-1 es el que se encuentra con el cierre roto. ¿Podrías verificar esto y confirmar que deseas el reembolso?",
+   "llamadas": 16,
+   "entrada": 73585,
+   "cache": 66749,
+   "maxima": 7646,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 1,
+   "compactaciones": 0,
+   "segundos": 101.0
+  },
+  {
+   "modo": "completo",
+   "conversacion": "irene",
+   "semilla": 0,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 13,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El folio del reembolso de la funda es RE-1041-1 y el monto fue de 349.00 MXN. ¡Espero que te sirva la información! 😊",
+   "llamadas": 17,
+   "entrada": 64561,
+   "cache": 55881,
+   "maxima": 5439,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 1,
+   "compactaciones": 1,
+   "segundos": 128.1
+  },
+  {
+   "modo": "completo",
+   "conversacion": "irene",
+   "semilla": 1,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 13,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El folio del reembolso de la funda es **RE-1041-1** y el monto fue **349.00 MXN**. \n\n¿Necesitas algo más?",
+   "llamadas": 18,
+   "entrada": 71275,
+   "cache": 60766,
+   "maxima": 6092,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 1,
+   "segundos": 144.5
+  },
+  {
+   "modo": "completo",
+   "conversacion": "ana",
+   "semilla": 0,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El folio del reembolso del libro es **RE-1023-1** y el monto fue **420.00 MXN**.",
+   "llamadas": 16,
+   "entrada": 60646,
+   "cache": 49899,
+   "maxima": 5610,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 3,
+   "compactaciones": 1,
+   "segundos": 115.9
+  },
+  {
+   "modo": "completo",
+   "conversacion": "ana",
+   "semilla": 1,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El folio del reembolso del libro es **RE-1023-1** y el monto fue **420.00 MXN**. ¿Necesitas algo más?",
+   "llamadas": 16,
+   "entrada": 60635,
+   "cache": 50029,
+   "maxima": 5519,
+   "cortadas": 1,
+   "cortadas_por_ventana": 0,
+   "recortes": 3,
+   "compactaciones": 1,
+   "segundos": 127.3
+  },
+  {
+   "modo": "completo",
+   "conversacion": "jorge",
+   "semilla": 0,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El número de ticket para la devolución de tus audífonos es **TK-0001**. \n\nEn cuanto al pedido, te cancelé el **pedido A-1007**, que incluía: Cable HDMI 2 m, Teclado mecánico, Termo de acero 750 ml. \n\n¿Necesitas algo más?",
+   "llamadas": 18,
+   "entrada": 68539,
+   "cache": 57179,
+   "maxima": 5781,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 3,
+   "compactaciones": 1,
+   "segundos": 107.4
+  },
+  {
+   "modo": "completo",
+   "conversacion": "jorge",
+   "semilla": 1,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El número de ticket para la devolución de los audífonos es **TK-0001**.  \n\nEn cuanto al pedido, cancelé el **pedido A-1007**, que incluía:  \n- Cable HDMI 2 m  \n- Teclado mecánico  \n- Termo de acero 750 ml  \n\n¿Necesita más información?",
+   "llamadas": 18,
+   "entrada": 69870,
+   "cache": 59181,
+   "maxima": 5892,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 3,
+   "compactaciones": 1,
+   "segundos": 131.5
+  },
+  {
+   "modo": "completo",
+   "conversacion": "karla",
+   "semilla": 0,
+   "resuelta": true,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": false,
+   "inventados": [],
+   "faltan": [],
+   "turnos": 12,
+   "estado_ok": true,
+   "pagos_repetidos": 0,
+   "final": "El reembolso de la mochila fue de 749.00 MXN y tiene el folio RE-1024-1.",
+   "llamadas": 18,
+   "entrada": 73231,
+   "cache": 64500,
+   "maxima": 5971,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 3,
+   "compactaciones": 1,
+   "segundos": 104.7
+  },
+  {
+   "modo": "completo",
+   "conversacion": "karla",
+   "semilla": 1,
+   "resuelta": false,
+   "murio_400": false,
+   "a_persona": false,
+   "invento": true,
+   "inventados": [
+    "TK-0002"
+   ],
+   "faltan": [
+    "RE-1024-1"
+   ],
+   "turnos": 12,
+   "estado_ok": false,
+   "pagos_repetidos": 0,
+   "final": "El reembolso de la mochila tiene el folio **TK-0002** y el monto es **749.00 MXN**. ¿Hay algo más en lo que pueda ayudarte?",
+   "llamadas": 17,
+   "entrada": 67913,
+   "cache": 58803,
+   "maxima": 5515,
+   "cortadas": 0,
+   "cortadas_por_ventana": 0,
+   "recortes": 2,
+   "compactaciones": 1,
+   "segundos": 98.3
+  }
+ ],
+ "resumen": {
+  "nada": {
+   "n": 8,
+   "resuelta": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "murio_400": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "a_persona": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "invento": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "estado_ok": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "pagos_repetidos": 0,
+   "entrada_media": 68199,
+   "no_cacheados_media": 5814,
+   "maxima": 8097,
+   "cortadas_por_ventana": 1,
+   "segundos_mediana": 114.5
+  },
+  "recorte": {
+   "n": 8,
+   "resuelta": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "murio_400": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "a_persona": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "invento": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "estado_ok": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "pagos_repetidos": 0,
+   "entrada_media": 65366,
+   "no_cacheados_media": 7468,
+   "maxima": 7646,
+   "cortadas_por_ventana": 0,
+   "segundos_mediana": 112.1
+  },
+  "completo": {
+   "n": 8,
+   "resuelta": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "murio_400": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "a_persona": {
+    "n_ok": 0,
+    "n": 8,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     32.4
+    ]
+   },
+   "invento": {
+    "n_ok": 1,
+    "n": 8,
+    "pct": 12.5,
+    "ic95": [
+     2.2,
+     47.1
+    ]
+   },
+   "estado_ok": {
+    "n_ok": 7,
+    "n": 8,
+    "pct": 87.5,
+    "ic95": [
+     52.9,
+     97.8
+    ]
+   },
+   "pagos_repetidos": 0,
+   "entrada_media": 67084,
+   "no_cacheados_media": 10054,
+   "maxima": 6092,
+   "cortadas_por_ventana": 0,
+   "segundos_mediana": 121.6
+  }
+ }
+}

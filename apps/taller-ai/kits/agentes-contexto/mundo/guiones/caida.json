@@ -1,0 +1,40 @@
+{
+ "nombre": "caida",
+ "cliente": "cli-09",
+ "fallas": [
+  "issue_refund:caida_despues"
+ ],
+ "descripcion": "Un reembolso en el que el proceso del agente se cae justo después de que la tienda lo aplicó. El modelo, al volver, pide el mismo reembolso otra vez (el peor caso) y luego contesta.",
+ "turnos": [
+  "La funda de mi pedido A-1041 (el artículo I-1) llegó rota. Reembólsame los 349 pesos, por favor."
+ ],
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1041",
+      "amount": 349,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1041",
+      "amount": 349,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Listo: el reembolso de 349.00 MXN del pedido A-1041 quedó emitido."
+  }
+ ]
+}

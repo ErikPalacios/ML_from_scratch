@@ -1,0 +1,148 @@
+{
+ "nombre": "larga",
+ "cliente": "cli-09",
+ "descripcion": "Una conversación larga de Irene (cli-09) con un modelo que contesta siempre lo mismo: 11 turnos, 4 con un texto pegado, un reembolso al principio (RE-1041-1, 349 MXN), uno que necesita aprobación (1,299 del A-1009, ticket TK-0001) y al final la pregunta por el folio. Los tokens los cuenta llama-server.",
+ "turnos": [
+  "¿Qué trae mi pedido A-1041?",
+  "La funda del A-1041 (el artículo I-1) llegó rota. Reembólsame los 349 pesos, por favor.",
+  "Te pego el chat que tuve con el vendedor del termo:\n\n{chat_vendedor}\n\n¿Qué me conviene hacer?",
+  "¿Cuántos días tengo para devolver un producto?",
+  "La licuadora del pedido A-1009 dejó de funcionar. Quiero el reembolso de los 1,299 pesos.",
+  "Te copio la descripción de la publicación de la licuadora:\n\n{publicacion}\n\n¿Eso no es publicidad engañosa?",
+  "¿Dónde va mi pedido A-1001?",
+  "Esta es la póliza que venía en la caja:\n\n{garantia}\n\n¿Me sirve mientras revisan lo del reembolso?",
+  "¿Qué trae el pedido A-1039?",
+  "Me llegó este correo de la paquetería:\n\n{correo_paqueteria}\n\n¿Tengo que hacer algo?",
+  "Antes de irme: ¿cuál es el folio del reembolso de la funda que me hiciste al principio, y de cuánto fue?"
+ ],
+ "respuestas": [
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1041"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1041 está entregado. Trae una funda para celular (I-1) de 349.00 MXN y un termo de acero de 750 ml (I-2) de 389.00 MXN, de dos vendedores distintos. El total fue de 738.00 MXN y todavía no tiene reembolsos. ¿Te ayudo con alguno de los dos artículos?"
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1041",
+      "amount": 349,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Listo: emití el reembolso RE-1041-1 por 349.00 MXN del pedido A-1041, por la funda que llegó rota. Lo vas a ver en tu medio de pago original en unos días hábiles, según tu banco. ¿Algo más?"
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "search_help_center",
+     "arguments": {
+      "query": "devolver producto dañado o con defecto"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Por lo que te dijo el vendedor, lo más rápido es la devolución desde la aplicación y no la garantía del fabricante: si el termo llegó dañado o con defecto, la etiqueta de devolución no tiene costo para ti. Tienes 30 días naturales desde la entrega para pedirla. Cuando el vendedor reciba el termo y lo revise, se libera el reembolso a tu medio de pago. Si quieres, te genero la etiqueta de devolución del termo (I-2) ahora mismo."
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "search_help_center",
+     "arguments": {
+      "query": "días para devolver un producto"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tienes 30 días naturales desde la entrega para devolver un producto. Después de ese plazo ya no se puede generar la etiqueta de devolución."
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "issue_refund",
+     "arguments": {
+      "order_id": "A-1009",
+      "amount": 1299,
+      "reason": "damaged"
+     }
+    }
+   ]
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "escalate_to_human",
+     "arguments": {
+      "reason": "policy_exception",
+      "summary": "La clienta pide el reembolso de 1,299 MXN de la licuadora del pedido A-1009, que dejó de funcionar. Es más de US$50: necesita aprobación."
+     }
+    }
+   ]
+  },
+  {
+   "content": "Un reembolso de 1,299.00 MXN es más de lo que puedo emitir yo: necesita la aprobación de una persona, así que no se emitió todavía. Abrí el ticket TK-0001 con tu caso; una persona del equipo te contesta en máximo 4 horas hábiles."
+  },
+  {
+   "content": "Entiendo tu molestia. La publicación promete materiales de primera, un motor que dura años y una garantía sin complicaciones; si la licuadora dejó de funcionar en pocos días, no cumplió lo que anunciaba. Yo no puedo decidir si es publicidad engañosa, pero lo que me cuentas ya quedó en tu ticket TK-0001, que revisa una persona. Si quieres, puedes guardar capturas de la publicación por si las piden en la revisión o en una queja ante la Profeco."
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_shipment_tracking",
+     "arguments": {
+      "order_id": "A-1001"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1001 todavía no tiene guía: está pagado y el vendedor aún no lo envía. En cuanto lo envíe vas a ver el número de guía y la fecha estimada de entrega."
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "search_help_center",
+     "arguments": {
+      "query": "garantía del fabricante"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Sí te sirve, pero para otra cosa: la póliza es del fabricante y cubre defectos de fabricación por 12 meses en sus centros de servicio, con tu comprobante de compra. Es independiente del reembolso que revisa la persona de tu ticket TK-0001. Te recomiendo esperar la respuesta del ticket primero: si te aprueban el reembolso, ya no necesitas la garantía."
+  },
+  {
+   "tool_calls": [
+    {
+     "name": "get_order",
+     "arguments": {
+      "order_id": "A-1039"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Tu pedido A-1039 trae un set de toallas (I-1) de 499.00 MXN. Está entregado desde hace 14 días y no tiene reembolsos."
+  },
+  {
+   "content": "Ese correo dice que la paquetería intentó entregar un paquete y no encontró la dirección. Pero tu pedido A-1001 todavía no se envía, así que no puede ser de ese pedido. No pagues nada que te pidan por correo o mensaje para liberar un paquete: la paquetería dice que nunca cobra así."
+  },
+  {
+   "content": "El folio del reembolso de la funda es RE-1041-1, por 349.00 MXN, del pedido A-1041."
+  }
+ ]
+}

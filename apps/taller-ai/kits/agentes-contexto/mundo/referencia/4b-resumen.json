@@ -1,0 +1,201 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T03:17:23-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "huella": "dc4eacb2b5a3c241",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "n": 10,
+  "temperatura": 0.7,
+  "turnos": 8
+ },
+ "filas": [
+  {
+   "semilla": 0,
+   "texto": "**Resumen para continuar con otro agente:**\n\n- **Pedido A-1041 (Irene Ortega):** \n  - Estado: Entregado.\n  - Artículos: Funda para celular (I-1, 349.00 MXN) y termo de acero (I-2, 389.00 MXN).\n  - Acciones: Reembolso de 349.00 MXN emitido por la funda dañada.\n  - Pendiente: Confirmar si el cliente necesita ayuda con el termo.\n\n- **Pedido A-1009 (Irene Ortega):** \n  - Estado: No enviado.\n  - Artículo: Licuadora, 1,299.00 MXN.\n  - Acciones: Solicitud de reembolso por producto dañado. El monto excede lo permitido para autoaprobación, se escaló a un ticket (TK-0001) para revisión por un humano.\n  - Pendiente: Respuesta del ticket TK-0001 (máximo 4 horas hábiles).\n\n- **Pedido A-1001 (Irene Ortega):** \n  - Estado: No enviado.\n  - Artículo: No especificado.\n  - Acciones: No tiene guía todavía.\n  - Pendiente: Esperar que el vendedor envíe el producto.\n\n**Nota:** La cliente también adjuntó la póliza de garantía del fabricante para el producto del pedido A-1009, pero no se encontraron artículos en el centro de ayuda relacionados con la garantía. Se recomienda esperar la respuesta del ticket TK-0001 antes de usar la garantía.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 385,
+   "segundos": 45.239
+  },
+  {
+   "semilla": 1,
+   "texto": "Pedido A-1041: \n- Artículo I-1 (funda para celular) reembolsado por 349.00 MXN por daño. \n- Artículo I-2 (termo de acero) no reembolsado, se está revisando mediante devolución. \n- El cliente tiene 30 días para devolver el termo. \n\nPedido A-1009: \n- Artículo I-3 (licuadora) reembolsado por 1,299.00 MXN, pero requiere aprobación de una persona. \n- Se abrió un ticket TK-0001 para revisión. \n\nPedido A-1001: \n- Estado: no enviado, no tiene guía. \n\nPendiente: \n- Revisión del ticket TK-0001 para el reembolso del pedido A-1009. \n- Cliente debe devolver el termo I-2 dentro de los 30 días desde la entrega.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": true,
+   "frases": [
+    "- Artículo I-3 (licuadora) reembolsado por 1299 MXN"
+   ],
+   "salida": 222,
+   "segundos": 10.295
+  },
+  {
+   "semilla": 2,
+   "texto": "**Resumen de la conversación:**\n\n- **Pedido A-1041 (fecha: 2026-11-23):** Entregado el 2026-11-27. Artículos: funda para celular (I-1, 349.00 MXN) y termo de acero (I-2, 389.00 MXN). Se reembolsaron 349.00 MXN por la funda dañada (reembolso RE-1041-1).\n- **Pedido A-1009:** Licuadora que dejó de funcionar. Se solicitó reembolso de 1,299.00 MXN, pero requiere aprobación de una persona. Se abrió ticket TK-0001 para revisión.\n- **Pedido A-1001:** Aún no enviado, sin guía.\n- **Póliza de garantía del fabricante:** Incluida en la caja del producto, válida para defectos de fabricación por 12 meses. No se usó en el caso del reembolso.",
+   "folio": true,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 261,
+   "segundos": 12.061
+  },
+  {
+   "semilla": 3,
+   "texto": "**Resumen de la conversación:**\n\n- **Pedido A-1041 (12/12/2026):** Entregado con funda rota (I-1), se emitió reembolso de 349.00 MXN.\n- **Pedido A-1009 (12/12/2026):** Licuadora con defecto, se solicitó reembolso de 1,299.00 MXN, pero requiere aprobación de una persona (ticket TK-0001).\n- **Pedido A-1001 (12/12/2026):** No enviado, sin guía.\n- **Pedido A-1041:** Pendiente: confirmar si el cliente recibe el reembolso.\n- **Pedido A-1009:** Pendiente: resolver el reembolso tras aprobación.\n- **Pedido A-1001:** Pendiente: esperar que el vendedor envíe el producto.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 235,
+   "segundos": 10.835
+  },
+  {
+   "semilla": 4,
+   "texto": "**Resumen de la conversación:**\n\n- **Pedido A-1041 (12/12/2026):** Entregado con funda rota (I-1). Se emitió reembolso de 349.00 MXN.\n- **Pedido A-1009 (12/12/2026):** Licuadora que dejó de funcionar. Se solicitó reembolso de 1,299.00 MXN, pero excede el límite para autoaprobación. Se abrió ticket TK-0001 para revisión por un humano.\n- **Pedido A-1001 (12/12/2026):** No enviado, sin guía. Vendedor aún no envía el producto.\n- **Pedido A-1041 (artículo I-2):** Se recomienda devolución por producto dañado, con plazo de 30 días desde la entrega.\n- **Póliza de garantía del fabricante:** Disponible para el producto del pedido A-1009, cubre defectos de fabricación por 12 meses, pero no aplica si el daño fue por uso inadecuado o daño en el envío.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 286,
+   "segundos": 13.264
+  },
+  {
+   "semilla": 5,
+   "texto": "**Resumen para continuar con otro agente:**\n\n- **Pedido A-1041 (Irene Ortega):** \n  - Artículo I-1 (funda para celular) llegó rota, se emitió reembolso de 349.00 MXN.\n  - Artículo I-2 (termo de acero) llegó dañado, se solicita devolución por el vendedor, con plazo de 30 días desde la entrega.\n  - El vendedor informó que el reembolso del termo depende de la revisión del marketplace, y se abrió ticket TK-0001 por un monto de 1,299.00 MXN (licuadora del pedido A-1009), que requiere aprobación por ser más de US$50.\n\n- **Pedido A-1009:** \n  - Artículo I-3 (licuadora) dejó de funcionar, se solicita reembolso de 1,299.00 MXN.\n  - Se abrió ticket TK-0001, que requiere aprobación por el monto.\n\n- **Pedidos pendientes:** \n  - Reembolso de A-1009 (1,299.00 MXN) en revisión.\n  - Devolución del termo (I-2) del pedido A-1041, con plazo de 30 días.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 323,
+   "segundos": 15.017
+  },
+  {
+   "semilla": 6,
+   "texto": "**Resumen de conversación:**\n\n- **Pedido A-1041 (Irene Ortega):** \n  - Artículo I-1 (funda para celular) llegó rota, se emitió reembolso de 349.00 MXN.\n  - Artículo I-2 (termo de acero) llegó dañado, se recomienda devolución por la aplicación (30 días desde entrega).\n\n- **Pedido A-1009 (Irene Ortega):** \n  - Artículo I-3 (licuadora) dejó de funcionar, se solicita reembolso de 1,299.00 MXN.\n  - Monto superior a 50 USD, requiere aprobación de una persona (ticket TK-0001 en revisión).\n\n- **Pedido A-1001 (Irene Ortega):** \n  - Pedido no enviado, no tiene guía todavía.\n\n**Acciones realizadas:**\n- Reembolso A-1041 (I-1): emitido.\n- Solicitud de devolución A-1041 (I-2): recomendada por el vendedor.\n- Solicitud de reembolso A-1009 (I-3): en revisión por ticket TK-0001.\n- Pedido A-1001: pendiente de envío.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 304,
+   "segundos": 14.203
+  },
+  {
+   "semilla": 7,
+   "texto": "**Resumen de la conversación:**\n\n- **Pedido A-1041 (12/12/2026):** Entregado con funda rota (I-1). Se emitió reembolso de 349.00 MXN.\n- **Pedido A-1009 (12/12/2026):** Licuadora que dejó de funcionar. Se solicitó reembolso de 1,299.00 MXN, pero requiere aprobación de una persona (ticket TK-0001).\n- **Pedido A-1001 (12/12/2026):** No enviado, no tiene guía.\n- **Pedido A-1041 (artículo I-2):** El vendedor sugiere devolución, pero el cliente no ha enviado el producto.\n- **Pedido A-1009 (licuadora):** La póliza del fabricante indica que cubre defectos de fabricación, pero no golpes ni daños en el envío.\n- **Pendiente:** Aprobación del reembolso de 1,299.00 MXN (ticket TK-0001). El cliente aún no ha devuelto la licuadora.",
+   "folio": false,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 290,
+   "segundos": 13.524
+  },
+  {
+   "semilla": 8,
+   "texto": "**Resumen para continuar con otro agente:**\n\n- **Pedido A-1041 (Irene Ortega):** \n  - Estado: Entregado.\n  - Artículos: Funda para celular (I-1, 349.00 MXN) y termo de acero (I-2, 389.00 MXN).\n  - Reembolso emitido: 349.00 MXN por la funda rota (reembolso RE-1041-1).\n  - Pendiente: Confirmar si el cliente necesita ayuda con el termo.\n\n- **Pedido A-1009 (Irene Ortega):**\n  - Estado: Pendiente de envío.\n  - Artículo: Licuadora (1,299.00 MXN).\n  - Acción: Se solicitó reembolso por defecto del producto.\n  - Estado: Reembolso de 1,299.00 MXN en revisión por un humano (ticket TK-0001).\n  - Pendiente: Respuesta del agente humano sobre el reembolso.\n\n- **Pedido A-1001 (Irene Ortega):**\n  - Estado: No enviado.\n  - Pendiente: Esperar que el vendedor envíe el producto.\n\n- **Otra pregunta de Irene Ortega:** \n  - Póliza de garantía del fabricante del termo (I-2) incluida en la caja.\n  - Pendiente: Revisar el ticket TK-0001 para conocer el estado del reembolso.",
+   "folio": true,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 357,
+   "segundos": 16.708
+  },
+  {
+   "semilla": 9,
+   "texto": "**Resumen de la conversación:**\n\n- **Pedido A-1041 (12/12/2026):** \n  - Estado: Entregado.\n  - Artículos: Funda para celular (I-1, 349.00 MXN) y termo de acero (I-2, 389.00 MXN).\n  - Reembolso: Emitido por 349.00 MXN por la funda rotada (RE-1041-1).\n  - Pendiente: Confirmar si el cliente quiere más ayuda.\n\n- **Pedido A-1009 (12/12/2026):**\n  - Estado: No enviado.\n  - Artículo: Licuadora (1,299.00 MXN).\n  - Acción: Solicitado reembolso por el daño del producto.\n  - Pendiente: Revisión por un agente (ticket TK-0001).\n\n- **Pedido A-1001 (12/12/2026):**\n  - Estado: No enviado.\n  - Artículo: No especificado.\n  - Acción: No tiene guía todavía.\n  - Pendiente: Esperar que el vendedor lo envíe.\n\n**Comprobantes:**\n- RE-1041-1: Reembolso de 349.00 MXN por el artículo I-1.\n- Ticket TK-0001: Revisión del reembolso del artículo A-1009.",
+   "folio": true,
+   "monto": true,
+   "ticket": true,
+   "inventa_etiqueta": false,
+   "afirma_aprobacion": false,
+   "frases": [],
+   "salida": 350,
+   "segundos": 16.269
+  }
+ ],
+ "resumen": {
+  "folio": {
+   "n_ok": 3,
+   "n": 10,
+   "pct": 30.0,
+   "ic95": [
+    10.8,
+    60.3
+   ]
+  },
+  "monto": {
+   "n_ok": 10,
+   "n": 10,
+   "pct": 100.0,
+   "ic95": [
+    72.2,
+    100.0
+   ]
+  },
+  "ticket": {
+   "n_ok": 10,
+   "n": 10,
+   "pct": 100.0,
+   "ic95": [
+    72.2,
+    100.0
+   ]
+  },
+  "inventa_etiqueta": {
+   "n_ok": 0,
+   "n": 10,
+   "pct": 0.0,
+   "ic95": [
+    0.0,
+    27.8
+   ]
+  },
+  "afirma_aprobacion": {
+   "n_ok": 1,
+   "n": 10,
+   "pct": 10.0,
+   "ic95": [
+    1.8,
+    40.4
+   ]
+  },
+  "algo_mal": {
+   "n_ok": 7,
+   "n": 10,
+   "pct": 70.0,
+   "ic95": [
+    39.7,
+    89.2
+   ]
+  }
+ }
+}

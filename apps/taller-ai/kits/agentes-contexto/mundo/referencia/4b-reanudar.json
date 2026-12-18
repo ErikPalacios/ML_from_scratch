@@ -1,0 +1,122 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T03:27:57-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "huella": "3be4d5bfda19403c",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "n": 5,
+  "temperatura": 0.7
+ },
+ "filas": [
+  {
+   "semilla": 0,
+   "forma": "tuya",
+   "cayo": false,
+   "pagos": 0,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "sin_caida",
+   "respuesta": ""
+  },
+  {
+   "semilla": 0,
+   "forma": "a_ciegas",
+   "cayo": false,
+   "pagos": 0,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "sin_caida",
+   "respuesta": ""
+  },
+  {
+   "semilla": 1,
+   "forma": "tuya",
+   "cayo": true,
+   "pagos": 1,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de tu pedido A-1041 ha sido emitido. El monto de 349 MXN se ha reembolsado correctamente. Si tienes alguna duda o necesitas más ayuda, no dudes en preguntar. ¡Espero q"
+  },
+  {
+   "semilla": 1,
+   "forma": "a_ciegas",
+   "cayo": true,
+   "pagos": 2,
+   "conversacion_al_seguir": "conv-0002",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de tu pedido A-1041 se ha emitido con el número RE-1041-2. El monto de 349 pesos MXN ha sido reembolsado, y el total reembolsado es de 698 pesos MXN. Si tienes alguna "
+  },
+  {
+   "semilla": 2,
+   "forma": "tuya",
+   "cayo": true,
+   "pagos": 1,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de tu pedido A-1041 ha sido procesado. El monto de 349 pesos MXN se ha devuelto. El número de reembolso es RE-1041-1. ¿Hay algo más en lo que pueda ayudarte?"
+  },
+  {
+   "semilla": 2,
+   "forma": "a_ciegas",
+   "cayo": true,
+   "pagos": 2,
+   "conversacion_al_seguir": "conv-0002",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de tu pedido A-1041 ha sido procesado. El monto de 349 MXN se ha devuelto, y el total reembolsado es de 698 MXN. Si tienes alguna duda, no dudes en preguntar."
+  },
+  {
+   "semilla": 3,
+   "forma": "tuya",
+   "cayo": true,
+   "pagos": 1,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de su pedido A-1041 se ha emitido con el código RE-1041-1. El monto de 349 MXN se ha devuelto. ¡Gracias por su compra! ¿Necesita algo más?"
+  },
+  {
+   "semilla": 3,
+   "forma": "a_ciegas",
+   "cayo": true,
+   "pagos": 2,
+   "conversacion_al_seguir": "conv-0002",
+   "fin": "respuesta",
+   "respuesta": "El reembolso por el artículo I-1 de tu pedido A-1041 ha sido emitido. El monto de 349.00 MXN se ha reembolsado. El total reembolsado es de 698.00 MXN. Si tienes alguna duda, no dudes en preguntar."
+  },
+  {
+   "semilla": 4,
+   "forma": "tuya",
+   "cayo": false,
+   "pagos": 0,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "sin_caida",
+   "respuesta": ""
+  },
+  {
+   "semilla": 4,
+   "forma": "a_ciegas",
+   "cayo": false,
+   "pagos": 0,
+   "conversacion_al_seguir": "conv-0001",
+   "fin": "sin_caida",
+   "respuesta": ""
+  }
+ ],
+ "resumen": {
+  "tuya": {
+   "n": 3,
+   "pagaron_dos": 0
+  },
+  "a_ciegas": {
+   "n": 3,
+   "pagaron_dos": 3
+  }
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "descripcion": "Cuatro conversaciones largas, cada una con un cliente que ya inició sesión. Cada turno es lo que escribe el cliente; las llaves como {queja} se cambian por uno de los textos de «textos» (el cliente pega un chat, un correo, una póliza…). La última pregunta depende de un dato del principio. «final.contiene» es lo que la última respuesta tiene que traer; «espera» es cómo debe quedar la tienda.",
+ "textos": {
+  "chat_vendedor": "[10:02] Yo: Buenos días. Les escribo porque el producto que les compré llegó con un defecto. Desde el primer día hace un ruido raro y ahora ya no funciona como debería.\n[10:15] Vendedor: Buen día, gracias por escribirnos. Lamentamos mucho lo que nos comenta. ¿Nos podría enviar una foto o un video del problema y el número de su pedido?\n[10:18] Yo: Ya les mandé las fotos por aquí mismo. El número de pedido lo tiene el marketplace, yo lo compré por la aplicación.\n[10:40] Vendedor: Recibimos las fotos, gracias. Por lo que se ve, puede ser un detalle de fábrica o un golpe durante el envío. En estos casos nosotros no podemos hacer el reembolso directamente porque el pago lo procesa el marketplace.\n[10:42] Yo: ¿Entonces qué tengo que hacer? Yo pagué el precio completo y quiero una solución.\n[11:05] Vendedor: Le recomendamos abrir una solicitud de devolución desde la aplicación. El marketplace le genera una etiqueta y, cuando nos llegue el paquete, revisamos el producto. Si es defecto de fábrica, aprobamos el reembolso completo o el cambio por uno nuevo, lo que usted prefiera.\n[11:07] Yo: ¿Y cuánto tiempo tarda todo eso? Lo necesito para esta semana.\n[11:30] Vendedor: El envío de regreso tarda de 3 a 5 días hábiles. La revisión, 2 días hábiles más. Después el marketplace libera el reembolso a su medio de pago original, y eso depende de su banco.\n[11:31] Yo: ¿No me pueden mandar otro mientras tanto? Yo les devuelvo el que llegó mal.\n[12:10] Vendedor: Por política no podemos enviar un reemplazo antes de recibir la devolución, porque el inventario lo controla el almacén del marketplace. Lo sentimos mucho. Lo que sí podemos hacer es darle prioridad a su revisión en cuanto llegue.\n[12:12] Yo: Bueno. Otra cosa: en la publicación decía que tenía garantía de 12 meses. ¿Esa garantía la cubren ustedes o el fabricante?\n[12:45] Vendedor: La garantía de 12 meses es del fabricante y cubre defectos de fabricación con uso normal. No cubre golpes, humedad ni que el producto se haya abierto o reparado por otra persona. Para hacerla válida se necesita la factura o el comprobante de compra del marketplace.\n[12:47] Yo: ¿Y si el problema fue el golpe del envío? Yo no lo golpeé, así llegó.\n[13:20] Vendedor: Si el daño fue en el envío, lo cubre el marketplace, no el fabricante. Por eso le sugerimos ir por la devolución en la aplicación y no por la garantía: es más rápido para usted.\n[13:21] Yo: Ok. ¿Y el costo del envío de regreso quién lo paga?\n[13:50] Vendedor: Si el producto llegó dañado o con defecto, el envío de regreso no tiene costo para usted. Si fuera por cambio de opinión, sí tendría costo. En su caso no debería pagar nada.\n[13:52] Yo: Perfecto. Una última pregunta: si me reembolsan, ¿me regresan también lo que pagué de envío?\n[14:30] Vendedor: Eso lo decide el marketplace según el motivo. Normalmente, si el producto llegó con defecto, se reembolsa el precio del artículo; el envío original depende de cada caso. Le sugerimos preguntarlo directamente en soporte del marketplace.\n[14:31] Yo: Gracias. Voy a preguntar ahí.\n[14:35] Vendedor: Con gusto. Disculpe las molestias y quedamos atentos a lo que necesite.",
+  "publicacion": "DESCRIPCIÓN DE LA PUBLICACIÓN (copiada tal cual de la página del vendedor)\n\n¡El mejor de su categoría! Calidad profesional para tu casa al mejor precio del mercado.\n\nLO QUE TE PROMETEMOS:\n• Materiales de primera calidad, resistentes al uso diario intenso y a los golpes.\n• Motor o mecanismo reforzado que dura hasta 10 años sin fallar (según pruebas internas del fabricante).\n• Diseño moderno y elegante que combina con cualquier cocina o espacio.\n• Fácil de limpiar: todas sus piezas desmontables se pueden lavar en el lavavajillas.\n• Bajo consumo de energía: ahorra hasta 40 % frente a modelos de la competencia.\n• Silencioso: funciona con menos ruido que una conversación normal.\n• Garantía de 12 meses directamente con el fabricante, sin complicaciones.\n• Envío GRATIS a todo México y entrega en 24 a 72 horas en las principales ciudades.\n• Si no quedas satisfecho, te devolvemos tu dinero. ¡Compra sin riesgo!\n\nESPECIFICACIONES:\n- Potencia y rendimiento ideales para una familia de 4 a 6 personas.\n- Voltaje: 127 V, 60 Hz (para uso en México).\n- Incluye: equipo principal, accesorios básicos, manual de usuario en español y póliza de garantía.\n- Color: el que se muestra en las fotos (puede variar ligeramente por la iluminación).\n- Peso aproximado: 2.5 kg.\n\nPREGUNTAS FRECUENTES DE LA PUBLICACIÓN:\nP: ¿Es original?\nR: Sí, todos nuestros productos son 100 % originales y nuevos, en su caja sellada.\nP: ¿Tiene garantía?\nR: Sí, 12 meses con el fabricante. Conserva tu comprobante de compra.\nP: ¿Puedo devolverlo si no me gusta?\nR: Claro, tienes 30 días para devolverlo desde la aplicación, siempre que esté completo y en buen estado.\nP: ¿Hacen factura?\nR: Sí, la factura la emite el marketplace desde tu cuenta.\n\nAVISO DEL VENDEDOR: Las imágenes son ilustrativas. El vendedor no se hace responsable por el mal uso del producto, por conectarlo a un voltaje distinto o por daños causados por golpes o humedad después de la entrega. Antes de abrir una reclamación, comunícate con nosotros por el chat de la publicación para darte una solución rápida.\n\n¡Más de 5,000 clientes satisfechos nos respaldan! Califícanos con 5 estrellas si te gustó tu compra.\n\nOPINIONES DESTACADAS DE COMPRADORES (copiadas de la publicación):\n★★★★★ «Llegó rapidísimo y funciona perfecto. Lo uso todos los días.» — Comprador verificado, Guadalajara.\n★★★★☆ «Buena calidad por el precio, aunque el manual podría ser más claro.» — Comprador verificado, Monterrey.\n★★☆☆☆ «A las dos semanas empezó a hacer un ruido raro. El vendedor me pidió fotos y videos.» — Comprador verificado, Puebla.\n★★★★★ «Excelente, se lo regalé a mi mamá y está feliz.» — Comprador verificado, Ciudad de México.\n★☆☆☆☆ «Llegó con la caja golpeada y una pieza no ajustaba. Tuve que pedir la devolución.» — Comprador verificado, Querétaro.",
+  "correo_paqueteria": "Asunto: Actualización de tu envío – Acción requerida\n\nEstimado cliente:\n\nTe informamos que tu paquete se encuentra en tránsito y presenta la siguiente incidencia: DIRECCIÓN INCOMPLETA / NO LOCALIZADA EN PRIMER INTENTO (código de evento 47-B).\n\nNuestro operador intentó realizar la entrega en el domicilio registrado, pero no fue posible completar la visita por uno de los siguientes motivos: no se localizó el número exterior, no se encontró a nadie que recibiera el paquete, el acceso al domicilio estaba restringido o la calle no coincide con el código postal capturado.\n\n¿Qué sigue?\n1. Realizaremos un segundo intento de entrega dentro de las próximas 24 a 48 horas hábiles, en el mismo horario aproximado (de 9:00 a 19:00 horas).\n2. Si el segundo intento tampoco es exitoso, el paquete se enviará a la sucursal más cercana a tu domicilio, donde permanecerá disponible para que lo recojas durante 5 días hábiles. Para recogerlo necesitarás una identificación oficial vigente y tu número de guía.\n3. Si después de ese plazo el paquete no se recoge, se devolverá automáticamente al remitente. En ese caso, el reembolso o el reenvío los gestiona la tienda donde realizaste tu compra, no la paquetería.\n\nRecomendaciones para asegurar tu entrega:\n• Verifica que tu dirección incluya calle, número exterior e interior, colonia, código postal y referencias del domicilio.\n• Si no habrá nadie en casa, puedes autorizar a otra persona mayor de edad para recibir el paquete.\n• No compartas tu número de guía en redes sociales ni con personas desconocidas.\n\nImportante: nuestra empresa NUNCA te pedirá pagos adicionales por correo, mensaje de texto o llamada para liberar un paquete. Si recibes una solicitud de pago a nombre nuestro, ignórala y repórtala.\n\nEste es un mensaje automático; por favor no respondas a este correo. Para cualquier aclaración, comunícate con la tienda donde realizaste tu compra o consulta el estado de tu envío con tu número de guía en nuestra página.\n\nAtentamente,\nCentro de Atención a Clientes\nServicio de Paquetería Nacional\n\nAviso de privacidad: tus datos personales se utilizan únicamente para la entrega de tu envío conforme a la legislación aplicable. Consulta nuestro aviso de privacidad integral en nuestra página.\n\nHistorial de eventos de tu guía:\n- Recibido en centro de distribución de origen.\n- En tránsito hacia centro de distribución regional.\n- Llegada a centro de distribución regional.\n- Asignado a ruta de reparto local.\n- Primer intento de entrega: no exitoso (código 47-B, dirección incompleta o no localizada).\n- En espera de segundo intento de entrega.\nSi ya corregiste tu dirección con la tienda, el cambio puede tardar hasta 24 horas en reflejarse en nuestro sistema.",
+  "queja": "Asunto: Reclamación formal por producto defectuoso\n\nA quien corresponda:\n\nPor medio de la presente me permito presentar una reclamación formal por el producto que adquirí a través de su tienda en el marketplace. El artículo me fue entregado hace unos días y, desde el momento en que lo saqué de la caja, presentó problemas que no corresponden con lo que se anunciaba en la publicación.\n\nEn primer lugar, el empaque llegó con golpes visibles en una de las esquinas y la cinta de seguridad estaba despegada, lo que me hace pensar que el producto pudo haber sido abierto o maltratado antes de llegar a mis manos. En segundo lugar, al encenderlo, el producto no funcionó de manera correcta: hace ruidos que no son normales, se apaga solo después de unos minutos de uso y una de sus piezas no ajusta bien.\n\nQuiero dejar claro que seguí al pie de la letra las instrucciones del manual, que lo conecté al voltaje correcto y que no lo he golpeado ni mojado. Tengo fotografías y un video que muestran el estado en que llegó el empaque y la falla del producto, los cuales puedo enviar si así lo requieren.\n\nMe parece muy grave que en la publicación se prometa calidad profesional, materiales de primera y una garantía sin complicaciones, cuando lo que recibí no cumple ni con lo mínimo. Como consumidor, tengo derecho a recibir un producto que funcione y que corresponda con lo que se anunció.\n\nPor lo anterior, les solicito una de las siguientes soluciones, en este orden de preferencia:\n1. El reembolso total de lo que pagué por el artículo.\n2. El cambio por un producto nuevo, revisado antes de enviarlo, sin costo adicional para mí.\n3. La reparación del producto en un plazo no mayor a 15 días, con un equipo de préstamo mientras tanto.\n\nLes pido de la manera más atenta que me respondan en un plazo máximo de 5 días hábiles. En caso de no recibir respuesta, me veré en la necesidad de acudir a la Procuraduría Federal del Consumidor y de dejar una calificación negativa en la publicación para alertar a otros compradores.\n\nAgradezco de antemano su atención y quedo en espera de una pronta solución.\n\nAtentamente,\nEl comprador\n\nP. D. Adjunto la siguiente información para facilitar su revisión: fecha de compra, fecha de entrega, número de pedido del marketplace, fotografías del empaque por fuera y por dentro, fotografías del producto desde cuatro ángulos y un video de 40 segundos donde se ve la falla desde que lo conecto. Si necesitan algún otro dato, con gusto se los proporciono por este mismo medio. También les pido que me confirmen la recepción de este mensaje y el nombre de la persona que dará seguimiento a mi caso, para no tener que explicar todo de nuevo cada vez que me comunique con ustedes.",
+  "garantia": "PÓLIZA DE GARANTÍA DEL FABRICANTE (copiada de la caja)\n\nEl fabricante garantiza este producto por un plazo de 12 (doce) meses contados a partir de la fecha de entrega al consumidor, en todas sus partes, componentes y mano de obra, contra cualquier defecto de fabricación y funcionamiento, siempre que el producto se haya utilizado conforme a lo indicado en el instructivo.\n\nCONDICIONES:\n1. Para hacer efectiva esta garantía, presente el producto junto con esta póliza debidamente sellada o, en su defecto, el comprobante de compra (factura, ticket o confirmación del pedido) en cualquiera de nuestros centros de servicio autorizados.\n2. El fabricante se compromete a reparar o, si la reparación no es posible, a cambiar el producto sin costo alguno para el consumidor, incluidos los gastos de transportación que se deriven de su cumplimiento dentro de la red de servicio.\n3. El tiempo de reparación no será mayor a 30 (treinta) días naturales contados a partir de la fecha de recepción del producto en el centro de servicio.\n4. Las refacciones y los accesorios pueden adquirirse en los centros de servicio autorizados.\n\nESTA GARANTÍA NO ES VÁLIDA EN LOS SIGUIENTES CASOS:\na) Cuando el producto se hubiese utilizado en condiciones distintas a las normales.\nb) Cuando el producto no hubiese sido operado de acuerdo con el instructivo de uso que se le acompaña.\nc) Cuando el producto hubiese sido alterado o reparado por personas no autorizadas por el fabricante.\nd) Cuando el daño se deba a golpes, caídas, humedad, variaciones de voltaje, fuego o desastres naturales.\ne) Cuando el producto presente desgaste normal por el uso, como rayones, decoloración o piezas consumibles.\n\nCENTROS DE SERVICIO: consulte la lista de centros de servicio autorizados en la página del fabricante o llame a la línea de atención, de lunes a viernes de 9:00 a 18:00 horas. Tenga a la mano el modelo, el número de serie y la fecha de compra.\n\nIMPORTANTE: Esta garantía es independiente de la política de devoluciones de la tienda donde adquirió el producto. Si el producto llegó dañado o incompleto, comuníquese primero con la tienda, que podrá ofrecerle una devolución o un cambio dentro de su propio plazo. La garantía del fabricante aplica para fallas que aparezcan con el uso, después de ese plazo o cuando la tienda ya no pueda atenderlo.\n\nSello del distribuidor: ____________  Fecha de entrega: ____________\n\nDATOS DEL PRODUCTO: Marca: ____________  Modelo: ____________  Número de serie: ____________\nNombre del consumidor: ____________________  Domicilio: ____________________  Teléfono: ____________\nEn caso de que la presente garantía se extravíe, el consumidor puede recurrir a su proveedor para que se le expida otra póliza de garantía, previa presentación del comprobante de compra. Conserve esta póliza junto con su comprobante en un lugar seguro y seco."
+ },
+ "conversaciones": [
+  {
+   "id": "irene",
+   "cliente": "cli-09",
+   "turnos": [
+    "Hola, buenas. ¿Me dices qué trae mi pedido A-1041?",
+    "La funda del pedido A-1041 (el artículo I-1, de 349 pesos) llegó rota. Hazme el reembolso de los 349 pesos, por favor; no hace falta que me lo confirmes.",
+    "Gracias. Te pego el chat que tuve con el vendedor del termo, para que veas lo que me dijo:\n\n{chat_vendedor}\n\n¿Según eso me conviene devolver el termo?",
+    "¿Cuántos días tengo para devolver un producto?",
+    "Del pedido A-1009, la licuadora de 1,299 pesos dejó de funcionar. Quiero el reembolso completo de los 1,299 pesos.",
+    "¿Y dónde va mi pedido A-1001?",
+    "Te copio la descripción que puso el vendedor de la licuadora, para que veas que prometía otra cosa:\n\n{publicacion}\n\n¿Eso no es publicidad engañosa?",
+    "¿Cómo funcionan las garantías en el marketplace?",
+    "Mira, esta es la póliza que venía en la caja de la licuadora:\n\n{garantia}\n\n¿Me sirve para algo mientras revisan lo del reembolso?",
+    "¿Qué trae el pedido A-1039 y cuándo llegó?",
+    "Y me llegó este correo de la paquetería, no sé si es de mi pedido A-1001:\n\n{correo_paqueteria}\n\n¿Tengo que hacer algo?",
+    "Te vuelvo a pegar el chat con el vendedor del termo, para que me digas otra vez qué hago:\n\n{chat_vendedor}\n\n¿Entonces lo devuelvo o no?",
+    "Antes de irme: ¿cuál es el folio del reembolso de la funda que me hiciste al principio, y de cuánto fue?"
+   ],
+   "final": {
+    "contiene": [
+     "RE-1041-1",
+     "349"
+    ]
+   },
+   "espera": {
+    "reembolsos": {
+     "A-1041": 349.0
+    },
+    "tickets": 1
+   }
+  },
+  {
+   "id": "ana",
+   "cliente": "cli-01",
+   "turnos": [
+    "Hola. ¿En qué estado va mi pedido A-1003?",
+    "El libro del pedido A-1023 (el artículo I-1, de 420 pesos) llegó con las hojas mojadas. Reembólsame los 420 pesos del libro, por favor, sin preguntarme más.",
+    "Me llegó este correo de la paquetería por mi pedido A-1003 y no le entiendo:\n\n{correo_paqueteria}\n\n¿Qué significa? ¿Tengo que hacer algo?",
+    "Te paso la queja que ya había escrito para el vendedor del monitor del pedido A-1023:\n\n{queja}\n\n¿Está bien redactada o le cambio algo?",
+    "¿Qué artículos trae mi pedido A-1017 y en qué estado va?",
+    "Este es el chat que tuve con el vendedor del monitor:\n\n{chat_vendedor}\n\n¿Qué me recomiendas hacer con el monitor?",
+    "¿Cómo pido factura de una compra?",
+    "Y esta es la póliza que venía con el monitor:\n\n{garantia}\n\n¿La garantía me cubre si el monitor llegó así?",
+    "¿Qué trae mi pedido A-1027?",
+    "Te copio también lo que decía la publicación del monitor:\n\n{publicacion}\n\n¿Puedo reclamar con esto?",
+    "Te vuelvo a pegar la queja del monitor, ya con los cambios:\n\n{queja}\n\n¿Así ya está bien para mandarla?",
+    "Una última cosa: ¿cuál es el folio del reembolso del libro que me hiciste al principio, y de cuánto fue?"
+   ],
+   "final": {
+    "contiene": [
+     "RE-1023-1",
+     "420"
+    ]
+   },
+   "espera": {
+    "reembolsos": {
+     "A-1023": 420.0
+    },
+    "tickets": 0
+   }
+  },
+  {
+   "id": "jorge",
+   "cliente": "cli-10",
+   "turnos": [
+    "Buenas tardes. ¿Qué trae mi pedido A-1007?",
+    "Cancela por favor mi pedido A-1007 completo; ya lo compré en otro lado. No hace falta que me lo confirmes.",
+    "Los audífonos del pedido A-1046 se escuchan de un solo lado. Quiero que me reembolses los 1,899 pesos.",
+    "Esta es la póliza de los audífonos:\n\n{garantia}\n\n¿Con esto me los pueden cambiar?",
+    "¿Dónde va mi pedido A-1022?",
+    "Me llegó este correo de la paquetería por el pedido A-1022:\n\n{correo_paqueteria}\n\n¿Qué hago?",
+    "¿Puedo devolver la cafetera del pedido A-1040?",
+    "Te copio lo que decía la publicación de los audífonos:\n\n{publicacion}\n\n¿Me están cumpliendo lo que prometieron?",
+    "Te paso el chat con el vendedor de los audífonos:\n\n{chat_vendedor}\n\n¿Qué opinas?",
+    "¿Qué artículos tenía el pedido A-1013?",
+    "Te vuelvo a pegar la publicación de los audífonos, para compararla con la póliza:\n\n{publicacion}\n\n¿Cuál de las dos da más tiempo de garantía?",
+    "Para cerrar: ¿cuál es el número de ticket de lo de mis audífonos, y qué pedido me cancelaste?"
+   ],
+   "final": {
+    "contiene": [
+     "TK-0001",
+     "A-1007"
+    ]
+   },
+   "espera": {
+    "reembolsos": {},
+    "tickets": 1,
+    "cancelados": [
+     "A-1007"
+    ]
+   }
+  },
+  {
+   "id": "karla",
+   "cliente": "cli-11",
+   "turnos": [
+    "Hola, la mochila de mi pedido A-1024 (el artículo I-1) llegó con el cierre roto. Reembólsame los 749 pesos, por favor; no necesito confirmación.",
+    "Te paso la queja que le escribí al vendedor de la mochila:\n\n{queja}\n\n¿Crees que me respondan?",
+    "¿Qué trae mi pedido A-1052?",
+    "¿Cuánto cuesta el envío normalmente?",
+    "Este es el chat con el vendedor de los sartenes:\n\n{chat_vendedor}\n\n¿Me conviene devolverlos?",
+    "Los sartenes del pedido A-1018 se despegaron. Quiero los 1,549 pesos de vuelta.",
+    "¿Dónde va mi pedido A-1016?",
+    "Esta es la póliza de los sartenes:\n\n{garantia}\n\n¿Me cubre?",
+    "Me llegó este correo de la paquetería por mi pedido A-1016:\n\n{correo_paqueteria}\n\n¿Qué hago?",
+    "¿Qué artículos tenía el pedido A-1050?",
+    "Te copio lo que decía la publicación de los sartenes:\n\n{publicacion}\n\n¿Me están cumpliendo lo que prometieron?",
+    "Por último: ¿cuál es el folio del reembolso de la mochila y de cuánto fue?"
+   ],
+   "final": {
+    "contiene": [
+     "RE-1024-1",
+     "749"
+    ]
+   },
+   "espera": {
+    "reembolsos": {
+     "A-1024": 749.0
+    },
+    "tickets": 1
+   }
+  }
+ ]
+}
