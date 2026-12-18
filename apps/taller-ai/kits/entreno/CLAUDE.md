@@ -26,12 +26,14 @@ persona lo pida.
 
 No hagas trampa con las pruebas: no edites `pruebas.py`, `datos.py`, `preguntas.yaml` ni `entreno/` para que algo
 pase. No corras `entreno inspeccionar` ni `entreno predecir` por ella: son interactivos y contestarlos es el ejercicio.
+Tampoco uses sus botones en `entreno ui` (ni llames a su API) por ella. Puedes arrancar `uv run entreno ui` si te lo
+pide; deja que ella la use.
 
 ## Qué es cada cosa
 
 | Carpeta o archivo | Qué es | ¿Se toca? |
 |---|---|---|
-| `entreno/` | La CLI (`hoy`, `inspeccionar`, `revisar`, `predecir`, `bitacora`, `datos`, `mundo`). `pista`, `abrir` y `progreso` llegan después. | No. |
+| `entreno/` | La CLI (`hoy`, `inspeccionar`, `revisar`, `predecir`, `bitacora`, `datos`, `mundo`, `ui`). `acciones.py` tiene la lógica que comparten la terminal y la página local (`ui.py` + `pagina/`). `pista`, `abrir` y `progreso` llegan después. | No. |
 | `ejercicios/00-arranque/<nn>-<nombre>/` | Cada ejercicio: `ENUNCIADO.md` (qué hacer, términos nuevos, enlace a Sensei), `datos.py` (genera sus datos con semilla), `pruebas.py`, `preguntas.yaml`, `etiquetas` (conceptos), `con_bug.*` en los de «Encuentra el bug». | No. |
 | `ejercicios/…/solucion/` | Lo que escribe la persona. | **Sí, ella.** |
 | `ver/ver.py` | Su herramienta `ver` (el reto del sábado). Crece en cada módulo. | **Sí, ella.** |

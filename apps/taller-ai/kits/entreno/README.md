@@ -73,11 +73,28 @@ Tus soluciones van en la carpeta `solucion/` de cada ejercicio (y `ver` en `ver/
 Puedes trabajar con Claude Code abierto en esta carpeta: te explica, te da una pista o te revisa como en un PR, pero
 no escribe tu solución salvo que se lo pidas (las reglas están en `CLAUDE.md`).
 
+### O en tu navegador: `entreno ui`
+
+```bash
+uv run entreno ui                # abre una página local con la semana, cada enunciado y los botones
+```
+
+`entreno ui` abre en tu navegador una página con la semana entera (qué pasaste, qué falló, qué toca hoy), el
+enunciado de cada ejercicio y botones que hacen lo mismo que la terminal: **Inspeccionar** (las preguntas, cada una
+comprobada al momento), **Revisar** (las pruebas con 3 semillas, cada check con ✓ o ✖ y su mensaje), **Predecir**
+(el comando, tu predicción, la salida y tu racha), la **Bitácora** y **Abrir en VS Code**. Escribe en el mismo
+`progreso.sqlite` que la terminal: puedes mezclar las dos.
+
+Corre solo en tu máquina (`http://127.0.0.1:8765/`), sin internet, y se apaga con Ctrl+C. En la Mac abre el
+navegador sola; en WSL2 abre el de Windows (con `wslview` si lo tienes, si no con `explorer.exe`); si no puede, te
+imprime la dirección para que la copies. `--sin-navegador` solo imprime la dirección; `--puerto 9000` usa otro
+puerto. Tu código lo sigues escribiendo en VS Code: la página no edita archivos.
+
 ## Qué hay aquí
 
 | | |
 |---|---|
-| `entreno/` | La CLI. No se toca. |
+| `entreno/` | La CLI y la página local (`entreno/pagina/`, con el diseño Dojo de TrueML copiado para que funcione sin internet). No se toca. |
 | `ejercicios/00-arranque/` | Los 10 ejercicios y el reto del sábado: `ENUNCIADO.md`, `datos.py` (genera los datos con semilla), `pruebas.py`, `preguntas.yaml` (inspeccionar y predecir), `etiquetas` (los conceptos) y `solucion/` (la tuya). |
 | `mundo/` | Alba en miniatura, para mirarla con `ver`: publicaciones (CSV y Parquet), una semana del log del clasificador y videos de producto. Lo genera `entreno hoy` la primera vez. |
 | `ver/` | Tu herramienta `ver`: empieza vacía, es el reto del sábado. |

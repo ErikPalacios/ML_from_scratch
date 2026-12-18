@@ -355,3 +355,26 @@ salga anotado en `docs/corridas-entreno-windows.md`.
   fase 2 trae el comando o el `rsync` exacto).
 - Fase 2: SM-2 por concepto, `progreso`, `pista`, `abrir`, la hoja `terminal`, `/entreno/` en «Lo que viene» con
   `noindex`, `/entreno/arranque/` y la hoja de corrida de Windows completa.
+
+## Entreno fase 1: la página local `entreno ui` (2026-12-18)
+
+El dueño pidió una interfaz «aunque sea sencilla, para entenderle rápido». **Decisión:** es una página **local, dentro
+del kit**, no la web pública. La web de Entreno en el Dojo (`/entreno/`, `/entreno/arranque/`) sigue en la fase 2.
+
+- `uv run entreno ui` levanta un servidor de la biblioteca estándar de Python (`http.server`), sin dependencias nuevas,
+  sin internet y solo en `127.0.0.1` (puerto 8765, o el siguiente libre). Abre el navegador con `open` en la Mac,
+  `wslview` o `explorer.exe` en WSL2; si no puede, imprime la dirección. `--sin-navegador` y `--puerto` para lo demás.
+- Una sola página con el diseño Dojo (`tokens.css`, `dojo.css` y la T de `trueml-mark.js` copiados a
+  `entreno/pagina/` para que funcione sin conexión), clara en el celular: la semana con el estado de cada ejercicio
+  (pendiente, pasó, falló) y «Para hoy» resaltado, la tarjeta «Cómo funciona un día», y por ejercicio su
+  `ENUNCIADO.md`, la ruta de `solucion/`, «Abrir en VS Code» (`code <kit> <ENUNCIADO.md>`) y los paneles
+  Inspeccionar, Revisar (cada check con ✓/✖ y su mensaje, por semilla), Predecir (con racha) y Bitácora.
+- La lógica se sacó de `cli.py` a `entreno/acciones.py`: la usan la terminal y la página, así que escriben el mismo
+  `progreso.sqlite`, `taller/progreso.json` y `BITACORA.md`. La CLI se comporta igual que antes.
+- Seguridad: la página trae un token nuevo en cada arranque y la API no contesta sin él (otra página abierta en el
+  navegador no puede pedirle que corra cosas); además rechaza cualquier `Host` que no sea `127.0.0.1` o `localhost`
+  (contra *DNS rebinding*). No enseña soluciones ni abre `entreno-solucion`.
+- `probar.py` suma la sección 7: arranca `entreno ui` en un puerto libre y comprueba por HTTP la página, la API sin
+  token o con otro Host (403), revisar (pasa y falla), inspeccionar (intento malo, todas bien), predecir y bitácora.
+- Pendiente: probarla en WSL2 (que `wslview`/`explorer.exe` abran el navegador de Windows y que la página cargue
+  desde Windows en `127.0.0.1`, que WSL2 reenvía), anotado en `docs/corridas-entreno-windows.md`.

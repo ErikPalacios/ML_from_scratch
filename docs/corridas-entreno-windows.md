@@ -55,3 +55,12 @@ Puntos donde Linux puede dar distinto que la Mac (por eso la 2.1):
 | 3.3 | `uv run entreno bitacora "…"` | una entrada nueva en `BITACORA.md` | |
 | 3.4 | Los 25–30 min del día | anota cuánto tardaste cada día y qué ejercicio se sintió largo o corto | |
 | 3.5 | Claude Code en WSL2 | abrirlo en `~/entreno` y pedir una pista | da pista, no solución | |
+
+## 4. La página local (`entreno ui`)
+
+| # | Qué | Se espera | Salió |
+|---|---|---|---|
+| 4.1 | `uv run entreno ui` en `~/entreno` | se abre el navegador de Windows (con `wslview`, o `explorer.exe` si no está) en `http://127.0.0.1:8765/` | [por medir] |
+| 4.2 | Si no se abrió: copiar la dirección al navegador de Windows | la página carga (WSL2 reenvía `127.0.0.1` a Windows) | [por medir] |
+| 4.3 | Revisar, Inspeccionar y Predecir desde la página | lo mismo que en la terminal, y `uv run entreno hoy` lo refleja | [por medir] |
+| 4.4 | «Abrir en VS Code» | abre el kit en VS Code con la extensión WSL (`code` dentro de Ubuntu) | [por medir] |

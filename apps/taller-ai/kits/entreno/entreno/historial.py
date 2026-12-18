@@ -81,6 +81,13 @@ def pasados() -> set[str]:
         return {fila[0] for fila in conexion.execute("SELECT DISTINCT ejercicio FROM intentos WHERE accion='revisar' AND ok=1")}
 
 
+def ultimo_revisar() -> dict[str, bool]:
+    """Para cada ejercicio, si su último `revisar` pasó."""
+    with conectar() as conexion:
+        filas = conexion.execute("SELECT ejercicio, ok FROM intentos WHERE accion='revisar' ORDER BY id").fetchall()
+    return {ejercicio: bool(ok) for ejercicio, ok in filas}
+
+
 def inspeccion_completa(ejercicio: str) -> bool:
     with conectar() as conexion:
         return conexion.execute("SELECT 1 FROM intentos WHERE ejercicio=? AND accion='inspeccionar' AND ok=1 LIMIT 1",
