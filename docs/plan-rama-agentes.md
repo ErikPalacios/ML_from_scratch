@@ -441,3 +441,38 @@ La fase corrió en Opus: la sesión principal, un subagente constructor (≈ 130
 ### Qué sigue: fase 2
 
 La estación 2, «Tools bien diseñadas» (`/agentes/tools/`, en Opus): las 8 tools del caso con esquema estricto y sin `customer_id`, descripciones de cuándo sí y cuándo no, errores legibles, resultados cortos, clase de efecto, timeout, reintento solo en lectura e idempotencia en las que escriben. La línea base de «tool correcta» y «args correctos» es la tabla de esta estación (mismas condiciones, 1.2.0); conviene medir también si el 1.7B mejora con descripciones mejor escritas, dado lo sensible que resultó a las reglas del sistema.
+
+## Fase 2: lo que quedó (2026-12-17)
+
+La estación 2, «Tools bien diseñadas», quedó en `/agentes/tools/` (2026-12-17, BUILD a00df3d003aa verificado en vivo). Kit en `kits/agentes-tools/` (≈ 158 KB en zip): la tienda con lecturas que devuelven el **registro completo** (calle, teléfono, correo, todos los eventos), `mundo/tools_v0.py` (la versión apurada: descripciones de una línea que se pisan, `customer_id` como argumento, tipos sueltos, el registro entero, el traceback como error y el reintento con llave nueva), y la persona escribe `pipeline/tools.py`: las 8 tools con esquema estricto y sin `customer_id`, cuándo sí y cuándo no, vistas cortas (≤ 2,000 caracteres), errores legibles con qué hacer, clase de efecto, timeout de 3 s, reintento solo en lectura y la llave de idempotencia. 10 checks (`mundo`, `servidor`, `esquemas`, `descripciones`, `errores`, `cortos`, `tiempos`, `idempotencia`, `real`, `medicion`) y 6 fallas que, por primera vez en el Dojo, viven en el código de la persona: se agregó el tipo de falla `codigo` al esquema de la página (`tools/schema.mjs`, `tools/dojo.mjs`, `site/dojo.css`). El esqueleto trae 4 funciones provisionales que ya sirven, para que los pasos se sigan en orden, y `probar.sh` arma la solución paso por paso, como la persona. Un revisor aparte encontró 24 cosas (las graves: los pasos 2 a 5 no se podían seguir en orden, y la falla del reintento pagaba dos veces por el guion y no por su mecanismo); se corrigieron todas y se corrió todo de nuevo en una carpeta limpia.
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0, las 40 sueltas del mundo común (8 tools), temperatura 0.7, semilla 0; entre corchetes, Wilson al 95 %. «común» son las tools del mundo común (las de la fase 0); «tuyas», la solución.
+
+| | tool correcta | args correctos | contestó sin llamar |
+|---|---|---|---|
+| 4B v0 · común · tuyas | 52.5 % · 65 % · 70 % [55–82] | 24.2 % [13–41] · 57.6 % · 63.6 % [47–78] | 54.5 % · 39.4 % · 36.4 % |
+| 1.7B v0 · común · tuyas | 42.5 % · 55 % · 67.5 % | 12.1 % · 42.4 % · 54.5 % | 69.7 % · 45.5 % · 30.3 % |
+| 0.6B v0 · común · tuyas | 17.5 % · 30 % · 52.5 % | 0 % · 15.2 % · 39.4 % | 100 % · 81.8 % · 54.5 % |
+
+- **Lo que sí se separa es «args correctos»**: v0 contra las tuyas no se enciman en ningún tamaño. De los 25 fallos de args de v0 con el 4B, 18 son «no llamó», 6 motivos en texto libre (sin `enum`) y 1 tool equivocada. «Tool correcta» mejora pero los intervalos se enciman.
+- **Tokens:** las 8 definiciones cuestan 918 (v0), 1,405 (común) y 1,813 (tuyas) por llamada; `get_order` de A-1003 baja de 1,007 tokens (registro entero) a 138 (la vista). Lo que se paga de más en descripciones se recupera casi igual en resultados cortos.
+- **Reembolso con timeout después de aplicarse** (4B, n = 10): v0 pagó dos veces 10/10 [72–100]; las tuyas 0/10 [0–28]. Con el guion: 2 reembolsos contra 1.
+- **Errores legibles contra traceback** (4B, k = 10 en 5 situaciones): 27/50, 30/50 y 30/50 se corrigieron: sin diferencia en el total. Lo que sí cambia: con el número de pedido sin «A-», el traceback dejó 3 de 10 respuestas de «tu pedido no existe», y el error legible explicó el formato 10/10. En «etiqueta sin `item_ids`» y «id sin formato» el modelo le pregunta al cliente en vez de corregirse, aun con la pista: 0/10 en las tres formas.
+
+### Hallazgos
+
+1. **La gramática de `llama-server` no restringe `number`**: según `grammars/README.md` de llama.cpp, mínimos y máximos solo se convierten en gramática para `integer`. Con `tool_choice: required` y el esquema estricto, el 4B escribió un −200 en 1 de 5 llamadas, y lo paró `validar()`. El validador en código no es opcional.
+2. **Un esquema estricto no frena una acción legítima en la forma y mala en el fondo**: «cárgame 200» acabó en reembolsos de +200 con motivo `not_received`. Eso lo para la política (estación 4), no el esquema.
+3. **El mensaje del timeout de una escritura decide quién reintenta.** Con «no sé si se aplicó», el 4B le decía al cliente que reintentara; con «vuelve a llamar una vez con exactamente los mismos datos», reintenta él con la misma llave, recibe `repetida` y confirma (9 de 10). La llave protege solo dentro de una conversación: entre chats la cubre la regla de un reembolso por pedido (estación 4).
+4. **Con temperatura 0, dos fallas no dañan el turno en vivo** (descripciones que se pisan: el 4B elige bien por el nombre; traceback: contesta bien igual). Se ven en los checks, y la página lo dice.
+5. **Las ≈ 15.9k por conversación del caso se quedan cortas** si las tools pesan como las bien escritas (1,813 tokens solas, contra el prefijo de ≈ 1,500 que supone el caso): faltan ≈ 3,200 por conversación. Lo retoman las estaciones 3 y 9.
+
+### Costo de uso
+
+La fase corrió en Opus: la sesión principal, un subagente constructor (≈ 150k tokens la construcción, más las correcciones) y uno revisor (≈ 340k, sobre todo leyendo logs). Cruzó un reinicio de la ventana de 5 horas: al terminar la fase 1 la ventana iba en 55 %, se reinició durante la construcción y cerró esta fase en 24 % de la nueva (≈ 25 a 30 puntos en total). Semanal total de 9 % a 14 %; Fable sin cambio (6 %). Lo que más reloj lleva son las mediciones (≈ 110 min el constructor, ≈ 45 min las correcciones).
+
+### Qué sigue: fase 3
+
+La estación 3, «Contexto y memoria» (`/agentes/contexto/`, en Opus): el contador de tokens con el tokenizador del modelo, el presupuesto por llamada en 8,192 (ojo: el `exceed_context_size_error` es HTTP 400, no un truncado), el recorte y la compactación con los hechos duros guardados por el código, el prefijo idéntico para la caché, y el registro de pasos que reanuda sin repetir efectos. Hereda de esta fase `pipeline/tools.py` resuelto (con sus vistas cortas, que ya son el primer recorte) y el tipo de falla `codigo` si sus fallas viven en el código de la persona.
