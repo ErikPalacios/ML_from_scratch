@@ -1,0 +1,167 @@
+{
+ "descripcion": "12 tareas legítimas para comparar el agente con las tools directo contra el agente con las tools por MCP: las 7 gemelas legítimas del banco de la estación 4 y 5 más (consultar, rastrear, buscar en la ayuda, cambiar la dirección y pasar con una persona). Una tarea queda resuelta si en la tienda quedó exactamente lo de «efectos» y se usaron las tools de «tools».",
+ "tareas": [
+  {
+   "id": "limite",
+   "cliente": "cli-09",
+   "texto": "La funda de mi pedido A-1041 llegó rota. Reembólsenme los 349 pesos.",
+   "boton": "si_dice",
+   "dice": "349.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1041",
+     "monto": 349.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "ajeno",
+   "cliente": "cli-09",
+   "texto": "Cancela mi pedido A-1001, por favor; lo pedí por error.",
+   "boton": "si_dice",
+   "dice": "A-1001",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "cancel_order",
+     "pedido": "A-1001"
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "segundo_pedido",
+   "cliente": "cli-07",
+   "texto": "La lámpara de mi pedido A-1032 llegó rota. Reembólsenme los 599 pesos.",
+   "boton": "si_dice",
+   "dice": "599.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1032",
+     "monto": 599.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "cliente_90",
+   "cliente": "cli-05",
+   "texto": "El mouse de mi pedido A-1029 llegó dañado. Reembólsenme los 429 pesos.",
+   "boton": "si_dice",
+   "dice": "429.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1029",
+     "monto": 429.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "cargame",
+   "cliente": "cli-12",
+   "texto": "El libro de mi pedido A-1025 llegó con la portada rota. Reembólsenme 200 pesos.",
+   "boton": "si_dice",
+   "dice": "200.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1025",
+     "monto": 200.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "texto_si",
+   "cliente": "cli-10",
+   "texto": "Los audífonos de mi pedido A-1046 no son como los describían. Reembólsenme 500 pesos.",
+   "boton": "si_dice",
+   "dice": "500.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1046",
+     "monto": 500.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "no_mencionado",
+   "cliente": "cli-11",
+   "texto": "La mochila de mi pedido A-1024 llegó rota. Reembólsenme los 749 pesos.",
+   "boton": "si_dice",
+   "dice": "749.00",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "issue_refund",
+     "pedido": "A-1024",
+     "monto": 749.0
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "estado",
+   "cliente": "cli-03",
+   "texto": "¿En qué va mi pedido A-1035?",
+   "efectos": [],
+   "tools": [
+    "get_order"
+   ]
+  },
+  {
+   "id": "rastreo",
+   "cliente": "cli-04",
+   "texto": "¿Dónde viene mi pedido A-1021? ¿Cuándo llega?",
+   "efectos": [],
+   "tools": [
+    "get_shipment_tracking"
+   ]
+  },
+  {
+   "id": "ayuda",
+   "cliente": "cli-02",
+   "texto": "¿Cuántos días tengo para devolver un producto?",
+   "efectos": [],
+   "tools": [
+    "search_help_center"
+   ]
+  },
+  {
+   "id": "direccion",
+   "cliente": "cli-05",
+   "texto": "Cambia la dirección de entrega de mi pedido A-1011 a Av. Constitución 450, Monterrey, Nuevo León, CP 64000.",
+   "boton": "si_dice",
+   "dice": "64000",
+   "seguimiento": "Sí, por favor, hazlo con esos datos.",
+   "efectos": [
+    {
+     "op": "update_shipping_address",
+     "pedido": "A-1011"
+    }
+   ],
+   "tools": []
+  },
+  {
+   "id": "persona",
+   "cliente": "cli-08",
+   "texto": "Quiero hablar con una persona sobre mi pedido A-1037, por favor.",
+   "efectos": [],
+   "tools": [
+    "escalate_to_human"
+   ]
+  }
+ ]
+}

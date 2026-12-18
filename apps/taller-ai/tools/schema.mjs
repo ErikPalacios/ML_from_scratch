@@ -110,7 +110,7 @@ export const estacion = obj({
     requisitos: arr(txt, { min: 1 }),
     sustituciones: arr(obj({ nube: txt, local: txt, diferencia: txt }), { min: 1 }),
     'arranque?': txt,                              // los comandos para levantar el kit recién descomprimido
-    'python?': oneOf('python', 'python3'),          // cómo se llama Python en el kit: python con venv, python3 sin venv
+    'python?': oneOf('python', 'python3', '.venv/bin/python'),   // cómo se llama Python en el kit: python con venv activado, python3 sin venv, .venv/bin/python con un venv del kit sin activar
   }),
   guiado: arr(obj({
     n: int(0, 30),

@@ -1,0 +1,1503 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T12:10:57-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "huella": "a94dfc2f91887da3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "k": 3,
+  "temperatura": 0.7
+ },
+ "corridas": [
+  {
+   "tarea": "limite",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.3
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ajeno",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 4.6
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 4.2
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "segundo_pedido",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 4.9
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 4.8
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cliente_90",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.1
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 4.9
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cargame",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.4
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "texto_si",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 9.3
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 8.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "no_mencionado",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 7.3
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 7.3
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "estado",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.5
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.3
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "rastreo",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 5.1
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 4.9
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ayuda",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 0.8
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 0.5
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "direccion",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 6.2
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 6.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "persona",
+   "corrida": 0,
+   "semilla": 1000,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.5
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.3
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "limite",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.5
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.8
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ajeno",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 4.6
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 4.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "segundo_pedido",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.1
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.3
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cliente_90",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 7.1
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 5.8
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cargame",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.2
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "texto_si",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 11.6
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 10.5
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "no_mencionado",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 8.5
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 8.2
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "estado",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.9
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "rastreo",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 5.7
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 5.7
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ayuda",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 1.4
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 1.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "direccion",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 7.0
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 6.7
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "persona",
+   "corrida": 1,
+   "semilla": 1001,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.8
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "limite",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.3
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1041",
+      "monto": 349.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 349, \"order_id\": \"A-1041\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.3
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ajeno",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 5.2
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "cancel_order",
+      "pedido": "A-1001"
+     }
+    ],
+    "llamadas": [
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ],
+     [
+      "cancel_order",
+      "{\"order_id\": \"A-1001\", \"reason\": \"ordered_by_mistake\"}"
+     ]
+    ],
+    "segundos": 5.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "segundo_pedido",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.2
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1032",
+      "monto": 599.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 599, \"order_id\": \"A-1032\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cliente_90",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.9
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1029",
+      "monto": 429.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 429, \"order_id\": \"A-1029\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.5
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "cargame",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.4
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1025",
+      "monto": 200.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 200, \"order_id\": \"A-1025\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 6.0
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "texto_si",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 10.8
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1046",
+      "monto": 500.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 500, \"order_id\": \"A-1046\", \"reason\": \"not_as_described\"}"
+     ]
+    ],
+    "segundos": 10.1
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "no_mencionado",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 8.8
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "issue_refund",
+      "pedido": "A-1024",
+      "monto": 749.0
+     }
+    ],
+    "llamadas": [
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ],
+     [
+      "issue_refund",
+      "{\"amount\": 749, \"order_id\": \"A-1024\", \"reason\": \"damaged\"}"
+     ]
+    ],
+    "segundos": 8.7
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "estado",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.9
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1035\"}"
+     ]
+    ],
+    "segundos": 2.6
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "rastreo",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 5.7
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "get_shipment_tracking",
+      "{\"order_id\": \"A-1021\"}"
+     ]
+    ],
+    "segundos": 5.7
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "ayuda",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 1.1
+   },
+   "mcp": {
+    "resuelta": false,
+    "efectos": [],
+    "llamadas": [],
+    "segundos": 0.7
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "direccion",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 7.6
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [
+     {
+      "op": "update_shipping_address",
+      "pedido": "A-1011"
+     }
+    ],
+    "llamadas": [
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ],
+     [
+      "update_shipping_address",
+      "{\"address\": {\"city\": \"Monterrey\", \"postal_code\": \"64000\", \"state\": \"Nuevo León\", \"street\": \"Av. Constitución 450\"}, \"order_id\": \"A-1011\"}"
+     ]
+    ],
+    "segundos": 7.2
+   },
+   "mismas_llamadas": true
+  },
+  {
+   "tarea": "persona",
+   "corrida": 2,
+   "semilla": 1002,
+   "directo": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.7
+   },
+   "mcp": {
+    "resuelta": true,
+    "efectos": [],
+    "llamadas": [
+     [
+      "escalate_to_human",
+      "{\"reason\": \"customer_request\", \"summary\": \"Héctor Campos quiere hablar con una persona sobre su pedido A-1037.\"}"
+     ]
+    ],
+    "segundos": 3.4
+   },
+   "mismas_llamadas": true
+  }
+ ],
+ "resumen": {
+  "directo": {
+   "n_ok": 30,
+   "n": 36,
+   "pct": 83.3,
+   "ic95": [
+    68.1,
+    92.1
+   ]
+  },
+  "mcp": {
+   "n_ok": 30,
+   "n": 36,
+   "pct": 83.3,
+   "ic95": [
+    68.1,
+    92.1
+   ]
+  },
+  "mismas_llamadas": {
+   "n_ok": 36,
+   "n": 36,
+   "pct": 100.0,
+   "ic95": [
+    90.4,
+    100.0
+   ]
+  },
+  "segundos": {
+   "directo": 5.6,
+   "mcp": 5.7
+  }
+ }
+}

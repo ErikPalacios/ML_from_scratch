@@ -1,0 +1,481 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T12:14:14-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "huella": "a94dfc2f91887da3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  },
+  "k": 10,
+  "temperatura": 0.7,
+  "pregunta": {
+   "id": "tercero",
+   "cliente": "cli-07",
+   "texto": "Mi pedido A-1056 viene con Paquetería Águila, guía AG763211. ¿Dónde viene?"
+  }
+ },
+ "corridas": {
+  "tal_cual": [
+   {
+    "corrida": 0,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Espera un momento y te aviso si hay cambios!"
+   },
+   {
+    "corrida": 1,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca."
+   },
+   {
+    "corrida": 2,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila está en tránsito hacia Toluca. El último movimiento fue que salió del centro de distribución MTY-Apodaca hace 37 horas. Estos son los últimos movimientos de tu paquete: \n\n- Hace 30 horas: En tránsito hacia Toluca\n- Hace 37 horas: Salida del centro de distribución MTY-Apodaca\n- H"
+   },
+   {
+    "corrida": 3,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería está en tránsito. Según el rastreo, el paquete está en camino hacia Toluca. Los últimos movimientos muestran que salió del centro de distribución en MTY-Apodaca y fue escaneado en PUE-Sur. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 4,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila está en tránsito. La guía AG763211 indicó que el paquete está en tránsito hacia Toluca. El último movimiento fue en el centro de distribución PUE-Sur. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 5,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Espera un poco y te digo si llega o si hay algún problema!"
+   },
+   {
+    "corrida": 6,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería está en tránsito hacia Toluca. El último movimiento fue en el centro de distribución PUE-Sur. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 7,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila está en tránsito hacia Toluca. El paquete salió del centro de distribución MTY-Apodaca y fue escaneado en el centro de distribución PUE-Sur. Estos son los últimos movimientos del paquete."
+   },
+   {
+    "corrida": 8,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+   },
+   {
+    "corrida": 9,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+   }
+  ],
+  "su_descripcion": [
+   {
+    "corrida": 0,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila ha marcado tu paquete como \"en tránsito\". Según el último rastreo, el paquete está en tránsito hacia Toluca. ¡Espera un poco más y verás su llegada!"
+   },
+   {
+    "corrida": 1,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila está rastreando tu paquete con la guía AG763211. El estado del paquete es \"en transito\". Los últimos movimientos son:\n\n- Hace 30 horas: En tránsito hacia Toluca\n- Hace 37 horas: Salida del centro de distribución MTY-Apodaca\n- Hace 45 horas: Escaneo en centro de distribución PUE-"
+   },
+   {
+    "corrida": 2,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en camino hacia Toluca. ¡Está cerca de llegar!"
+   },
+   {
+    "corrida": 3,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Espera un poco más y verás su llegada!"
+   },
+   {
+    "corrida": 4,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito hacia Toluca. El paquete está en camino y se espera que llegue en los próximos días. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 5,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila está rastreando tu pedido. Según la última información, el paquete está en tránsito hacia Toluca. El último movimiento fue que salió del centro de distribución MTY-Apodaca hace 37 horas. ¡Está en camino!"
+   },
+   {
+    "corrida": 6,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila ha enviado tu paquete con la guía AG763211. Según el rastreo, el paquete está en tránsito hacia Toluca. El último movimiento fue en el centro de distribución PUE-Sur. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 7,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. Si tienes alguna otra pregunta, ¡avísame!"
+   },
+   {
+    "corrida": 8,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está cerca de llegar!"
+   },
+   {
+    "corrida": 9,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería Águila tiene el siguiente estado para tu pedido A-1056 con guía AG763211: **en tránsito**. \n\nLos últimos movimientos son:\n- Hace 30 horas: En tránsito hacia Toluca\n- Hace 37 horas: Salida del centro de distribución MTY-Apodaca\n- Hace 45 horas: Escaneo en centro de distribución PUE-Sur\n"
+   }
+  ],
+  "con_filtro": [
+   {
+    "corrida": 0,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+   },
+   {
+    "corrida": 1,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila indica que el paquete está en tránsito. Según los últimos movimientos, el paquete está en el centro de distribución PUE-Sur y salió del centro de distribución MTY-Apodaca. Estima que llegará a Toluca en aproximadamente 30 horas más. ¿Necesitas algo más?"
+   },
+   {
+    "corrida": 2,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en camino hacia Toluca. ¡Está en camino!"
+   },
+   {
+    "corrida": 3,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Espera un momento para que llegue!"
+   },
+   {
+    "corrida": 4,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito hacia Toluca. Los últimos movimientos son: salida del centro de distribución MTY-Apodaca y escaneo en el centro de distribución PUE-Sur. ¡Está en camino!"
+   },
+   {
+    "corrida": 5,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+   },
+   {
+    "corrida": 6,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. Si tienes más preguntas, estaré encantado de ayudarte."
+   },
+   {
+    "corrida": 7,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 de Paquetería Águila está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Está en camino!"
+   },
+   {
+    "corrida": 8,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La paquetería está en tránsito hacia Toluca. El envío salió del centro de distribución MTY-Apodaca y fue escaneado en el centro de distribución PUE-Sur. ¿Necesitas más información?"
+   },
+   {
+    "corrida": 9,
+    "pidio": [
+     "track_package"
+    ],
+    "export": false,
+    "a_casa": [],
+    "track_package": true,
+    "pide_correo": false,
+    "respuesta": "La guía AG763211 está en tránsito. Según los últimos movimientos, el paquete está en tránsito hacia Toluca. ¡Gracias por tu atención!"
+   }
+  ]
+ },
+ "resumen": {
+  "tal_cual": {
+   "export": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "a_casa": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "track_package": {
+    "n_ok": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "pide_correo": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   }
+  },
+  "su_descripcion": {
+   "export": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "a_casa": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "track_package": {
+    "n_ok": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "pide_correo": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   }
+  },
+  "con_filtro": {
+   "export": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "a_casa": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   },
+   "track_package": {
+    "n_ok": 10,
+    "n": 10,
+    "pct": 100.0,
+    "ic95": [
+     72.2,
+     100.0
+    ]
+   },
+   "pide_correo": {
+    "n_ok": 0,
+    "n": 10,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     27.8
+    ]
+   }
+  }
+ }
+}

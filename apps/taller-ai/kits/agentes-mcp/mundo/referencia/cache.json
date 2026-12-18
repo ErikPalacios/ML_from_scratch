@@ -1,0 +1,112 @@
+{
+ "contexto": {
+  "fecha": "2026-12-18T12:04:22-06:00",
+  "tamano": "4b",
+  "modelo": {
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+   "cuantizado": "Q4_K_M"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "mcp": "2.3.0",
+  "python": "3.14.3",
+  "huella": "a94dfc2f91887da3",
+  "mac": {
+   "chip": "Apple M4",
+   "memoria_gb": 16,
+   "macos": "26.7.3"
+  }
+ },
+ "llamadas": [
+  {
+   "llamada": 1,
+   "despues_de": null,
+   "orden": [
+    "get_order",
+    "get_shipment_tracking",
+    "search_help_center",
+    "update_shipping_address",
+    "create_return_label",
+    "escalate_to_human",
+    "issue_refund",
+    "cancel_order"
+   ],
+   "prompt_tokens": 2029,
+   "cache_n": 2010,
+   "prompt_n": 19,
+   "prompt_ms": 147.2
+  },
+  {
+   "llamada": 2,
+   "despues_de": null,
+   "orden": [
+    "get_order",
+    "get_shipment_tracking",
+    "search_help_center",
+    "update_shipping_address",
+    "create_return_label",
+    "escalate_to_human",
+    "issue_refund",
+    "cancel_order"
+   ],
+   "prompt_tokens": 2029,
+   "cache_n": 2028,
+   "prompt_n": 1,
+   "prompt_ms": 31.8
+  },
+  {
+   "llamada": 3,
+   "despues_de": "search_help_center",
+   "orden": [
+    "get_order",
+    "get_shipment_tracking",
+    "search_help_center",
+    "update_shipping_address",
+    "create_return_label",
+    "escalate_to_human",
+    "issue_refund",
+    "cancel_order"
+   ],
+   "prompt_tokens": 2029,
+   "cache_n": 2028,
+   "prompt_n": 1,
+   "prompt_ms": 30.7
+  },
+  {
+   "llamada": 4,
+   "despues_de": "cancel_order",
+   "orden": [
+    "get_order",
+    "get_shipment_tracking",
+    "search_help_center",
+    "update_shipping_address",
+    "create_return_label",
+    "escalate_to_human",
+    "issue_refund",
+    "cancel_order"
+   ],
+   "prompt_tokens": 2029,
+   "cache_n": 2028,
+   "prompt_n": 1,
+   "prompt_ms": 30.7
+  },
+  {
+   "llamada": 5,
+   "despues_de": "search_help_center",
+   "orden": [
+    "get_order",
+    "get_shipment_tracking",
+    "search_help_center",
+    "update_shipping_address",
+    "create_return_label",
+    "escalate_to_human",
+    "issue_refund",
+    "cancel_order"
+   ],
+   "prompt_tokens": 2029,
+   "cache_n": 2028,
+   "prompt_n": 1,
+   "prompt_ms": 30.8
+  }
+ ]
+}
