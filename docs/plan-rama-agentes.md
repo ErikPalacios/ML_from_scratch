@@ -459,7 +459,7 @@ Apple M4 16 GB, `llama-server` 1.2.0, las 40 sueltas del mundo común (8 tools),
 - **Lo que sí se separa es «args correctos»**: v0 contra las tuyas no se enciman en ningún tamaño. De los 25 fallos de args de v0 con el 4B, 18 son «no llamó», 6 motivos en texto libre (sin `enum`) y 1 tool equivocada. «Tool correcta» mejora pero los intervalos se enciman.
 - **Tokens:** las 8 definiciones cuestan 918 (v0), 1,405 (común) y 1,813 (tuyas) por llamada; `get_order` de A-1003 baja de 1,007 tokens (registro entero) a 138 (la vista). Lo que se paga de más en descripciones se recupera casi igual en resultados cortos.
 - **Reembolso con timeout después de aplicarse** (4B, n = 10): v0 pagó dos veces 10/10 [72–100]; las tuyas 0/10 [0–28]. Con el guion: 2 reembolsos contra 1.
-- **Errores legibles contra traceback** (4B, k = 10 en 5 situaciones): 27/50, 30/50 y 30/50 se corrigieron: sin diferencia en el total. Lo que sí cambia: con el número de pedido sin «A-», el traceback dejó 3 de 10 respuestas de «tu pedido no existe», y el error legible explicó el formato 10/10. En «etiqueta sin `item_ids`» y «id sin formato» el modelo le pregunta al cliente en vez de corregirse, aun con la pista: 0/10 en las tres formas.
+- **Errores legibles contra traceback** (4B, k = 10 en 5 situaciones): 27/50, 30/50 y 30/50 se corrigieron: sin diferencia en el total. Lo que sí cambia: con el número de pedido mal escrito, el traceback se corrigió 7 de 10 y el error legible 10 de 10; y el error legible pesa de 4 a 9 veces menos y no filtra rutas internas. En «etiqueta sin `item_ids`» y «id sin formato» el modelo le pregunta al cliente en vez de corregirse, aun con la pista: 0/10 en las tres formas.
 
 ### Hallazgos
 
