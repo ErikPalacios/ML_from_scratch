@@ -155,10 +155,13 @@
     ['5 · Bitácora', '3 min', 'Una línea de qué te costó. Lo que cuesta es lo que vas a repasar.'],
   ];
 
+  // la hoja de la semana 0 (find, grep, tuberías, jq, xargs), en hojas.trueml.app
+  const HOJA_TERMINAL = '<a href="https://hojas.trueml.app/terminal/" target="_blank" rel="noopener noreferrer">Hoja de terminal ↗</a>';
+
   // ------------------------------------------------------------ inicio
   async function inicio() {
     ruta.textContent = 'semana 0';
-    nav.innerHTML = '<a href="#hoy">Para hoy</a><a href="#semana">La semana</a><a href="#dia">Cómo funciona un día</a><a href="#bitacora">Bitácora</a>';
+    nav.innerHTML = '<a href="#hoy">Para hoy</a><a href="#semana">La semana</a><a href="#dia">Cómo funciona un día</a><a href="#bitacora">Bitácora</a>' + HOJA_TERMINAL;
     document.title = 'Entreno · semana 0';
     let s;
     try { s = semana = await api('/api/semana'); } catch (e) { return fallo(vista, e); }
@@ -167,7 +170,7 @@
     vista.innerHTML =
       '<section class="e-hero"><span class="d-pill">Semana ' + esc(s.semana) + ' · ' + s.ejercicios.length + ' ejercicios</span>' +
       '<h1>' + esc(s.titulo) + '</h1>' +
-      '<p class="d-lead">25–30 minutos al día. Lo tecleas tú; la página corre las pruebas y lleva la cuenta.</p>' +
+      '<p class="d-lead">25–30 minutos al día. Lo tecleas tú; la página corre las pruebas y lleva la cuenta. Para los comandos, ten a la mano la <a href="https://hojas.trueml.app/terminal/" target="_blank" rel="noopener noreferrer">Hoja de terminal</a>.</p>' +
       '<div class="d-stats e-stats"><div><b>' + s.pasados + '/' + s.ejercicios.length + '</b><span>ejercicios pasados</span></div>' +
       '<div><b>' + p.aciertos + '/' + p.total + '</b><span>predicciones acertadas</span></div>' +
       '<div><b>' + p.racha + '</b><span>racha (mejor: ' + p.mejor_racha + ')</span></div></div></section>' +
@@ -200,7 +203,7 @@
     if (d.preguntas) enlaces.push(['#inspeccionar', 'Inspeccionar']);
     if (d.predicciones) enlaces.push(['#predecir', 'Predecir']);
     enlaces.push(['#revisar', 'Revisar'], ['#bitacora', 'Bitácora']);
-    nav.innerHTML = '<a href="#/">← Semana</a>' + enlaces.map((e) => '<a href="' + e[0] + '">' + e[1] + '</a>').join('');
+    nav.innerHTML = '<a href="#/">← Semana</a>' + enlaces.map((e) => '<a href="' + e[0] + '">' + e[1] + '</a>').join('') + HOJA_TERMINAL;
 
     const archivos = d.archivos.length
       ? '<p class="d-nota">Escribes: ' + d.archivos.map((a) => '<code>' + esc(a) + '</code>' + (d.existen.includes(a) ? ' ✓' : ' (todavía no existe)')).join(', ') + '</p>'
@@ -324,7 +327,7 @@
             try {
               const r = await api('/api/inspeccionar/responder', { clave: v.clave, pregunta: bloque.dataset.pregunta, respuesta: entrada.value });
               if (r.acierto) veredicto.innerHTML = '<span class="si">✓ exacto</span>';
-              else if (!r.cerrada) veredicto.innerHTML = '<span class="no">✖ no. Vuelve a mirar los datos (te queda 1 intento).</span>';
+              else if (!r.cerrada) veredicto.innerHTML = '<span class="no">✖ no. Vuelve a mirar los datos (te queda 1 intento). ¿Estás en la carpeta de arriba? Revísalo con <code>pwd</code>.</span>';
               else veredicto.innerHTML = '<span class="no">✖ era: <b>' + esc(r.correcta) + '</b></span>' + (r.por_que ? '<small>' + esc(r.por_que) + '</small>' : '');
               veredicto.className = 'e-veredicto ' + (r.acierto ? 'si' : 'no');
               if (r.cerrada) { entrada.disabled = true; $('button', form).disabled = true; }

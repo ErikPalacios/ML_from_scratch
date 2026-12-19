@@ -203,5 +203,27 @@
     "pdf": "cheatsheet-vllm.pdf",
     "updated": "2026-10-25",
     "seo": "Serving de LLMs con vLLM: KV cache, VRAM, continuous batching, TTFT y TPOT, con calculadora de VRAM y diagnóstico."
+  },
+  {
+    "id": "terminal",
+    "title": "La terminal para ML: find, grep, pipes, jq y xargs",
+    "topic": "Entreno · semana 0",
+    "etapas": [
+      "datos"
+    ],
+    "tono": "datos",
+    "summary": "Hoja rápida para mirar datos desde la terminal sin abrirlos: head, wc y du, comillas y comodines, find, grep, tuberías, códigos de salida, xargs, jq y lo poquito de uv y pathlib, sobre un mundo chico de Alba. Cada tarjeta trae la salida real del comando en Mac y en WSL2, y al final, las trampas que no truenan.",
+    "sample": "find <var>carpeta</var> -name '*.jpg' -print0 | xargs -0 <var>comando</var>",
+    "sample_kind": "code",
+    "facts": [
+      "10 pestañas, 50 tarjetas",
+      "Salidas reales en Mac y WSL2",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
+    ],
+    "page": "terminal.html",
+    "pdf": "terminal.pdf",
+    "updated": "2026-12-18",
+    "seo": "Hoja rápida de la terminal para ML: find, grep, tuberías, jq y xargs, con la salida real de cada comando en Mac y en WSL2 y las trampas que no truenan."
   }
 ]

@@ -105,7 +105,10 @@ puerto. Tu código lo sigues escribiendo en VS Code: la página no edita archivo
 | `instalar-wsl.sh` | El arranque de Windows/WSL2. |
 
 Lo que viene en las próximas versiones del kit: los repasos espaciados por concepto (empiezan en la semana 1),
-`entreno pista`, `entreno abrir`, `entreno progreso` completo, la hoja de terminal en hojas.trueml.app y las semanas 1 a 12.
+`entreno pista`, `entreno abrir`, `entreno progreso` completo y las semanas 1 a 12.
+
+La hoja de terminal de la semana 0 (`find`, `grep`, tuberías, `jq`, `xargs`, con salidas reales en Mac y WSL2) ya está
+en https://hojas.trueml.app/terminal/.
 
 ## Créditos
 

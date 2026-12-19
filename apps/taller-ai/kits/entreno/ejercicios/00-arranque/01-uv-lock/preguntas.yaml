@@ -1,7 +1,7 @@
 # Las respuestas exactas las calcula datos.py para cada semilla.
 inspeccionar:
   - id: directas
-    pregunta: "¿Cuántas dependencias directas pide pyproject.toml?"
+    pregunta: "¿Cuántas dependencias directas pide el pyproject.toml de la carpeta de datos?"
     por_que: "Las directas son las que tú escribes en dependencies = [...]. Todo lo demás lo trae alguna de ellas."
   - id: python
     pregunta: "¿Qué versiones de Python acepta el proyecto? Copia el valor de requires-python."

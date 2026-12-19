@@ -192,7 +192,7 @@ def inspeccionar(
                 consola.print("   [green]✓ exacto[/]")
                 break
             if not respuesta["cerrada"]:
-                consola.print("   [yellow]no. Vuelve a mirar los datos.[/]")
+                consola.print("   [yellow]no. Vuelve a mirar los datos. ¿Estás en la carpeta de arriba? Revísalo con [bold]pwd[/].[/]")
                 continue
             consola.print(f"   [red]✗ era:[/] [bold]{escape(respuesta['correcta'])}[/]")
             if respuesta["por_que"]:

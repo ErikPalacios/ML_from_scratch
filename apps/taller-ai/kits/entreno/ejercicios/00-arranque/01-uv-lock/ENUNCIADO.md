@@ -32,6 +32,8 @@ Términos nuevos:
 
 1. `uv run entreno inspeccionar 01` te da una carpeta con los dos archivos (cambian con cada semilla).
 2. En otra terminal, entra a esa carpeta y míralos: `cat`, `head`, `grep`. No hace falta instalar nada.
+   **Ojo:** el kit (`~/entreno`) también tiene su propio `pyproject.toml` y su `uv.lock`, los de la herramienta
+   `entreno`. Las preguntas son sobre los de la carpeta de datos, no sobre esos. Si dudas dónde estás, `pwd`.
 3. Contesta las 5 preguntas. Tienes dos intentos en cada una; si fallas las dos, te dice la respuesta y otro día te
    toca otra semilla.
 
