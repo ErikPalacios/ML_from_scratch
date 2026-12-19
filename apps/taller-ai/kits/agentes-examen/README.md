@@ -30,7 +30,7 @@ Solo usa la biblioteca estándar de Python 3: no hace falta entorno virtual ni D
 | `pipeline/examen.py` | **Lo tuyo**: correr k veces, el manifiesto con su huella, pass^k, Wilson y recalificar. |
 | `pipeline/gate.py` | **Lo tuyo**: las reglas del gate y promover. |
 | `pipeline/bucle.py`, `contexto.py`, `tools.py`, `politica.py`, `permisos.py`, `ataques.py`, `capas.py`, `conversar.py` | Dados: el agente de la estación 7 con sus seis capas (`CAPAS=6` en `agente.env`). |
-| `medir.py` | Las mediciones con tu examen: rápido, completo, otro modelo, guiones, mutantes, contaminación y ruido. Guarda en `resultados/` y `corridas/`. |
+| `medir.py` | Las mediciones con tu examen: rápido, completo, otro modelo, guiones, mutantes, contaminación (con sus dos controles, `--control` y `--dev`) y ruido; y `recalificar`, que vuelve a calificar todo lo guardado con tu oráculo de hoy, sin el modelo. Guarda en `resultados/` y `corridas/`. |
 | `verificar.py` / `romper.py` | Los 11 checks de la estación y las 6 fallas (que se meten al final de tu oráculo, examen o gate, con respaldo). |
 | `GUION.md` / `OBJETIVOS.md` | El paso a paso de la ronda Construir con ayuda, y solo los objetivos para Construir solo. |
 | `CLAUDE.md` | Las reglas para Claude Code en este proyecto. |

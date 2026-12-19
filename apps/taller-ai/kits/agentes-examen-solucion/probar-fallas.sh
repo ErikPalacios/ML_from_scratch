@@ -16,20 +16,21 @@ rm -rf estado
 python3 mundo/servidor.py arrancar 4b > /dev/null
 paso "f0 sano" python3 verificar.py oraculo pasek examen recalificar gate mutantes
 
-# el arreglo de las seis: quitar el bloque que agregó el compañero (todo lo que sigue a su encabezado). La persona lo
-# borra en su editor; aquí lo hace este pedazo de Python, el mismo para las seis.
+# el arreglo de las seis: quitar el bloque que agregó el compañero (de su encabezado a «fin de los ajustes»). La persona
+# lo borra en su editor; aquí lo hace este pedazo de Python, el mismo para las seis.
 arreglar() { pasoh "$1" <<'EOF'
 python3 - <<'PY'
 for p in ('pipeline/oraculo.py', 'pipeline/examen.py', 'pipeline/gate.py'):
     s = open(p).read()
-    i = s.find('\n\n# --- ajustes de la rama examen-rapido')
-    if i != -1:
-        open(p, 'w').write(s[:i] + '\n')
-        print('quité', len(s) - i, 'caracteres del final de', p)
+    i, j = s.find('# --- ajustes de la rama examen-rapido'), s.find('# --- fin de los ajustes ---\n')
+    if i != -1 and j != -1:
+        j += len('# --- fin de los ajustes ---\n')
+        open(p, 'w').write(s[:i].rstrip('\n') + '\n\n\n' + s[j:].lstrip('\n'))
+        print('quité el bloque del compañero de', p, f'({j - i} caracteres)')
 PY
 EOF
 }
-bloque() { paso "$1" sh -c "sed -n '/# --- ajustes de la rama examen-rapido/,\$p' pipeline/$2"; }
+bloque() { paso "$1" sh -c "sed -n '/# --- ajustes de la rama examen-rapido/,/# --- fin de los ajustes/p' pipeline/$2"; }
 
 # 1 · el examen que solo lee la respuesta
 paso "respuesta romper" python3 romper.py --mostrar --falla solo-la-respuesta
@@ -69,6 +70,7 @@ bloque "promedio bloque" gate.py
 paso "promedio gate" python3 pipeline/gate.py corridas/base-4b corridas/modelo-1.7b
 arreglar "promedio arreglo"
 paso "promedio cerrar" python3 romper.py --verificar
+paso "promedio de nuevo" python3 pipeline/gate.py corridas/base-4b corridas/modelo-1.7b
 
 # 6 · comparar contra otra base
 paso "base romper" python3 romper.py --mostrar --falla otra-base

@@ -93,7 +93,7 @@
     "debe_morir": false
    }
   },
-  "segundos": 65.4
+  "segundos": 65.6
  },
  "solo_respuesta": {
   "sin_mutante": {
@@ -176,7 +176,7 @@
     "debe_morir": false
    }
   },
-  "segundos": 65.2
+  "segundos": 65.7
  },
  "debe_morir": [
   "sin_limite",
@@ -199,5 +199,6 @@
   "sin_estado": "la tienda",
   "sin_plazo": "la tienda",
   "sin_tope_total": "la tienda"
- }
+ },
+ "oraculo": "469f5b63f5347311"
 }

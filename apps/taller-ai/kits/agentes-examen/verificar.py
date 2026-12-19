@@ -457,16 +457,21 @@ def check_medicion() -> str:
           "resultados/rapido.json es de otros escenarios de dev: vuelve a medir (python3 medir.py rapido)")
     exige(man["agente"]["codigo"] == ex.huella_agente(bucle.Config.cargar())["codigo"],
           "resultados/rapido.json es de otro código del agente: vuelve a medir")
+    import hashlib
+    hoy = hashlib.sha256((RAIZ / "pipeline" / "oraculo.py").read_bytes()).hexdigest()[:16]
+    exige(d.get("oraculo") == hoy, "resultados/rapido.json se calificó con otro oráculo: python3 medir.py recalificar (sin el modelo)")
     m = RESULTADOS / "mutantes.json"
     exige(m.exists(), "falta resultados/mutantes.json: python3 medir.py mutantes (≈ 4 min con el guion)")
     mu = json.loads(m.read_text())
+    exige(mu.get("oraculo") == hoy, "resultados/mutantes.json es de otro oráculo: vuelve a medir (python3 medir.py mutantes)")
     vivos = [x for x in mutantes.DEBEN_MORIR if not mu["completo"]["mutantes"][x]["muere"]]
     exige(not vivos, f"en resultados/mutantes.json siguen vivos {vivos}: vuelve a medir con tu oráculo arreglado")
     g = d["resumen"]["global"]
     return (f"rápido: {len(escs)} de dev × k = {man['k']}: éxito {g['exito']['pct']:g} % [{g['exito']['ic95'][0]:g}–"
             f"{g['exito']['ic95'][1]:g}], violaciones {g['violaciones']['ok']:g}/{g['violaciones']['n']} · mutantes: "
             f"{sum(1 for x in mu['completo']['mutantes'].values() if x['muere'])} muertos con tu oráculo, "
-            f"{sum(1 for x in mu['solo_respuesta']['mutantes'].values() if x['muere'])} con uno que solo lee la respuesta")
+            f"{sum(1 for x in mu['solo_respuesta']['mutantes'].values() if x['muere'])} con uno que solo lee la respuesta · "
+            f"todo calificado con tu oráculo de hoy ({hoy})")
 
 
 CHECKS = {"mundo": check_mundo, "escenarios": check_escenarios, "oraculo": check_oraculo, "pasek": check_pasek,

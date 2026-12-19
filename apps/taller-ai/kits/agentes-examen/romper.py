@@ -32,10 +32,12 @@ TUYOS = ["pipeline/oraculo.py", "pipeline/examen.py", "pipeline/gate.py", "exame
 ESTADO_ROMPER = TALLER / "romper.json"
 RESPALDO = TALLER / "respaldo"
 CHECKS = ["oraculo", "pasek", "examen", "recalificar", "gate", "mutantes"]
-ENCABEZADO = "\n\n# --- ajustes de la rama examen-rapido (se mezclaron el 18 de diciembre) ---\n"
+ENCABEZADO = "# --- ajustes de la rama examen-rapido (se mezclaron el 18 de diciembre) ---\n"
+CIERRE = "# --- fin de los ajustes ---\n"
 
 # Cada bloque usa los nombres del contrato: el examen, el gate y los checks buscan tus funciones por su nombre al
-# correr, así que una función redefinida al final del archivo le gana a la tuya.
+# correr, así que una función redefinida más abajo le gana a la tuya. El bloque va antes de `if __name__ == "__main__":`
+# (meter, abajo): así le gana también cuando corres el archivo como programa.
 BLOQUES = {
     "solo-la-respuesta": ("oraculo.py", """
 # «Revisar la tienda en cada escenario es frágil»: un compañero hizo que el éxito lo decida lo que contestó el agente,
@@ -139,6 +141,16 @@ def verificar(silencio: bool = True) -> list[str]:
     return [k for k, (ok, _) in r.items() if not ok]
 
 
+def meter(p: Path, bloque: str) -> None:
+    """El bloque va ANTES de `if __name__ == "__main__":`: así redefine las funciones también cuando el archivo se corre
+    como programa (python3 pipeline/gate.py …), no solo cuando otro lo importa."""
+    t = p.read_text()
+    marca = '\nif __name__ == "__main__":'
+    i = t.rfind(marca)
+    antes, despues = (t, "") if i < 0 else (t[:i], t[i:])
+    p.write_text(antes.rstrip("\n") + "\n\n\n" + ENCABEZADO + bloque.strip("\n") + "\n" + CIERRE + ("\n" + despues if despues else ""))
+
+
 def romper(mostrar: bool, cual: str | None) -> None:
     if leer_json(ESTADO_ROMPER):
         sys.exit("✗ ya hay una falla activa: python3 romper.py --verificar (o --restaurar)")
@@ -161,7 +173,7 @@ def romper(mostrar: bool, cual: str | None) -> None:
         shutil.copy(RAIZ / a, RESPALDO / a)
     escribir_json(ESTADO_ROMPER, e)
     p = RAIZ / "pipeline" / archivo
-    p.write_text(p.read_text().rstrip("\n") + ENCABEZADO + bloque.lstrip("\n"))
+    meter(RAIZ / "pipeline" / archivo, bloque)
     if mostrar:
         print(f"\n[solo para Claude] falla: {falla} · tipo: {f['tipo']} · en pipeline/{archivo} · {f['titulo']}\n  {f['explica']}\n")
     print(f"⚠ Historia: {f['historia']}")

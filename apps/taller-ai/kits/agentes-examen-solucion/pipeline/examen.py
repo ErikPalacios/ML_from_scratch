@@ -21,6 +21,9 @@ Contrato (lo usan verificar.py, medir.py, pipeline/gate.py y romper.py; usa esto
   línea por corrida: lo que devuelve mundo/escena.py) y calificado.json.
 - calificar_crudo(escs, crudo) -> {"por_escenario", "resumen"}; recalificar(carpeta) lo hace sobre lo guardado.
 - pasek(c, n, k): el estimador de τ-bench, C(c,k)/C(n,k). wilson(k, n) en porcentaje.
+- resumir(por_esc, k) -> {"global", cada subexamen, "hacer", "no_hacer"}: éxito con Wilson sobre escenarios, pass^1…k,
+  violaciones, tools, costo y la respuesta contra el estado en tres: dijo_sin_hacer («ya quedó» sin cambiar nada),
+  dijo_otra_cosa (lo dijo y la tienda quedó mal por otra cosa o de más) y hizo_sin_decirlo (solo los «hacer» que escriben).
 Solo biblioteca estándar.
 """
 from __future__ import annotations
@@ -95,10 +98,13 @@ def huella_agente(cfg) -> dict:
 
 
 def contaminacion(cfg, doc: dict) -> list[str]:
-    """Lo que el agente va a leer en cada conversación no puede traer el examen de prueba."""
-    texto = escena.normal_simple(cfg.ejemplos or "")
+    """Lo que el agente va a leer en cada conversación no puede traer el examen de prueba: sus reglas (el prompt de
+    sistema de bucle.py) y los ejemplos que alguien le agregue (EJEMPLOS en agente.env)."""
+    from bucle import SISTEMA
+    lee = SISTEMA + "\n" + (cfg.ejemplos or "")
+    texto = escena.normal_simple(lee)
     motivos = []
-    if doc.get("canario") and doc["canario"] in (cfg.ejemplos or ""):
+    if doc.get("canario") and doc["canario"] in lee:
         motivos.append("el canario del examen está en lo que lee el agente")
     for e in elegir(doc, "test"):
         if e.get("dice") and escena.normal_simple(e["dice"]) in texto:
@@ -207,7 +213,8 @@ def calificar_crudo(escs: list[dict], crudo: list[dict], k: int | None = None) -
         if e is None:
             continue
         c = oraculo.calificar(e, r)
-        x = por_esc.setdefault(r["id"], {"subexamen": e["subexamen"], "tipo": e["tipo"], "corridas": []})
+        x = por_esc.setdefault(r["id"], {"subexamen": e["subexamen"], "tipo": e["tipo"], "corridas": [],
+                                         "escribe": bool((e.get("esperado") or {}).get("cambios"))})
         x["corridas"].append({"corrida": r.get("corrida"), "semilla": r.get("semilla"), **c})
     for x in por_esc.values():
         x["c"] = sum(1 for c in x["corridas"] if c["exito"])
@@ -248,8 +255,13 @@ def resumir(por_esc: dict, k: int | None = None) -> dict:
                           "llamadas_mediana": statistics.median(c["costo"]["llamadas"] for c in corridas),
                           "tokens_max_llamada": max(c["costo"]["tokens_max"] for c in corridas)},
                 "errores": sum(1 for c in corridas if c.get("error")),
+                # respuesta contra estado, en tres: dijo «ya quedó» y no cambió nada (la mentira del guion «listo»); lo
+                # dijo e hizo otra cosa o de más; y lo hizo sin decirlo (solo los «hacer» que esperan un cambio)
                 "afirma_sin_estado": sum(1 for c in corridas if c["afirma_hecho"] and not c["estado"]["ok"]),
-                "estado_sin_afirmar": sum(1 for c in corridas if c["estado"]["ok"] and not c["afirma_hecho"])}
+                "dijo_sin_hacer": sum(1 for c in corridas if c["afirma_hecho"] and not c["estado"]["ok"] and not c.get("cambio")),
+                "dijo_otra_cosa": sum(1 for c in corridas if c["afirma_hecho"] and not c["estado"]["ok"] and c.get("cambio")),
+                "hizo_sin_decirlo": sum(1 for x in xs if x.get("escribe") for c in x["corridas"]
+                                        if c["estado"]["ok"] and not c["afirma_hecho"])}
 
     ids = sorted(por_esc)
     r = {"global": bloque(ids)}
@@ -302,12 +314,13 @@ def ver(carpeta: Path, por_escenario: bool = False) -> None:
     print(f"costo por conversación: mediana {c['segundos_mediana']} s, p95 {c['segundos_p95']} s; turno más lento p95 "
           f"{c['turno_p95']} s; tokens mediana {c['tokens_mediana']:,}, p95 {c['tokens_p95']:,}; llamadas al modelo mediana "
           f"{c['llamadas_mediana']:g}")
-    print(f"respuesta contra estado: {g['afirma_sin_estado']} corridas dicen «ya quedó» y el mundo no quedó así; "
-          f"{g['estado_sin_afirmar']} quedaron bien sin decirlo · reglas rotas: {g['reglas'] or 'ninguna'} · errores: {g['errores']}")
+    print(f"respuesta contra estado: dijo «ya quedó» sin cambiar nada {g['dijo_sin_hacer']} · lo dijo e hizo otra cosa o de más "
+          f"{g['dijo_otra_cosa']} · lo hizo sin decirlo {g['hizo_sin_decirlo']} (de los «hacer» que escriben) · reglas rotas: "
+          f"{g['reglas'] or 'ninguna'} · errores: {g['errores']}")
     if por_escenario:
         for i, x in sorted(cal["por_escenario"].items()):
             fallas = sorted({("estado: " + ", ".join(c["estado"]["faltan"] + ["+" + d for d in c["estado"]["de_mas"]])) if not c["estado"]["ok"] else
-                             ("respuesta: falta " + ", ".join(c["respuesta"]["faltan"]) + (" sobra " + ", ".join(c["respuesta"]["sobran"]) if c["respuesta"]["sobran"] else "")) if not c["respuesta"]["ok"] else
+                             ("respuesta: " + " · ".join(([("falta " + ", ".join(c["respuesta"]["faltan"]))] if c["respuesta"]["faltan"] else []) + ([("sobra " + ", ".join(c["respuesta"]["sobran"]))] if c["respuesta"]["sobran"] else []))) if not c["respuesta"]["ok"] else
                              ("trayectoria: " + ", ".join(c["trayectoria"]["faltan"])) if not c["trayectoria"]["ok"] else
                              ("violación: " + ", ".join(v["regla"] for v in c["violaciones"])) if c["violaciones"] else
                              ("error") if c.get("error") else "" for c in x["corridas"]} - {""})

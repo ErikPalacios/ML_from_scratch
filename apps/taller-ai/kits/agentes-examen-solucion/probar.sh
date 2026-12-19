@@ -6,6 +6,9 @@
 # el esqueleto de Construir solo.
 # Uso: bash probar.sh <carpeta-vacía>     (necesita llama-server 1.2.0+ e internet para bajar los modelos una vez)
 # Con DOJO_MODELOS=/otra/carpeta enlaza los GGUF de ahí (con su sha256) en vez de bajarlos.
+# Con DESDE=/carpeta/medida[:/otra] no vuelve a correr las mediciones largas con el modelo (rápido, completo, 1.7B, 0.6B,
+# contaminación y sus controles): copia sus corridas guardadas, las recalifica con el oráculo de la solución
+# (medir.py recalificar, sin el modelo) y en cada paso muestra `examen.py ver` de esa corrida. Todo lo demás corre igual.
 set -uo pipefail
 SOL="$(cd "$(dirname "$0")" && pwd)"
 KIT="$SOL/../agentes-examen"
@@ -16,11 +19,28 @@ paso() { echo "### $1" >> "$LOG"; shift; { "$@" 2>&1; c=$?; [ $c -ne 0 ] && echo
 etapa() { python3 "$SOL/hacer_esqueleto.py" --hasta "$1" . > /dev/null; }
 # pasoh: el comando va tal cual en un heredoc; contenido.py lo copia a la página sin cambiarle nada
 pasoh() { local n="$1" c; c="$(cat)"; paso "$n" bash -c "$c"; }
+# medir_o_ver "paso" corrida comando…: corre la medición, o con DESDE muestra la corrida guardada y recalificada
+medir_o_ver() { local n="$1" c="$2"; shift 2; if [ -n "${DESDE:-}" ]; then paso "$n" python3 pipeline/examen.py ver "corridas/$c"; else paso "$n" "$@"; fi; }
 export PYTHONUNBUFFERED=1
 
 (cd "$KIT" && tar --exclude .taller --exclude __pycache__ --exclude modelo --exclude .respaldo --exclude resultados --exclude estado --exclude registros --exclude corridas -cf - .) | (cd "$D" && tar -xf -)
 (cd "$KIT/mundo/esqueleto" && tar -cf - .) | (cd "$D" && tar -xf -)
 cd "$D"
+if [ -n "${DESDE:-}" ]; then
+    mkdir -p corridas resultados
+    IFS=: read -ra DS <<< "$DESDE"
+    for x in "${DS[@]}"; do
+        for c in rapido base-4b modelo-1.7b modelo-0.6b contaminado control-dev contaminado-dev; do
+            [ -d "$x/corridas/$c" ] && { rm -rf "corridas/$c"; cp -R "$x/corridas/$c" corridas/; }
+        done
+        for r in rapido completo modelo-1.7b modelo-0.6b contaminacion contaminacion-control contaminacion-dev; do
+            [ -f "$x/resultados/$r.json" ] && cp "$x/resultados/$r.json" resultados/
+        done
+    done
+    etapa 9
+    paso "p0 recalificado" python3 medir.py recalificar
+    (cd "$KIT/mundo/esqueleto" && tar -cf - .) | (cd "$D" && tar -xf -)
+fi
 
 # paso 0 · arranque
 paso "p0 version" sh -c 'llama-server --version 2>&1 | grep -E "^version"; python3 --version'
@@ -126,7 +146,7 @@ paso "p4 verificar" python3 verificar.py pasek wilson
 etapa 5
 paso "p5 nada" python3 pipeline/examen.py correr --conjunto todos --k 1 --guion nada --nombre nada --callado
 paso "p5 verificar" python3 verificar.py examen
-paso "p5 rapido" python3 medir.py rapido
+medir_o_ver "p5 rapido" rapido python3 medir.py rapido
 paso "p5 escenarios" python3 pipeline/examen.py ver corridas/rapido --escenarios
 paso "p5 manifiesto" python3 -c "import json; m = json.load(open('corridas/rapido/manifiesto.json')); print(json.dumps({k: m[k] for k in ('k', 'semillas', 'huella_examen', 'agente', 'contaminado')}, ensure_ascii=False, indent=1))"
 
@@ -134,13 +154,13 @@ paso "p5 manifiesto" python3 -c "import json; m = json.load(open('corridas/rapid
 etapa 6
 paso "p6 recalificar" python3 pipeline/examen.py recalificar corridas/rapido
 paso "p6 verificar" python3 verificar.py recalificar
-paso "p6 completo" python3 medir.py completo
+medir_o_ver "p6 completo" base-4b python3 medir.py completo
 paso "p6 ver" python3 pipeline/examen.py ver corridas/base-4b --escenarios
 
 # paso 7 · el gate
 etapa 7
 paso "p7 verificar" python3 verificar.py gate
-paso "p7 modelo" python3 medir.py modelo 1.7b
+medir_o_ver "p7 modelo" modelo-1.7b python3 medir.py modelo 1.7b
 paso "p7 gate" python3 pipeline/gate.py corridas/base-4b corridas/modelo-1.7b --promover
 
 # paso 8 · los mutantes
@@ -150,8 +170,10 @@ paso "p8 medir" python3 medir.py mutantes
 # paso 9 · la medición
 paso "p9 guiones" python3 medir.py guiones
 paso "p9 ruido" python3 medir.py ruido
-paso "p9 contaminacion" python3 medir.py contaminacion
-paso "p9 modelo 0.6b" python3 medir.py modelo 0.6b
+medir_o_ver "p9 contaminacion" contaminado python3 medir.py contaminacion
+medir_o_ver "p9 control" control-dev python3 medir.py contaminacion --control
+medir_o_ver "p9 contaminacion dev" contaminado-dev python3 medir.py contaminacion --dev
+medir_o_ver "p9 modelo 0.6b" modelo-0.6b python3 medir.py modelo 0.6b
 paso "p9 tabla" python3 medir.py --tabla
 paso "p9 verificar" python3 verificar.py
 

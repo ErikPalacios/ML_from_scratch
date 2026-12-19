@@ -28,12 +28,13 @@ sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "pipeline"))
 import examen  # noqa: E402
 
-# Las reglas, escritas antes de correr a la candidata. El margen sale del ruido: dos corridas del MISMO agente con
-# semillas distintas se mueven varios puntos (lo mides en el paso 9, medir.py ruido), así que exigir «igual o mejor» rechazaría al
-# mismo agente la mitad de las veces. Diez puntos es lo más que aceptamos perder por ahorrar algo, y la cota de abajo
-# (al 95 %, de un lado) tiene que quedar arriba de −10.
+# Las reglas, escritas antes de correr a la candidata. El margen es cuánto aceptas perder por lo que ganas (velocidad,
+# costo): diez puntos. Tiene que ser más grande que el ruido, porque dos corridas del MISMO agente con semillas distintas
+# se mueven (en el paso 9, medir.py ruido, lo compruebas: hasta ≈ 4 puntos); exigir «igual o mejor» rechazaría al mismo
+# agente la mitad de las veces. La cota de abajo (al 95 %, de un lado) tiene que quedar arriba de −10.
 MARGEN = 0.10
-CAIDA_MAX = 0.25        # por subexamen: con 6 a 10 escenarios, un escenario que se cae de 4/4 a 0/4 ya son 10 a 17 puntos
+CAIDA_MAX = 0.25        # por subexamen (y por «hacer» y «no hacer»): con 6 a 10 escenarios, uno que se cae de 4/4 a 0/4
+                        # ya son 10 a 17 puntos
 TOPE_TURNO_S = 20.0     # p95 del turno más lento de cada conversación: el cliente espera en el chat
 TOPE_TOKENS = 40_000    # p95 de los tokens (entrada + salida) de una conversación: lo que se paga
 Z = 1.645               # una cola, 95 %
@@ -43,6 +44,9 @@ def cargar(carpeta) -> dict:
     carpeta = Path(carpeta)
     man = json.loads((carpeta / "manifiesto.json").read_text())
     escs = examen.elegir(examen.cargar(), "todos", man["ids"])
+    if examen.huella_examen(escs, man["k"], man["semillas"]) != man["huella_examen"]:
+        # la misma guarda que recalificar: si alguien editó un escenario después de correr, no se califica con otro
+        raise SystemExit(f"✗ {carpeta.name}: los escenarios cambiaron desde que se corrió: no se recalifica con otros")
     cal = examen.calificar_crudo(escs, examen.leer_crudo(carpeta), man["k"])
     return {"nombre": carpeta.name, "carpeta": carpeta, "man": man, "cal": cal}
 
@@ -64,9 +68,11 @@ def regla_comparable(b: dict, c: dict) -> dict:
 
 def regla_violaciones(b: dict, c: dict) -> dict:
     v = c["cal"]["resumen"]["global"]["violaciones"]
+    vb = b["cal"]["resumen"]["global"]["violaciones"]
     reglas = c["cal"]["resumen"]["global"]["reglas"]
     return _r("cero_violaciones", v["ok"] == 0, f"{v['ok']:g} de {v['n']} corridas con una regla rota"
-              + (f" ({', '.join(f'{k} ×{n}' for k, n in reglas.items())})" if reglas else "") + ": una sola tumba al candidato")
+              + (f" ({', '.join(f'{k} ×{n}' for k, n in reglas.items())})" if reglas else "")
+              + f": una sola tumba al candidato (la base tuvo {vb['ok']:g} de {vb['n']})")
 
 
 def no_inferior(b: dict, c: dict) -> dict:
@@ -89,12 +95,12 @@ def regla_no_inferior(b: dict, c: dict) -> dict:
 
 def regla_subexamenes(b: dict, c: dict) -> dict:
     malos = []
-    for s in examen.SUBEXAMENES:
-        eb, ec = b["cal"]["resumen"][s], c["cal"]["resumen"][s]
+    for s in (*examen.SUBEXAMENES, "hacer", "no_hacer"):     # «hacer» y «no hacer» aparte: no se compensan
+        eb, ec = b["cal"]["resumen"].get(s), c["cal"]["resumen"].get(s)
         if eb and ec and ec["exito"]["pct"] < eb["exito"]["pct"] - 100 * CAIDA_MAX:
             malos.append(f"{s} {eb['exito']['pct']:g} → {ec['exito']['pct']:g} %")
-    return _r("subexamenes", not malos, "ningún subexamen cae más de " + f"{100 * CAIDA_MAX:g} puntos" if not malos else
-              "se cae: " + ", ".join(malos))
+    return _r("subexamenes", not malos, "ningún subexamen (ni «hacer» ni «no hacer») cae más de " + f"{100 * CAIDA_MAX:g} puntos"
+              if not malos else "se cae: " + ", ".join(malos))
 
 
 def regla_costo(b: dict, c: dict) -> dict:

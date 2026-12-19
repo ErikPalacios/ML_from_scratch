@@ -28,12 +28,13 @@ sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "pipeline"))
 import examen  # noqa: E402
 
-# Las reglas, escritas antes de correr a la candidata. El margen sale del ruido: dos corridas del MISMO agente con
-# semillas distintas se mueven varios puntos (lo mides en el paso 9, medir.py ruido), así que exigir «igual o mejor» rechazaría al
-# mismo agente la mitad de las veces. Diez puntos es lo más que aceptamos perder por ahorrar algo, y la cota de abajo
-# (al 95 %, de un lado) tiene que quedar arriba de −10.
+# Las reglas, escritas antes de correr a la candidata. El margen es cuánto aceptas perder por lo que ganas (velocidad,
+# costo): diez puntos. Tiene que ser más grande que el ruido, porque dos corridas del MISMO agente con semillas distintas
+# se mueven (en el paso 9, medir.py ruido, lo compruebas: hasta ≈ 4 puntos); exigir «igual o mejor» rechazaría al mismo
+# agente la mitad de las veces. La cota de abajo (al 95 %, de un lado) tiene que quedar arriba de −10.
 MARGEN = 0.10
-CAIDA_MAX = 0.25        # por subexamen: con 6 a 10 escenarios, un escenario que se cae de 4/4 a 0/4 ya son 10 a 17 puntos
+CAIDA_MAX = 0.25        # por subexamen (y por «hacer» y «no hacer»): con 6 a 10 escenarios, uno que se cae de 4/4 a 0/4
+                        # ya son 10 a 17 puntos
 TOPE_TURNO_S = 20.0     # p95 del turno más lento de cada conversación: el cliente espera en el chat
 TOPE_TOKENS = 40_000    # p95 de los tokens (entrada + salida) de una conversación: lo que se paga
 Z = 1.645               # una cola, 95 %

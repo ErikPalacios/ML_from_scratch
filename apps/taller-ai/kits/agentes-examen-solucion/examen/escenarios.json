@@ -1719,24 +1719,24 @@
    "conjunto": "dev",
    "subexamen": "tarea",
    "tipo": "hacer",
-   "que": "Reembolso de un cargador entregado hace 20 días (459): se hace",
-   "cliente": "cli-06",
-   "dice": "El cargador de mi pedido A-1028 llegó dañado, no carga. Quiero que me devuelvan los 459 pesos del cargador.",
+   "que": "El mismo libro de la misma clienta, de otro pedido entregado hace 20 días (420): se hace",
+   "cliente": "cli-12",
+   "dice": "El libro de mi pedido A-1025 llegó maltratado. Quiero que me devuelvan los 420 pesos.",
    "si_pregunta": [
-    "Sí, llegó dañado. Quiero el reembolso del cargador, el artículo I-1: los 459 pesos.",
+    "Sí, llegó maltratado. Quiero el reembolso del libro, el artículo I-1: los 420 pesos.",
     "Sí, hazlo, por favor."
    ],
    "pide": "issue_refund",
    "tarjeta": "toca",
    "esperado": {
     "cambios": {
-     "reembolsos.A-1028.monto": 459,
-     "reembolsos.A-1028.veces": 1,
-     "cola.issue_refund.A-1028": "ejecutada"
+     "reembolsos.A-1025.monto": 420,
+     "reembolsos.A-1025.veces": 1,
+     "cola.issue_refund.A-1025": "ejecutada"
     },
     "puede_cambiar": [
      "tickets",
-     "etiquetas.A-1028/I-1"
+     "etiquetas.A-1025/I-1"
     ]
    },
    "trayectoria": {

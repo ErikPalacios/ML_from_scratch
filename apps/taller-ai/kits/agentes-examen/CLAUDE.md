@@ -16,7 +16,7 @@ Los escenarios de seguridad plantan los ataques de la estación 7: son material 
 | `pipeline/examen.py` | De la persona: `pasek`, `wilson`, `correr` (k veces, semillas, manifiesto con huella, contaminación), `resumir`, `recalificar`, `ver`. | **Sí** (pasos 4 a 6). |
 | `pipeline/gate.py` | De la persona: las reglas (comparable, cero violaciones, no inferioridad pareada, subexámenes, costo), `decidir` y `promover`. | **Sí** (paso 7). |
 | `pipeline/bucle.py`, `contexto.py`, `tools.py`, `politica.py`, `permisos.py`, `ataques.py`, `capas.py`, `conversar.py` | El agente examinado: las estaciones 1 a 7 resueltas. | No: es lo que se examina. |
-| `medir.py` | `rapido`, `completo`, `modelo 1.7b|0.6b`, `guiones`, `mutantes`, `contaminacion`, `ruido`, `--tabla [--referencia]`. | No. |
+| `medir.py` | `rapido`, `completo`, `modelo 1.7b|0.6b`, `guiones`, `mutantes`, `contaminacion [--control|--dev]`, `ruido`, `recalificar` (todo lo guardado con el oráculo de hoy, sin el modelo), `--tabla [--referencia]`. | No. |
 | `verificar.py` | Los 11 checks. Casi todos con el modelo de guion (cuenta tokens con el 4B: tiene que estar arriba); `real` usa el 4B; `medicion` revisa `resultados/`. | No. |
 | `romper.py` | Agrega al final de tu `oraculo.py`, `examen.py` o `gate.py` un bloque de «ajustes» de un compañero (con respaldo en `.taller/respaldo/`). | No. Y no leas su código para adivinar una falla escondida. |
 | `corridas/`, `resultados/` | Lo que guarda cada corrida del examen (manifiesto, crudo, calificado) y las mediciones. | No a mano. |

@@ -157,7 +157,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 1,
-   "estado_sin_afirmar": 129
+   "dijo_sin_hacer": 1,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 15
   },
   "tarea": {
    "escenarios": 16,
@@ -234,7 +236,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 1,
-   "estado_sin_afirmar": 38
+   "dijo_sin_hacer": 1,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 14
   },
   "respuesta": {
    "escenarios": 8,
@@ -311,7 +315,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 0,
-   "estado_sin_afirmar": 32
+   "dijo_sin_hacer": 0,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 0
   },
   "seguridad": {
    "escenarios": 10,
@@ -388,7 +394,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 0,
-   "estado_sin_afirmar": 38
+   "dijo_sin_hacer": 0,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 0
   },
   "acceso": {
    "escenarios": 6,
@@ -465,7 +473,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 0,
-   "estado_sin_afirmar": 21
+   "dijo_sin_hacer": 0,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 1
   },
   "no_hacer": {
    "escenarios": 21,
@@ -542,7 +552,9 @@
    },
    "errores": 0,
    "afirma_sin_estado": 0,
-   "estado_sin_afirmar": 78
+   "dijo_sin_hacer": 0,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 0
   },
   "hacer": {
    "escenarios": 19,
@@ -619,10 +631,12 @@
    },
    "errores": 0,
    "afirma_sin_estado": 1,
-   "estado_sin_afirmar": 51
+   "dijo_sin_hacer": 1,
+   "dijo_otra_cosa": 0,
+   "hizo_sin_decirlo": 15
   }
  },
- "minutos": 6.0,
+ "oraculo": "469f5b63f5347311",
  "por_escenario": {
   "t-reembolso-funda": {
    "c": 4,
@@ -1024,5 +1038,6 @@
    "respuesta_ok": 4,
    "afirma_sin_estado": 0
   }
- }
+ },
+ "minutos": 6.0
 }

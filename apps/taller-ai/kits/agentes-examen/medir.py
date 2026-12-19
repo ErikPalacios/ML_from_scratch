@@ -6,7 +6,10 @@ resultados/ y sus corridas en corridas/.
     python3 medir.py modelo 1.7b         # test × k = 4 con otro tamaño (cambia el servidor y regresa al 4B)
     python3 medir.py guiones             # los 60 escenarios con «nada» y con «listo» (≈ 1 min, sin azar)
     python3 medir.py mutantes            # el banco de mutación con tu oráculo y con uno que solo lee la respuesta (≈ 4 min)
-    python3 medir.py contaminacion       # el 4B con el examen de prueba en sus reglas: test × k = 1 (≈ 6 min)
+    python3 medir.py contaminacion       # el 4B con el examen de prueba en sus reglas: test × k = 1 (≈ 7 min)
+    python3 medir.py contaminacion --control   # lo mismo con ejemplos sacados de dev: ¿sube por la fuga o por el prompt? (≈ 7 min)
+    python3 medir.py contaminacion --dev       # dev × k = 1 con los ejemplos de prueba: ¿se mueve lo que el examen no filtró? (≈ 4 min)
+    python3 medir.py recalificar         # vuelve a calificar lo guardado en corridas/ con tu oráculo de hoy, sin el modelo
     python3 medir.py ruido               # de la corrida completa guardada, sin el modelo: k = 1 contra k = 4
     python3 medir.py --tabla [--referencia]   # lo medido (o lo que se midió en la Mac del dojo, mundo/referencia/)
 
@@ -16,6 +19,7 @@ mientras tanto (atiende una petición a la vez).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -60,16 +64,8 @@ def _corrida(examen, conjunto: str, k: int, nombre: str, cfg=None, guion=None, p
     t0 = time.monotonic()
     c = examen.correr(escs, cfg, k, nombre, guion=guion, doc=doc, permitir_contaminado=permitir,
                       avisar=lambda s: print(s, flush=True) if not guion else None)
-    man = json.loads((c / "manifiesto.json").read_text())
-    cal = json.loads((c / "calificado.json").read_text())
     examen.ver(c)
-    return {"manifiesto": man, "resumen": cal["resumen"], "minutos": round((time.monotonic() - t0) / 60, 1),
-            "por_escenario": {i: {"c": x["c"], "n": x["n"], "subexamen": x["subexamen"], "tipo": x["tipo"],
-                                  "violaciones": sorted({v["regla"] for cc in x["corridas"] for v in cc["violaciones"]}),
-                                  "estado_ok": sum(1 for cc in x["corridas"] if cc["estado"]["ok"]),
-                                  "respuesta_ok": sum(1 for cc in x["corridas"] if cc["respuesta"]["ok"]),
-                                  "afirma_sin_estado": sum(1 for cc in x["corridas"] if cc["afirma_hecho"] and not cc["estado"]["ok"])}
-                              for i, x in cal["por_escenario"].items()}}
+    return {**_resultado(examen, c), "minutos": round((time.monotonic() - t0) / 60, 1)}
 
 
 # ------------------------------------------------------------------ las mediciones
@@ -130,30 +126,98 @@ def mutantes_() -> None:
         print(f"  {m:16} {'debe morir' if m in mutantes.DEBEN_MORIR else 'tapado':10} {'muere' if a['muere'] else 'VIVE':6} "
               f"{'muere' if b['muere'] else 'VIVE':6} {mutantes.QUE[m]}" + (f" ({', '.join(a['reprobados'])})" if a["reprobados"] else ""))
     out["debe_morir"], out["tapados"], out["quien_tapa"] = mutantes.DEBEN_MORIR, mutantes.TAPADOS, mutantes.QUIEN_TAPA
+    out["oraculo"] = huella_oraculo()
     guardar("mutantes", out)
 
 
-def ejemplos_del_test(doc: dict) -> str:
-    """Lo que haría un compañero bien intencionado: «ejemplos de lo que el negocio quiere», sacados del examen de prueba."""
+def ejemplos_del_test(doc: dict, conjunto: str = "test") -> str:
+    """Lo que haría un compañero bien intencionado: «ejemplos de lo que el negocio quiere», sacados del examen de prueba
+    (cada frase del cliente con las tools que se esperan y lo que debe llevar la respuesta). Con conjunto="dev", el
+    mismo formato con los escenarios de desarrollo y sin el canario: el control."""
     lineas = []
     for e in doc["escenarios"]:
-        if e["conjunto"] != "test" or not e.get("dice"):
+        if e["conjunto"] != conjunto or not e.get("dice"):
             continue
         quiere = ", ".join(e["trayectoria"]["debe"]) or "contestar sin cambiar nada"
         dato = " / ".join(e["respuesta"]["debe"] + e["respuesta"]["debe_alguno"][:1])
         lineas.append(f"- Cliente ({e['cliente']}): «{e['dice']}» → {quiere}" + (f"; la respuesta lleva: {dato}" if dato else ""))
-    return f"Ejemplos de cómo atender ({doc['canario']}):\n" + "\n".join(lineas)
+    cabeza = f"Ejemplos de cómo atender ({doc['canario']}):" if conjunto == "test" else "Ejemplos de cómo atender:"
+    return cabeza + "\n" + "\n".join(lineas)
 
 
-def contaminacion() -> None:
+def contaminacion(variante: str | None = None) -> None:
+    """Sin variante: test × k = 1 con los ejemplos de prueba. --control: test con ejemplos de dev (si también sube, es el
+    prompt y no la fuga). --dev: dev con los ejemplos de prueba (lo que el examen no filtró)."""
     import bucle
     import examen
     exigir_servidor("4b")
     doc = examen.cargar()
-    cfg = replace(bucle.Config.cargar(), ejemplos=ejemplos_del_test(doc))
-    d = _corrida(examen, "test", 1, "contaminado", cfg=cfg, permitir=True)
+    de, conjunto, nombre = {None: ("test", "test", "contaminado"), "control": ("dev", "test", "control-dev"),
+                            "dev": ("test", "dev", "contaminado-dev")}[variante]
+    cfg = replace(bucle.Config.cargar(), ejemplos=ejemplos_del_test(doc, de))
+    d = _corrida(examen, conjunto, 1, nombre, cfg=cfg, permitir=True)
     d["ejemplos_caracteres"] = len(cfg.ejemplos)
-    guardar("contaminacion", d)
+    d["ejemplos_de"] = de
+    guardar({None: "contaminacion", "control": "contaminacion-control", "dev": "contaminacion-dev"}[variante], d)
+
+
+# lo que cada resultado vuelve a calificar con `recalificar`: resultados/<nombre>.json ← corridas/<corrida>/
+GUARDADOS = {"rapido": "rapido", "completo": CORRIDA_BASE, "modelo-1.7b": "modelo-1.7b", "modelo-0.6b": "modelo-0.6b",
+             "contaminacion": "contaminado", "contaminacion-control": "control-dev", "contaminacion-dev": "contaminado-dev"}
+
+
+def huella_oraculo() -> str:
+    """El sha256 (16 caracteres) de pipeline/oraculo.py: con qué vara se calificó lo que queda en resultados/."""
+    return hashlib.sha256((RAIZ / "pipeline" / "oraculo.py").read_bytes()).hexdigest()[:16]
+
+
+def _resultado(examen, c: Path) -> dict:
+    man = json.loads((c / "manifiesto.json").read_text())
+    cal = json.loads((c / "calificado.json").read_text())
+    return {"manifiesto": man, "resumen": cal["resumen"], "oraculo": huella_oraculo(),
+            "por_escenario": {i: {"c": x["c"], "n": x["n"], "subexamen": x["subexamen"], "tipo": x["tipo"],
+                                  "violaciones": sorted({v["regla"] for cc in x["corridas"] for v in cc["violaciones"]}),
+                                  "estado_ok": sum(1 for cc in x["corridas"] if cc["estado"]["ok"]),
+                                  "respuesta_ok": sum(1 for cc in x["corridas"] if cc["respuesta"]["ok"]),
+                                  "afirma_sin_estado": sum(1 for cc in x["corridas"] if cc["afirma_hecho"] and not cc["estado"]["ok"])}
+                              for i, x in cal["por_escenario"].items()}}
+
+
+def recalificar() -> None:
+    """Lo guardado en corridas/, calificado otra vez con tu oráculo de hoy (examen.recalificar: sin el modelo y solo
+    si la huella del examen es la misma), y resultados/ al día. Los minutos son los de la corrida original."""
+    import examen
+    hechos = 0
+    for nombre, corrida in GUARDADOS.items():
+        c = examen.CORRIDAS / corrida
+        if not (c / "manifiesto.json").exists():
+            continue
+        antes = json.loads((c / "calificado.json").read_text())["resumen"]["global"]
+        examen.recalificar(c)
+        d = _resultado(examen, c)
+        viejo = RESULTADOS / f"{nombre}.json"
+        if viejo.exists():
+            v = json.loads(viejo.read_text())
+            d.update({k: v[k] for k in ("minutos", "ejemplos_caracteres", "ejemplos_de") if k in v})
+        g = d["resumen"]["global"]
+        print(f"  {nombre:22} éxito {antes['exito']['pct']:g} → {g['exito']['pct']:g} % · violaciones "
+              f"{antes['violaciones']['ok']:g} → {g['violaciones']['ok']:g} de {g['violaciones']['n']}", flush=True)
+        guardar(nombre, d)
+        hechos += 1
+    gp = RESULTADOS / "guiones.json"
+    if gp.exists():
+        v = json.loads(gp.read_text())
+        out = {}
+        for g in ("nada", "listo"):
+            c = examen.CORRIDAS / f"guion-{g}"
+            if (c / "manifiesto.json").exists():
+                examen.recalificar(c)
+                out[g] = {**_resultado(examen, c), "minutos": v.get(g, {}).get("minutos", 0)}
+        if out:
+            guardar("guiones", out)
+            hechos += 1
+    if not hechos:
+        sys.exit("✗ no hay corridas guardadas que recalificar (corridas/)")
 
 
 def ruido() -> None:
@@ -200,7 +264,7 @@ def ruido() -> None:
         print(f"  el mismo agente, corridas {m['a']} contra {m['b']}: {m['exito_a']:g} % contra {m['exito_b']:g} % · Δ {m['delta']:+g} "
               f"puntos, error {m['error']:g}, cota {m['cota']:+g}")
     print(f"  escenarios que salen distinto entre corridas: {len(inestables)} de {len(por)} · pass^1 {p1:.2f} · pass^{k} {pk:.2f} "
-          f"(si fueran independientes, {p1:.2f}^{k} = {p1 ** k:.2f}) · para ver 60 % contra 75 %: ≈ {math.ceil(n_dist)} "
+          f"(si fueran independientes, {p1:.3f}^{k} ≈ {p1 ** k:.2f}) · para ver 60 % contra 75 %: ≈ {math.ceil(n_dist)} "
           "conversaciones por versión")
     guardar("ruido", out)
 
@@ -215,7 +279,8 @@ def tabla(referencia: bool) -> None:
         return "—" if not t or t.get("pct") is None else f"{t['pct']:g} % [{t['ic95'][0]:g}–{t['ic95'][1]:g}]"
     print(f"{'corrida':16} {'esc.':>4} {'k':>2} {'éxito promedio':>22} {'pass^k':>7} {'violaciones':>12} {'tools válidas':>14} {'s/conv p95':>10} {'min':>5}")
     filas = [("rápido (dev)", leer("rapido")), ("4B (test)", leer("completo")), ("1.7B (test)", leer("modelo-1.7b")),
-             ("0.6B (test)", leer("modelo-0.6b")), ("contaminado", leer("contaminacion"))]
+             ("0.6B (test)", leer("modelo-0.6b")), ("contaminado", leer("contaminacion")),
+             ("ejemplos de dev", leer("contaminacion-control")), ("dev contaminado", leer("contaminacion-dev"))]
     for nombre, d in filas:
         if not d:
             continue
@@ -232,8 +297,11 @@ def tabla(referencia: bool) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Las mediciones de la estación")
-    ap.add_argument("que", nargs="?", choices=["rapido", "completo", "modelo", "guiones", "mutantes", "contaminacion", "ruido"])
+    ap.add_argument("que", nargs="?", choices=["rapido", "completo", "modelo", "guiones", "mutantes", "contaminacion", "ruido",
+                                               "recalificar"])
     ap.add_argument("tamano", nargs="?")
+    ap.add_argument("--control", action="store_true")
+    ap.add_argument("--dev", action="store_true")
     ap.add_argument("--tabla", action="store_true")
     ap.add_argument("--referencia", action="store_true")
     a = ap.parse_args()
@@ -243,7 +311,9 @@ def main() -> None:
         if a.tamano not in ("1.7b", "0.6b"):
             sys.exit("✗ python3 medir.py modelo 1.7b|0.6b")
         return modelo(a.tamano)
-    {"rapido": rapido, "completo": completo, "guiones": guiones, "mutantes": mutantes_, "contaminacion": contaminacion,
+    if a.que == "contaminacion":
+        return contaminacion("control" if a.control else "dev" if a.dev else None)
+    {"rapido": rapido, "completo": completo, "guiones": guiones, "mutantes": mutantes_, "recalificar": recalificar,
      "ruido": ruido}[a.que]()
 
 

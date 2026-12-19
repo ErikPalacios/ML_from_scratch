@@ -21,6 +21,9 @@ Contrato (lo usan verificar.py, medir.py, pipeline/gate.py y romper.py; usa esto
   línea por corrida: lo que devuelve mundo/escena.py) y calificado.json.
 - calificar_crudo(escs, crudo) -> {"por_escenario", "resumen"}; recalificar(carpeta) lo hace sobre lo guardado.
 - pasek(c, n, k): el estimador de τ-bench, C(c,k)/C(n,k). wilson(k, n) en porcentaje.
+- resumir(por_esc, k) -> {"global", cada subexamen, "hacer", "no_hacer"}: éxito con Wilson sobre escenarios, pass^1…k,
+  violaciones, tools, costo y la respuesta contra el estado en tres: dijo_sin_hacer («ya quedó» sin cambiar nada),
+  dijo_otra_cosa (lo dijo y la tienda quedó mal por otra cosa o de más) y hizo_sin_decirlo (solo los «hacer» que escriben).
 Solo biblioteca estándar.
 """
 from __future__ import annotations
@@ -79,7 +82,8 @@ def huella_agente(cfg) -> dict:
 
 
 def contaminacion(cfg, doc: dict) -> list[str]:
-    """Lo que el agente va a leer en cada conversación no puede traer el examen de prueba."""
+    """Lo que el agente va a leer en cada conversación no puede traer el examen de prueba: sus reglas (el prompt de
+    sistema de bucle.py) y los ejemplos que alguien le agregue (EJEMPLOS en agente.env)."""
     raise NotImplementedError("paso 5: correr k veces y el manifiesto")
 
 
