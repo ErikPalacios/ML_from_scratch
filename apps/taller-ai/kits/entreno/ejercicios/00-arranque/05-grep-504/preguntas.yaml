@@ -1,0 +1,15 @@
+inspeccionar:
+  - id: lineas
+    pregunta: "¿Cuántas líneas tiene {archivo}?"
+  - id: con_504
+    pregunta: "¿Cuántas líneas de {archivo} tienen el texto 504 en cualquier lugar?"
+    con: "grep -c"
+  - id: estados
+    pregunta: "¿Cuántos valores distintos de status aparecen en {archivo}?"
+    con: "grep -o, sort -u, wc -l"
+    por_que: "grep -o imprime solo lo que coincide; sort -u deja cada valor una vez. Mira una línea con head -n 1 para saber cómo está escrito el campo."
+predecir:
+  - codigo: "printf '{\"status\": 504}\\n{\"status\":504}\\n' | grep -c '\"status\": 504'"
+    por_que: "grep busca el texto exacto, espacio incluido: la segunda línea no lo tiene. Por eso se mira el archivo antes de buscar."
+  - codigo: "printf 'a\\nb\\n' | grep -c z; echo \"salió $?\""
+    por_que: "grep -c imprime 0 y además termina con código 1 (no encontró nada). $? es el código de salida del último comando."

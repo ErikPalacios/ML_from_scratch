@@ -1,0 +1,15 @@
+inspeccionar:
+  - id: nulos
+    pregunta: "En toda la semana (todos los archivos de logs/), ¿cuántas líneas traen \"prob\": null?"
+    con: "cat logs/*.jsonl | grep … | wc -l"
+  - id: version
+    pregunta: "¿Qué model_version trae la primera línea de {archivo}?"
+    con: "head -n 1 … | jq"
+    por_que: "A mitad de semana entró una versión nueva del modelo (el rollout): los primeros días dicen una y los últimos otra."
+predecir:
+  - codigo: "printf '{\"top1\":\"Lámparas\"}' | jq '.top1'"
+    por_que: "jq imprime JSON: un texto va entre comillas. Con jq -r sale el texto pelón, listo para sort y uniq."
+  - codigo: "printf '{\"prob\": null}' | jq '.prob < 0.3'"
+    por_que: "Para jq, null es menor que cualquier número. Las requests que fallaron pasan el filtro si no las quitas."
+  - codigo: "printf '{\"a\":1}\\n{\"a\":2}\\n' | jq -s 'length'"
+    por_que: "-s (slurp) junta todas las líneas en una sola lista antes de aplicar el filtro."

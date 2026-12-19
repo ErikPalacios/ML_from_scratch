@@ -1,0 +1,13 @@
+inspeccionar:
+  - id: publicaciones
+    pregunta: "¿Cuántas publicaciones hay en subidas/?"
+  - id: basura
+    pregunta: "¿Cuántos archivos cuyo nombre empieza con ._ hay en subidas/?"
+    con: "find -name '._*'"
+  - id: maximo
+    pregunta: "¿Cuántos videos de verdad tiene la publicación que más tiene?"
+predecir:
+  - codigo: "python -c \"print('/home/ana/subidas/2026-11-03/P-1/video_1.mp4'.split('/')[2])\""
+    por_que: "Partir una ruta en / depende de dónde empieza: con la ruta completa, el lugar 2 es otra carpeta."
+  - codigo: "python -c \"from pathlib import Path; print(Path('/home/ana/subidas/2026-11-03/P-1/video_1.mp4').parent.name)\""
+    por_que: ".parent es la carpeta que contiene al archivo y .name su último pedazo: no importa dónde empieza la ruta."

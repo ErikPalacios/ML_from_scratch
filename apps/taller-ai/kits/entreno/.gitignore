@@ -1,0 +1,9 @@
+# lo que genera la CLI en tu máquina
+.venv/
+datos/
+progreso.sqlite
+mundo/*
+!mundo/LEEME.md
+__pycache__/
+*.pyc
+.DS_Store

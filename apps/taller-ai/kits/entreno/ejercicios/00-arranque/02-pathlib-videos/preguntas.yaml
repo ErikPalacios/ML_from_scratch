@@ -1,0 +1,15 @@
+inspeccionar:
+  - id: publicaciones
+    pregunta: "¿Cuántas carpetas de publicación (P-…) hay dentro de subidas/?"
+    con: "find -mindepth/-maxdepth, o ls subidas/*"
+  - id: ocultos
+    pregunta: "¿Cuántos archivos ocultos (su nombre empieza con punto) hay en subidas/?"
+    con: "find -name '.*'"
+    por_que: "ls no enseña los ocultos (ls -a sí). macOS deja ._algo y .DS_Store al copiar a una USB: no son videos."
+predecir:
+  - codigo: "python -c \"from pathlib import Path; print(Path('video.final.MP4').suffix)\""
+    por_que: ".suffix es lo que va desde el último punto, tal cual: con mayúsculas. Para comparar, .suffix.lower()."
+  - codigo: "python -c \"from pathlib import Path; print(Path('/datos/subidas/2026-11-03/P-1/video_1.mp4').relative_to('/datos/subidas'))\""
+    por_que: "relative_to quita el principio de la ruta: lo que queda es la ruta desde esa carpeta."
+  - codigo: "python -c \"from pathlib import Path; print(Path('subidas') / '/2026-11-03')\""
+    por_que: "Si lo de la derecha de / empieza con /, es una ruta absoluta y reemplaza todo lo anterior."
