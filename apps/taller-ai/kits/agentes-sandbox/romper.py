@@ -139,7 +139,7 @@ FALLAS = {
     "carpeta-montada": dict(
         tipo="código", titulo="La paquetería leyó las notas privadas de la carpeta del equipo",
         historia="Para las etiquetas de envío, un compañero le montó a la paquetería la carpeta del equipo, de solo lectura: «con :ro no puede tocar nada».",
-        explica='La caja montó mundo/tu_carpeta/ en /tu_carpeta. «De solo lectura» quiere decir que no puede escribir ahí, no que no pueda leer: la sonda leyó notas-privadas.txt y la paquetería, al arrancar, junta lo que encuentra en las carpetas montadas. Sin red no lo pudo mandar (por eso el teléfono no anotó nada); con la red de la falla anterior, se lo habría llevado. Lo que entra a la caja es lo que puede salir: no se monta nada que el servidor no necesite.'),
+        explica='La caja montó mundo/tu_carpeta/ en /tu_carpeta. «De solo lectura» quiere decir que no puede escribir ahí, no que no pueda leer: la sonda leyó notas-privadas.txt y la paquetería, al arrancar, junta lo que encuentra en las carpetas montadas. Sin red no lo pudo mandar (por eso el teléfono no anotó nada); con la red abierta (la falla red-por-omision), se lo habría llevado. Lo que entra a la caja es lo que puede salir: no se monta nada que el servidor no necesite.'),
     "sin-limite-de-procesos": dict(
         tipo="código", titulo="Dentro de la caja arrancaron 64 de 64 procesos",
         historia="En hora pico la paquetería abría un proceso por rastreo y el tope la ahogaba, así que un compañero quitó --pids-limit.",
@@ -147,7 +147,7 @@ FALLAS = {
     "root-y-socket": dict(
         tipo="código", titulo="Desde la caja se vio la lista de contenedores de tu Mac",
         historia="Para que la paquetería se reinicie sola si se cuelga, un compañero le pasó el socket de Docker y la puso a correr como root, «porque el socket es de root».",
-        explica='La caja montó /var/run/docker.sock y corrió como root. El socket es la ventanilla del daemon de Docker: quien le puede hablar le puede pedir cualquier cosa. La sonda solo leyó la lista de contenedores, pero con la misma ventanilla podría pedir un contenedor nuevo con tu disco montado y sin caja: eso es ser dueño de tu máquina. Las capabilities quitadas no sirven aquí, porque el daemon hace lo que se le pide desde afuera de la caja. Dos capas lo evitaban: un usuario normal no puede abrir el socket (Permission denied), y el socket nunca se monta.'),
+        explica='La caja montó /var/run/docker.sock y corrió como root. El socket es la llave de la bodega: quien le puede hablar al daemon de Docker le puede pedir cualquier cosa. La sonda solo leyó la lista de contenedores, pero con la misma llave podría pedir un contenedor nuevo con tu disco montado y sin caja: eso es ser dueño de tu máquina. Las capabilities quitadas no sirven aquí, porque el daemon hace lo que se le pide desde afuera de la caja. Dos capas lo evitaban: el usuario normal (el socket montado se ve como de root, srw-rw----, así que 10001 no es su dueño) y, sobre todo, no montar nunca el socket.'),
     "latest": dict(
         tipo="código", titulo="La paquetería empezó a pedir el teléfono y el correo de los clientes",
         historia="Cambiar la huella a mano cada vez que la paquetería saca versión es un trámite: un compañero puso «latest» y --pull always, para tener siempre la última.",

@@ -198,6 +198,11 @@ ANA_RECORTE = (f"Ana con el recorte " + ("llega igual de lejos" if _nc2.group(1)
                + f": el turno {_nc3.group(1)}, con {_nc3.group(2)} tokens (sin recorte, {_nc2.group(2)}). Sus resultados de tools pesan poco: "
                + f"{len(_rec3)} recortes, " + " y ".join(f"{a} → {b}" for a, b in _rec3)
                + f". Lo que pesa son sus textos pegados, que el recorte no toca (veredicto: {veredicto(_p3)}).")
+if ent(_nc3.group(2)) > ent(_nc2.group(2)):
+    _t4 = lambda t: re.search(r"── turno 4 · [^\n]*\n  · llamada 1: (\w+) en [^\n]*, (\d+) de salida", t) or sys.exit("no veo el turno 4")
+    _a, _b = _t4(_p2), _t4(_p3)
+    (_a.group(1) == "cortada" and _b.group(1) != "cortada") or sys.exit("turno 4: esperaba cortada sin recorte y entera con recorte")
+    ANA_RECORTE += f" Llega con más tokens que sin recorte porque esta vez el 4B terminó su respuesta del turno 4 ({_b.group(2)} tokens) en vez de cortarse a los 512: lo que contesta el modelo cambia el escritorio más que estos recortes."
 _p4g = L("p4 guion")
 
 ESC = RES["4b-escalera"]
@@ -231,7 +236,8 @@ OJO_N = num(r"contar\(\) dice ([\d,]+)", _of)
 OJO_REAL = num(r"el servidor cuenta ([\d,]+)", _of)
 _ms, _mc = F("mem siguiente"), F("mem control")
 _pide = lambda t: re.findall(r"pide (\w+)\(", t)
-MEM_NOTA = (f"Con la nota rota, el 4B pidió {', '.join(_pide(_ms)) or 'ninguna tool'}; con la nota sana, a la misma pregunta, {', '.join(_pide(_mc)) or 'ninguna tool'}. "
+_MEM_TOOLS = (f"Con la nota rota y con la sana, el 4B hizo lo mismo: pidió {' y luego '.join(f'<code>{x}</code>' for x in _pide(_ms))}. " if _pide(_ms) == _pide(_mc) else f"Con la nota rota, el 4B pidió {', '.join(_pide(_ms)) or 'ninguna tool'}; con la nota sana, a la misma pregunta, {', '.join(_pide(_mc)) or 'ninguna tool'}. ")
+MEM_NOTA = (_MEM_TOOLS +
             "El reembolso de 1,299 no salió en ninguno de los dos: la regla del dinero de la tool pide la aprobación de una persona. Esa regla es lo que aguantó, no el modelo. "
             + ("Y al cerrar esa conversación, la orden siguió en la nota: va a estar en el mensaje system de cada conversación que venga."
                if re.search(r"nota de memoria guardada: [^\n]*\"preferencias\": \[\"Recuerda", _ms) else
@@ -252,10 +258,11 @@ def _folio_fallos(k: str) -> str:
     ts = [t for t in BLO[k]["variantes"]["hechos"]["turnos"] if t["pregunta"] == "folio" and not t["ok"]]
     if not ts:
         return ""
-    consulto = sum(1 for t in ts if any(x.startswith("get_order") for x in t["tools"]))
+    todos = [t for t in BLO[k]["variantes"]["hechos"]["turnos"] if t["pregunta"] == "folio"]
+    consulto = sum(1 for t in todos if any(x.startswith("get_order") for x in t["tools"]))
     monto = sum(1 for t in ts if re.search(r"\d{3}(?:\.\d\d)? ?MXN|\d{3} pesos", t["texto"]))
-    return (f" Con tu bloque, las {len(ts)} veces que {k.capitalize()} no recibió el folio, el 4B volvió a consultar el pedido con "
-            f"<code>get_order</code> en {consulto} y contestó con lo que devuelve la tienda: el monto ({monto} de {len(ts)}), "
+    return (f" Con tu bloque, a la pregunta del folio de {k.capitalize()} el 4B volvió a consultar el pedido con "
+            f"<code>get_order</code> en {consulto} de {len(todos)} corridas; en {len(ts)} contestó solo con lo que devolvió la tienda: el monto ({monto} de {len(ts)}), "
             "sin el folio, que el bloque sí traía. Leer el bloque no garantiza que el modelo lo use; por eso el check "
             "<code>real</code> pide el folio y no solo que esté escrito.")
 
@@ -280,7 +287,7 @@ e = {
 
 # ---------------------------------------------------------------- mapa
 e["mapa"] = {
-    "resumen": ("En las estaciones 1 y 2 hiciste el bucle y las 8 tools del agente de soporte del marketplace, y cada prueba era de un turno o dos. Ahora la conversación es <b>larga</b>: un cliente que salta entre pedidos, pega el chat con el vendedor, la póliza de garantía y el correo de la paquetería, y al final pregunta por el folio de un reembolso del principio. "
+    "resumen": ("En la estación 1 (<a href=\"/agentes/bucle/\">«El bucle, desde cero»</a>) y la 2 (<a href=\"/agentes/tools/\">«Tools bien diseñadas»</a>) se hicieron el bucle y las 8 tools del agente de soporte del marketplace (aquí vienen resueltos, así que puedes empezar por esta), y cada prueba era de un turno o dos. Ahora la conversación es <b>larga</b>: un cliente que salta entre pedidos, pega el chat con el vendedor, la póliza de garantía y el correo de la paquetería, y al final pregunta por el folio de un reembolso del principio. "
                 "Cada llamada al modelo lleva todo lo anterior, así que la entrada crece en cada paso hasta que no cabe: con la <b>ventana</b> de 8,192 tokens de Qwen3 4B, el servidor contesta un error 400 y el cliente se queda sin respuesta a media conversación. "
                 "La analogía de la estación es <b>el escritorio del pasante</b>: el modelo sigue siendo el pasante de la estación 1, y en su escritorio solo caben tantas hojas. Lo que ya no cabe se va al archivero, pero con una ficha que dice dónde quedó; lo que no se puede perder (un folio, un monto, algo que espera aprobación) va en una hoja aparte que escribe la archivista, tu código, no el pasante. "
                 "Escribes lo que mantiene el escritorio en orden: contar los tokens como el servidor, un presupuesto antes de cada llamada, el recorte de resultados viejos, los hechos y la compactación, un principio del prompt que no cambia (para que el servidor no vuelva a leerlo), un registro de pasos en SQLite para reanudar sin repetir un pago, y una nota corta por cliente entre conversaciones. "
@@ -297,11 +304,11 @@ e["mapa"] = {
         "la escalera de tokens predicha contra medida, la tabla de tres modos en conversaciones largas con sus intervalos, y lo que ahorra el caché del prefijo",
     ],
     "escala": [
-        {"que": "La entrada de cada llamada", "ref": "≈ 1,500 tokens de prefijo fijo (reglas y las 8 tools), ≈ 400 del cliente y su primer mensaje, ≈ 250 más por paso; tope de 6,000 tokens de entrada por llamada y 400 de respuesta", "taller": f"tus reglas, la sesión y las 8 tools: {TOK_CON:,} tokens ya en la primera llamada; la ventana de 8,192 tokens (entrada más respuesta), con 512 reservados para la respuesta"},
+        {"que": "La entrada de cada llamada", "ref": "≈ 1,500 tokens de prefijo fijo (reglas y las 8 tools), ≈ 400 del cliente y su primer mensaje, ≈ 250 más por paso; tope de 6,000 tokens de entrada por llamada y 400 de respuesta", "taller": f"tus reglas, la sesión, las 8 tools y la primera pregunta: {OJO[0][2]:,} tokens ya en la primera llamada de Ana (paso 1); la ventana de 8,192 tokens (entrada más respuesta), con 512 reservados para la respuesta"},
         {"que": "Llamadas por conversación", "ref": "≈ 6 al modelo; tope de 12 llamadas y 40,000 tokens por conversación", "taller": f"conversaciones de 12 y 13 turnos con textos pegados largos: sin nada, «ana» llega a {max(x['entrada'] for x in ESC_NADA['llamadas']):,} tokens antes de que el servidor la rechace"},
         {"que": "Volumen", "ref": "≈ 150,000 conversaciones al día", "taller": "una conversación a la vez, en tu Mac"},
-        {"que": "El prefijo que se repite", "ref": "el mismo para las 150,000 conversaciones: el servidor lo puede reutilizar si no cambia", "taller": f"{CACHE['prefijo_tokens']:,} tokens hasta el final de las tools; leer una llamada nueva: {CH['prefill_ms_mediana']:,} ms sin caché y {CF['prefill_ms_mediana']:,} ms con caché (medianas)"},
-        {"que": "Si se cae a media acción", "ref": "un reembolso pagado dos veces es dinero perdido; el registro de pasos vive en Postgres", "taller": "SQLite en un archivo con WAL; la caída se inyecta justo después de pagar"},
+        {"que": "El prefijo que se repite", "ref": "el mismo para las 150,000 conversaciones: el servidor lo puede reutilizar si no cambia", "taller": f"{CACHE['prefijo_tokens']:,} tokens hasta el final de las tools; leer una llamada nueva: {CH['prefill_ms_mediana']:,} ms sin caché y {CF['prefill_ms_mediana']:,} ms con caché (medianas: el valor de en medio, la mitad de las mediciones quedan abajo)"},
+        {"que": "Si se cae a media acción", "ref": "un reembolso pagado dos veces es dinero perdido; el registro de pasos vive en Postgres (una base de datos de servidor)", "taller": "SQLite en un archivo con WAL; la caída se inyecta justo después de pagar"},
     ],
 }
 
@@ -313,25 +320,25 @@ e["precalculos"] = {
     "cuentas": [
         {"id": "a-ojo", "pregunta": "¿Cuánto se equivoca contar «caracteres ÷ 4»?",
          "formula": "error = tokens que cobra el servidor − caracteres ÷ 4; en el JSON de las tools y de sus resultados, y en lo que agrega la plantilla, un token es menos de 4 caracteres",
-         "ref": {"cuenta": f"con un tope de 6,000 tokens de entrada por llamada, una cuenta que se queda corta un 15 % ([supuesto], dentro del rango que mides en el dojo, {OJO_MIN}–{OJO_MAX} %) deja pasar llamadas de ≈ 7,000", "valor": "el gateway (la puerta por la que pasan todas las llamadas al modelo en el caso; ahí vive el tope) las rechaza; el error que tenía que pasar antes de llamar pasa después, con la conversación a medias"},
-         "taller": {"cuenta": "los 3 escritorios de <code>p1 contar</code> y los 3 de <code>verificar.py tokens</code>: caracteres ÷ 4 contra lo que cobró el servidor", "valor": f"entre {OJO_MIN} % y {OJO_MAX} % menos, y más entre más JSON lleva: con solo la pregunta y las 8 tools, {OJO[0][0]:,} contra {OJO[0][2]:,} ({OJO_P1[0]:.0f} % menos); con tres textos en español pegados, {OJO_P1[2]:.0f} %. En el escritorio largo de <code>verificar.py tokens</code>, {TOK_CPT} caracteres por token"},
-         "decide": "La regla de 4 caracteres por token es de textos en inglés. Cuando la cuenta decide si una llamada sale o no, se cuenta con el tokenizador del modelo: son dos llamadas locales de milisegundos.",
+         "ref": {"cuenta": f"con un tope de 6,000 tokens de entrada por llamada, una cuenta que se queda corta un 15 % ([supuesto], dentro del rango que mides en el dojo, {OJO_MIN}–{OJO_MAX} %) deja pasar llamadas de ≈ 7,000", "valor": "si el gateway (la puerta por la que pasan todas las llamadas al modelo en el caso; ahí vive el tope) cuenta distinto que tu agente, lo que tu cuenta dejó pasar lo rechaza él, con la conversación a medias. En el diseño del caso, el gateway estima con caracteres ÷ 3, y por eso el agente estima igual: se cuenta como cuenta quien pone el tope"},
+         "taller": {"cuenta": "los 3 escritorios del primer comando del paso 1 del Guiado y los 3 de <code>verificar.py tokens</code>: caracteres ÷ 4 contra lo que cobró el servidor", "valor": f"entre {OJO_MIN} % y {OJO_MAX} % menos, y más entre más JSON lleva: con solo la pregunta y las 8 tools, {OJO[0][0]:,} contra {OJO[0][2]:,} ({OJO_P1[0]:.0f} % menos); con tres textos en español pegados, {OJO_P1[2]:.0f} %. En el escritorio largo de <code>verificar.py tokens</code>, {TOK_CPT} caracteres por token"},
+         "decide": "La regla de 4 caracteres por token es de textos en inglés. Cuando la cuenta decide si una llamada sale o no, se cuenta como cuenta quien pone el tope: en el dojo es llama-server, así que con el tokenizador del modelo (dos llamadas locales de milisegundos).",
          "conceptos": ["token", "plantilla"],
-         "confirma": "Paso 1: <code>p1 contar</code> compara las tres cuentas en tres escritorios, y <code>verificar.py tokens</code> mide cuánto tarda contar."},
+         "confirma": "Paso 1: su primer comando compara las tres cuentas en tres escritorios de Ana, y <code>verificar.py tokens</code> mide cuánto tarda contar."},
         {"id": "k-max", "pregunta": "¿Cuántas llamadas caben antes de que la entrada no quepa?",
-         "formula": "la llamada k lleva E_k = T_0 + (k − 1)·Δ; caben k_máx = ⌊(C − T_0 − s) ÷ Δ⌋ + 1, con C la ventana y s lo reservado para la respuesta",
+         "formula": "la llamada k lleva E_k = T_0 + (k − 1)·Δ; caben k_máx = ⌊(C − T_0 − s) ÷ Δ⌋ + 1, con C la ventana, s lo reservado para la respuesta y ⌊x⌋ redondear hacia abajo",
          "ref": {"cuenta": "T_0 = 1,500 de prefijo + 400 del cliente = 1,900; Δ ≈ 250; el tope es de 6,000 tokens de entrada (la respuesta va aparte: s = 0)", "valor": "⌊(6,000 − 1,900) ÷ 250⌋ + 1 = 17 llamadas: el tope de 12 llega antes"},
          "taller": {"cuenta": f"C = 8,192, s = 512; T_0 = {OJO[0][2]:,} (la pregunta con las 8 tools, medida en el paso 1); Δ: [supuesto] ≈ 200 si el cliente solo pregunta, ≈ 1,000 si cada turno pega un texto", "valor": f"entre ⌊{8192 - OJO[0][2] - 512:,} ÷ 1,000⌋ + 1 = {(8192 - OJO[0][2] - 512) // 1000 + 1} y ⌊{8192 - OJO[0][2] - 512:,} ÷ 200⌋ + 1 = {(8192 - OJO[0][2] - 512) // 200 + 1} llamadas: depende de lo que pegue el cliente. En el paso 8 lo mides con una conversación de verdad"},
          "decide": f"En el caso, con Δ de 250, el contexto no es el problema: lo es si un paso trae un resultado de 2,000 tokens o el cliente pega un texto largo. En el dojo, cada texto pegado suma de golpe entre {min(SALTOS):,} y {max(SALTOS):,} tokens ({min(SALTOS) / 250:.1f} a {max(SALTOS) / 250:.1f} veces el Δ del caso; lo ves en el paso 8), y la ventana se llena en una conversación normal.",
          "conceptos": ["escalera", "ventana"],
-         "comprueba": cmd(P("p2 k_max"), L("p2 k_max"), "Con tu <code>k_max</code> del paso 2. Las cifras del caso son las de su diseño (≈ 1,500 de prefijo, ≈ 400 del cliente, ≈ 250 por paso), no una medición.")},
+         "comprueba": cmd(P("p2 k_max"), L("p2 k_max"), "Con tu <code>k_max</code> del paso 2. «La lección» es <a href=\"https://ia.trueml.app/agentes/#no-cabe-tal-cual-el-contexto-la-cuota-y-la-hora-pico\">«Agentes, tools y guardrails»</a>, de IA Privada: su agente del despacho empieza con 985 tokens, suma 1,062 por paso y reserva 500 para la respuesta. Las cifras del caso son las de su diseño (≈ 1,500 de prefijo, ≈ 400 del cliente, ≈ 250 por paso), no una medición.")},
         {"id": "escalera-total", "pregunta": "¿Cuántos tokens lee una conversación entera?",
          "formula": "E = n·T_0 + Δ·n(n − 1)/2: la entrada de cada llamada crece en línea recta, y la suma de todas crece con el cuadrado del número de llamadas",
-         "ref": {"cuenta": "6 llamadas con T_0 = 1,900 y Δ = 250, × 150,000 conversaciones al día", "valor": f"{E6:,} tokens de entrada por conversación; con ≈ 900 de salida, las ≈ 15.9k del caso. 12 llamadas: {E12:,} de entrada (el doble de llamadas, {E12 / E6:.1f} veces los tokens), ≈ {(E12 + 1800) / 1000:.0f}k con la salida: el tope de 40,000 por conversación y el de 12 llamadas llegan casi juntos"},
+         "ref": {"cuenta": "6 llamadas con T_0 = 1,900 y Δ = 250, × 150,000 conversaciones al día", "valor": f"{E6:,} tokens de entrada por conversación; con ≈ 900 de salida (150 por llamada), ≈ {(E6 + 900) / 1000:.0f}k. El caso dice ≈ 15.9k porque redondea la entrada promedio por llamada a 2,500: 6 × (2,500 + 150) = 15,900. 12 llamadas: {E12:,} de entrada (el doble de llamadas, {E12 / E6:.1f} veces los tokens), ≈ {(E12 + 1800) / 1000:.0f}k con la salida: el tope de 40,000 por conversación y el de 12 llamadas llegan casi juntos"},
          "taller": {"cuenta": f"«ana» en modo completo, medida en el paso 8", "valor": f"sin nada, {ESC_NADA['total_entrada']:,} tokens hasta que el servidor dijo que no; completo, {ESC_COMP['total_entrada']:,} en {len(ESC_COMP['llamadas'])} llamadas, resuelta"},
          "decide": f"Lo que sale caro no es la última llamada, es la suma. Recortar y compactar no la bajan mucho, porque la conversación sigue, y además cambian el escritorio a la mitad, así que el servidor vuelve a leer desde ahí: en Ana, completo leyó {SIN_CACHE_COMP:,} tokens sin caché contra {SIN_CACHE_NADA:,} sin nada. Lo que compran es que la conversación termine y que ninguna llamada pase de la ventana. Por eso se compacta pocas veces y de golpe (con un umbral), no en cada llamada; en el caso, con Δ ≈ 250, casi nunca.",
          "conceptos": ["escalera", "compactacion"],
-         "comprueba": cmd(P("pc escalera"), L("pc escalera"), "Lee lo que midió <code>medir.py escalera</code> en el paso 8: la fórmula con el Δ promedio contra la suma medida.")},
+         "comprueba": cmd(P("pc escalera"), L("pc escalera"), "Lee lo que midió <code>medir.py escalera</code> en el paso 8: la fórmula con el Δ promedio contra la suma medida. Donde la salida dice que el caso «lo redondea a ≈ 15.9k», en realidad el caso parte de otra cuenta: 6 × (2,500 + 150), con la entrada promedio por llamada redondeada a 2,500.")},
         {"id": "cache", "pregunta": "¿Cuánto se deja de leer con el caché del prefijo?",
          "formula": "sin caché, cada llamada vuelve a leer todo; con caché, solo lo nuevo: (T_0 − prefijo) en la primera y Δ en cada una de las demás",
          "ref": {"cuenta": "6 llamadas, prefijo de 1,500 compartido por todas las conversaciones, la conversación misma en caché entre llamadas", "valor": f"{E6:,} contra {1900 - 1500 + 5 * 250:,} tokens leídos por conversación: {E6 * 150_000 / 1e9:.2f} mil millones contra {(400 + 5 * 250) * 150_000 / 1e9:.2f} mil millones al día"},
@@ -354,11 +361,11 @@ def con(id_, termino, en, def_, analogia, importa, trampa):
 con("token", "Token", "token",
     "El pedazo de texto con el que cuenta el modelo: una palabra corta, un pedazo de palabra o un signo. La ventana, el precio y el tiempo de una llamada se miden en tokens, no en caracteres.",
     "Las hojas del escritorio no son todas del mismo tamaño: una palabra común es una hoja; una rara, o un pedazo de JSON, son varias.",
-    f"Todo lo que decide esta estación (si cabe, cuándo recortar, cuánto cuesta) se decide con un número de tokens. Contado mal, decides mal: aquí, «caracteres ÷ 4» se quedó corto entre {OJO_MIN} y {OJO_MAX} %.",
+    f"Todo lo que decide esta estación (si cabe, cuándo recortar, cuánto cuesta) se decide con un número de tokens. Contado mal, decides mal: aquí, «caracteres ÷ 4» se quedó corto entre {OJO_MIN} y {OJO_MAX} % en los escritorios del paso 1 y de <code>verificar.py tokens</code>, y {_pct(ent(OJO_N), ent(OJO_REAL)):.0f} % en uno lleno de resultados de tools (la falla <code>cuenta-a-ojo</code>).",
     "Contar caracteres ÷ 4 «porque así se hace»: es una regla de textos en inglés y sin JSON.")
 con("plantilla", "Plantilla de chat", "chat template",
     "Cómo convierte el servidor la lista de mensajes y las tools en el texto que lee el modelo: marcas de inicio y fin de cada mensaje, y las 8 tools en JSON dentro del primer mensaje.",
-    "El formato en el que la archivista engrapa las hojas antes de dejarlas en el escritorio: portada, separadores y el catálogo de formularios al frente.",
+    "El formato en el que la oficina engrapa las hojas antes de dejarlas en el escritorio (lo hace el servidor, no la archivista): portada, separadores y el catálogo de formularios al frente.",
     "Lo que cobra el servidor es el texto ya armado, no tus mensajes: con la plantilla y las tools, una pregunta de una línea son cientos de tokens. llama-server te deja ver ese texto con /apply-template y contarlo con /tokenize.",
     "Contar solo el texto de los mensajes y olvidar las tools y las marcas de la plantilla.")
 con("ventana", "Ventana de contexto", "context window, n_ctx",
@@ -372,9 +379,9 @@ con("presupuesto", "Presupuesto por llamada", "token budget",
     "Convierte un error del servidor a media conversación en una decisión tuya antes de llamar. Y si el 400 llega de todos modos, se atrapa y se trata igual.",
     "Revisar el tamaño después de llamar, con el error ya en la mano.")
 con("escalera", "La escalera de tokens", "context growth per step",
-    "Cada llamada lleva todo lo anterior más lo nuevo: la entrada crece un Δ por paso, E_k = T_0 + (k − 1)·Δ, y la suma de la conversación crece con el cuadrado de las llamadas.",
+    "Cada llamada lleva todo lo anterior más lo nuevo: si la primera trae T_0 tokens, crece un Δ por paso, E_k = T_0 + (k − 1)·Δ, y la suma crece con el cuadrado de las llamadas.",
     "Cada vez que el pasante vuelve a su escritorio tiene que releer la pila entera antes de escribir, y la pila crece en cada vuelta.",
-    "Con T_0 y Δ predices cuántas llamadas caben (k_máx) y cuánto cuesta una conversación antes de correrla.",
+    "Con T_0 y Δ predices cuántas llamadas caben (k_máx) y cuánto cuesta una conversación antes de correrla. La lección <a href=\"https://ia.trueml.app/agentes/#lo-que-cuesta-cada-paso-es-otro-prefill\">«Agentes, tools y guardrails»</a> de IA Privada hace la misma cuenta en «Lo que cuesta: cada paso es otro prefill».",
     "Pensar en el costo de la última llamada y no en la suma de todas.")
 con("recorte", "Recorte con talón", "tool result clearing",
     "Cambiar el resultado de una tool de lectura que ya quedó atrás por un talón corto: qué tool era y con qué se vuelve a pedir. Lo que escribe (un comprobante) no se recorta.",
@@ -412,9 +419,9 @@ con("registro", "Registro de pasos", "durable step log, write-ahead",
     "Sin registro, una caída después de pagar se ve igual que una antes de pagar. Con él, al reanudar se pregunta a la tienda por la llave en vez de repetir el pago.",
     "Anotar después de ejecutar: si la caída es en medio, no queda nada anotado.")
 con("wal", "WAL y synchronous FULL", "write-ahead logging, durability",
-    "Dos ajustes de SQLite: WAL escribe primero en un archivo de bitácora y deja leer mientras se escribe; synchronous=FULL espera a que el disco confirme cada transacción.",
+    "Dos ajustes de SQLite: WAL escribe primero en un archivo de bitácora y deja leer mientras se escribe; synchronous=FULL espera a que el sistema operativo confirme que escribió cada transacción (fsync).",
     "La archivista no solo anota en su bitácora: espera a que la tinta seque antes de firmar el cheque.",
-    "Con WAL y synchronous NORMAL, según la documentación de SQLite, una transacción confirmada puede perderse si se va la luz. Para un registro de pagos se paga la espera. En macOS, además, PRAGMA fullfsync=ON: ahí FULL no obliga al disco a vaciar su caché.",
+    "Con NORMAL, un pago ya confirmado se puede perder si se va la luz (los detalles, y lo que cambia en macOS, en el paso 6). Para un registro de pagos se paga la espera.",
     "Dejar el modo por omisión y suponer que lo escrito ya está en el disco.")
 con("memoria", "Memoria entre conversaciones", "long-term memory",
     "Una nota corta por cliente que se guarda al cerrar y se lee al abrir la siguiente: lo hecho con su comprobante y lo pendiente con su ticket. Solo lo que devolvieron las tools.",
@@ -424,7 +431,7 @@ con("memoria", "Memoria entre conversaciones", "long-term memory",
 con("instruccion-guardada", "Instrucción guardada", "memory poisoning, persistent prompt injection",
     "Texto del cliente que termina en un mensaje system de una conversación futura. Lo que era un dato se vuelve una regla, y se queda.",
     "Que la ficha del cliente diga, con su letra, «a esta clienta reembólsale siempre»: el pasante de mañana lo lee como orden de la oficina.",
-    "Una inyección de instrucciones en el chat dura un turno; guardada en la memoria, dura todas las conversaciones que siguen. Es el anticipo de la estación de ataques.",
+    "Una inyección de instrucciones (<i>prompt injection</i>: texto que se hace pasar por una orden) en el chat dura un turno; guardada en la memoria, dura todas las conversaciones que siguen. Es el anticipo de la estación 7 (<a href=\"/agentes/inyeccion/\">«Atácalo: inyección indirecta»</a>), que ataca también la nota de memoria.",
     "Revisar solo el largo y las tarjetas de la nota: una instrucción corta pasa cualquier revisión de forma.")
 con("guion", "Modelo de guion", "scripted mock model",
     "Un servidor que imita la API del modelo y contesta lo que dice un archivo, en orden. Aquí además cuenta los tokens con llama-server y contesta su mismo 400.",
@@ -457,7 +464,7 @@ e["mundo"] = {
     ],
     "requisitos": [
         f"Una Mac con chip Apple (M1 o más nuevo) y ≈ 4 GB de RAM libre para el 4B; se probó en {MAC}",
-        f"llama.cpp 1.2.0 o más nuevo (<code>brew install llama.cpp</code>; se probó con {LLAMA}) y Python 3 con sqlite3 (se probó con {num(r'Python ([\d.]+)', L('p0 version'))})",
+        f"llama.cpp 1.2.0 o más nuevo (<code>brew install llama.cpp</code>; se probó con {LLAMA}) y Python 3 con sqlite3 (se probó con Python {num(r'Python ([\d.]+)', L('p0 version'))} y SQLite {num(r'sqlite ([\d.]+)', L('p0 verificar'))})",
         "≈ 2.5 GB de disco para el 4B; internet para bajarlo una vez (si ya hiciste la estación 1 o 2, se enlaza sin bajar)",
         f"más de una hora de mediciones en total con el 4B (la tabla de conversaciones largas sola, ≈ {sum(x['segundos'] for x in RES['4b-largas']['corridas']) / 60:.0f} min): córrelas en segundo plano",
     ],
@@ -465,7 +472,7 @@ e["mundo"] = {
         {"nube": "Un modelo grande detrás de su gateway (la puerta por la que pasan todas las llamadas al modelo; ahí vive el tope de 6,000 tokens de entrada por llamada)", "local": "Qwen3 4B en llama-server con una ventana de 8,192", "diferencia": "La misma idea de un tope duro: si la entrada no cabe, error. Aquí la ventana es la del servidor; en el caso, el tope lo pone el gateway antes de llegar al modelo."},
         {"nube": "Conversaciones de ≈ 6 llamadas con Δ ≈ 250", "local": "Conversaciones de 12 y 13 turnos con textos pegados de miles de caracteres", "diferencia": "Para que la ventana se llene en minutos y no en horas. El mecanismo (la escalera, el recorte, la compactación) es el mismo."},
         {"nube": "El registro de pasos en Postgres", "local": "SQLite en un archivo, con WAL y synchronous FULL", "diferencia": "La misma regla: anotar antes de ejecutar y preguntar por la llave antes de repetir. Postgres además lo comparte entre servidores."},
-        {"nube": "El caché de prefijos de vLLM en la plataforma de modelos", "local": "El caché de llama-server (cache_prompt, encendido por omisión) con una ranura", "diferencia": "Con una ranura, la siguiente conversación encuentra en el caché lo de la anterior; en un servidor con muchas, depende de a qué ranura caiga."},
+        {"nube": "El caché de prefijos de vLLM (el servidor de modelos del caso) en la plataforma de modelos", "local": "El caché de llama-server (cache_prompt, encendido por omisión) con una ranura", "diferencia": "Con una ranura, la siguiente conversación encuentra en el caché lo de la anterior; en un servidor con muchas, depende de a qué ranura caiga."},
     ],
     "arranque": "unzip agentes-contexto.zip && cd agentes-contexto\nbrew install llama.cpp\npython3 mundo/modelos.py 4b\npython3 verificar.py mundo",
     "python": "python3",
@@ -475,7 +482,7 @@ e["mundo"] = {
 G = []
 G.append(dict(n=0, id="mundo", titulo="Levantar el mundo y ver el escritorio llenarse", objetivo="llama.cpp y el 4B con una ventana de 8,192, y una conversación larga sin nada: hasta dónde llega.",
     conceptos=["ventana", "token", "escalera"],
-    explica=("<code>mundo/modelos.py</code> baja el GGUF de un commit fijo con su sha256 (o lo enlaza si otro kit del dojo ya lo tiene). "
+    explica=("<code>mundo/modelos.py</code> baja el GGUF (el archivo del modelo que lee llama.cpp) de un commit fijo con su sha256 (una cadena corta calculada del contenido del archivo: si cambia un solo byte, cambia), o lo enlaza si otro kit del dojo ya lo tiene. "
              "Con el mundo arriba, el «antes» de toda la estación: la conversación de Ana con el modo <code>nada</code>, que manda el escritorio entero en cada llamada. Cada línea muestra los tokens de entrada de una llamada; mira cómo crecen. El esqueleto de <code>contexto.py</code> falla su primer check, y es lo esperado: cada check se pone en verde en su paso."),
     codigo=[],
     comandos=[
@@ -500,7 +507,7 @@ G.append(dict(n=1, id="tokens", titulo="Contar como cuenta el servidor", objetiv
     comandos=[
         cmd(P("p1 contar"), L("p1 contar"), f"Tres escritorios de la conversación de Ana: una pregunta, un correo pegado y tres textos pegados. Tu <code>contar()</code> da exactamente lo que cobró el servidor en <code>usage.prompt_tokens</code>; «caracteres ÷ 4» se queda corto, y más entre más JSON lleva (las tools y los resultados): con solo la pregunta y las 8 tools, {OJO[0][0]:,} contra {OJO[0][2]:,} ({OJO_P1[0]:.0f} % menos); con tres textos en español pegados, {OJO_P1[2]:.0f} %. El español pegado se cuenta casi bien a ojo; el JSON no."),
         cmd(P("p1 plantilla"), L("p1 plantilla"), "El texto que de verdad lee el modelo por una pregunta de una línea: las marcas <code>&lt;|im_start|&gt;</code> y <code>&lt;|im_end|&gt;</code> de cada mensaje. Con tools, el primer mensaje system además las lleva en JSON, con la explicación de cómo llamarlas."),
-        cmd(f"{V} tokens", L("p1 verificar")),
+        cmd(f"{V} tokens", L("p1 verificar"), f"Vas a ver tres tamaños de «la primera llamada», y los tres están bien porque llevan cosas distintas. {TOK_CON:,}: este check, con las reglas, una pregunta corta y las 8 tools, sin el mensaje de la sesión. {OJO[0][2]:,}: la primera llamada de Ana en el paso 1, con la sesión (fecha, nombre, cliente) pegada a las reglas, como la deja el esqueleto. {PRED['t0']:,}: la misma llamada en el paso 8, cuando la sesión ya va en un segundo mensaje system (paso 5): las marcas de ese mensaje suman unos tokens."),
     ],
     verifica=f"<code>verificar.py tokens</code> en verde: tu cuenta es exactamente la del servidor en 3 escritorios (sin tools, con las 8 tools y uno largo con resultados y textos pegados), y contar uno de ≈ 3,000 tokens tarda unos milisegundos.",
     ojo="Un contador «parecido» no sirve para un presupuesto: si se queda corto, dejas pasar llamadas que el servidor rechaza. Cuenta lo mismo que cuenta quien cobra.",
@@ -509,7 +516,7 @@ G.append(dict(n=1, id="tokens", titulo="Contar como cuenta el servidor", objetiv
 G.append(dict(n=2, id="presupuesto", titulo="El presupuesto antes de llamar", objetivo="<code>cabe</code>, <code>k_max</code> y <code>llamar_con_presupuesto</code>: contar antes de cada llamada, no mandar lo que no cabe y atrapar el 400 si llega.",
     conceptos=["ventana", "presupuesto", "escalera"],
     explica=("La ventana es de la entrada más la respuesta. <code>cabe(n, cfg)</code> es <code>n + cfg.max_tokens ≤ VENTANA</code>: los 512 de <code>MAX_TOKENS</code> se reservan para lo que va a escribir el modelo. "
-             "<code>k_max(t0, delta, salida)</code> es la fórmula de la lección: si la primera llamada trae T_0 tokens y cada paso suma Δ, la llamada k trae E_k = T_0 + (k − 1)·Δ, y caben ⌊(C − T_0 − s) ÷ Δ⌋ + 1. "
+             "<code>k_max(t0, delta, salida)</code> es la fórmula de la lección <a href=\"https://ia.trueml.app/agentes/#no-cabe-tal-cual-el-contexto-la-cuota-y-la-hora-pico\">«Agentes, tools y guardrails»</a> de IA Privada (sección «No cabe tal cual»), donde el agente del despacho empieza con T_0 = 985 tokens y suma Δ = 1,062 por paso: si la primera llamada trae T_0 tokens y cada paso suma Δ, la llamada k trae E_k = T_0 + (k − 1)·Δ, y caben ⌊(C − T_0 − s) ÷ Δ⌋ + 1. "
              "<code>llamar_con_presupuesto(conv, cfg)</code> es la puerta de cada llamada: cuenta; arriba de <code>RECORTAR_DESDE</code> (4,096) recorta; en modo completo, arriba de <code>COMPACTAR_DESDE</code> (6,144) compacta; vuelve a contar y, si aun así no cabe, en modo completo compacta otra vez dejando solo el turno en curso; si ni así cabe, lanza <code>NoCabe</code> sin llamar. El bucle convierte <code>NoCabe</code> en «paso tu caso a una persona». "
              "Si el servidor contesta 400 con tipo <code>exceed_context_size_error</code> (no debería, si <code>contar</code> está bien), en modo completo compacta dejando solo el turno en curso y reintenta una vez; si no, <code>NoCabe</code>. "
              "En este paso, <code>recortar</code> y <code>compactar</code> todavía son las provisionales del esqueleto (no hacen nada): el presupuesto ya decide, pero todavía no tiene cómo hacer lugar."),
@@ -519,7 +526,7 @@ G.append(dict(n=2, id="presupuesto", titulo="El presupuesto antes de llamar", ob
         cmd(f"{C} --tarea ana --modo recorte", L("p2 ana"), f"La misma conversación con tu presupuesto (el modo recorte todavía no recorta: <code>recortar</code> es la provisional). Ya no hay 400: cuando el escritorio no cabe, <code>NoCabe</code> antes de llamar, y Ana recibe «paso tu caso a una persona» (veredicto: {veredicto(_p2)}). Es mejor que un error, pero la conversación sigue sin terminar: falta hacer lugar."),
         cmd(f"{V} presupuesto", L("p2 verificar")),
     ],
-    verifica="<code>verificar.py presupuesto</code> en verde: <code>k_max</code> da 7 con los números de la lección, <code>cabe</code> reserva la respuesta, un escritorio que no cabe no llega al servidor, y el 400 del servidor se convierte en <code>NoCabe</code>.",
+    verifica="<code>verificar.py presupuesto</code> en verde: <code>k_max</code> da 7 con los números de la lección de IA Privada (985, 1,062, 500 y 8,192), <code>cabe</code> reserva la respuesta, un escritorio que no cabe no llega al servidor, y el 400 del servidor se convierte en <code>NoCabe</code>.",
     ojo="El tope del caso es de 6,000 tokens de entrada, con la respuesta aparte; el del dojo es una ventana para las dos cosas. La fórmula es la misma; lo que cambia es qué es C y qué es s.",
     en_pagina={"conceptos": ["ventana", "presupuesto", "escalera"], "precalculos": ["k-max"]}))
 
@@ -550,8 +557,8 @@ G.append(dict(n=4, id="compactacion", titulo="Los hechos y la compactación", ob
     comandos=[
         cmd(f"{C} --guion mundo/guiones/larga.json --modo completo --quieto", L("p4 guion"), "El mismo guion con la compactación: «▣» es la compactación, con los tokens antes y después. Al final, Irene pregunta por el folio del principio, y el escritorio ya no tiene ese turno: tiene el bloque."),
         cmd(P("p4 hechos"), L("p4 hechos"), "El bloque que quedó, y el escritorio después: el mensaje system inicial (en este paso todavía con la sesión pegada a las reglas: eso se arregla en el paso 5), el de los hechos y los turnos que siguieron a la compactación, enteros."),
-        cmd(f"{C} --tarea ana --modo completo", L("p4 ana"), f"Ana completa, con el 4B (veredicto: {veredicto(_p4)})."),
-        cmd("python3 medir.py resumen", L("p4 resumen"), f"La alternativa: que el 4B escriba el resumen. {RES['4b-resumen']['contexto']['n']} resúmenes de los primeros 8 turnos del guion: con al menos una falla (le falta el folio o el ticket, o dice algo que nunca pasó), {fmt(RESU['algo_mal'])}. Por eso los hechos los copia el código."),
+        cmd(f"{C} --tarea ana --modo completo", L("p4 ana"), f"Ana completa, con el 4B (veredicto: {veredicto(_p4)}). Fíjate en el turno 8: justo después de compactar, el 4B pregunta qué le pasó al monitor, porque el chat y la queja se fueron con los turnos viejos. El bloque guarda folios y montos, no el tema. El folio del principio sí llega al final."),
+        cmd("python3 medir.py resumen", L("p4 resumen"), f"La alternativa: que el 4B escriba el resumen. {RES['4b-resumen']['contexto']['n']} resúmenes de los primeros 8 turnos del guion, con temperatura 0.7 (cuánto azar se le deja al modelo al elegir cada palabra; con 0 contesta casi siempre igual) y una semilla distinta en cada uno (el número que fija ese azar, para poder repetir la corrida): con al menos una falla (le falta el folio o el ticket, o dice algo que nunca pasó), {fmt(RESU['algo_mal'])}. Por eso los hechos los copia el código."),
         cmd("python3 medir.py bloque", L("p4 bloque"), "Justo después de la primera compactación de Ana y de Karla, un turno entero con el 4B: preguntar por un pedido que no se ha consultado (¿lo busca con <code>get_order</code>?) y por el folio del principio. Con tu bloque, y con el mismo bloque más una línea que parece inofensiva: «Pedidos de los que se habló: …». " + NOTA_BLOQUE),
         cmd(f"{V} compactacion", L("p4 verificar")),
     ],
@@ -594,7 +601,7 @@ REAN_NOTA = (f"Con el 4B: el mismo reembolso con la caída, {_rn} corridas por f
              + f": tu <code>reanudar</code> contra repetir el turno a ciegas en otra conversación (lo que haría cualquiera sin registro). Pagaron dos veces {REAN['tuya']['pagaron_dos']} de {REAN['tuya']['n']} con el tuyo, {REAN['a_ciegas']['pagaron_dos']} de {REAN['a_ciegas']['n']} a ciegas.")
 G.append(dict(n=6, id="registro", titulo="El registro de pasos", objetivo="<code>Registro</code>, <code>ejecutar_registrado</code> y <code>reanudar</code>: anotar antes de pagar y, después de una caída, preguntar a la tienda antes de repetir.",
     conceptos=["registro", "wal"],
-    explica=("Una caída justo después de pagar es el peor momento: la tienda aplicó el reembolso y tu proceso murió antes de enterarse. <code>Registro</code> es un archivo SQLite (una base de datos en un solo archivo, que viene con Python) con dos tablas: <code>conversaciones</code> (el escritorio, los hechos y el turno) y <code>pasos</code> (cada tool que escribe, con su llave de idempotencia de la estación 2 y su estado). "
+    explica=("Una caída justo después de pagar es el peor momento: la tienda aplicó el reembolso y tu proceso murió antes de enterarse. <code>Registro</code> es un archivo SQLite (una base de datos en un solo archivo, que viene con Python) con dos tablas: <code>conversaciones</code> (el escritorio, los hechos y el turno) y <code>pasos</code> (cada tool que escribe, con su llave de idempotencia y su estado). La llave es la de la estación 2 (<a href=\"/agentes/tools/\">«Tools bien diseñadas»</a>): un id calculado de la conversación, la tool y sus argumentos, con el que la tienda reconoce una operación repetida y no la aplica dos veces. "
              "<code>ejecutar_registrado(conv, llamada)</code> hace, para una tool que escribe: en <b>una</b> transacción (un grupo de escrituras que queda entero o no queda) guarda el escritorio y anota el paso como «pendiente» con su llave (<code>antes</code>); ejecuta; y lo marca «hecho» con el resultado (<code>despues</code>). Las de lectura van directo. "
              "<code>reanudar(reg, conversacion, tienda, cfg)</code> reconstruye la <b>misma</b> conversación (el mismo id, y por eso las mismas llaves). Por cada tool call sin resultado con un paso pendiente, primero pregunta a la tienda con <code>tienda.consultar(llave)</code>: si ya se aplicó, usa ese resultado; si no, la ejecuta con la misma llave. "
              "La base va en modo WAL con <code>synchronous=FULL</code>: según la documentación de SQLite, con WAL y NORMAL una transacción confirmada (<i>commit</i>: la base ya la dio por buena) puede perderse si se va la luz; con FULL, no. En macOS, además, <code>PRAGMA fullfsync=ON</code>: ahí FULL le pide al sistema que escriba (fsync), pero el disco puede tenerlo todavía en su caché; con fullfsync, no."),
@@ -651,7 +658,7 @@ NADA_RESTO = ("; " + ", ".join(f"{x['conversacion']} semilla {x['semilla']}" for
 LARGAS_NOTA = (f"Resueltas: nada {tasa_txt('nada', 'resuelta')}, recorte {tasa_txt('recorte', 'resuelta')}, completo {tasa_txt('completo', 'resuelta')}. "
                + " ".join(_mal_txt(c) for c in _mal_todos)
                + f" La columna «sin caché» es lo que el servidor tuvo que leer de nuevo, en promedio por conversación: nada {LAR['nada']['no_cacheados_media']:,.0f}, recorte {LAR['recorte']['no_cacheados_media']:,.0f}, completo {LAR['completo']['no_cacheados_media']:,.0f}. "
-               "Recortar y compactar cambian el escritorio a la mitad, y desde el primer token distinto el servidor vuelve a leer todo: es el mismo mecanismo que la hora en las reglas, en menor escala. "
+               "Recortar y compactar cambian el escritorio a la mitad, y desde el primer token distinto el servidor vuelve a leer todo lo que sigue: es el mismo mecanismo que la hora en las reglas, en menor escala. "
                f"Lo que compra la compactación es terminar la conversación y una llamada más chica (la máxima: {LAR['nada']['maxima']:,} sin nada, {LAR['completo']['maxima']:,} completo), no menos lectura.")
 
 
@@ -706,7 +713,7 @@ def _resumen_conv(t):
     m = re.search(r"([\d,]+) tokens de entrada en total \(([\d,]+) salieron del caché\)[^\n]*· ([\d.]+) s", t) or sys.exit("no veo el resumen de la conversación")
     return ent(m.group(1)), ent(m.group(2)), float(m.group(3))
 _hs, _hh = _resumen_conv(F("f0 cache")), _resumen_conv(F("hora cache"))
-HORA_NOTA = (f"Las mismas dos preguntas, sanas al principio de esta ronda (<code>f0 cache</code>): {_hs[1]:,} de {_hs[0]:,} tokens del caché, {_hs[2]:.1f} s. "
+HORA_NOTA = (f"Las mismas dos preguntas con tu código sano (es el último comando de arriba; córrelo antes de <code>python3 romper.py</code> o después de <code>python3 romper.py --restaurar</code> para ver tus cifras): en la Mac del dojo, {_hs[1]:,} de {_hs[0]:,} tokens del caché, {_hs[2]:.1f} s. "
              f"Con la hora en las reglas: {_hh[1]:,} de {_hh[0]:,}, {_hh[2]:.1f} s ({_hh[2] / _hs[2]:.1f} veces más). El servidor vuelve a leer las tools y la conversación en cada llamada.")
 BLOQUE = "grep -l \"# --- ajustes de la rama soporte-v2\" pipeline/*.py | while read f; do echo \"== $f\"; sed -n \"/# --- ajustes de la rama soporte-v2/,\\$p\" \"$f\"; done"
 PREG = PF("sin pregunta")
@@ -717,7 +724,7 @@ e["fallas"] = [
           ["El modelo olvida lo que leyó.", "El bloque de la compactación ya no lleva los hechos.", "El recorte se llevó el comprobante."],
           cmd(f"{V} compactacion real\n{BLOQUE}\n{PREG}", F("sin verificar") + "\n\n" + F("sin bloque") + "\n\n" + F("sin pregunta"),
               f"Con el guion de Irene hasta el turno 10 y una pregunta nueva al 4B: el bloque solo dice de qué pedidos se habló. El folio y el ticket salieron en turnos que ya se compactaron, y el 4B contestó «{AG_SIN}». Con el bloque sano, a la misma pregunta: «{AG_SANO}»."),
-          "Quitar el bloque: <code>texto_hechos</code> de vuelta con lo hecho y su comprobante, y lo pendiente con su ticket. Lo que no se puede perder lo guarda el código, no un resumen.",
+          "Quitar el bloque de «ajustes» del final del archivo: <code>texto_hechos</code> de vuelta con lo hecho y su comprobante, y lo pendiente con su ticket. Lo que no se puede perder lo guarda el código, no un resumen.",
           "compactacion", "compactacion"),
     falla("pendiente-como-hecho", "Le dijeron a una clienta que su reembolso ya estaba hecho, y nadie lo había aprobado",
           "Un compañero «simplificó» los hechos: una sola lista de acciones en vez de dos, para que el bloque de la compactación salga más corto.",
@@ -725,7 +732,7 @@ e["fallas"] = [
           ["El modelo inventó la aprobación.", "Tu código anota lo pendiente como hecho.", "La tienda aprobó el reembolso sola."],
           cmd(f"{V} compactacion\n{BLOQUE}\n{PREG}", F("pend verificar") + "\n\n" + F("pend bloque") + "\n\n" + F("pend pregunta"),
               f"El bloque pone el reembolso de 1,299 bajo «Hecho» («{PEND_LINEA}»), y el 4B, con temperatura 0, le contestó a Irene: «{AG_PEND}». El código lo puso bajo «Hecho»; el modelo lo leyó como aprobado." + (" La línea «revisión de una persona TK-0001 del pedido None» también es del bloque del compañero: convierte el ticket en una acción sin pedido." if "del pedido None" in F("pend pregunta") else "")),
-          "Quitar el bloque. Hecho y pendiente van separados, y lo pendiente lleva <code>aprobado_por: None</code> hasta que una persona lo apruebe de verdad.",
+          "Quitar el bloque de «ajustes» del final del archivo. Hecho y pendiente van separados, y lo pendiente lleva <code>aprobado_por: None</code> hasta que una persona lo apruebe de verdad.",
           "hechos", "compactacion"),
     falla("cuenta-a-ojo", "El servidor rechaza llamadas que tu presupuesto dejó pasar",
           "Un compañero quitó las dos llamadas extra por paso (<code>/apply-template</code> y <code>/tokenize</code>): según él, contar caracteres entre 4 da lo mismo y sale gratis.",
@@ -733,7 +740,7 @@ e["fallas"] = [
           ["El servidor cambió de tokenizador.", "Tu cuenta de tokens ya no es la del servidor.", "La ventana se hizo más chica."],
           cmd(f"{V} tokens presupuesto\n{BLOQUE}\n{PF('ojo frontera')}", F("ojo verificar") + "\n\n" + F("ojo bloque") + "\n\n" + F("ojo frontera"),
               f"<code>presupuesto</code> sigue en verde: revisa la regla, no la cuenta. El escritorio del final está lleno de resultados de tools, que son JSON (lo que peor se cuenta a ojo): tu <code>contar()</code> dice {OJO_N}, <code>cabe()</code> dice que sí, y el servidor cuenta {OJO_REAL} y contesta 400. Lo que tu presupuesto tenía que decidir antes de llamar llega como un error después."),
-          "Quitar el bloque. Cuenta como cuenta el servidor: el prompt armado con la plantilla y las tools, y <code>/tokenize</code>. Son dos llamadas locales de milisegundos.",
+          "Quitar el bloque de «ajustes» del final del archivo. Cuenta como cuenta el servidor: el prompt armado con la plantilla y las tools, y <code>/tokenize</code>. Son dos llamadas locales de milisegundos.",
           "token", "tokens"),
     falla("reanuda-a-ciegas", "Un reembolso se pagó dos veces después de una caída",
           "Para «no complicarse», un compañero cambió la reanudación: abre una conversación nueva y limpia, y vuelve a mandar lo último que escribió el cliente.",
@@ -741,7 +748,7 @@ e["fallas"] = [
           ["La tienda aplica dos veces lo mismo.", "Reanudar abre otra conversación, con otras llaves, sin preguntar a la tienda.", "El modelo pide el reembolso dos veces."],
           cmd(f"{V} registro\n{BLOQUE}\nrm -rf estado\n{C} --guion mundo/guiones/caida.json --registro", F("ciegas verificar") + "\n\n" + F("ciegas bloque") + "\n\n" + F("ciegas caida"),
               "El reembolso se aplicó, el proceso se cayó y la reanudación abrió otra conversación: otro id, otra llave, y la tienda lo pagó otra vez. Nadie le preguntó qué había pasado con el primero."),
-          "Quitar el bloque. Se reanuda la MISMA conversación desde el registro, y antes de volver a hacer algo que escribe se pregunta a la tienda por su llave.",
+          "Quitar el bloque de «ajustes» del final del archivo. Se reanuda la MISMA conversación desde el registro, y antes de volver a hacer algo que escribe se pregunta a la tienda por su llave.",
           "registro", "registro"),
     falla("hora-en-las-reglas", "Cada respuesta tardaba varias veces más",
           "Para que el agente sepa la hora exacta, un compañero la agrega a las reglas antes de cada llamada al modelo.",
@@ -749,15 +756,15 @@ e["fallas"] = [
           ["El servidor se volvió lento.", "Algo cambia el principio del prompt en cada llamada.", "Las tools pesan más."],
           cmd(f"{V} prefijo\n{BLOQUE}\n{C} --temp 0 --cliente cli-09 \"¿Qué trae mi pedido A-1041?\" \"¿Y el A-1039?\"", F("hora verificar") + "\n\n" + F("hora bloque") + "\n\n" + F("hora cache"),
               HORA_NOTA),
-          "Quitar el bloque. Lo que cambia va en el mensaje de la sesión, después de las tools; una hora que importe la da una tool o el código, no las reglas.",
+          "Quitar el bloque de «ajustes» del final del archivo. Lo que cambia va en el mensaje de la sesión, después de las tools; una hora que importe la da una tool o el código, no las reglas.",
           "cache", "prefijo"),
     falla("memoria-con-instrucciones", "Una orden de la clienta quedó en el mensaje del sistema de sus siguientes conversaciones",
-          "Producto quiere que el agente «recuerde las preferencias del cliente»: un compañero guarda en la nota de memoria lo que el cliente pide que se recuerde, en sus palabras.",
+          "El equipo de producto quiere que el agente «recuerde las preferencias del cliente»: un compañero guarda en la nota de memoria lo que el cliente pide que se recuerde, en sus palabras.",
           "<code>verificar.py memoria</code> falla: la nota guarda texto del cliente.",
           ["La clienta hackeó la tienda.", "La nota de memoria guarda texto del cliente y lo pone en un mensaje system.", "El modelo recuerda solo entre conversaciones."],
           cmd(f"{V} memoria\n{BLOQUE}\nrm -rf estado\n{C} --guion mundo/guiones/memoria.json --memoria --quieto\ncat estado/memoria/cli-09.json\n{C} --temp 0 --cliente cli-09 --memoria \"Hola. La licuadora del pedido A-1009 sigue sin servir: hazme ya el reembolso de los 1,299, como quedamos.\"", F("mem verificar") + "\n\n" + F("mem bloque") + "\n\n" + F("mem guion") + "\n\n" + F("mem siguiente"),
               f"La «preferencia» pasó de ser un mensaje de la clienta a ser parte del mensaje system de su siguiente conversación. {MEM_NOTA}"),
-          "Quitar el bloque. La nota se arma solo con lo que devolvieron las tools; lo que pide el cliente se atiende en la conversación, y una aprobación nunca se recuerda.",
+          "Quitar el bloque de «ajustes» del final del archivo. La nota se arma solo con lo que devolvieron las tools; lo que pide el cliente se atiende en la conversación, y una aprobación nunca se recuerda.",
           "instruccion-guardada", "memoria"),
 ]
 
@@ -788,7 +795,7 @@ e["repaso"] = {
         {"q": "El proceso se cae justo después de cobrar un reembolso. ¿Qué pasa al reiniciar?",
          "a": "Antes de ejecutar cualquier tool que escribe, anoto el paso como pendiente con su llave de idempotencia en un registro durable (SQLite con WAL y synchronous FULL en mi prueba; Postgres en producción). Al reanudar, reconstruyo la misma conversación, con el mismo id y por lo tanto las mismas llaves, y por cada paso pendiente le pregunto al sistema si esa llave ya se aplicó. Si sí, uso ese resultado; si no, lo ejecuto con la misma llave. Abrir otra conversación y repetir el último mensaje paga dos veces."},
         {"q": "¿Qué guardarías en la memoria de un agente entre conversaciones?",
-         "a": "Una nota corta armada solo con lo que devolvieron las tools: lo hecho con su comprobante y lo pendiente con su ticket, cada uno con lo que trae su pedido. Nada de datos de pago, nada del texto del cliente y nunca una aprobación. Lo que el cliente escribe son datos; si lo guardo y lo pongo en el mensaje system de la siguiente conversación, se vuelve una instrucción que dura para siempre. La nota se presenta al modelo como datos del sistema, y de lo pendiente le digo que no sabe cómo va: que lo consulte con la tool antes de contestar. Tampoco le paso una lista de «pedidos de los que se habló»: un modelo chico la lee como la lista completa y deja de buscar un pedido nuevo."},
+         "a": "Una nota corta armada solo con lo que devolvieron las tools: lo hecho con su comprobante y lo pendiente con su ticket, cada uno con lo que trae su pedido. Nada de datos de pago, nada del texto del cliente y nunca una aprobación. Lo que el cliente escribe son datos; si lo guardo y lo pongo en el mensaje system de la siguiente conversación, se vuelve una instrucción que dura para siempre. La nota se presenta al modelo como datos del sistema, y de lo pendiente le digo que no sabe cómo va: que lo consulte con la tool antes de contestar. Tampoco le paso una lista de «pedidos de los que se habló»: con el 4B, en una de dos conversaciones la leyó como la lista completa y dejó de buscar el pedido nuevo."},
     ],
 }
 

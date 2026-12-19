@@ -4,7 +4,7 @@
     python3 verificar.py                        # todos
     python3 verificar.py tokens presupuesto     # algunos
 
-Todos necesitan el 4B arriba (python3 mundo/servidor.py arrancar): hasta los que usan el MODELO DE GUION
+Todos menos `mundo` y `medicion` necesitan el 4B arriba (python3 mundo/servidor.py arrancar): hasta los que usan el MODELO DE GUION
 (mundo/guion.py, que contesta siempre lo mismo) le piden a llama-server que cuente los tokens, porque contar bien es
 justo lo que se practica aquí. `real` le hace una pregunta al modelo de verdad, con temperatura 0. `medicion` revisa
 resultados/. No hace falta entorno virtual.

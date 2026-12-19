@@ -24,7 +24,7 @@ python3 mundo/modelos.py 4b      # una vez: ≈ 2.5 GB de Hugging Face, con su s
 python3 verificar.py mundo
 ```
 
-No necesitas Docker, GPU ni entorno virtual: el kit usa solo la biblioteca estándar de Python (con `sqlite3`, que ya viene). Después de bajar el modelo tampoco necesitas internet. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
+No necesitas Docker, rentar GPU (el modelo corre en tu Mac) ni entorno virtual: el kit usa solo la biblioteca estándar de Python (con `sqlite3`, que ya viene). Después de bajar el modelo tampoco necesitas internet. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
 
 ## Qué hay aquí
 

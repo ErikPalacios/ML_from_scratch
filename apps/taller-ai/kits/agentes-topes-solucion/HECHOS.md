@@ -5,7 +5,8 @@ HECHOS, que se escribe solo con esto.
 
 ## OpenTelemetry, convenciones GenAI
 
-- Viven en su propio repositorio (open-telemetry/semantic-conventions-genai). Única versión publicada: **v0.1.0, del
+- Viven en su propio repositorio (open-telemetry/semantic-conventions-genai). Única versión publicada (al 19 de diciembre
+  de 2026, vuelto a consultar en la revisión final): **v0.1.0, del
   21 de noviembre de 2026**. Cada documento lleva la insignia **Development**: pueden cambiar (v0.1.0 ya renombró
   tramos, métricas de tokens y `cache_creation` → `cache_write`).
 - Tramo de una llamada al modelo: nombre `{gen_ai.operation.name} {gen_ai.request.model}` (`chat agente` en el kit),

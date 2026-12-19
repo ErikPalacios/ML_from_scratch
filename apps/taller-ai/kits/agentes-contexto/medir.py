@@ -4,7 +4,7 @@
     python3 medir.py largas            # las 4 conversaciones largas × 2 semillas × 3 modos: ¿se resolvieron?
     python3 medir.py cache             # el caché del prefijo: tu principio fijo contra uno con la hora
     python3 medir.py resumen --n 10    # si el resumen lo escribe el 4B: ¿pierde el folio? ¿inventa algo?
-    python3 medir.py bloque --n 10     # el bloque de la compactación con y sin las palabras del cliente
+    python3 medir.py bloque            # el bloque de la compactación, con y sin la lista de «pedidos de los que se habló» (5 por pregunta)
     python3 medir.py reanudar --n 5    # una caída después de pagar: tu reanudar contra repetir el turno a ciegas
     python3 medir.py --tabla           # todo lo medido, con intervalos
     python3 medir.py --tabla --referencia   # y lo medido en la Mac del dojo (mundo/referencia/)

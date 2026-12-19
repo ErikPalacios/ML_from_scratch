@@ -22,14 +22,5 @@
     }
   },
   "bitacora": [],
-  "verificaciones": [
-    {
-      "fecha": "2026-12-18T19:12:25-06:00",
-      "pasan": [],
-      "fallan": [
-        "mundo",
-        "banco"
-      ]
-    }
-  ]
+  "verificaciones": []
 }

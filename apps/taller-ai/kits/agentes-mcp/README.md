@@ -20,7 +20,7 @@ python3 mundo/servidor.py arrancar 4b
 .venv/bin/python verificar.py mundo
 ```
 
-Necesitas Python 3.11 o más nuevo (lo que pide la documentación de la biblioteca `mcp`). El `python3` que trae macOS (el de las herramientas de Xcode) es 3.9: si `python3 --version` da 3.9 o 3.10, instala uno con `brew install python@3.13` y crea el entorno con `python3.13 -m venv .venv`. Lo único que se instala es `mcp==2.3.0` y sus 27 dependencias, con las versiones fijas de `constraints.txt`, dentro de `.venv/` (que no se sube a git). Lo que importa `mcp` (tu servidor, tu cliente, `verificar.py`, `medir.py`, `romper.py`, `panel.py` y `pipeline/conversar.py --mcp`) se corre con `.venv/bin/python`; lo demás, con `python3`. No necesitas Docker ni GPU. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
+Necesitas Python 3.11 o más nuevo (lo que pide la documentación de la biblioteca `mcp`). El `python3` que trae macOS (el de las herramientas de Xcode) es 3.9: si `python3 --version` da 3.9 o 3.10, instala uno con `brew install python@3.13` y crea el entorno con `python3.13 -m venv .venv`. Lo único que se instala es `mcp==2.3.0` (la versión con la que se probó, diciembre de 2026; una más nueva puede cambiar detalles) y sus 27 dependencias, con las versiones fijas de `constraints.txt`, dentro de `.venv/` (que no se sube a git). Lo que importa `mcp` (tu servidor, tu cliente, `verificar.py`, `medir.py`, `romper.py`, `panel.py` y `pipeline/conversar.py --mcp`) se corre con `.venv/bin/python`; lo demás, con `python3`. No necesitas Docker ni rentar GPU: el modelo corre en tu Mac. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
 
 ## Qué hay aquí
 

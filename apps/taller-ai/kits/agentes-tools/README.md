@@ -24,7 +24,7 @@ python3 verificar.py mundo
 
 Para medir también los tamaños chicos (paso 8), baja `python3 mundo/modelos.py 1.7b` (≈ 1.3 GB) y `0.6b` (≈ 0.8 GB). Si otro kit del dojo ya los tiene, se enlazan sin bajar nada.
 
-No necesitas Docker, GPU ni entorno virtual: el kit usa solo la biblioteca estándar de Python. Después de bajar los modelos tampoco necesitas internet. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
+No necesitas Docker, rentar GPU ni entorno virtual: el modelo corre en tu Mac, y el kit usa solo la biblioteca estándar de Python. Después de bajar los modelos tampoco necesitas internet. Abre Claude Code en esta carpeta y pega el prompt de la ronda en la que vas.
 
 ## Qué hay aquí
 

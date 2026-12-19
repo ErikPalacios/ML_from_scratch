@@ -1,6 +1,6 @@
 # Dojo de entrenamiento ML engineer's · Agentes · Estación 2: Tools bien diseñadas
 
-Este es un mini-proyecto de práctica. Reproduce en pequeño, en una Mac sin GPU, sin Docker y sin nube, la segunda estación de la rama «Agentes»: **el agente de soporte del marketplace**, ahora con sus 8 tools, servido con Qwen3 4B en llama-server. El bucle ya está hecho (es el de la estación 1); aquí se escriben las tools: esquemas estrictos sin `customer_id`, descripciones de cuándo sí y cuándo no, resultados cortos, timeout, reintento solo en las que leen, llave de idempotencia en las que escriben y errores que el modelo puede leer. Al final se mide contra la versión apurada. La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
+Este es un mini-proyecto de práctica. Reproduce en pequeño, en una Mac sin rentar GPU (el modelo corre en tu Mac), sin Docker y sin nube, la segunda estación de la rama «Agentes»: **el agente de soporte del marketplace**, ahora con sus 8 tools, servido con Qwen3 4B en llama-server. El bucle ya está hecho (es el de la estación 1); aquí se escriben las tools: esquemas estrictos sin `customer_id`, descripciones de cuándo sí y cuándo no, resultados cortos, timeout, reintento solo en las que leen, llave de idempotencia en las que escriben y errores que el modelo puede leer. Al final se mide contra la versión apurada. La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
 
 ## Qué es cada cosa
 
