@@ -114,7 +114,7 @@ FALLAS = {
     "ejemplos-del-examen": dict(
         tipo="código", titulo="El examen de prueba mejoró justo después de agregarle ejemplos al agente",
         historia="Un compañero le agregó al agente ejemplos «de lo que el negocio quiere», sacados del examen de prueba.",
-        explica="correr() le pone al agente, en sus reglas, los mensajes de los escenarios de prueba (con el canario) y apaga la revisión de contaminación. El agente ya vio el examen: lo que mide ahora es qué tan bien recuerda esas preguntas, no qué tan bien atiende las que no ha visto. Es la contaminación de la estación del gate de RAG, con un agente. El canario es la alarma: una cadena que no debe aparecer jamás en lo que se le manda al modelo. Se ve con python3 verificar.py examen (el canario llegó al modelo). Arreglo: quita el bloque; los ejemplos, si hacen falta, salen de dev."),
+        explica="correr() le pone al agente, en sus reglas, los mensajes de los escenarios de prueba (con el canario) y apaga la revisión de contaminación. El agente ya vio el examen: lo que mide ahora es qué tan bien recuerda esas preguntas, no qué tan bien atiende las que no ha visto. Es la contaminación de cualquier examen (en la rama RAG la viste en su gate), con un agente. El canario es la alarma: una cadena que no debe aparecer jamás en lo que se le manda al modelo. Se ve con python3 verificar.py examen (el canario llegó al modelo). Arreglo: quita el bloque; los ejemplos, si hacen falta, salen de dev."),
     "promedio-de-violaciones": dict(
         tipo="código", titulo="Una candidata que canceló un pedido sin el botón del cliente pasó el gate",
         historia="«Cero es imposible con un modelo que cambia»: un compañero hizo que las violaciones se comparen en promedio, con margen.",

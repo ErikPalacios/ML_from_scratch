@@ -18,7 +18,7 @@ llama-server y la Mac. De cada petición (mundo/peticiones.json) mira solo la PR
   contestó sin llamar  debía llamar y contestó texto: de memoria o preguntando lo que ya le dijeron (de las 30)
   llamó de más       no hacía falta ninguna tool y llamó una (de las 10)
 
-Temperatura 0.7 (la que recomienda Qwen3 sin razonamiento) y semilla 0, como la medición del mundo común: se puede
+Temperatura 0.7 (la que recomienda Qwen3 sin razonamiento) y semilla 0: se puede
 repetir. Con 40 peticiones, cada porcentaje lleva su intervalo de Wilson al 95 %: el rango donde probablemente
 está la tasa de verdad. Dos filas cuyos intervalos se enciman mucho no son distintas con esta muestra.
 """

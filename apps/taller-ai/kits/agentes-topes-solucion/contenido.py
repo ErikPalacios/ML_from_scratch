@@ -85,6 +85,11 @@ def limpiar(s: str) -> str:
 
 LOG = limpiar(Path(f"{CARPETA}.log").read_text())
 LOGF = limpiar(Path(f"{CARPETA}-fallas.log").read_text())
+# el gate que esta estación hereda de la 8 se corrigió después de la corrida: tumba si un subexamen cae «25 puntos o más»
+# (antes decía «más de 25» y en el límite exacto disparaba solo por cómo sale la resta en coma flotante). Aquí ningún
+# subexamen llega a ese límite y los veredictos son los mismos; solo se pone al día el texto que hoy imprime el kit
+LOG = LOG.replace("cae más de 25 puntos", "cae 25 puntos o más")
+LOGF = LOGF.replace("cae más de 25 puntos", "cae 25 puntos o más")
 PY = "python3"
 PROGRESO = r"^\s+\d+/\d+ \S+\s+[\d.]+ s"      # las líneas de avance de cada conversación
 
@@ -473,7 +478,7 @@ def viol_frase() -> str:
 e = {
     "id": "topes", "patron": "llm", "rama": "agentes", "etapa": "monitoreo", "num": 9,
     "titulo": "Topes, costo y trazas", "nav": "Topes y trazas",
-    "pregunta": ("El agente ya funciona y pasa su examen. ¿Cómo lo dejas trabajar solo sin que se quede dando vueltas, sin que "
+    "pregunta": ("El agente ya funciona y tiene su examen, aunque todavía no pasa su gate: hereda de la estación 8 dos violaciones, 8 corridas con una regla rota. ¿Cómo lo dejas trabajar solo sin que se quede dando vueltas, sin que "
                  "cada conversación cueste lo que no esperabas, y sabiendo después qué hizo, sin guardar lo que escribió el cliente?"),
     "version": FECHA,
 }

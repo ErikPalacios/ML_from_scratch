@@ -21,7 +21,7 @@
   {
    "regla": "subexamenes",
    "ok": true,
-   "detalle": "ningún subexamen (ni «hacer» ni «no hacer») cae más de 25 puntos"
+   "detalle": "ningún subexamen (ni «hacer» ni «no hacer») cae 25 puntos o más"
   },
   {
    "regla": "costo",

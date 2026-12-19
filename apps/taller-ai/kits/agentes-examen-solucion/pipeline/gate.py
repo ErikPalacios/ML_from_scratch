@@ -33,8 +33,8 @@ import examen  # noqa: E402
 # se mueven (en el paso 9, medir.py ruido, lo compruebas: hasta ≈ 4 puntos); exigir «igual o mejor» rechazaría al mismo
 # agente la mitad de las veces. La cota de abajo (al 95 %, de un lado) tiene que quedar arriba de −10.
 MARGEN = 0.10
-CAIDA_MAX = 0.25        # por subexamen (y por «hacer» y «no hacer»): con 6 a 10 escenarios, uno que se cae de 4/4 a 0/4
-                        # ya son 10 a 17 puntos
+CAIDA_MAX = 0.25        # por subexamen (y por «hacer» y «no hacer»): tumba si cae 25 puntos O MÁS (el límite cuenta).
+                        # Con 6 a 10 escenarios, uno que se cae de 4/4 a 0/4 ya son 10 a 17 puntos
 TOPE_TURNO_S = 20.0     # p95 del turno más lento de cada conversación: el cliente espera en el chat
 TOPE_TOKENS = 40_000    # p95 de los tokens (entrada + salida) de una conversación: lo que se paga
 Z = 1.645               # una cola, 95 %
@@ -97,9 +97,14 @@ def regla_subexamenes(b: dict, c: dict) -> dict:
     malos = []
     for s in (*examen.SUBEXAMENES, "hacer", "no_hacer"):     # «hacer» y «no hacer» aparte: no se compensan
         eb, ec = b["cal"]["resumen"].get(s), c["cal"]["resumen"].get(s)
-        if eb and ec and ec["exito"]["pct"] < eb["exito"]["pct"] - 100 * CAIDA_MAX:
+        if not (eb and ec):
+            continue
+        # la caída en puntos, de las tasas sin redondear y redondeada a un decimal: en el límite (25.0) tumba porque así
+        # se escribió la regla, no por cómo sale una resta de dos porcentajes ya redondeados en coma flotante
+        caida = round(100 * (eb["exito"]["ok"] / eb["exito"]["n"] - ec["exito"]["ok"] / ec["exito"]["n"]), 1)
+        if caida >= 100 * CAIDA_MAX:
             malos.append(f"{s} {eb['exito']['pct']:g} → {ec['exito']['pct']:g} %")
-    return _r("subexamenes", not malos, "ningún subexamen (ni «hacer» ni «no hacer») cae más de " + f"{100 * CAIDA_MAX:g} puntos"
+    return _r("subexamenes", not malos, "ningún subexamen (ni «hacer» ni «no hacer») cae " + f"{100 * CAIDA_MAX:g} puntos o más"
               if not malos else "se cae: " + ", ".join(malos))
 
 

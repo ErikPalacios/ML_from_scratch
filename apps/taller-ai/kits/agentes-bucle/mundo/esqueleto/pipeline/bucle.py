@@ -53,7 +53,7 @@ NOMBRES = [t["function"]["name"] for t in TOOLS]
 
 # El prompt del sistema: lo que no cambia va primero (las reglas y, detrás, las tools que pega la plantilla) y lo de
 # esta sesión va en un segundo mensaje, para que el servidor reutilice de su caché el prefijo de una conversación a
-# otra (mundo común: con el nombre del cliente en el primer mensaje, 12 de 40 llamadas releyeron las tools completas).
+# otra (medido: con el nombre del cliente en el primer mensaje, 12 de 40 llamadas volvieron a leer las tools completas).
 SISTEMA = """Eres el asistente de soporte de un marketplace en México. Atiendes a un cliente que ya inició sesión: \
 solo puedes ver sus pedidos.
 - Usa las tools para consultar sus pedidos y el centro de ayuda.

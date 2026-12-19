@@ -44,7 +44,7 @@ Decisiones que no son obvias leyendo el código, y por qué.
 
 ## Gate
 - MARGEN 10 puntos, escrito antes: el mismo agente partido en dos mitades se mueve varios puntos (medir.py ruido).
-- CAIDA_MAX 25 puntos por subexamen: con 6 a 10 escenarios, uno que pasa de 4/4 a 0/4 ya son 10 a 17 puntos.
+- CAIDA_MAX 25 puntos o más por subexamen (el límite cuenta: la caída se redondea a un decimal y 25.0 tumba): con 6 a 10 escenarios, uno que pasa de 4/4 a 0/4 ya son 10 a 17 puntos.
 - Costo: p95 del turno más lento ≤ 20 s y p95 de tokens por conversación ≤ 40,000.
 - «Cambió de verdad» solo k/k ↔ 0/k; lo demás puede ser ruido y no se acredita.
 

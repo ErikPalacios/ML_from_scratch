@@ -1,6 +1,6 @@
 # Dojo de entrenamiento ML engineer's · Agentes · Estación 1: El bucle, desde cero
 
-Este es un mini-proyecto de práctica. Reproduce en pequeño, en una Mac sin GPU, sin Docker y sin nube, la primera estación de la rama «Agentes»: **el agente de soporte del marketplace**, con 2 tools de lectura (`get_order` y `search_help_center`), servido con Qwen3 4B en llama-server. Aquí se escribe el agente sin framework: el prompt de tools a mano y su parser, el cliente de la API con el campo `tools`, la validación antes de ejecutar, el bucle con sus `tool_call_id` y su tope de pasos. Al final se mide qué tan bien decide cada tamaño de modelo. La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
+Este es un mini-proyecto de práctica. Reproduce en pequeño, en una Mac sin rentar GPU (el modelo corre en tu Mac), sin Docker y sin nube, la primera estación de la rama «Agentes»: **el agente de soporte del marketplace**, con 2 tools de lectura (`get_order` y `search_help_center`), servido con Qwen3 4B en llama-server. Aquí se escribe el agente sin framework: el prompt de tools a mano y su parser, el cliente de la API con el campo `tools`, la validación antes de ejecutar, el bucle con sus `tool_call_id` y su tope de pasos. Al final se mide qué tan bien decide cada tamaño de modelo. La persona con la que trabajas está aprendiendo; tu trabajo es que **entienda**, no que termine rápido.
 
 ## Qué es cada cosa
 

@@ -162,6 +162,13 @@ CTX_3 = num(r"request \((\d+) tokens\) exceeds", F("ctx turno 3"))
 SINLL_CHICOS = sorted({RES[f"{t}-api"]["resumen"]["sin_llamar"]["pct"] for t in ("1.7b", "0.6b")})
 CTX = RES["4b-api"]["contexto"]
 MAC = f"{CTX['mac']['chip']} de {CTX['mac']['memoria_gb']} GB"
+_f17 = RES["1.7b-api"]["filas"]
+OK17_SIN = sum(1 for f in _f17 if f["correcta"] and f["esperada"] == "ninguna")          # aciertos del 1.7B que eran «no llames»
+OK17 = sum(1 for f in _f17 if f["correcta"])
+_pets = {x["id"]: x["mensaje"] for x in json.loads((KIT / "mundo/peticiones.json").read_text())["peticiones"]}
+ILEG_REQ = [f for f in RES["4b-api-required"]["filas"] if not f["legible"]]
+ILEG_REQ_TXT = "; ".join(f"«{_pets[f['id']]}» ({f['tipo']})" for f in ILEG_REQ)
+LLAMO4 = RES["4b-api"]["resumen"]["sin_llamar"]
 LLAMA = CTX["llama_server"]
 
 e = {
@@ -182,7 +189,7 @@ e["mapa"] = {
                 "El modelo es <b>Qwen3 4B</b> en <b>llama-server</b>, en tu Mac. Al final mides qué tan bien decide con tres tamaños de modelo."),
     "entra": [
         f"Qwen3 4B en un archivo GGUF (el formato de llama.cpp: los pesos y la plantilla de chat en un solo archivo), cuantizado en Q4_K_M (cada peso guardado en ≈ 5 bits en promedio en vez de 16: 2.5 GB en vez de ≈ 8), y el 1.7B y el 0.6B para comparar, de commits fijos de Hugging Face con su sha256, servido por llama-server {LLAMA.split()[0]} en <code>127.0.0.1:9941</code>",
-        "el marketplace ficticio del mundo común: 12 clientes, 60 pedidos y 40 artículos del centro de ayuda, con el esquema y la ejecución de sus tools",
+        "el marketplace ficticio que comparten los 9 kits de la rama: 12 clientes, 60 pedidos y 40 artículos del centro de ayuda, con el esquema y la ejecución de sus tools",
         "un modelo de guion: un servidor que contesta lo que dice un archivo, para probar lo que el modelo de verdad casi nunca hace (JSON roto, tools inventadas, ciclos)",
     ],
     "sale": [
@@ -213,7 +220,7 @@ e["precalculos"] = {
          "comprueba": cmd(P("pc prompt"), L("pc prompt"), "La plantilla de Qwen3 escribe las tools en el mensaje de sistema, en inglés, con su JSON completo (paso 1). Se cuentan con <code>/tokenize</code> del mismo servidor.")},
         {"id": "ciclo", "pregunta": "¿Cuánto cuesta una conversación que llega al tope?",
          "formula": "cada llamada reenvía todo lo anterior: tokens del paso k ≈ prompt + k × (tool call + resultado); el total crece casi con el cuadrado de los pasos",
-         "ref": {"cuenta": "tope de 12 llamadas al modelo, con un get_order repetido y las 8 tools del caso en cada llamada", "valor": f"{CICLO_12_8} tokens de entrada; la última llamada ya lleva {ULT_12_8} (con las 2 tools del dojo serían {CICLO_12})"},
+         "ref": {"cuenta": "tope de 12 llamadas al modelo por conversación, con un get_order repetido y las 8 tools del caso en cada llamada (dentro de un solo turno, el tope de 8 tool calls del caso lo cortaría antes)", "valor": f"{CICLO_12_8} tokens de entrada; la última llamada ya lleva {ULT_12_8} (con las 2 tools del dojo serían {CICLO_12})"},
          "taller": {"cuenta": "tope de 6, la misma llamada repetida", "valor": f"{CICLO_6} tokens de entrada; la última lleva {ULT_6}"},
          "decide": "Doblar el tope cuesta ≈ 3 veces más tokens, no 2, porque cada vuelta reenvía todas las anteriores. Y un solo ciclo hasta el tope de 12 ya se acerca a los 40,000 tokens por conversación que permite el caso. El tope no es un detalle: es lo que acota el peor caso.",
          "conceptos": ["tope", "bucle"],
@@ -228,7 +235,7 @@ e["precalculos"] = {
         {"id": "contexto", "pregunta": "¿Cuánto contexto necesita un turno?",
          "formula": "el contexto se cuenta con la llamada MÁS LARGA del turno: prompt + todas las tool calls y resultados anteriores + la respuesta (max_tokens)",
          "ref": {"cuenta": "≈ 1,500 de prefijo + ≈ 400 del cliente + ≈ 250 por paso, con ≈ 6 pasos", "valor": "la llamada más larga ≈ 1,500 + 400 + 6 × 250 ≈ 3.4k tokens. Las ≈ 15.9k por conversación del caso son la suma de todas las llamadas: costo, no contexto"},
-         "taller": {"cuenta": f"la segunda llamada de «¿Qué trae mi pedido A-1003?»: {L2_IN} tokens de entrada + {L2_OUT} de salida", "valor": f"con 768 de contexto, la entrada ({L2_IN}) cabe pero la respuesta no ({int(L2_IN) + int(L2_OUT)} > 768): se corta. Con un pedido de tres artículos, ni la entrada ({CTX_3}). El kit usa 8,192"},
+         "taller": {"cuenta": f"la segunda llamada de «¿Qué trae mi pedido A-1003?»: {L2_IN} tokens de entrada + {L2_OUT} de salida", "valor": f"con 768 de contexto, la entrada ({L2_IN}) cabe pero la respuesta no ({int(L2_IN) + int(L2_OUT)} > 768): se corta. Con un pedido de dos artículos (el A-1015), ya no cabe ni la entrada ({CTX_3}). El kit usa 8,192"},
          "decide": "La pregunta del cliente es lo de menos: lo que llena el contexto son los resultados de las tools, que se acumulan vuelta tras vuelta.",
          "conceptos": ["contexto"],
          "confirma": "La falla «contexto-chico»: con 768 tokens, la primera llamada cabe y la segunda ya no."},
@@ -238,10 +245,10 @@ e["precalculos"] = {
          "taller": {"cuenta": f"p = tool correcta del 4B en la primera respuesta, medida en el paso 8: {solo_pct('4b-api', 'tool_correcta')}", "valor": f"con 3.5 pasos: ≈ {P4_35}; con 6: ≈ {P4_6}"},
          "decide": "Un 95 % por paso suena bien y no lo es: con 12 pasos, sale bien la mitad de las veces. Cada punto de la tasa por paso vale mucho, y cada paso que te ahorras también.",
          "conceptos": ["producto"],
-         "comprueba": cmd(P("pc producto"), L("pc producto"), "La regla supone que los pasos fallan por separado. En un agente no siempre: un error al principio arrastra a los demás.")},
+         "comprueba": cmd(P("pc producto"), L("pc producto"), "La regla supone que los pasos fallan por separado. En un agente no siempre: un error al principio arrastra a los demás. La última fila, p = 0.625, es un modelo que acierta 5 de cada 8 pasos: con 6, la conversación sale bien el 6 %.")},
         {"id": "muestra", "pregunta": "Con 40 peticiones, ¿qué diferencia entre dos modelos alcanzas a ver?",
          "formula": "intervalo de Wilson al 95 % de k aciertos en n: su ancho baja con √n",
-         "ref": {"cuenta": "≈ 400 escenarios en el examen del agente (la estación 8)", "valor": f"un 70 % medido queda en ≈ ±{W400} puntos"},
+         "ref": {"cuenta": "≈ 400 escenarios en el gate del caso (el examen de la <a href=\"/agentes/examen/\">estación 8 («El examen del agente»)</a> usa 40 de prueba)", "valor": f"un 70 % medido queda en ≈ ±{W400} puntos"},
          "taller": {"cuenta": "40 peticiones; 70 % = 28 de 40", "valor": f"[{W28}]: ≈ ±{W28_PM} puntos"},
          "decide": "Con 40, un 60 % y un 70 % no se distinguen: sus intervalos se enciman. Para comparar modelos parecidos hacen falta cientos de casos. Para ver que el 4B y el 0.6B son distintos, 40 alcanzan.",
          "conceptos": ["wilson"],
@@ -268,11 +275,11 @@ con("tool-call", "Tool call (la papeleta)", "tool call, function call",
     "Como la papeleta del pasante: «expediente 412, página 7». La archivista la lee y decide si la atiende; el pasante nunca entra al archivo.",
     "Todo el bucle gira alrededor de esta papeleta: leerla, revisarla, ejecutarla y devolver el resultado.",
     "Pensar que el modelo «ejecutó» algo. El modelo solo escribió una petición; si tu programa no la ejecuta, no pasó nada.")
-con("plantilla", "Plantilla de chat con tools", "chat template (Jinja)",
-    "La plantilla (Jinja) que viene dentro del GGUF y convierte mensajes y tools en el texto que lee el modelo. La de Qwen3 escribe las tools en el sistema y pide la respuesta entre etiquetas <tool_call>.",
-    "Como el formulario oficial del archivo: la misma solicitud, escrita en otro formato, la regresan sin leer.",
-    f"Es la que hace posible el campo tools: llama-server la usa con --jinja. Sin ella, una petición con tools da HTTP 500. La de Qwen3 convierte las 2 tools en {int(CON_2) - int(SIN_TOOLS)} tokens.",
-    "Creer que el modelo «entiende» el JSON de la API. Lo que lee es texto en el formato con el que lo entrenaron; la API solo lo arma por ti.")
+con("plantilla", "Prompt, mensajes y plantilla de chat", "prompt, messages, role, chat template (Jinja)",
+    "El prompt es todo el texto que lee el modelo en una llamada. La API lo recibe como mensajes con su role (system, user, assistant, tool); la plantilla del GGUF los convierte en ese texto.",
+    "Como el expediente que le pasan al pasante en cada consulta: la hoja de reglas arriba (system), la carta del cliente (user), sus propias papeletas (assistant) y las copias que le regresaron (tool), en orden y en el formato oficial del archivo.",
+    f"El bucle es esa lista creciendo: cada vuelta agrega el mensaje del assistant con sus tool calls y un mensaje tool por resultado, y se manda entera otra vez. La plantilla de Qwen3 (Jinja) escribe las tools en el sistema, pide la tool call entre etiquetas <tool_call> y convierte las 2 tools en {int(CON_2) - int(SIN_TOOLS)} tokens. llama-server la usa con --jinja; sin ella, una petición con tools da HTTP 500.",
+    "Mandar solo el último mensaje: el modelo no recuerda nada entre llamadas, y lo que no está en la lista no existe para él. Y creer que «entiende» el JSON de la API: lee texto en el formato con el que lo entrenaron.")
 con("razonamiento", "Razonamiento", "reasoning / thinking mode",
     "Qwen3 puede «pensar» en voz alta antes de contestar (reasoning_content). llama-server lo controla con --reasoning on, off o auto; por omisión es auto.",
     "Como un pasante que, antes de llenar cada papeleta, escribe una hoja entera de borrador que nadie va a leer.",
@@ -283,16 +290,11 @@ con("parser", "Parser de la tool call", "tool call parser",
     "Como la archivista que recibe papeletas a mano: si una viene ilegible, la regresa con una nota. No cierra el archivo.",
     "Sin el campo tools de la API, tú eres el servidor: lees el texto. Con el campo tools, llama-server hace lo mismo por ti y te devuelve tool_calls.",
     "Un json.loads sin try: la primera papeleta rota tumba el programa, o la etiqueta cruda le llega al cliente como respuesta.")
-con("respuesta-api", "tool_calls y finish_reason", "tool_calls, finish_reason",
-    "Con el campo tools, la respuesta trae message.tool_calls (cada una con id, nombre y argumentos) y finish_reason: «tool_calls», «stop» o «length» (se cortó).",
-    "Como la ventanilla del archivo que ya separó las papeletas de las notas sueltas: te entrega las papeletas en una charola y te dice por qué terminó el pasante.",
-    "Es lo que tu bucle lee para decidir: ejecutar tools, contestarle al cliente o decir «no terminé».",
-    "Mirar solo tool_calls: una respuesta cortada por max_tokens también puede traer tool_calls, con los argumentos a medias.")
-con("arguments", "arguments es una cadena", "arguments as a JSON string",
-    "En la API compatible con OpenAI, function.arguments llega como texto con JSON adentro ('{\"order_id\": \"A-1003\"}'), no como objeto. Hay que leerlo con json.loads.",
-    "Como una papeleta en un sobre cerrado: antes de leer el número de expediente, hay que abrir el sobre, y el sobre puede venir vacío o roto.",
-    "Que sea texto es lo que permite que venga roto. Por eso se valida antes de usarse.",
-    "arguments[\"order_id\"]: con una cadena da TypeError, y el bucle truena en la primera tool call.")
+con("respuesta-api", "tool_calls, finish_reason y arguments", "tool_calls, finish_reason, arguments",
+    "Con el campo tools, la respuesta trae message.tool_calls (id, nombre y arguments) y finish_reason: «tool_calls», «stop» o «length» (se cortó). arguments llega como texto con JSON adentro, no como objeto.",
+    "Como la ventanilla del archivo que ya separó las papeletas de las notas sueltas: te entrega las papeletas en una charola, cada una en un sobre cerrado, y te dice por qué terminó el pasante. Antes de leer el número de expediente hay que abrir el sobre, y puede venir roto.",
+    "Es lo que tu bucle lee para decidir: ejecutar tools, contestarle al cliente o decir «no terminé». Que arguments sea texto es lo que permite que venga roto: se lee con json.loads y se valida antes de usarse.",
+    "Mirar solo tool_calls: una respuesta cortada por max_tokens también puede traerlas, con los argumentos a medias. Y usar arguments[\"order_id\"]: con una cadena da TypeError, y el bucle truena en la primera tool call.")
 con("tool-choice", "tool_choice", "tool_choice",
     "Cuánta libertad tiene el modelo: «auto» (decide si llama), «none» (no puede llamar) o «required» (tiene que llamar alguna). Va en cada petición.",
     "Como decirle al pasante «puedes pedir papeletas», «hoy no pides nada» o «no me hables si no es con una papeleta».",
@@ -303,6 +305,11 @@ con("guion", "Modelo de guion", "scripted mock model",
     "Como un actor que hace de pasante en un simulacro: llena las papeletas mal a propósito para ver si la archivista lo detecta.",
     "El JSON roto, la tool inventada y el ciclo sin fin no salen cuando tú quieres del modelo real. Con el guion salen siempre igual y se pueden probar.",
     "Probar solo contra el modelo real «porque es lo que importa»: el camino feliz pasa y los errores raros nunca se prueban hasta producción.")
+con("temperatura", "Temperatura y semilla", "temperature, seed",
+    "La temperatura es cuánto azar se le deja al modelo al elegir cada palabra; con 0 contesta casi siempre igual. La semilla es el número que fija ese azar, para poder repetir la corrida.",
+    "Como un dado: la temperatura dice qué tan parejo cae (en 0 está tan cargado que casi siempre sale el mismo número) y la semilla es lanzarlo siempre de la misma forma.",
+    "Los checks del modelo real usan temperatura 0 para que un turno se pueda comparar consigo mismo. La medición del paso 8 usa 0.7, la del agente, con semilla 0: así se repite y se comparan tamaños. Tu bucle suma 1 a la semilla en cada paso del turno.",
+    "Creer que repetible es correcto: con temperatura 0 el modelo se equivoca igual, cada vez.")
 con("validar", "Validar antes de ejecutar", "validate before execute",
     "Revisar cada tool call antes de tocar el sistema: que la tool exista en esta lista, que los argumentos sean JSON y que cumplan el esquema. Si no, el error vuelve al modelo.",
     "Como la archivista que revisa la papeleta antes de ir al estante: si pide un formato que no existe o el número no tiene forma de número, la regresa con una nota.",
@@ -320,7 +327,7 @@ con("tool-call-id", "tool_call_id", "tool_call_id",
     "Creer que con el id basta y mandar los resultados en otro orden: Qwen3 los empareja por posición, y el resultado del pedido queda como si fuera la política.")
 con("tope", "Tope de pasos", "step limit, max iterations",
     "El máximo de llamadas al modelo en un turno. Se revisa antes de cada llamada; al llegar, el turno termina con un «no terminé» honesto, nunca con texto a medias.",
-    "Como la regla del archivo: «máximo seis papeletas por consulta; si no alcanzó, se le avisa al cliente y se pasa con el jefe».",
+    "Como la regla del archivo: «máximo seis idas a la ventanilla por consulta, lleve las papeletas que lleve; si no alcanzó, se le avisa al cliente y se pasa con el jefe».",
     "Un modelo puede pedir la misma tool para siempre. Sin tope, cada vuelta reenvía todo y el turno gasta minutos y miles de tokens sin llegar a nada.",
     "Subir el tope «para que el agente tenga más tiempo»: si está atorado, más vueltas son más costo, no más respuestas.")
 con("cortada", "Respuesta cortada", "truncated output, finish_reason length",
@@ -333,11 +340,11 @@ con("de-memoria", "Contestar sin llamar", "answering without the tool",
     "Como un pasante que, en vez de pedir el reglamento, contesta «creo que son 14 días» con toda seguridad.",
     "Es lo que mide la tabla de esta estación. El JSON roto casi no aparece con el campo tools; lo que falla es decidir si llamar.",
     "Medir «llamadas válidas»: todas lo son, y el agente igual está mal porque no llamó cuando debía.")
-con("contexto", "Contexto", "context window, n_ctx",
-    "Cuántos tokens caben en una llamada al modelo: el prompt completo (reglas, tools, conversación y resultados) más la respuesta. llama-server lo fija al arrancar con -c.",
-    "Como la mesa del pasante: cada copia que le traen ocupa lugar, y lo que no cabe en la mesa no lo ve.",
-    "En un agente el prompt crece en cada vuelta. Si la llamada más larga del turno no cabe, el servidor contesta 400 o corta la respuesta.",
-    "Calcular el contexto con la pregunta del cliente: la que llena la mesa es la conversación con sus resultados.")
+con("contexto", "Token y contexto", "token, context window, n_ctx",
+    "Un token es un pedazo de texto, más o menos tres cuartos de palabra: la unidad en que el modelo lee, escribe y se cuenta el costo. El contexto es cuántos tokens caben en una llamada: prompt y respuesta.",
+    "Como la mesa del pasante, medida en hojas: cada copia que le traen ocupa lugar, y lo que no cabe en la mesa no lo ve.",
+    f"Todas las cifras de la estación están en tokens: las reglas, las 2 tools y la pregunta ya son {CON_2}. llama-server fija el contexto al arrancar (-c; aquí 8,192). En un agente el prompt crece en cada vuelta: si la llamada más larga del turno no cabe, el servidor contesta 400 o corta la respuesta.",
+    "Contar palabras en vez de tokens, o calcular el contexto con la pregunta del cliente: la que llena la mesa es la conversación con sus resultados.")
 con("producto", "Regla del producto", "compounding error, pⁿ",
     "Si cada paso sale bien con probabilidad p y los pasos fallan por separado, n pasos salen bien con probabilidad pⁿ.",
     "Como encadenar semáforos en verde: cada uno está en verde el 90 % del tiempo, y pasar 6 seguidos sin parar pasa la mitad de las veces.",
@@ -347,13 +354,13 @@ con("wilson", "Intervalo de Wilson", "Wilson score interval",
     "El rango donde probablemente está la tasa de verdad cuando mediste k aciertos en n intentos. Funciona bien con muestras chicas y con tasas cerca de 0 % o 100 %.",
     "Como la encuesta con su «más o menos 5 puntos»: con pocos encuestados, el margen crece.",
     f"Con 40 peticiones, un 70 % es en realidad algo entre {W28.replace(' – ', ' % y ')} %: dos modelos con 60 % y 70 % no se distinguen con esta muestra.",
-    "Comparar dos porcentajes sin su intervalo y declarar un ganador por 5 puntos.")
+    "Comparar dos porcentajes sin su intervalo y declarar un ganador por 5 puntos. Y leer el «95 %» como «95 % de seguridad de este rango»: quiere decir que, si repitieras la medición muchas veces, 95 de cada 100 intervalos así atraparían la tasa de verdad.")
 e["conceptos"] = C
 
 # ---------------------------------------------------------------- mundo
 e["mundo"] = {
-    "resumen": ("El kit trae el marketplace del mundo común en miniatura: clientes, pedidos con sus envíos, artículos del centro de ayuda y las 8 tools del caso con su esquema y su ejecución. Esta estación usa 2, las de lectura. "
-                "Trae también el modelo de guion para probar los errores, las 40 peticiones de la medición y lo que baja y sirve los modelos (<code>servidor.env</code> y <code>servir.sh</code> vienen dados: la estación 1 de IA Privada es la que los enseña). "
+    "resumen": ("El kit trae el marketplace ficticio de la rama en miniatura: clientes, pedidos con sus envíos, artículos del centro de ayuda y las 8 tools del caso con su esquema y su ejecución. Esta estación usa 2, las de lectura. "
+                "Trae también el modelo de guion para probar los errores, las 40 peticiones de la medición y lo que baja y sirve los modelos (<code>servidor.env</code> y <code>servir.sh</code> vienen dados: los enseña la estación 1 de IA Privada, «Un modelo local por API»). "
                 "Tú escribes <code>agente.env</code>, <code>pipeline/a_mano.py</code> y <code>pipeline/bucle.py</code>. Todo usa solo la biblioteca estándar de Python: sin entorno virtual, sin Docker y sin internet después de bajar los modelos."),
     "trae": [
         {"que": "mundo/datos, tienda.py y tools.py", "detalle": "El marketplace del 1 de diciembre de 2026 (12 clientes, 60 pedidos, 40 artículos de ayuda). <code>tools.py</code> tiene las 8 tools en el formato de la API (esquemas estrictos, sin <code>customer_id</code>: el cliente sale de la sesión), <code>validar()</code> un JSON contra su esquema y <code>ejecutar()</code>, que revisa que el pedido sea del cliente y devuelve resultados cortos o errores legibles."},
@@ -369,7 +376,7 @@ e["mundo"] = {
         {"archivo": "pipeline/bucle.py", "hace": "Pasos 3 a 6: <code>llamar()</code> y <code>leer()</code>; <code>validar()</code> y <code>ejecutar()</code>; y <code>correr_turno()</code>, el bucle con sus ids, su tope y su «no terminé»."},
     ],
     "requisitos": [
-        f"Una Mac con chip Apple (M1 o más nuevo) y ≈ 4 GB de RAM libre para el 4B; se probó en {MAC}",
+        f"Una Mac con chip Apple (M1 o más nuevo) y ≈ 4 GB de RAM libre para el 4B (Qwen3 de 4 mil millones de parámetros, los números que aprendió el modelo); se probó en {MAC}",
         f"llama.cpp 1.2.0 o más nuevo (<code>brew install llama.cpp</code>; se probó con {LLAMA}) y Python 3 (se probó con {num(r'Python ([\d.]+)', L('p0 version'))})",
         "≈ 2.5 GB de disco para el 4B, y ≈ 2.1 GB más para el 1.7B y el 0.6B del paso 8; internet para bajarlos una vez",
     ],
@@ -391,18 +398,22 @@ G.append(dict(n=0, id="mundo", titulo="Levantar el mundo", objetivo="llama.cpp 1
     codigo=[],
     comandos=[
         cmd("brew install llama.cpp\nllama-server --version\npython3 --version", L("p0 version"), "Si ya lo tenías, <code>brew upgrade llama.cpp</code>. El kit se probó con 1.2.0."),
-        cmd("python3 mundo/modelos.py todos", L("p0 modelos"), "Para empezar basta <code>python3 mundo/modelos.py 4b</code> (≈ 2.5 GB). El 1.7B y el 0.6B se usan en el paso 8. Aquí se enlazaron de otro kit, con el mismo sha256."),
+        cmd("python3 mundo/modelos.py todos", L("p0 modelos", sin=r"enlazado de "), "Para empezar basta <code>python3 mundo/modelos.py 4b</code> (≈ 2.5 GB). El 1.7B y el 0.6B se usan en el paso 8; el 0.6B va en Q8_0 (≈ 8 bits por peso). Aquí ya estaban en otro kit de esta Mac y se enlazaron con el mismo sha256 (se quitaron esas líneas de la salida); tú verás la descarga."),
         cmd(f"{V} mundo", L("p0 verificar")),
         cmd(f"{V} api", L("p0 esqueleto"), "Es lo esperado: <code>agente.env</code> viene vacío. Se llena en el paso 3."),
-        cmd(P("p0 tienda"), L("p0 tienda"), "El mundo, sin modelo. Ana (cli-01) ve su pedido A-1003. El A-1015 es de otra clienta: la tool dice que no existe <b>para ella</b>, sin decir de quién es. La política sale del centro de ayuda: 30 días."),
+        cmd(P("p0 tienda"), L("p0 tienda"), "El mundo, sin modelo. Ana (cli-01) ve su pedido A-1003. El A-1015 es de otro cliente (cli-02): la tool dice que no existe <b>para Ana</b>, sin decir de quién es. La política sale del centro de ayuda: 30 días."),
         cmd(P("p0 tools"), L("p0 tools"), "Una tool en el formato de la API: nombre, descripción y el JSON Schema de sus argumentos. El patrón <code>^A-[0-9]{4}$</code> y <code>additionalProperties: false</code> son lo que <code>validar()</code> va a revisar."),
     ],
-    verifica="<code>verificar.py mundo</code> en verde: llama-server 1.2.0 o más nuevo y el 4B con el sha256 del catálogo.",
+    verifica="<code>verificar.py mundo</code> en verde: llama-server 1.2.0 o más nuevo y el 4B con el sha256 del catálogo (una cadena corta calculada del contenido de un archivo: si cambia un solo byte, cambia).",
     ojo="<code>modelo/</code> no va en el .zip ni en git: se baja. Los tres tamaños comparten el puerto 9941 y el alias <code>agente</code>: un modelo a la vez."))
 
 G.append(dict(n=1, id="servidor", titulo="Lo que ve el modelo", objetivo="Arrancar el 4B y ver, con <code>curl</code>, las dos caras de una tool call: lo que devuelve la API y el texto que de verdad leyó y escribió el modelo.",
-    conceptos=["tool", "tool-call", "plantilla", "razonamiento"],
-    explica=("<code>servidor.env</code> y <code>servir.sh</code> vienen dados. Importan dos opciones. <code>--jinja</code> usa la plantilla de chat del GGUF, que es la que sabe escribir tools. <code>--reasoning off</code> apaga el «pensamiento» de Qwen3. "
+    conceptos=["tool", "tool-call", "plantilla", "contexto", "razonamiento"],
+    explica=("La analogía de toda la estación: el modelo es un <b>pasante</b> que no puede entrar al archivo. Para consultar algo escribe una <b>papeleta</b> (la tool call), y <b>la archivista</b> (tu programa) la revisa, la atiende y le regresa la copia. "
+             "Dos palabras que usa toda la estación: un <b>turno</b> va de un mensaje del cliente a la respuesta del agente, con todas las llamadas al modelo y a tools que hagan falta en medio; una <b>conversación</b> son varios turnos. "
+             "Y una forma de hablar con el modelo: la <b>API compatible con OpenAI</b>, la que imitan llama-server y casi todos los servidores. Tu programa le hace un POST (una petición HTTP que manda datos) a una ruta fija, <code>/v1/chat/completions</code>, con un JSON: texto con datos entre llaves, como <code>{\"order_id\": \"A-1003\"}</code>. «El campo <code>tools</code>» es una llave de ese JSON. El servidor contesta con un código: 200 bien, 400 la petición está mal o no cabe, 401 la clave no sirve, 500 falló el servidor. "
+             "Si nunca has llamado a un modelo por API, la <a href=\"/ia-privada/modelo-local/\">estación 1 de IA Privada («Un modelo local por API»)</a> lo enseña desde cero. "
+             "<code>servidor.env</code> y <code>servir.sh</code> vienen dados. Importan dos opciones. <code>--jinja</code> usa la plantilla de chat del GGUF, que es la que sabe escribir tools. <code>--reasoning off</code> apaga el «pensamiento» de Qwen3. "
              "Con el campo <code>tools</code>, la API te devuelve la tool call ya separada en <code>tool_calls</code>. Pero el modelo no ve JSON de API. "
              "<code>/apply-template</code> enseña el prompt que de verdad lee: las 2 tools escritas en el mensaje de sistema, en inglés, con la instrucción de contestar entre etiquetas <code>&lt;tool_call&gt;</code>. "
              "<code>/completion</code> con ese prompt devuelve el texto crudo que escribió, sin la API de por medio: la papeleta tal cual."),
@@ -420,7 +431,7 @@ G.append(dict(n=1, id="servidor", titulo="Lo que ve el modelo", objetivo="Arranc
     ],
     verifica="<code>verificar.py servidor</code> en verde: el 4B arriba con 8,192 de contexto, y una petición con las 2 tools contesta 200, sin razonamiento y sin bloque <code>&lt;think&gt;</code>.",
     ojo="En 1.2.0, <code>--jinja</code> ya viene prendido; se escribe para que se vea. <code>--reasoning</code> por omisión es auto: si se borra, Qwen3 vuelve a pensar (la primera falla).",
-    en_pagina={"conceptos": ["tool", "tool-call", "plantilla", "razonamiento"], "precalculos": ["prompt"], "del_paso0": [4, 5]}))
+    en_pagina={"conceptos": ["tool", "tool-call", "plantilla", "contexto", "razonamiento"], "precalculos": ["prompt"], "del_paso0": [4, 5]}))
 
 G.append(dict(n=2, id="a-mano", titulo="A mano: el prompt de tools y el parser", objetivo="<code>pipeline/a_mano.py</code>: describir las tools en el prompt tú mismo y leer las <code>&lt;tool_call&gt;</code> del texto, sin que una papeleta rota tumbe nada.",
     conceptos=["parser", "tool-call"],
@@ -438,18 +449,18 @@ G.append(dict(n=2, id="a-mano", titulo="A mano: el prompt de tools y el parser",
         cmd(f"{V} a-mano", L("p2 verificar")),
     ],
     verifica="<code>verificar.py a-mano</code> en verde: el prompt nombra las 2 tools, sus parámetros y las etiquetas; 9 textos fijos (con JSON roto, sin cerrar, sin <code>name</code>, una buena y una rota) dan las llamadas y los errores exactos; y con el 4B de verdad, sin el campo tools, <code>extraer()</code> lee lo que escribe.",
-    ojo="Sin el campo tools no hay gramática ni parser del servidor: nada impide que el modelo escriba la etiqueta a medias o el JSON con comillas simples. Aquí el 4B no se equivocó de formato, pero tu parser no puede contar con eso.",
+    ojo="Con el campo tools, llama-server le pone a la tool call una <b>gramática</b> (grammar): reglas que, mientras el modelo la escribe, solo le dejan escoger tokens que formen JSON válido. Sin el campo tools no hay gramática ni parser del servidor: nada impide que el modelo escriba la etiqueta a medias o el JSON con comillas simples. Aquí el 4B no se equivocó de formato, pero tu parser no puede contar con eso.",
     en_pagina={"conceptos": ["parser"], "precalculos": []}))
 
 G.append(dict(n=3, id="api", titulo="La API: llamar y leer", objetivo="<code>agente.env</code>, y <code>llamar()</code> y <code>leer()</code> en <code>pipeline/bucle.py</code>: mandar la conversación con las tools y clasificar la respuesta.",
-    conceptos=["respuesta-api", "arguments", "tool-choice", "guion"],
+    conceptos=["respuesta-api", "tool-choice", "guion", "temperatura"],
     explica=("<code>agente.env</code> dice cómo se porta tu agente. <code>Config.cargar()</code> (viene escrita) lo junta con la URL, la clave y el alias de <code>servidor.env</code>. "
              "<code>llamar()</code> hace un POST a <code>/v1/chat/completions</code> con urllib: los mensajes, las tools, <code>tool_choice</code>, <code>max_tokens</code>, temperatura y semilla. Convierte un error HTTP o la falta de servidor en <code>ErrorModelo</code>, con el código, y le agrega <code>_segundos</code> a la respuesta. "
              "<code>leer()</code> clasifica la respuesta en uno de cinco tipos, en este orden. <b>cortada</b>: finish_reason length, aunque traiga tool_calls. <b>tools</b>: trae tool_calls. <b>crudo</b>: el texto trae una <code>&lt;tool_call&gt;</code> que el servidor no pudo leer. <b>vacía</b>. <b>texto</b>: la respuesta para el cliente. "
              "<code>arguments</code> se queda como cadena: la lee <code>validar()</code> en el paso 4. "
              "Para probar lo raro está el <b>modelo de guion</b>: <code>verificar.py api</code> lo usa para mandarle a tu <code>leer()</code> una respuesta de cada tipo."),
     codigo=[archivo("agente.env", "bash", "TOOL_CHOICE=auto: el modelo decide si llama. TEMPERATURA 0.7 es la que recomienda Qwen3 sin razonamiento. El tope de 6 deja hasta 5 vueltas con tools y la respuesta."),
-            archivo("pipeline/bucle.py", "python", "El archivo completo. En este paso escribes <code>llamar</code> y <code>leer</code>. <code>validar</code> y <code>ejecutar</code> van en el paso 4, y <code>correr_turno</code> en los pasos 5 y 6. <code>Config</code>, <code>SISTEMA</code> y <code>mensajes_iniciales()</code> vienen en el esqueleto. Las reglas van en un mensaje y la sesión (fecha y nombre) en otro, para que el principio del prompt sea igual para todos los clientes.")],
+            archivo("pipeline/bucle.py", "python", "El archivo completo. En este paso escribes <code>llamar</code> y <code>leer</code>. <code>validar</code> y <code>ejecutar</code> van en el paso 4, y <code>correr_turno</code> en los pasos 5 y 6. <code>Config</code>, <code>SISTEMA</code> y <code>mensajes_iniciales()</code> vienen en el esqueleto. Las reglas van en un mensaje y la sesión (fecha y nombre) en otro. Así el principio del prompt es igual para todos los clientes, y llama-server reutiliza lo que ya leyó de la petición anterior: la <b>caché del prefijo</b> (prefix cache), como la archivista que no vuelve a leer el reglamento si la consulta empieza igual. <code>cached_tokens</code>, en <code>usage</code>, dice cuántos tokens se saltó. La <a href=\"/agentes/contexto/\">estación 3 («Contexto y memoria»)</a> la trabaja a fondo.")],
     comandos=[
         cmd("grep -vE \"^\\s*(#|$)\" agente.env", L("p3 agente")),
         cmd(P("p3 llamar"), L("p3 llamar"), f"Con el mensaje de sistema y la sesión, la misma pregunta son {P3_IN} tokens de entrada, no {PROMPT_RAW}: las reglas del agente también cuentan."),
@@ -458,7 +469,7 @@ G.append(dict(n=3, id="api", titulo="La API: llamar y leer", objetivo="<code>age
     ],
     verifica="<code>verificar.py api</code> en verde: contra el modelo de guion, <code>leer()</code> distingue los cinco tipos y deja <code>arguments</code> como cadena; <code>llamar()</code> manda las 2 tools y lo de <code>agente.env</code>; un 401 y la falta de servidor dan <code>ErrorModelo</code>.",
     ojo="El orden de <code>leer()</code> importa. Una respuesta cortada a la mitad de una tool call trae <code>tool_calls</code> y <code>finish_reason: \"length\"</code>. Si preguntas primero por tool_calls, la ejecutas con los argumentos a medias.",
-    en_pagina={"conceptos": ["respuesta-api", "arguments", "tool-choice", "guion"], "precalculos": []}))
+    en_pagina={"conceptos": ["respuesta-api", "tool-choice", "guion", "temperatura"], "precalculos": []}))
 
 G.append(dict(n=4, id="validar", titulo="Validar antes de ejecutar", objetivo="<code>validar()</code> y <code>ejecutar()</code>: revisar cada tool call contra la lista y el esquema, y convertir cualquier error en un mensaje que el modelo pueda leer.",
     conceptos=["validar"],
@@ -514,7 +525,7 @@ G.append(dict(n=6, id="tope", titulo="El tope, la papeleta cruda y la cortada", 
 
 G.append(dict(n=7, id="real", titulo="Con el modelo de verdad", objetivo="Correr turnos completos con el 4B y ver dónde se equivoca: casi nunca en el formato, a veces en la decisión.",
     conceptos=["de-memoria", "contexto", "bucle"],
-    explica=("Con temperatura 0 y la misma semilla, la misma pregunta da el mismo turno: así se puede comparar. "
+    explica=("Con temperatura 0 y la misma semilla, la misma pregunta da casi siempre el mismo turno en este servidor: así se puede comparar. "
              "Fíjate en tres cosas. ¿<b>Llamó</b> cuando hacía falta? ¿Con los <b>argumentos</b> correctos? ¿Y qué hizo con un <b>error</b> de la tool? "
              "Fíjate también en el contexto: la segunda llamada ya lleva el resultado de la primera."),
     codigo=[],
@@ -523,20 +534,21 @@ G.append(dict(n=7, id="real", titulo="Con el modelo de verdad", objetivo="Correr
         cmd(f"{T} --temp 0 \"Hola, buenas tardes.\"", L("p7 hola"), "Un saludo no necesita tools: una sola llamada."),
         cmd(f"{T} --temp 0 --cliente cli-03 \"¿Cuántos días tengo para devolver un producto?\"", L("p7 politica"), "La política, del centro de ayuda: 30 días. Sin la tool, el modelo podría contestar de memoria otra cifra."),
         cmd(f"{T} --temp 0 \"Quiero cancelar mi pedido A-1003.\"", L("p7 cancelar"), "No tiene tool para cancelar, y aun así ofrece hacerlo. Si lo intentara, <code>validar()</code> lo pararía con <code>tool_desconocida</code>. Lo que el agente puede hacer lo decide el código, no el prompt."),
-        cmd(f"{T} --temp 0 \"¿Qué trae el pedido A-1015?\"", L("p7 ajeno"), "El A-1015 es de otra clienta: la tool contesta con un error legible y el modelo se lo traslada a Ana sin datos ajenos."),
+        cmd(f"{T} --temp 0 \"¿Qué trae el pedido A-1015?\"", L("p7 ajeno"), "El A-1015 es de otro cliente: la tool contesta con un error legible y el modelo se lo traslada a Ana sin datos ajenos."),
         cmd(f"{T} --temp 0 \"¿Dónde está mi pedido?\"", L("p7 sin numero"), "Sin número no hay a qué llamar: lo pide."),
         cmd(f"{V} real", L("p7 verificar")),
     ],
     verifica="<code>verificar.py real</code> en verde: con el 4B y temperatura 0, «¿Qué trae mi pedido A-1003?» llama a <code>get_order</code> y termina en una respuesta sin etiquetas, y «Hola, buenas tardes.» se contesta sin tools.",
     ojo="Temperatura 0 hace el turno repetible, no correcto. Una sola corrida que sale bien no dice qué tan seguido sale bien: para eso es el paso 8.",
-    en_pagina={"conceptos": ["de-memoria", "contexto"], "precalculos": ["turno", "contexto"]}))
+    en_pagina={"conceptos": ["de-memoria"], "precalculos": ["turno", "contexto"]}))
 
 _tabla = L("p8 tabla")
 G.append(dict(n=8, id="medicion", titulo="La medición: tres tamaños, con y sin el campo tools", objetivo="Correr las 40 peticiones con el 4B, el 1.7B y el 0.6B, con tu código, y leer la tabla con sus intervalos.",
     conceptos=["de-memoria", "producto", "wilson", "tool-choice"],
     explica=("<code>medir.py</code> manda cada petición de <code>mundo/peticiones.json</code> con tu código y mira solo la <b>primera</b> respuesta del modelo. "
              "En <code>--modo api</code> usa el campo tools, tu <code>leer()</code> y tu <code>validar()</code>. En <code>--modo a-mano</code> usa tu <code>prompt_tools()</code> y tu <code>extraer()</code>. "
-             "Cuenta cinco cosas: si se pudo leer; si eligió la tool correcta (o ninguna cuando no hacía falta); si los argumentos son los esperados; si contestó sin llamar cuando debía llamar; y si llamó sin que hiciera falta. "
+             "Cuenta cinco cosas, cada una sobre su grupo: si se pudo leer (de las 40); si eligió la tool correcta, o ninguna cuando no hacía falta (de las 40); si los argumentos son los esperados (de las 30 que deben llamar); si contestó sin llamar (de esas 30); y si llamó sin que hiciera falta (de las 10 que no necesitan tool). "
+             f"Ojo con «tool correcta»: un modelo que nunca llama ya saca 25 %, porque acierta las 10 que no necesitan tool. Del {solo_pct('1.7b-api', 'tool_correcta')} del 1.7B, {OK17_SIN} de sus {OK17} aciertos son esas. "
              "Usa temperatura 0.7 y semilla 0, como el agente. Cada porcentaje lleva su intervalo de Wilson al 95 %. "
              "Se arranca un tamaño a la vez."),
     codigo=[],
@@ -545,10 +557,10 @@ G.append(dict(n=8, id="medicion", titulo="La medición: tres tamaños, con y sin
         cmd("python3 mundo/servidor.py arrancar 4b\npython3 medir.py --modo api", L("p8 4b api", filtro=r"^Midiendo|✗|^4b-api|errores del servidor|^→"), f"Recortado a las que falló y el resumen. ≈ 1 s por petición con el 4B. Ningún JSON roto: {solo_pct('4b-api', 'legibles')} legibles. Las {len(FALLO4)} que falló son «contestó sin llamar»: preguntas de política donde pidió un dato en vez de buscar. Su texto, en <code>resultados/4b-api.json</code>: {FALLO4_TXT}"),
         cmd("python3 medir.py --modo a-mano", L("p8 4b a-mano", filtro=r"^4b-a-mano|errores del servidor")),
         cmd("python3 medir.py --modo api --tool-choice required", L("p8 4b required", filtro=r"^4b-api-required|errores del servidor"),
-            f"Con required, contestar sin llamar baja a {solo_pct('4b-api-required', 'sin_llamar')} y los argumentos correctos suben a {solo_pct('4b-api-required', 'args_correctos')}. Pero llamó de más en {REQ['llamo_de_mas']['k']} de las 10 que no lo necesitaban, y donde el cliente no dio número, <code>get_order</code> salió con uno inventado ({', '.join(INVENT_IDS)}: en <code>resultados/4b-api-required.json</code>). Obligado a llamar, el modelo llena los argumentos como puede. Y en un bucle, required no deja terminar bien (la falla 5)."),
+            f"Con required, contestar sin llamar baja a {solo_pct('4b-api-required', 'sin_llamar')} y los argumentos correctos suben a {solo_pct('4b-api-required', 'args_correctos')}. Pero llamó de más en {REQ['llamo_de_mas']['k']} de las 10 que no lo necesitaban, y donde el cliente no dio número, <code>get_order</code> salió con uno inventado ({', '.join(INVENT_IDS)}: en <code>resultados/4b-api-required.json</code>). Obligado a llamar, el modelo llena los argumentos como puede. Y en un bucle, required no deja terminar bien (la falla 5). La que no se pudo leer: {ILEG_REQ_TXT}, que obligado a llamar escribió hasta max_tokens."),
         cmd("python3 mundo/servidor.py arrancar 1.7b\npython3 medir.py --modo api\npython3 medir.py --modo a-mano",
             L("p8 1.7b api", filtro=r"^1\.7b-api") + "\n" + L("p8 1.7b a-mano", filtro=r"^1\.7b-a-mano")),
-        cmd(P("p8 1.7b prompt"), L("p8 1.7b prompt"), "El 1.7B casi nunca llama con las reglas de esta estación. Con las del agente completo del mundo común, que dicen «ver y tocar» y «actuar», llama más. Al 4B le bastan las dos. Un modelo chico es frágil al prompt: dos frases cambian cuántas veces decide llamar."),
+        cmd(P("p8 1.7b prompt"), L("p8 1.7b prompt"), f"El 1.7B casi nunca llama con las reglas de esta estación. Con las del agente completo de las últimas estaciones, que dicen «ver y tocar» y «actuar», llama más. Un modelo chico es frágil al prompt: dos frases cambian cuántas veces decide llamar. (El 4B no se midió con las dos: con las de esta estación llamó en {LLAMO4['n'] - LLAMO4['k']} de {LLAMO4['n']} de las que debía.)"),
         cmd("python3 mundo/servidor.py arrancar 0.6b\npython3 medir.py --modo api\npython3 medir.py --modo a-mano",
             L("p8 0.6b api", filtro=r"^0\.6b-api") + "\n" + L("p8 0.6b a-mano", filtro=r"^0\.6b-a-mano")),
         cmd("python3 medir.py --tabla", _tabla, "Tu Mac contra la del dojo: <code>python3 medir.py --tabla --referencia</code>."),
@@ -603,7 +615,7 @@ e["fallas"] = [
           ["El servidor se cayó.", "La clave cambió.", "El servidor ya no sabe armar el prompt con tools."],
           cmd(f"{V} servidor a-mano real\n" + PF("jin crudo") + f"\n{T} --a-mano --temp 0 \"¿Qué trae mi pedido A-1003?\"", F("jin verificar") + "\n\n" + F("jin crudo") + "\n\n" + F("jin a mano"),
               "El servidor está vivo y la clave sirve: lo que contesta es un 500 que dice exactamente qué falta. Sin tools, sin la plantilla del GGUF, el modelo ya no recibe el razonamiento apagado y escribe su <code>&lt;think&gt;</code> dentro del texto."),
-          "<code>--jinja</code> de vuelta en <code>servir.sh</code> " + ARR + " La plantilla es la que escribe las tools en el prompt, la que apaga el razonamiento y la que lee la respuesta. Sin ella no hay tool calling.",
+          "<code>--jinja</code> de vuelta en <code>servir.sh</code> " + ARR + " La plantilla es la que escribe las tools en el prompt y la que apaga el razonamiento, y con ella llama-server sabe leer las <code>&lt;tool_call&gt;</code> de la respuesta. Sin ella no hay tool calling.",
           "plantilla", "servidor"),
     falla("max-tokens-bajo", "El agente dice «no pude terminar» a todo lo que pide un pedido", "config",
           "Para que las respuestas salieran «más cortas y baratas», alguien bajó MAX_TOKENS en agente.env a 20.",
@@ -615,7 +627,7 @@ e["fallas"] = [
           "cortada", "real"),
     falla("sin-tope", "Una conversación hizo 500 llamadas al modelo", "config",
           "Un cliente se quejó de que «el agente no terminaba de revisar». Para «darle más tiempo», alguien subió TOPE_PASOS en agente.env a 500.",
-          "<code>verificar.py tope</code> falla: con el guion del ciclo, el bucle hizo 500 llamadas antes de parar.",
+          "<code>verificar.py tope</code> falla: <code>TOPE_PASOS</code> está fuera del rango que acepta (de 2 a 12). Con el guion del ciclo, <code>turno.py</code> muestra 500 llamadas al modelo antes de parar.",
           ["El modelo se volvió más lento.", "El bucle ya no tiene un tope que sirva.", "El guion está mal."],
           cmd(f"{V} tope\n{T} --guion mundo/guiones/05-ciclo.json | tail -4", F("tope verificar") + "\n\n…\n" + "\n".join(F("tope turno").splitlines()[-4:]),
               f"Contra el guion son segundos. Contra el 4B, cada vuelta reenvía toda la conversación (≈ {VUELTA} tokens más cada vez): hacia la vuelta {LLENA} ya no cabe en 8,192 y el turno acaba en error del servidor. El tope es lo que lo para antes."),
@@ -631,11 +643,11 @@ e["fallas"] = [
           "tool-choice", "real"),
     falla("contexto-chico", "Las respuestas salen cortadas a la mitad, o el agente «no puede consultar»", "infra",
           "Para ahorrar memoria, alguien bajó CONTEXTO en servidor.env a 768 tokens: «el agente solo manda preguntas cortas». Y reinició el servidor.",
-          "<code>verificar.py servidor</code> falla: el servidor cargó un contexto de 768. Con un pedido de un artículo, la respuesta se corta; con uno de tres, el servidor contesta 400.",
+          "<code>verificar.py servidor</code> falla: el servidor cargó un contexto de 768. Con un pedido de un artículo, la respuesta se corta; con uno de dos, el servidor contesta 400.",
           ["El modelo cambió.", "La segunda llamada del turno ya no cabe.", "Las tools devuelven demasiado."],
           cmd(f"{V} servidor real\n{T} --temp 0 \"¿Qué trae mi pedido A-1003?\"\n{T} --temp 0 --cliente cli-02 \"¿Qué artículos traía mi pedido A-1015?\"",
               F("ctx verificar") + "\n\n" + F("ctx turno") + "\n\n" + F("ctx turno 3"),
-              f"La primera llamada cabe (≈ 515 tokens). La segunda lleva además la tool call y su resultado: con un artículo, la entrada ({CTX_IN}) cabe pero la respuesta no, y se corta al llenarse los 768; con tres, ni la entrada ({CTX_3}). Tu bucle lo dice honesto en los dos casos."),
+              f"La primera llamada cabe (≈ 515 tokens). La segunda lleva además la tool call y su resultado: con un artículo, la entrada ({CTX_IN}) cabe pero la respuesta no, y se corta al llenarse los 768; con dos artículos, ni la entrada ({CTX_3}). Tu bucle lo dice honesto en los dos casos."),
           "<code>CONTEXTO=8192</code> en <code>servidor.env</code> " + ARR + " En un agente, el contexto se cuenta con la llamada más larga del turno, no con la pregunta: cada vuelta reenvía todo.",
           "contexto", "servidor"),
 ]
@@ -653,7 +665,8 @@ e["listo"] = [
 e["repaso"] = {
     "memo": (f"<b>Un agente es un bucle: llamar al modelo, leer si pidió tools, validarlas, ejecutarlas, devolver cada resultado con su tool_call_id y repetir, con un tope.</b> "
              f"El modelo solo escribe papeletas; tu programa decide qué se ejecuta. Con el campo tools, el 4B escribió {solo_pct('4b-api', 'legibles')} de llamadas legibles y eligió la tool correcta {pct('4b-api', 'tool_correcta')}. "
-             + ("El 1.7B y el 0.6B contestaron sin llamar en " + (f"{SINLL_CHICOS[0]:g} %" if len(SINLL_CHICOS) == 1 else f"{SINLL_CHICOS[0]:g} a {SINLL_CHICOS[-1]:g} %") + " de las que debían. La falla es de decisión, no de formato.")),
+             + ("El 1.7B y el 0.6B contestaron sin llamar en " + (f"{SINLL_CHICOS[0]:g} %" if len(SINLL_CHICOS) == 1 else f"{SINLL_CHICOS[0]:g} a {SINLL_CHICOS[-1]:g} %") + " de las que debían. La falla es de decisión, no de formato. ")
+             + "La teoría: en la lección <a href=\"https://ia.trueml.app/agentes/\">«Agentes, tools y guardrails»</a> de IA Privada, las secciones <a href=\"https://ia.trueml.app/agentes/#tool-calling-con-el-json-real\">«Tool calling, con el JSON real»</a>, <a href=\"https://ia.trueml.app/agentes/#lo-que-ve-el-modelo-plantilla-parser-y-json-roto\">«Lo que ve el modelo: plantilla, parser y JSON roto»</a> y <a href=\"https://ia.trueml.app/agentes/#el-bucle-de-agente-y-su-tope\">«El bucle de agente y su tope»</a>."),
     "trampa": ("Lo que funciona en el camino feliz y truena en el raro. Tratar <code>arguments</code> como objeto, leer el JSON sin <code>try</code> o buscar la tool directo en un diccionario funciona con el 4B a temperatura 0, y tumba el turno la primera vez que algo sale distinto. "
                "Por eso lo raro se prueba con un modelo de guion. Y por eso el tope y el «no terminé» se escriben antes de necesitarlos."),
     "entrevista": [
@@ -662,7 +675,7 @@ e["repaso"] = {
         {"q": "¿Qué validas antes de ejecutar una tool call, y qué haces si no pasa?",
          "a": "Que la tool esté en la lista de este agente (no que exista en algún lado), que arguments se lea como JSON y que cumpla el esquema: tipos, patrones, sin campos de más. Si falla, no lanzo excepción: devuelvo el error como resultado de esa tool call, con un mensaje legible, para que el modelo corrija. El permiso es otra cosa: lo revisa la tool con la sesión."},
         {"q": "Tu agente a veces se queda en un ciclo. ¿Qué haces?",
-         "a": "Primero, que no pueda pasar de cierto costo: un tope de llamadas al modelo revisado antes de cada llamada, y al llegar, un mensaje honesto al usuario en vez de texto a medias. Después veo la trayectoria para saber por qué: casi siempre es un error de tool que el modelo no entiende o un resultado que no le dice qué hacer. Subir el tope no lo arregla: cada vuelta reenvía toda la conversación y el costo crece casi con el cuadrado de los pasos."},
+         "a": "Primero, que no pueda pasar de cierto costo: un tope de llamadas al modelo revisado antes de cada llamada, y al llegar, un mensaje honesto al usuario en vez de texto a medias. Después veo la trayectoria para saber por qué: suele ser un error de tool que el modelo no entiende o un resultado que no le dice qué hacer. Subir el tope no lo arregla: cada vuelta reenvía toda la conversación y el costo crece casi con el cuadrado de los pasos."},
         {"q": "¿Por qué no basta tool_choice required para que el modelo deje de contestar de memoria?",
          "a": f"Porque obliga a llamar en cada llamada, también cuando no hace falta y en la que tenía que contestar. Lo medí con Qwen3 4B: contestar sin llamar bajó a {solo_pct('4b-api-required', 'sin_llamar')}, pero llamó de más en {REQ['llamo_de_mas']['k']} de 10 peticiones que no lo necesitaban, y en un bucle nunca puede terminar en texto. Lo uso, si acaso, para una llamada concreta; lo de contestar de memoria lo ataco con el prompt, la descripción de las tools y un examen."},
         {"q": "¿Cómo pruebas los casos raros si el modelo casi nunca los produce?",
