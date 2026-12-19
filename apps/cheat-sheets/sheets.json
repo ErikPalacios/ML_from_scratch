@@ -206,7 +206,7 @@
   },
   {
     "id": "terminal",
-    "title": "La terminal para ML: moverte, find, grep, pipes, jq y xargs",
+    "title": "La terminal para ML: find, grep, pipes, jq y xargs",
     "topic": "Entreno · hoja 1 · semanas 0 y 1",
     "entreno": 1,
     "etapas": [
