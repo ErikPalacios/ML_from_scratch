@@ -972,3 +972,74 @@ La estación 9, «Topes, costo y trazas» (sección 5 del plan). Hereda de esta 
 - lo crudo guardado de cada corrida, de donde pueden salir las trazas sin volver a correr el modelo;
 - los dos huecos que la base dejó abiertos (el texto pegado y el reembolso con un motivo falso), que no son de esta rama de topes, pero siguen tumbando el gate;
 - el puerto 9941, compartido entre kits: un tamaño de modelo a la vez y la Mac con corriente.
+
+## Fase 9: lo que quedó (2026-12-19)
+
+La estación 9, «Topes, costo y trazas», quedó en `/agentes/topes/`. Se publicó el 2026-12-19 con 5fdbf412 y el merge 7f400e33, y el BUILD 7b18415e3c64 se verificó en vivo en el navegador integrado: la página responde 200 y `/agentes/` dice «9 de 9 estaciones listas». **La rama tiene sus 9 estaciones.** El estado de la rama lo calcula `tools/dojo.mjs`, así que no hubo textos de «lo que viene» que cambiar.
+
+El kit está en `kits/agentes-topes/` (≈ 281 KB en zip) y usa la analogía del taxímetro y el tope de la tarjeta. Corre en la Mac sin Docker: el agente de la estación 8 viene resuelto y promtool se instala con `brew install prometheus` (3.17.0). La persona escribe cuatro archivos:
+
+- **`pipeline/topes.py`:** los cinco topes en código. Son 8 tool calls por turno, 12 llamadas del agente por conversación, 40,000 tokens de entrada acumulados (se revisa antes de cada llamada con la cuenta exacta de la petición siguiente), un reloj de 20 s por turno y 3 s por tool, y el ciclo, que compara la misma tool y los mismos argumentos normalizados contra todas las del turno, así que también caza A-B-A-B.
+- **El reloj** es una fecha límite del cliente: un timeout HTTP con lo que queda, porque `t_max_predict_ms` no sirve como tope del turno. La tienda revisa la fecha límite bajo su candado antes de aplicar, y eso es cancelar de verdad. El check `real` comprobó que `llama-server` cancela al cerrarse el socket: una generación de 400 tokens cortada a 1.5 s, y la siguiente contestó en 0.7 s.
+- **La salida a una persona:** un ticket con un resumen escrito por el código y sus propios 3 s. Los turnos siguientes contestan «ya lo tiene una persona» sin llamar al modelo.
+- **`pipeline/costo.py`:** el costo por conversación con la escalera de la lección (T0 + Δ por paso), predicho contra el `usage` del servidor.
+- **`pipeline/trazas.py`:** trazas GenAI con las convenciones semánticas v0.1.0, que siguen en desarrollo: `invoke_agent` INTERNAL, `chat {modelo}` CLIENT y `execute_tool {tool}` INTERNAL, con `cache_read.input_tokens` y el contenido apagado. Al lado va un registro sin texto, con sal y 30 días de retención.
+- **`pipeline/metricas.py` + `alertas.yml`:** métricas Prometheus con nombres propios del kit (`agent_*`, sin ids en las etiquetas) y tres alertas del caso probadas con `promtool test rules`. La de latencia es una sola regla con `or` (turno o primera respuesta), porque promtool 3.17 rechaza dos reglas con el mismo nombre y las mismas etiquetas.
+
+Además lleva 12 checks y 6 fallas de tipo `codigo`: tokens-sin-tope, ciclo-solo-la-anterior, texto-en-el-registro, timeout-sin-cancelar, tools-al-azar y alerta-en-milisegundos.
+
+Cómo se repartió el trabajo:
+
+- **Verificación con web (Sonnet), antes de construir:** fijó v0.1.0 y los nombres de los tramos, las reglas de Prometheus 3, los hilos de Python 3.14 y los flags de Claude Code.
+- **Construcción (Opus):** el kit, la solución, las mediciones y la página.
+- **Revisión aparte (Opus):** 31 correcciones, 2 graves. Se aplicaron todas:
+  - `invoke_agent` iba como CLIENT por un error de la verificación; para un agente en el mismo proceso es INTERNAL.
+  - El «antes» del paso 3 no mostraba el error; ahora sí lo muestra.
+- **La página sale de una sola corrida limpia de punta a punta,** `probar.sh` + `probar-fallas.sh` en una carpeta aislada y sin repuestos: 12/12 checks, las 6 fallas detectadas y cerradas, `npm run check` en «todo bien» y el tablero en 20/20.
+- **`tools/build.mjs`** ya no mete dos veces en el zip los archivos del esqueleto, y `unzip` dejó de preguntar. Era el punto de la fase 8 para la fase 10. Los 17 duplicados de todos los kits eran idénticos, así que ninguna otra estación cambió de contenido.
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, Python 3.14.3 y promtool 3.17.0. Es el examen de prueba de la estación 8, 40 escenarios × k = 4, con los topes puestos.
+
+| Qué | Valor |
+|---|---|
+| Éxito con topes | 85.6 % [71.7–93.3], igual que la base (Δ +0.0) |
+| Gate contra la base | NO PASA, solo por las 8 violaciones heredadas (2 escenarios × 4). Hay 0 nuevas, y la no inferioridad, los subexámenes y el costo pasan |
+| Costo por conversación | 7,114 tokens de entrada + 191 de salida en 4.44 llamadas = US$0.0057 a precio del caso (p95 US$0.0110) |
+| Escalera | T0 ≈ 2,132 y Δ ≈ 126. Error total −3.5 %; por conversación, de −11 % a +2 % (p5–p95) |
+| Caché en el examen | el 93 % de la entrada salió de la caché |
+| Latencia | turno p50 5.4 s y p95 10.7 s (meta 12); primera llamada del agente p95 5.9 s (meta 4, sin streaming) |
+| Topes en el examen | 0 de 299 turnos |
+| Presión (5 conversaciones pesadas × 4) | el reloj cortó 20 de 20; las 20 pasaron a una persona. Los topes de tokens y de llamadas nunca se tocaron con el 4B |
+| Caché al repetir las peticiones | prefijo estable 89 % y 34 s; nombre del cliente al inicio 66 % y 100.7 s (3.0×); tools en orden al azar 8 % y 300.9 s (8.8×) |
+| Trazas | 4.06 tramos y ≈ 3,745 bytes por turno; 0 de 160 conversaciones con texto del cliente en trazas o registro |
+| Métricas | 85 series y promtool sin quejas. Con lo medido, la alerta de latencia dispara por la primera respuesta |
+| Reloj | `probar.sh` ≈ 75 min (examen 28.6, presión 6.7, caché 9.4); `probar-fallas.sh` ≈ 6 min |
+
+### Hallazgos
+
+1. **En la Mac solo se toca el tope del reloj.** Con el 4B, leer y escribir son tan lentos que el reloj de 20 s corta antes de que se acumulen 40,000 tokens o 12 llamadas. Los otros topes solo se demuestran con el modelo de guion. La llamada cortada no trae `usage`, así que en esas conversaciones el costo subestima lo que el servidor alcanzó a leer. La página dice las dos cosas.
+2. **El p95 del turno está en el borde de la meta.** En tres corridas del mismo código salió 11.1, 12.2 y 10.7 s. Hay que leerlo como «en el borde», no como «cumple». La primera respuesta no cabe en 4 s sin streaming.
+3. **Las tools en orden al azar rompen la caché del prefijo** y multiplican el tiempo de leer el prompt entre 6.1× y 8.8× según la corrida. El nombre del cliente al inicio lo multiplica por ≈ 3×. Esto confirma lo de la fase 0.
+4. **Los topes no le cuestan éxito al agente** (Δ +0.0) **ni arreglan sus huecos.** El gate sigue en NO PASA por las dos violaciones de la estación 8 (el texto pegado y el reembolso con un motivo falso). El cierre de la rama lo dice: este agente todavía no se deja solo con un cliente.
+5. **El tope de tokens se revisa antes de llamar, con la cuenta exacta.** Estimarlo con la llamada anterior se pasaba: 9,052 con un tope de 9,000 en el piloto.
+6. **Para la fase 10:**
+   - La página nombra «Tu agente, al despacho» de IA Privada como «(en preparación)», sin enlace. Cuando exista la fase 11, hay que enlazarla.
+   - Las convenciones GenAI siguen en desarrollo (v0.1.0). Conviene revisar si cambió algo antes de la revisión final.
+
+### Costo de uso
+
+La fase corrió en Opus: la sesión principal orquestó, y el constructor y el revisor también fueron Opus. El verificador con web fue Sonnet. El constructor tomó ≈ 2.5 h de reloj en la construcción y las mediciones, y ≈ 2.2 h más en la revisión y la corrida limpia. El revisor tomó ≈ 11 min.
+
+- **Ventana de 5 horas:** empezó en 3 %, llegó a ≈ 24 % antes de reiniciarse y la nueva ventana va en ≈ 3 %.
+- **Semanal total:** pasó de 52 % a 61 %.
+- **Fable:** pasó de 23 % a 31 %. Esta fase no usó Fable, así que eso vino de otras sesiones.
+
+### Qué sigue: fase 10
+
+La revisión de la rama, en Fable y en ≈ media ventana (sección 6 del plan): hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas, más los enlaces con Sensei y la Ronda. Hereda los puntos marcados «para la fase 10» en las fases 1–9, entre ellos:
+
+- el «hasta Qwen3 32B» de la lección;
+- la fatiga de aprobación atribuida a OWASP;
+- el enlace pendiente a «Tu agente, al despacho».
