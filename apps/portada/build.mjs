@@ -13,6 +13,7 @@ const SRC = join(ROOT, 'src');
 const OUT = join(ROOT, 'dist');
 const fail = (m) => { console.error('[build] ERROR: ' + m); process.exit(1); };
 const site = JSON.parse(readFileSync(join(ROOT, 'site.json'), 'utf8'));
+// data/dojo.json lo escribe apps/trueml/sync.mjs; tras publicar una estación del Dojo hay que correr ese sync y dejar el commit que toca esta app al final del push: Vercel decide si construye mirando solo el último commit
 const dojo = JSON.parse(readFileSync(join(ROOT, 'data', 'dojo.json'), 'utf8'));
 const sensei = JSON.parse(readFileSync(join(ROOT, 'data', 'sensei.json'), 'utf8'));
 const iaPrivada = JSON.parse(readFileSync(join(ROOT, 'data', 'ia-privada.json'), 'utf8'));

@@ -43,6 +43,7 @@ const fail = (msg) => { console.error('[build] ERROR: ' + msg); process.exit(1);
 const SITIO = json(join(C, 'sitio.json'));
 const TEMARIO = json(join(C, 'temario.json'));
 const RONDA = json(join(C, 'ronda.json'));   // solo para /que-sigue/
+// Tras publicar una estación del Dojo hay que correr ese sync y dejar el commit que toca esta app al final del push: Vercel decide si construye mirando solo el último commit
 const DOJO = existsSync(join(C, 'dojo.json')) ? json(join(C, 'dojo.json')) : { estaciones: [] };   // lo escribe apps/trueml/sync.mjs
 
 // ---------------------------------------------------------------- glosario: un archivo por lección en content/glosario/

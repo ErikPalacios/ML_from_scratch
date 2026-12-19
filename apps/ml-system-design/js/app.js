@@ -820,7 +820,8 @@
   }
 
   // «Para practicarlo»: la rama del Dojo (la app de práctica de TrueML) que construye este caso en miniatura.
-  // Datos: MSD.dojo, generado por apps/trueml/sync.mjs.
+  // Datos: MSD.dojo, generado por apps/trueml/sync.mjs (tras publicar una estación del Dojo hay que correr ese sync y
+  // dejar el commit que toca esta app al final del push: Vercel decide si construye mirando solo el último commit).
   function dojoBlock(id) {
     const r = safe(() => MSD.dojo.paginas[id], null);
     if (!r || !r.url || !r.listas) return null;
