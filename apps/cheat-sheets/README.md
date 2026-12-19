@@ -60,6 +60,10 @@ npx vercel --prod --yes   # desde esta carpeta: sube a Vercel (proyecto cheat-sh
 
 Vercel corre `node tools/build.mjs` (sin dependencias) y publica `dist/`. `.vercelignore` deja fuera las fuentes.
 
+Con el repositorio conectado a Vercel, un push a `main` publica solo si **el último commit del push** toca esta carpeta: si
+los cambios de las hojas van en un commit anterior del mismo push, Vercel cancela el build («Ignored Build Step») y el
+sitio se queda como estaba. Deja al final el commit que toca `apps/cheat-sheets/` (visto el 2026-12-19).
+
 ## Agregar una hoja
 
 1. Genera la página con el mismo diseño. Toma como base `sheets/docker/fuentes/`: un JSON de contenido y un generador que pasa el TeX a MathML con Chrome.
