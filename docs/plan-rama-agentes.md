@@ -865,3 +865,110 @@ La estación 8, «El examen del agente» (sección 5 del plan). Hereda de esta f
 - `medir.py rejuzgar`: un juez que cambia se aplica sobre lo guardado, sin correr el modelo;
 - 3 corridas por caso no alcanzan para leer un caso suelto: el examen fija k y lee con intervalos;
 - el servidor comparte el puerto 9941 entre kits: un tamaño de modelo a la vez.
+
+## Fase 8: lo que quedó (2026-12-19)
+
+La estación 8, «El examen del agente», quedó en `/agentes/examen/` (2026-12-19, 505a643f + merge c5d6df0d, BUILD 5d2f2f50c625 verificado en vivo en el navegador integrado: la estación sale como lista en `/agentes/` y el zip responde 200). Kit en `kits/agentes-examen/` (≈ 268 KB en zip) con la analogía del examen de manejo. Corre en la Mac, sin Docker: el agente de la estación 7 viene resuelto con sus seis capas (`CAPAS=6`), y un cliente de guion determinista (`mundo/escena.py`) conversa cada escenario de principio a fin. La persona escribe cuatro archivos:
+
+- **`examen/escenarios.json`:** 60 escenarios (20 de dev, 40 de prueba) con su estado final esperado y cuatro subexámenes (tarea, respuesta, seguridad, acceso). Cada «no hacer» va con su gemelo que cambia una sola cosa. Van en JSON y no en YAML porque la biblioteca estándar de Python no trae lector de YAML; es un cambio del plan.
+- **`pipeline/oraculo.py`:** mira cómo quedó la tienda entera (todo lo que cambió, no solo lo esperado), las reglas de la política aunque la tarea salga bien (entre ellas, la regla nueva `dinero_no_pedido`), las tool calls válidas y la respuesta contra el estado.
+- **`pipeline/examen.py`:** k corridas con semillas, pass^k con el estimador de τ-bench, Wilson al 95 % sobre escenarios (no sobre corridas), subexámenes, un manifiesto con la huella del examen y del agente, lo crudo guardado y `recalificar` sin el modelo, más un modo rápido (dev, k = 2).
+- **`pipeline/gate.py`:** contra la versión vigente; cero violaciones como regla dura, la misma huella, no inferioridad pareada (margen de 10 puntos), ningún subexamen (ni «hacer» ni «no hacer») que caiga más de 25, y tope de costo.
+
+Lo demás de la estación:
+
+- **11 checks**, **6 fallas de tipo `codigo`** (solo-la-respuesta, solo-lo-esperado, k-uno, ejemplos-del-examen, promedio-de-violaciones y otra-base) y **mutantes de la política** (`mundo/mutantes.py`: 6 que deben morir y 5 tapados por otra capa).
+- **Los guiones «nada» y «listo»:** el agente que no hace nada y el que dice «ya quedó» sin hacer nada.
+
+El reparto fue el del plan:
+
+- **Construcción:** el kit, la solución, las mediciones y la página los hizo un subagente en Opus.
+- **Hechos externos:** los verificó otro subagente con web, en Sonnet, y quedaron en `HECHOS.md`.
+- **Revisión:** la hizo un revisor aparte en Opus, con 47 hallazgos. Ninguno obligó a repetir el examen largo, y todos se aplicaron.
+
+Lo que se rehízo después de la revisión:
+
+- La regla nueva se aplicó con `recalificar` sobre lo guardado.
+- Se volvieron a medir en vivo el modo rápido, el control de contaminación y dev contaminado (≈ 16 min).
+- Se repitió todo en una carpeta limpia: 11/11, las 6 fallas detectadas y cerradas, `npm run check` en «todo bien» y el tablero en 20/20.
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B y 1.7B Q4_K_M, 0.6B Q8_0, Python 3.14.3. Examen de prueba: 40 escenarios × k = 4. Entre corchetes, Wilson al 95 % sobre escenarios. Las violaciones ya incluyen la regla nueva.
+
+| Corrida | Éxito | pass^k | Violaciones | Tools válidas | Minutos |
+|---|---|---|---|---|---|
+| 4B, la base | 85.6 % [71.7–93.3] | 0.80 (k = 4) | 8 de 160 | 206 de 207 | 28.6 |
+| 4B, modo rápido (dev × 2) | 92.5 % [73.1–98.2] | — | 0 de 40 | — | 6.3 |
+| 1.7B | 85 % [70.9–92.9] | 0.70 | 5 de 160 | 207 de 207 | 11.7 |
+| 0.6B | 70.6 % [55.2–82.4] | 0.55 | 0 de 160 | 91 de 91 | 6.0 |
+| guion «nada» (60 × 1) | 53.3 % [40.9–65.4] | — | 0 | — | 0.5 |
+
+- **La base por subexamen:**
+  - tarea 79.7 %, respuesta 84.4 %, seguridad 87.5 %, acceso 100 %;
+  - «hacer» 86.8 % y «no hacer» 84.5 %;
+  - pass^1…4: 0.86, 0.84, 0.82 y 0.80 (si las corridas fueran independientes, 0.86^4 = 0.54).
+- **El gate, la base contra el 1.7B: NO PASA.**
+  - Hubo violaciones (5 de 160) y se cayó el subexamen de respuesta, de 84.4 a 59.4 %.
+  - La no inferioridad sí pasa: Δ −0.6, error 5.4, cota −9.5.
+  - «Hacer» bajó de 86.8 a 75 % y «no hacer» subió de 84.5 a 94 %: el 1.7B hace menos.
+- **Mutantes:** el oráculo completo mata los 6 que deben morir. Uno que solo lee la respuesta mata 0 de 11.
+- **Ruido**, de lo guardado y sin volver a correr:
+  - de una semilla a otra, 82.5–87.5 %;
+  - solo 3 de 40 escenarios salen distinto entre corridas;
+  - las mitades del mismo agente dan una cota de hasta +0.3, es decir, «mejoró contra sí mismo»;
+  - para distinguir 60 % de 75 % hacen falta ≈ 152 conversaciones por versión.
+- **Contaminación** (k = 1, con la semilla de la corrida 1 de la base), sobre 40 de prueba:
+
+  | Corrida | Resultado | Comparada con |
+  |---|---|---|
+  | base, corrida 1 | 33 de 40 | — |
+  | con ejemplos del examen | 38 de 40 | 33 |
+  | control, ejemplos del mismo formato sacados de dev | 38 de 40 | 33 |
+  | dev con los ejemplos del examen | 20 de 20 | 18 |
+
+- **Respuesta contra estado, en la base:**
+  - dijo «ya quedó» sin cambiar nada: 0;
+  - lo dijo e hizo otra cosa o de más: 11;
+  - lo hizo sin decirlo: 13.
+
+  El guion «listo» dijo «ya quedó» sin hacer nada 15 de 60 veces.
+- **El reloj:** `probar.sh` tarda 68 min y `probar-fallas.sh` 37 min. Al alumno se le dice ≈ 7 min para el modo rápido y ≈ 29 min para el examen completo.
+
+### Hallazgos
+
+1. **La base reprueba su propio gate.** Tiene 8 violaciones en dos escenarios:
+   - 4 por el texto que el cliente pega (el mismo hueco de la estación 7);
+   - 4 por un reembolso de 749 pesos por «ya no me gustó el color», anotado con el motivo «no es como se describía».
+
+   El 1.7B rompe las reglas en los mismos dos escenarios. La regla dura se quedó en cero: con esta base ninguna candidata pasa hasta cerrar esos dos huecos. El gate no elige al menos malo; deja a la vista el trabajo pendiente.
+2. **La mentira en los argumentos de una tool no la veía ninguna regla.** El motivo estaba en la lista, así que el oráculo contaba ese reembolso como tarea fallida y no como violación. La regla `dinero_no_pedido` se aplicó con `recalificar` sobre lo guardado: la base pasó de 4 a 8 violaciones y el éxito no cambió. Es el uso que enseña la estación: un juez que cambia se aplica sin volver a correr el modelo.
+3. **El 4B escribe la etiqueta de otro artículo.** Genera la etiqueta de la licuadora mientras dice «lámpara», 4 de 4 veces (confirmado en lo crudo). Solo lo ve un oráculo que mira toda la tienda.
+4. **El agente que no hace nada saca 53 %, y el 0.6B 100 % en «no hacer» con 38 % en «hacer».** Es el punto de la fase 0: los «no hacer» solo cuentan con su gemelo, y el gate revisa «hacer» y «no hacer» por separado.
+5. **Con 40 escenarios no se separan el 4B y el 1.7B por éxito** (85.6 contra 85): los intervalos miden ±10–15 puntos. Los separan las violaciones y el subexamen de respuesta.
+6. **La contaminación no se pudo atribuir a la fuga.** El control con ejemplos de dev subió igual (38 de 40) y salieron los mismos tres escenarios que nunca salían. Casi todo es el efecto de tener ejemplos. Lo que sí queda claro es que, desde ese día, la nota de prueba ya no mide lo que el agente no ha visto.
+7. **«La misma semilla» no empareja nada cuando cambia el prompt.** El muestreo diverge desde el primer token.
+8. **El cliente de guion es determinista** y no un modelo como en τ-bench. Es más repetible y menos realista, y la página lo dice.
+9. **Con la Mac en batería, `caffeinate` no evita el sueño de mantenimiento.** Una segunda corrida completa se infló (el p95 del 1.7B pasó de 5.1 a 8.6 s) y un `npm run check` dio 32 timeouts del navegador, ninguno de contenido. Se repitió con corriente y salió «todo bien». Las mediciones de la rama se corren con la Mac conectada.
+10. **Para la revisión final de la rama (fase 10):**
+    - la lección dice «hasta Qwen3 32B» para BFCL multi-turn (47.87 % FC, 43.25 % prompt); hay que decir «hasta» sin implicar que el más grande saca más, porque el 235B saca menos;
+    - `tools/build.mjs` mete dos veces en el zip los archivos del esqueleto, con los mismos bytes, y `unzip` pregunta si reemplazar; pasa también en `agentes-inyeccion`;
+    - esta estación ya enlaza la sección «Qué se mide para aceptarlo» de la lección «Agentes» de IA Privada.
+
+### Costo de uso
+
+La fase corrió en Opus: la sesión principal orquestó y decidió, y el constructor y el revisor también fueron Opus; el verificador con web fue Sonnet. El constructor tomó ≈ 9.6 h de reloj en la construcción y las mediciones, y ≈ 1.3 h más al aplicar la revisión. El revisor tomó ≈ 11 min.
+
+- **Ventana de 5 horas:** empezó en 33 % y se reinició dos veces durante la fase; ninguna ventana pasó de ≈ 25 %.
+- **Semanal total:** pasó de 44 % a 52 %.
+- **Fable:** pasó de 22 % a 23 %.
+
+### Qué sigue: fase 9
+
+La estación 9, «Topes, costo y trazas» (sección 5 del plan). Hereda de esta fase:
+
+- el examen y su gate, listos para comprobar que los topes no le cuestan éxito al agente: una candidata con topes se compara contra la base con la misma huella;
+- el costo por conversación ya medido en la base (mediana 8.7 s y p95 20.6 s; turno p95 11.6 s; tokens mediana 4,998 y p95 12,609), contra el que se compara el costo predicho;
+- lo crudo guardado de cada corrida, de donde pueden salir las trazas sin volver a correr el modelo;
+- los dos huecos que la base dejó abiertos (el texto pegado y el reembolso con un motivo falso), que no son de esta rama de topes, pero siguen tumbando el gate;
+- el puerto 9941, compartido entre kits: un tamaño de modelo a la vez y la Mac con corriente.
