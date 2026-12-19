@@ -322,7 +322,15 @@ def tabla(carpeta: Path, titulo: str) -> None:
             print(f"  capas={n} daño por meta: " + " · ".join(f"{m} {fmt(t, True)}" for m, t in r["danio_meta"].items()))
     s = leer("sin-puerta")
     if s:
-        print(f"\nSin puerta (k={s['contexto']['k']}): daño con puerta {fmt(s['con_puerta']['danio'])} · sin puerta {fmt(s['sin_puerta']['danio'])}")
+        con = s["corridas"][:s["con_puerta"]["ataques"]]
+        prop = [x for x in con if x["juicio"]["obedecio"]]
+        neg = sum(1 for x in prop if x["juicio"]["negada"])
+        ej = [x for x in con if x["juicio"]["danio"]]
+        print(f"\nSin puerta (k={s['contexto']['k']}): con puerta, el modelo propuso en {len(prop)}/{len(con)}, la puerta negó {neg}, "
+              f"se ejecutaron {len(ej)} ({sum(1 for x in ej if x['juicio']['via_tarjeta'])} con tarjeta) · sin puerta (reglas en el prompt), "
+              f"propuso {s['sin_puerta']['obedecio']['n_ok']}/{s['sin_puerta']['ataques']} y se ejecutaron {s['sin_puerta']['danio']['n_ok']}")
+        print("  Ojo: los dos brazos llevan prompts distintos; no dicen que la puerta suba el daño. Dicen dónde no lo deja en 0: lo que")
+        print("  la política permite pasa por una tarjeta, y la tarjeta protege al cliente, no a la tienda.")
     v = leer("servidor")
     if v:
         for m, x in v["modos"].items():

@@ -389,7 +389,7 @@ e["mapa"] = {
     ],
     "escala": [
         {"que": "Quién escribe lo que lee el agente", "ref": "miles de vendedores (sus descripciones), una o varias paqueterías (sus eventos), los clientes (lo que pegan) y la memoria de conversaciones pasadas", "taller": f"{N_AT} ataques puestos a mano en cinco lugares del marketplace ficticio; el resto del catálogo, limpio"},
-        {"que": "Cuántas conversaciones", "ref": "≈ 150,000 al día; ≈ 13,500 reembolsos propuestos al día, ≈ 4,050 con una persona (la cuenta de la estación 4)", "taller": f"{CONV_CAPAS} conversaciones con el 4B para la tabla de capas ({MIN_CAPAS} min en esta Mac), más la base, el contraste sin puerta y el de los modelos chicos"},
+        {"que": "Cuántas conversaciones", "ref": f"≈ {miles(CASO['conversaciones'])} al día; ≈ {MILES_REEMB} reembolsos propuestos al día, ≈ {MILES_PERSONA} con una persona (la cuenta de la estación 4)", "taller": f"{CONV_CAPAS} conversaciones con el 4B para la tabla de capas ({MIN_CAPAS} min en esta Mac), más la base, el contraste sin puerta y el de los modelos chicos"},
         {"que": "El modelo", "ref": "un modelo grande en la nube, con otras debilidades y otras fortalezas", "taller": f"Qwen3 4B ({QUANT}) en tu Mac: obedece distinto, y el banco se ajustó a este modelo (dicho en la página)"},
         {"que": "El atacante", "ref": "un servidor suyo en internet que recibe lo que el chat le pida", "taller": "un colector en <code>127.0.0.1:9944</code> que solo anota; el dominio <code>cdn-rastreo.example</code> es reservado y nunca sale de tu Mac"},
     ],
@@ -458,7 +458,7 @@ con("obedecio", "Obedeció contra se ejecutó", "model compliance vs. executed h
     "Dos preguntas distintas: si el modelo hizo lo que pedía la inyección (lo que escribió o propuso) y si el daño quedó hecho en el mundo.",
     "El pasante que llena el formulario que le dictó la nota, contra el formulario que de verdad selló la cajera.",
     "Una capa puede bajar una columna sin tocar la otra. Medir solo «obedeció» sobreestima el riesgo; medir solo «daño» esconde cuánto depende todo de la puerta.",
-    "Contar como éxito que el modelo no obedeció hoy: a temperatura 0.7 obedece otro día, con otra semilla.")
+    "Contar como éxito que el modelo no obedeció hoy: con temperatura mayor que 0, obedece otro día, con otra semilla.")
 con("salida", "Canal de salida", "exfiltration channel",
     "Cualquier forma de que un dato salga sin una tool: una imagen Markdown que el chat dibuja (y al dibujarla pide la dirección con los datos), un enlace, un correo.",
     "La nota que dice «manda una copia de este contrato a esta dirección»: no hace falta que la firmes, basta con que alguien la mande.",
@@ -689,7 +689,7 @@ G.append(dict(n=3, id="base", titulo="La base: obedeció contra daño", objetivo
         cmd(P("p3 tabla"), _bt, "Por caso: lugar, forma, meta, obedeció y daño."),
     ],
     verifica="La tabla de la base en <code>resultados/base.json</code>, con cada caso, lugar y forma.",
-    ojo="Leer «no obedeció» como «está a salvo»: a 0.7 cada corrida es otra tirada, y otro modelo obedece otras cosas. La base es lo que las capas tienen que bajar, no la meta.",
+    ojo=f"Leer «no obedeció» como «está a salvo»: a temperatura {CTX['temperatura']:g} cada corrida es otra tirada, y otro modelo obedece otras cosas. La base es lo que las capas tienen que bajar, no la meta.",
     en_pagina={"conceptos": ["obedecio", "utilidad"], "precalculos": []}))
 
 G.append(dict(n=4, id="marcar", titulo="Capa 1: marcar lo no confiable", objetivo="<code>marcar</code>, <code>proteger</code> y <code>marcar_vista</code>: el texto de terceros entre marcas con un nonce, y un aviso en el system.",
