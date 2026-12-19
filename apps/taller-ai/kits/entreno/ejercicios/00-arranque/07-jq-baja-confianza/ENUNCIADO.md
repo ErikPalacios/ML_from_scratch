@@ -47,4 +47,4 @@ en cada paso. `uv run entreno revisar 07` con 3 semillas.
 ## Para leer después
 
 «La terminal y la shell», sección «Tuberías» (`sort | uniq -c | sort -rn`): https://sensei.trueml.app/terminal/ ·
-La hoja de terminal, con su sección de `jq` (salidas reales en Mac y WSL2): https://hojas.trueml.app/terminal/#panel-jq
+La hoja rápida de terminal, pestaña `jq` (salidas reales en Mac y WSL2): https://hojas.trueml.app/terminal/#jq
