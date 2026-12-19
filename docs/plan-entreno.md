@@ -655,8 +655,9 @@ no conocía, en una semana que también traía `uv`, `find`, `grep`, `jq` y `xar
    ordenadas**: una de terminal, una de cada librería (decisión 6 y sección 7).
 8. **Arreglar la semana 0 con el plan nuevo** (fase R).
 
-Queda a su criterio, si quiere cambiarlo: SQL antes que OpenCV (decisión 14), las 16 semanas (decisión 15) y que
-Terminal III tenga su propia hoja `bash` (sección 7).
+**Aprobado por el dueño el 2026-12-19** («Sí, así»): SQL antes que OpenCV (decisión 14), las 16 semanas (decisión 15) y
+que Terminal III tenga su propia hoja `bash` (sección 7). Antes de seguir con la fase 2 quiere hacer la semana 0 y
+revisarla: lo que encuentre al hacerla se arregla primero.
 
 > Las dos secciones que siguen son el registro de la fase 1, del 2026-12-18. Describen la semana 0 **vieja**
 > («Arranque: uv, pathlib y la terminal», carpeta `00-arranque/`), que el reorden del 2026-12-19 repartió en tres
