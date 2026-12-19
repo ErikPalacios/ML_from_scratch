@@ -1,7 +1,8 @@
 # mundo/: Alba en miniatura
 
 Lo genera `uv run entreno hoy` la primera vez (o `uv run entreno mundo`), siempre con la misma semilla, en unos
-segundos. No se toca: es el mundo de los ejercicios, para mirarlo con `ver`, `head`, `find` y `jq`.
+segundos. No se toca: es el mundo de los ejercicios, para caminarlo con `cd`, `ls`, `head` y `find` (y más adelante
+con `jq`, `ffprobe` y tu `ver`).
 
 Alba es el marketplace ficticio de Sensei: quien vende publica lo que vende, sube fotos (≈ 3 por publicación) y, desde
 hace poco, hasta 3 videos cortos de producto grabados con su teléfono. El modelo `resnet50-2026-10-01` sugiere la

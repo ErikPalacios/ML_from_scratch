@@ -39,6 +39,33 @@ CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT);
 """
 
 
+# Ejercicios que cambiaron de carpeta o de número (el reorden del 2026-12-19: un tema a la vez). Su historial se
+# pasa al id nuevo la primera vez que se abre la base, para que lo que ya hiciste siga contando.
+MOVIDOS = {
+    "00-arranque/01-uv-lock": "05-python/01-uv-lock",
+    "00-arranque/02-pathlib-videos": "05-python/02-pathlib-videos",
+    "00-arranque/03-csv-a-ojo": "00-terminal-1/03-csv-a-ojo",
+    "00-arranque/04-find-pesados": "00-terminal-1/06-find-pesados",
+    "00-arranque/05-grep-504": "01-terminal-2/02-grep-504",
+    "00-arranque/06-predice-terminal": "01-terminal-2/05-predice-tuberias",
+    "00-arranque/07-jq-baja-confianza": "01-terminal-2/07-jq-baja-confianza",
+    "00-arranque/08-bug-por-publicacion": "05-python/04-bug-por-publicacion",
+    "00-arranque/09-bug-xargs": "01-terminal-2/09-bug-xargs",
+    "00-arranque/10-resumen-subidas": "05-python/06-resumen-subidas",
+    "00-arranque/sab-ver": "05-python/sab-ver",
+}
+TABLAS_CON_EJERCICIO = ("intentos", "respuestas", "predicciones", "bitacora")
+
+
+def migrar(conexion: sqlite3.Connection) -> int:
+    """Pasa el historial de los ids viejos a los nuevos. Devuelve cuántas filas cambió (0 si ya estaba al día)."""
+    cambiadas = 0
+    for tabla in TABLAS_CON_EJERCICIO:
+        for viejo, nuevo in MOVIDOS.items():
+            cambiadas += conexion.execute(f"UPDATE {tabla} SET ejercicio=? WHERE ejercicio=?", (nuevo, viejo)).rowcount
+    return cambiadas
+
+
 def ahora() -> str:
     """ISO 8601 con la zona de tu máquina, a segundos."""
     return datetime.now().astimezone().isoformat(timespec="seconds")
@@ -47,6 +74,10 @@ def ahora() -> str:
 def conectar() -> sqlite3.Connection:
     conexion = sqlite3.connect(BASE)
     conexion.executescript(ESQUEMA)
+    if conexion.execute("SELECT 1 FROM estado WHERE clave='orden' AND valor='3'").fetchone() is None:
+        with conexion:
+            migrar(conexion)
+            conexion.execute("INSERT OR REPLACE INTO estado (clave, valor) VALUES ('orden', '3')")
     return conexion
 
 

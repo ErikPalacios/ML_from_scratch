@@ -1,0 +1,12 @@
+inspeccionar:
+  - id: total_kb
+    pregunta: "¿Cuántos KB ocupa subidas/ completa?"
+    con: "du -sk subidas"
+  - id: montaje
+    pregunta: "¿En qué punto de montaje vive esta carpeta? (la última columna de df, «Mounted on»)"
+    con: "df -h ."
+    por_que: "df habla del disco entero, no de la carpeta. En la Mac suele salir /System/Volumes/Data; en WSL2 y en Linux, /."
+predecir:
+  - codigo: "wc -c nota.txt; du -k nota.txt"
+    contexto: "nota.txt tiene una sola letra. El ; corre un comando y luego el otro. Son dos líneas: «número nombre» cada una."
+    por_que: "wc -c cuenta bytes: 1. du cuenta lo que ocupa en el disco, que se reparte en bloques (casi siempre de 4 KB): 4."

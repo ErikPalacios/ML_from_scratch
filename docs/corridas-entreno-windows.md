@@ -38,20 +38,26 @@ Desde la carpeta `apps/taller-ai` del repo (necesita `kits/entreno-solucion/`, q
 
 Puntos donde Linux puede dar distinto que la Mac (por eso la 2.1):
 
-- **`find -size`**: la de GNU redondea al KB hacia arriba y la de BSD (Mac) no igual. El ejercicio 04 deja los tamaños
-  lejos de la orilla de 500 KB, y la predicción que dependía de eso se quitó; revisa que 04 pase.
-- **`du`**: el ejercicio 04 pregunta qué día ocupa más con `du -sk`; la respuesta se calcula corriendo `du` en tu
-  máquina, así que debe cuadrar en ext4.
-- **`sort` y `uniq -c`**: las pruebas corren con `LC_ALL=C` y comparan sin espacios de sobra.
-- **pyarrow**: el tamaño del Parquet (pregunta del 03) sale del archivo, no de una cifra fija.
-- **ffprobe 6.1 contra 9.1**: el reto `ver` compara contra lo que diga el ffprobe de la máquina.
+Desde el 2026-12-19 `probar.py` también corre en Ubuntu 24.04 dentro de Docker (bash, GNU findutils 4.9, ffmpeg 6.1) y
+termina en `TODO BIEN`; eso cubre las herramientas de GNU, pero no WSL2 de verdad (el disco, `explorer.exe`, los
+tiempos).
 
-## 3. La semana 0 a mano
+- **`find -size`**: la de GNU redondea el tamaño hacia arriba a la unidad y la de BSD (Mac) compara los bytes. Los
+  ejercicios 06, 10 y el reto dejan los tamaños lejos de la orilla de 500 KB; la hoja lo enseña en la trampa 9.
+- **`du`**: el ejercicio 08 y el reto piden KB con `du -sk`; lo esperado se calcula corriendo `du` en tu máquina, así
+  que debe cuadrar en ext4.
+- **`cp -R`**, **`find -empty -delete`**, **`ls -t`**: los usan el 09, el reto y el 01; iguales en GNU y BSD tal como
+  están escritos (sin diagonal al final del origen de `cp`).
+- **`sort` y `uniq -c`** (semana 1): las pruebas corren con `LC_ALL=C` y comparan sin espacios de sobra.
+- **ffprobe 6.1 contra 9.1** (semana 5): el reto `ver` compara contra lo que diga el ffprobe de la máquina.
+
+## 3. La semana 0 (Terminal I) a mano
 
 | # | Qué | Se espera | Salió |
 |---|---|---|---|
 | 3.1 | `uv run entreno inspeccionar 01` y contestar | preguntas legibles, 2 intentos, «Todas bien» | |
-| 3.2 | `uv run entreno predecir 06` | la salida tapada hasta escribir la tuya; racha al final | |
+| 3.2 | `uv run entreno predecir 02` | la salida tapada hasta escribir la tuya; racha al final | |
+| 3.2b | Los mensajes de error del ejercicio 09 (`bash …/roto.sh`) | los de GNU, como los cita el enunciado («cp: -r not specified; omitting directory…») | |
 | 3.3 | `uv run entreno bitacora "…"` | una entrada nueva en `BITACORA.md` | |
 | 3.4 | Los 25–30 min del día | anota cuánto tardaste cada día y qué ejercicio se sintió largo o corto | |
 | 3.5 | Claude Code en WSL2 | abrirlo en `~/entreno` y pedir una pista | da pista, no solución | |

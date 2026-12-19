@@ -1,0 +1,7 @@
+inspeccionar:
+  - id: logs
+    pregunta: "¿Cuántos archivos hay en entrega/logs/?"
+    con: "ls entrega/logs"
+  - id: dia_mas_pesado
+    pregunta: "¿Qué día de entrega/subidas/ ocupa más espacio en disco? Escribe el nombre de su carpeta."
+    con: "du -sk entrega/subidas/*"

@@ -1,7 +1,7 @@
 [project]
 name = "entreno"
 version = "0.1.0"
-description = "Entreno: el gimnasio diario de programación del Dojo de TrueML (semana 0: uv, pathlib y la terminal)."
+description = "Entreno: el gimnasio diario de programación del Dojo de TrueML (un tema a la vez: terminal, ffmpeg, Python, numpy, pandas, SQL…)."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

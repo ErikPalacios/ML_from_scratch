@@ -18,7 +18,9 @@ from .catalogo import KIT, MUNDO, TIPOS, Ejercicio
 from .comparar import mostrar, normalizar_salida, respuesta_correcta
 from .prueba import entorno_shell
 
-SEMANA_ABIERTA = 0  # esta versión del kit trae la semana 0; las siguientes se abren al terminar la anterior
+# Esta versión del kit abre la semana 0; las siguientes se abren al terminar la anterior (`entreno abrir`, que llega
+# con la semana 1). ENTRENO_SEMANA_ABIERTA es para probar el kit completo (lo usa probar.py), no para el día a día.
+SEMANA_ABIERTA = int(os.environ.get("ENTRENO_SEMANA_ABIERTA", "0"))
 PROXIMA = "Llega en la próxima actualización del kit (junto con los repasos, que empiezan en la semana 1)."
 
 
@@ -38,12 +40,15 @@ def guardar_resumen() -> None:
 
 
 def buscar_abierto(texto: str) -> Ejercicio:
-    """El ejercicio por número o nombre; ValueError si no existe o es de una semana cerrada."""
-    ej = catalogo.buscar(texto, catalogo.todos())
+    """El ejercicio por número o nombre; ValueError si no existe o es de una semana cerrada.
+
+    Los números se repiten entre semanas (cada una tiene su 01): primero se busca en la semana más nueva abierta."""
+    abiertos = de_la_semana()
+    ej = catalogo.buscar(texto, sorted(abiertos, key=lambda e: -e.semana)) or catalogo.buscar(texto, catalogo.todos())
     if ej is None:
         raise ValueError(f"No encontré el ejercicio «{texto}».")
     if ej.semana > SEMANA_ABIERTA:
-        raise ValueError(f"{ej.corto} es de la semana {ej.semana}: todavía no está abierta.")
+        raise ValueError(f"{ej.corto} es de la semana {ej.semana} ({catalogo.titulo_semana(ej.semana)}): todavía no está abierta.")
     return ej
 
 
@@ -73,10 +78,12 @@ def estado_semana() -> dict:
         ejercicios.append({
             "id": ej.id, "corto": ej.corto, "numero": ej.numero, "slug": ej.slug, "titulo": ej.titulo,
             "tipo": ej.tipo, "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "area": ej.area, "tema": ej.tema, "minutos": ej.minutos,
+            "semana": ej.semana, "carpeta": rel(ej.carpeta),
             "conceptos": ej.conceptos, "estado": estado, "para_hoy": ej.id in hoy,
             "preguntas": len(ej.preguntas), "predicciones": len(ej.predicciones),
         })
-    return {"semana": SEMANA_ABIERTA, "titulo": "Arranque: uv, pathlib y la terminal", "ejercicios": ejercicios,
+    return {"semana": SEMANA_ABIERTA, "titulo": catalogo.titulo_semana(SEMANA_ABIERTA),
+            "siguiente_titulo": catalogo.titulo_semana(SEMANA_ABIERTA + 1), "ejercicios": ejercicios,
             "pasados": sum(1 for e in ejercicios if e["estado"] == "paso"),
             "predicciones": {"aciertos": aciertos, "total": total, "racha": racha, "mejor_racha": mejor}}
 
@@ -86,11 +93,11 @@ def detalle(ej: Ejercicio) -> dict:
     texto = (ej.carpeta / "ENUNCIADO.md").read_text(encoding="utf-8")
     if texto.startswith("---\n"):
         texto = texto[texto.index("\n---", 4) + 4:].lstrip("\n")
-    con_bug = sorted(p.name for p in ej.carpeta.glob("con_bug.*"))
+    con_bug = sorted(p.name for patron in ("con_bug.*", "roto.*") for p in ej.carpeta.glob(patron))
     return {
         "id": ej.id, "corto": ej.corto, "numero": ej.numero, "slug": ej.slug, "titulo": ej.titulo, "tipo": ej.tipo,
         "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "area": ej.area, "tema": ej.tema, "minutos": ej.minutos, "conceptos": ej.conceptos,
-        "enunciado": texto, "carpeta": rel(ej.carpeta), "solucion": rel(ej.solucion),
+        "semana": ej.semana, "enunciado": texto, "carpeta": rel(ej.carpeta), "solucion": rel(ej.solucion),
         "solucion_absoluta": str(ej.solucion), "archivos": ej.archivos,
         "existen": [a for a in ej.archivos if (ej.solucion / a).exists()], "con_bug": con_bug,
         "interactivo": ej.interactivo, "preguntas": len(ej.preguntas), "predicciones": len(ej.predicciones),

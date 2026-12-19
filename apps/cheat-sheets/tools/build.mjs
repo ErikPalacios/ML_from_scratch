@@ -258,7 +258,13 @@ const card = (s) => `      <article class="sheet t-${esc(s.tono)}" id="${esc(s.i
       </article>`;
 let hub = readFileSync(join(SITE, 'hub.html'), 'utf8');
 for (const m of ['<!--HOJAS-->', '<!--MARCA-->']) if (!hub.includes(m)) fail(`site/hub.html no tiene el marcador ${m}`);
-hub = hub.replace('<!--HOJAS-->', SHEETS.map(card).join('\n'));
+// Las hojas del Entreno (campo "entreno": su número en el orden en que se aprenden) van en su propia sección, en ese orden.
+const ENTRENO = SHEETS.filter((s) => s.entreno).sort((a, b) => a.entreno - b.entreno);
+const seccionEntreno = ENTRENO.length ? `
+      <h2 id="entreno">Entreno: una hoja por tema, en orden</h2>
+      <p class="sheets__nota">Las hojas rápidas del Entreno, el gimnasio diario de código del Dojo. Un tema a la vez y en este orden: <b>1</b> terminal, <b>2</b> bash, <b>3</b> ffmpeg, <b>4</b> Python, <b>5</b> numpy, <b>6</b> pandas, <b>7</b> SQL, <b>8</b> OpenCV, <b>9</b> pytest. Cada hoja se publica cuando llega su tema.</p>
+${ENTRENO.map(card).join('\n')}` : '';
+hub = hub.replace('<!--HOJAS-->', SHEETS.filter((s) => !s.entreno).map(card).join('\n') + seccionEntreno);
 // la T con etiquetas si hay espacio; sin ellas en pantallas angostas (lo decide un container query del CSS)
 hub = hub.replace('<!--MARCA-->', `<div class="t-con">${marca({ etiquetas: true, clave: 'hub', maxAltura: 'min(calc(100vh - 120px), 760px)' })}</div><div class="t-sin">${TrueMLMark.mark(true, null, 'hub-sin', '420px')}</div>`);
 const CLIENTE = readFileSync(join(ROOT, 'vendor', 'trueml', 'cliente.js'), 'utf8');

@@ -1,0 +1,10 @@
+predecir:
+  - codigo: "rm -rf p1 && mkdir -p p1/a/b/c && ls p1/a"
+    contexto: "rm -rf p1 borra la carpeta p1 si existía (la f es de «force»: no pregunta ni se queja si no está)."
+    por_que: "mkdir -p crea todas las carpetas del camino: p1, a, b y c. Dentro de a solo está b."
+  - codigo: "rm -rf p2 && mkdir p2 && cd p2 && touch uno.txt && cp uno.txt dos.txt && mv dos.txt tres.txt && ls"
+    contexto: "touch crea un archivo vacío."
+    por_que: "cp deja el original y hace otro; mv no copia: cambia el nombre. Quedan uno.txt y tres.txt."
+  - codigo: "rm -rf p3 && mkdir -p p3/origen p3/destino && touch p3/origen/x.txt && cd p3 && mv origen destino && ls destino"
+    contexto: "Las dos carpetas existen antes del mv."
+    por_que: "Si el destino es una carpeta que ya existe, mv mete lo que mueves ahí adentro: queda destino/origen/x.txt. Si destino no existiera, origen se habría renombrado a destino."

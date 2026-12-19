@@ -1,0 +1,8 @@
+inspeccionar:
+  - id: aqui
+    pregunta: "Parado en la carpeta de datos (no dentro de subidas/), ¿qué imprime `echo *.mp4`?"
+    con: "echo *.mp4"
+    por_que: "La shell cambió *.mp4 por el único .mp4 que hay ahí. Eso mismo le pasa al patrón del find: le llega ese nombre, no el patrón."
+  - id: mayusculas
+    pregunta: "¿Cuántos videos de subidas/ terminan en .MP4, en mayúsculas?"
+    con: "find subidas -name '*.MP4' | wc -l"

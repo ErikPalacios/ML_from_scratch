@@ -24,8 +24,34 @@ TIPOS = {
     "predice": "Predice",
     "bug": "Encuentra el bug",
     "repara": "Repara",
+    "memoria": "De memoria",
     "reto": "Reto del sábado",
 }
+
+# El orden del Entreno: un tema a la vez. (nombre, de qué va) por semana.
+SEMANAS = {
+    0: ("Terminal I", "moverte y mirar"),
+    1: ("Terminal II", "texto y tuberías"),
+    2: ("Terminal III", "tu máquina de trabajo"),
+    3: ("ffprobe y ffmpeg I", "mirar y cortar"),
+    4: ("ffmpeg II", "transformar"),
+    5: ("Python I", "proyecto, rutas y archivos"),
+    6: ("Python II", "datos en memoria, tiempo y procesos"),
+    7: ("Python III", "escala"),
+    8: ("numpy I", "arreglos"),
+    9: ("numpy II", "imágenes y lotes"),
+    10: ("pandas I", "tablas"),
+    11: ("pandas II", "unir, tiempo y forma"),
+    12: ("SQL", "las mismas tablas, en una base"),
+    13: ("OpenCV y PIL", "imágenes y cuadros de video"),
+    14: ("Pruebas y evaluación", "pytest y métricas"),
+    15: ("Servir y operar", "de la función a un servicio"),
+}
+
+
+def titulo_semana(semana: int) -> str:
+    nombre, de_que = SEMANAS.get(semana, (f"Semana {semana}", ""))
+    return f"{nombre}: {de_que}" if de_que else nombre
 
 
 @dataclass
@@ -36,7 +62,7 @@ class Ejercicio:
     slug: str            # «find-pesados»
     titulo: str
     tipo: str
-    area: str            # «Terminal» o «Python»: de qué parte del oficio es
+    area: str            # «Terminal», «Python»…: de qué parte del oficio es
     tema: str            # el tema en palabras simples: «Buscar archivos por tamaño (find, du)»
     minutos: int
     conceptos: list[str]
@@ -120,11 +146,13 @@ def carpeta_datos(ej: Ejercicio, semilla: int) -> Path:
     return DATOS / ej.corto / f"semilla-{semilla}"
 
 
-def preparar(ej: Ejercicio, semilla: int) -> Path:
-    """Genera (una sola vez) los datos del ejercicio para esa semilla y devuelve su carpeta."""
+def preparar(ej: Ejercicio, semilla: int, rehacer: bool = False) -> Path:
+    """Genera (una sola vez) los datos del ejercicio para esa semilla y devuelve su carpeta.
+
+    rehacer=True los borra y los vuelve a generar: para cuando tu script movió o borró cosas ahí adentro."""
     carpeta = carpeta_datos(ej, semilla)
     marca = carpeta.with_name(carpeta.name + ".listo")  # afuera de la carpeta: no aparece en tus find ni en tus ls
-    if marca.exists() and carpeta.exists():
+    if marca.exists() and carpeta.exists() and not rehacer:
         return carpeta
     if carpeta.exists():
         shutil.rmtree(carpeta)
