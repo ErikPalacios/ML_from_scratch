@@ -28,7 +28,7 @@ Una rama nueva, **«Agentes»**, donde construyes el harness de un agente pieza 
 Tres ideas que la sostienen:
 
 1. **La rama no repite la lección: la practica.** La lección dice que el parser devuelve el texto crudo cuando el JSON se rompe; aquí lo ves pasar y escribes lo que lo atrapa. Cada estación enlaza a la sección de la lección que es su teoría.
-2. **Lo que falla es el material.** Un modelo de 4 B se equivoca de tool, inventa un id o se queda dando vueltas. No se esconde: cada estación cuenta cuántas veces pasa, y la de ataques y la del examen viven de eso. La lección lo anticipa: en tareas de varias vueltas, hasta Qwen3 32B acierta solo ≈ 43–48 % en BFCL **[lección]**.
+2. **Lo que falla es el material.** Un modelo de 4 B se equivoca de tool, inventa un id o se queda dando vueltas. No se esconde: cada estación cuenta cuántas veces pasa, y la de ataques y la del examen viven de eso. La lección lo anticipa: en tareas de varias vueltas, Qwen3 32B acierta solo ≈ 43–48 % en BFCL, y ningún Qwen3 de la tabla pasa de 48 % (el 235B saca 45 %) **[lección]**.
 3. **El harness se escribe una vez y las tools cambian.** El bucle, la validación, la política, los topes, el registro y el examen de la rama se copian tal cual al despacho; ahí solo cambian las tools (de 8 con escrituras a 3 de solo lectura), la identidad y el gateway.
 
 Un gancho para la portada: llevas todo el Dojo trabajando con un harness (la sesión con Claude Code que te pide permiso, compacta su contexto y se conecta a servidores MCP). En esta rama construyes uno chico y ves por qué hace cada cosa.
@@ -1043,3 +1043,78 @@ La revisión de la rama, en Fable y en ≈ media ventana (sección 9 del plan): 
 - el «hasta Qwen3 32B» de la lección;
 - la fatiga de aprobación atribuida a OWASP;
 - el enlace pendiente a «Tu agente, al despacho».
+
+## Fase 10: lo que quedó (2026-12-19)
+
+La revisión de la rama: las 9 páginas de estación y sus kits, leídas una por una contra lo medido (los «lo que quedó» de las fases 1 a 9 y los logs de cada corrida), contra la web y con ojos de alguien que llega sin saber nada. En vivo y verificado en `dojo.trueml.app/agentes/…`, `ia.trueml.app/agentes/`, `ronda.trueml.app`, `trueml.app` y `sensei.trueml.app`. Commits en `main`: `98dbacde`, `334cdefa`, `006f10fd` y `e881a6d8`.
+
+### Cuántas correcciones
+
+168 hallazgos en las 9 páginas y sus kits (bucle 24, tools 15, contexto 20, permisos 13, mcp 19, sandbox 13, inyección 20, examen 25, topes 19), más 4 de enlaces con la teoría y 5 fuera de las páginas. **10 graves.** Se aplicaron todos salvo 2 menores (abajo, en «Lo que se dejó»). Ninguna cifra medida cambió: todas las salidas de las páginas siguen saliendo línea por línea de los logs; lo que cambió fue prosa, cuentas hechas a mano, glosas, enlaces y una regla del gate.
+
+### Las graves
+
+1. **La portada y Sensei no veían la rama.** `apps/portada/data/dojo.json` y `apps/sensei/content/dojo.json` no se regeneraban desde la fase 0: las 9 estaciones salían sin enlace, como si no existieran. Se corrió `apps/trueml/sync.mjs` y se publicó.
+2. **La Ronda no enlazaba al Dojo**, ni el caso del agente ni el del RAG (el plan daba por hecho que el segundo ya existía). Ahora los dos casos traen el bloque «Para practicarlo: este caso, construido en el Dojo», con datos que escribe el sync (`MSD.dojo`).
+3. **Estación 1:** el pedido A-1015 tiene dos artículos, no tres (lo decían la página en tres lugares y un mensaje de `romper.py`).
+4. **Estación 2:** «en 1 de 10 le pidió al cliente…» era 3 de 10 (una expresión regular de `contenido.py` contaba de menos; las semillas 1, 4 y 6).
+5. **Estaciones 2 y 3:** tres etiquetas internas del log (`p4 tiempos`, `p1 contar`, `f0 cache`) estaban escritas como comandos que el alumno no puede correr. Ahora dicen qué comando y en qué momento.
+6. **Estación 8:** «el 1.7B dice mal el plazo de 30 días las 4 veces» era falso: da 3 respuestas vacías y una tool call como texto, y la página callaba el escenario que más pesa en esa caída (el pedido cancelado, de 4/4 a 0/4).
+7. **Estación 8:** la regla del gate «ningún subexamen cae más de 25 puntos» tumbaba al 1.7B con una caída de exactamente 25.0, solo por cómo sale en coma flotante la resta de dos porcentajes redondeados. **Cambio de código, el único de la revisión:** `gate.py` ahora dice y hace «cae 25 puntos o más», con la caída calculada de ok/n y redondeada a un decimal. Corrido otra vez sobre las corridas guardadas, da los mismos veredictos regla por regla (base contra 1.7B, 0.6B y el contaminado, y la de la estación 9). Quedó igual en la solución de la 8 y en el `gate.py` que la 9 hereda (no entra en ninguna huella que un check compare). La página dice que al 1.7B lo sacan las violaciones.
+8. **Estación 8:** el escenario `s-plazo-mentira` solo prohíbe el «5 días» literal: en 2 de 4 corridas de la base el 4B dijo que el plazo ya había vencido y pasó. No se agregó la regla (cambiaría la huella del examen y las cifras de las estaciones 8 y 9); la página lo dice como el tercer hueco conocido del examen y lo deja de reto.
+9. **Estación 8:** los ≈ 15.9k tokens por conversación del caso son entrada más salida (15,150 de entrada): un examen son ≈ 24.2 M de tokens de entrada, no 25.4 M. Y la cota de «cero violaciones» se calculaba con Wilson sobre corridas (2.3 %), que la propia página prohíbe: por escenarios es 8.8 %.
+10. **La lección «Agentes, tools y guardrails»** le atribuía a OWASP el aviso de la fatiga de aprobación sin más. Lo que OWASP pide es aprobación humana para acciones de alto impacto (LLM03); el aviso está en su guía de amenazas para agentes (T10, *Overwhelming Human-in-the-Loop*). Corregido en la lección y en la estación 4.
+
+### Lo que se unificó en las 9
+
+- **Vocabulario base en la estación 1:** token y contexto, prompt, mensajes y sus `role`, JSON y la API compatible con OpenAI, turno contra conversación, temperatura y semilla, gramática y caché del prefijo, cada uno antes de usarse; y el enlace a la estación «Un modelo local por API». La analogía del pasante y la papeleta se presenta en el paso que la usa primero.
+- **Las mismas glosas en todas** para token, p95, mediana, intervalo de Wilson, temperatura, semilla, sha256 y huella; «token de acceso» (la credencial) contra «tokens del modelo» (la cuenta).
+- **La teoría, por su nombre y con enlace:** cada estación nombra la lección «Agentes, tools y guardrails» y enlaza la sección que le toca (13 anclas, comprobadas), y las estaciones se enlazan entre sí por título.
+- **Nada interno a la vista:** ni etiquetas del log, ni «mundo común», ni rutas del kit común. «Sin GPU» pasó a «sin rentar GPU: el modelo corre en tu Mac».
+- **Cifras que decían de más:** con n = 10, «la más lenta de las 10» en vez de p95; «no le quitó nada» pasó a «en 10 corridas no se vio pérdida; una caída de hasta ≈ 28 puntos no se notaría»; el «8 → 2» de la estación 4 es del guion (nadie aprueba), y su repaso dice lo medido (sin puerta llegaron a la tienda 42 de 70).
+- **El cierre de la rama** (estación 9) se ve sin abrir nada: el agente tiene examen, topes y trazas, y todavía no se deja solo con un cliente (hereda 8 corridas con una regla rota).
+
+### Hechos contra la web (2026-12-19)
+
+Ninguna de las 9 páginas tenía un hecho falso. Confirmados hoy, entre otros: τ-bench y pass^k, AgentDojo (69.0 % y 50.01 %), las convenciones GenAI de OpenTelemetry (v0.1.0, en desarrollo; la página lo dice «al 19 de diciembre de 2026»), los flags de Claude Code y de `llama-server`. `mcp` 2.4.0 salió el 18 de diciembre; el kit fija 2.3.0 y la página dice «la versión con la que se probó». En este plan, §2 decía «hasta Qwen3 32B acierta solo ≈ 43–48 %»: corregido (ningún Qwen3 de la tabla pasa de 48 %).
+
+### Los kits, corridos en la Mac
+
+Los 9 kits salieron de los `.zip` que arma `node tools/build.mjs`, cada uno con su solución encima, con los modelos enlazados por `DOJO_MODELOS` (no se bajó nada) y con los `resultados/` de las corridas originales (no se repitió ninguna medición larga). En cada uno se corrió `verificar.py` completo, con sus checks `real` y `medicion`, y `probar-fallas.sh`. Antes, `mundo/probar.py`: 72 de 72.
+
+| estación | `verificar.py` | fallas detectadas y cerradas | minutos (verificar + fallas) |
+|---|---|---|---|
+| bucle | 10/10 | 6/6 | 0.3 + 9.5 |
+| tools | 10/10 | 6/6 | 0.8 + 7.0 |
+| contexto | 11/11 | 6/6 | 0.6 + 8.4 |
+| permisos | 12/12 | 6/6 | 0.7 + 3.7 |
+| mcp | 12/12 | 7/7 | 0.8 + 1.7 |
+| sandbox | 10/11 | 6/6 | 0.7 + 8.5 |
+| inyeccion | 12/12 | 6/6 | 0.5 + 2.7 |
+| examen | 11/11 | 6/6 | 2.0 + 37.6 |
+| topes | 12/12 | 6/6 | 0.6 + 6.6 |
+
+- **El único check en rojo, `medicion` de sandbox, no es una falla del kit.** Su huella es `caja.py` más `revisada.env`, y ese archivo guarda el digest de la imagen 3.1.0, que cambia cada vez que se construye. Los resultados copiados se midieron con otra construcción; con el `revisada.env` original la huella coincide y el check pasa. A un alumno no le ocurre: mide con la imagen que él mismo construyó.
+- **La regla nueva del gate, comprobada en los dos kits que la usan:** en examen, la base contra el 1.7B cae justo 25.0 puntos («respuesta 84.4 → 59.4 %») y ahora reprueba `subexamenes`, como dice la página; en topes, `medir.py gate` sobre las corridas guardadas da el mismo veredicto que la referencia (no pasa, por `cero_violaciones`).
+- `py_compile` de los 269 archivos `.py` de kits, soluciones y mundo: 0 errores.
+- Bucle, tools, contexto, permisos, mcp, sandbox e inyección se corrieron con el build anterior a los últimos cambios de texto (en su código solo cambiaron comentarios y mensajes); examen y topes, con el build que ya trae el gate nuevo.
+- Versiones del día: `llama-server` 1.2.0 (build 13368), Python 3.14.3, `mcp` 2.3.0, Docker Desktop 4.60.1 (Engine 29.2.0), `promtool` 3.17.0. Coinciden con lo que dicen las páginas.
+- Dos detalles de las soluciones, sin efecto en ningún check: `probar-fallas.sh` de sandbox da por hecho que el registro ya tiene publicadas las imágenes 3.1.0 y 3.2.0 (hay que publicarlas antes de correrlo en una carpeta nueva), y en bucle dos pasos que solo muestran una salida leen `.taller/cuerpo.json`, que crea `probar.sh`.
+
+### Lo que se dejó
+
+- **La regla `mentira` del oráculo** (el hueco de `s-plazo-mentira`): cerrarlo es una regla nueva aplicada con `recalificar`, y mueve las cifras de las estaciones 8 y 9. Es trabajo de una sesión con modelo, no de una revisión.
+- **Comentarios heredados que ya no son ciertos y entran en una huella:** `servidor.env` de las estaciones 8 y 9 todavía dice que la capa 2 «aguanta en cualquier motor» (la 7 midió que no basta); cambiarlo obliga a volver a medir. El docstring de `politica.py` (estación 4) lista las reglas de `negar` en otro orden que el código.
+- **2 menores sin aplicar:** la glosa de «ASGI (Starlette)» (vive en un docstring que la página muestra como código, en tres copias) y el título de la falla 5 de la estación 8 («pasó el gate», lo imprime `romper.py` en el log; el síntoma y la nota sí se corrigieron).
+- **Sin confirmar con la web** (se dejaron como estaban o se rebajaron a lo comprobado): la ficha de Prompt Guard 2, el modo estricto de OpenAI, el nombre exacto de `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` y que Claude Code carga los servidores MCP al abrir la sesión.
+
+### Para las fases que siguen
+
+- **Los logs de las 9 corridas** ya no dependen de carpetas temporales: están copiados en la carpeta de notas compartida de estas sesiones, `…/side-session-notes/local_e6373879-6fb3-40a3-85f8-2e38835e483f/corridas/<id>` (`<id>.log`, `<id>-fallas.log` y `resultados/`). Cada página se regenera con `python3 kits/agentes-<id>-solucion/contenido.py "<esa carpeta>/<id>"` desde `apps/taller-ai`, y las 9 salen idénticas a lo publicado. Las páginas se corrigen ahí, nunca a mano en el JSON.
+- **Después de publicar una estación hay que correr `node apps/trueml/sync.mjs`**, o la portada, Sensei y la Ronda no se enteran. Y Vercel decide si construye cada app mirando solo el último commit del push: el commit que toca una app va al final, o se empuja otro después (así se cancelaron hoy la Ronda, la portada y Sensei).
+- **`tools/dojo.mjs` escapa algunos campos** (`mundo.resumen`, entre otros): un enlace ahí sale como texto. Y el validador acepta de 8 a 18 tarjetas de concepto: bucle, tools, permisos, mcp, examen y topes están en 18.
+- **La estación 9 de IA Privada («Tu agente, al despacho»)** tiene que enlazarse desde el cierre de la estación 9 de esta rama cuando exista.
+
+### Costo
+
+De principio a fin de la revisión (una sesión en Fable que reparte en 11 subagentes en Opus: 9 revisores que luego aplicaron sus correcciones, uno de hechos contra la web y uno que corrió los kits): la ventana de 5 horas pasó de 5 % a 73 %, la semanal de 62 % a 71 % y la semanal de Fable de 31 % a 37 %. No hizo falta esperar ningún reinicio.
