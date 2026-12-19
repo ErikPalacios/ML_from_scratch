@@ -44,7 +44,11 @@ espacios en el nombre. No hay empates en los primeros lugares.
 `uv run entreno datos 07-jq-baja-confianza`; mira una línea con `head -n 1 logs/… | jq .` y arma la tubería por partes, viendo qué sale
 en cada paso. `uv run entreno revisar 07-jq-baja-confianza` con 3 semillas.
 
+## En la hoja
+
+Pestaña «jq»: [un campo, sin comillas](https://hojas.trueml.app/terminal/#jq-2), [quedarse con los que cumplen](https://hojas.trueml.app/terminal/#jq-4) y
+[un valor de repuesto si viene null](https://hojas.trueml.app/terminal/#jq-6). Para contar: [repetidos, el más común arriba](https://hojas.trueml.app/terminal/#tuberias-5).
+
 ## Para leer después
 
-«La terminal y la shell», sección «Tuberías» (`sort | uniq -c | sort -rn`): https://sensei.trueml.app/terminal/ ·
-La hoja rápida de terminal, pestaña `jq` (salidas reales en Mac y WSL2): https://hojas.trueml.app/terminal/#jq
+«La terminal y la shell», sección «Tuberías» (`sort | uniq -c | sort -rn`): https://sensei.trueml.app/terminal/

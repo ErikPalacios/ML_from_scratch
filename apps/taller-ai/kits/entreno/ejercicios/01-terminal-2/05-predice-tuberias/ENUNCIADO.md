@@ -27,6 +27,11 @@ Términos nuevos (los demás salen en los ejercicios anteriores):
 Si una salida tiene varias líneas, la CLI te dice cuántas y las escribes una por una. Los espacios de sobra no
 cuentan (`wc` alinea distinto en la Mac y en Linux).
 
+## En la hoja
+
+Pestaña «Tuberías»: [conectar con `|`](https://hojas.trueml.app/terminal/#tuberias-3), [ordenar](https://hojas.trueml.app/terminal/#tuberias-4) y [contar repetidos](https://hojas.trueml.app/terminal/#tuberias-5). En «Salida»:
+[el código de salida](https://hojas.trueml.app/terminal/#salida-1).
+
 ## Para leer después
 
 «La terminal y la shell»: «Tres flujos y cómo desviarlos» y «Tuberías». https://sensei.trueml.app/terminal/

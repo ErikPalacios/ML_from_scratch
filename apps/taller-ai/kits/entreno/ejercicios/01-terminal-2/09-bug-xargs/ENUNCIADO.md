@@ -37,6 +37,11 @@ Correr con `bash` parado en la carpeta de datos (con `subidas/` adentro) e impri
 `.mp4` de `subidas/`. Las pruebas toman el **primer número de la última línea**, así que la salida de `wc -c`
 (`  1234567 total`) sirve tal cual.
 
+## En la hoja
+
+Pestaña «xargs»: [de una lista de archivos a un comando](https://hojas.trueml.app/terminal/#xargs-1) y
+[nombres con espacio, sin romperse](https://hojas.trueml.app/terminal/#xargs-3). En «Trampas»: [«xargs parte el nombre con espacio»](https://hojas.trueml.app/terminal/#trampas-7).
+
 ## Para leer después
 
 «La terminal y la shell», secciones «Las comillas: un espacio es un separador» y «Tuberías»:

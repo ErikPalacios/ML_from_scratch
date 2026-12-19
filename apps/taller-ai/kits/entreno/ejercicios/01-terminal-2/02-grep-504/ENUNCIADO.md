@@ -43,6 +43,11 @@ campos. Mira una línea entera antes de escribir el comando.
 
 `uv run entreno datos 02-grep-504` para probar a mano; `uv run entreno revisar 02-grep-504` con 3 semillas.
 
+## En la hoja
+
+Pestaña «grep»: [las líneas que traen un texto](https://hojas.trueml.app/terminal/#grep-1) y [contar en vez de imprimir](https://hojas.trueml.app/terminal/#grep-2). En «Trampas»:
+[«grep -c cuenta líneas, no apariciones»](https://hojas.trueml.app/terminal/#trampas-4).
+
 ## Para leer después
 
 «La terminal y la shell», sección «Tuberías», trae justo este ejemplo con los códigos de estado de Alba:
