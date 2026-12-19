@@ -189,7 +189,13 @@ function archivosKit(e) {
   // el esqueleto en su lugar (lo que escribe la persona, con su contrato): el kit abre listo para el paso 0
   const esq = join(base, 'mundo', 'esqueleto');
   const enEsq = (dir) => readdirSync(dir).sort().flatMap((n) => statSync(join(dir, n)).isDirectory() ? enEsq(join(dir, n)) : [join(dir, n)]);
-  if (existsSync(esq)) for (const f of enEsq(esq)) archivos.push({ rel: relative(esq, f), data: readFileSync(f) });
+  // Si el kit ya trae ese archivo (el esqueleto copiado en su lugar), queda uno solo: el del esqueleto. Con dos entradas
+  // con el mismo nombre, `unzip` se detiene a preguntar «replace?».
+  if (existsSync(esq)) for (const f of enEsq(esq)) {
+    const rel = relative(esq, f), i = archivos.findIndex((a) => a.rel === rel);
+    if (i !== -1) archivos.splice(i, 1);
+    archivos.push({ rel, data: readFileSync(f) });
+  }
   archivos.push({ rel: 'GUION.md', data: Buffer.from(guion(e)) });
   archivos.push({ rel: 'OBJETIVOS.md', data: Buffer.from(objetivos(e)) });
   archivos.sort((a, b) => a.rel.localeCompare(b.rel));

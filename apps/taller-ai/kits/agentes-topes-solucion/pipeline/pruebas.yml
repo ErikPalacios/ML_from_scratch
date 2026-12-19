@@ -58,7 +58,7 @@ tests:
           - exp_labels:
               severity: page
             exp_annotations:
-              summary: "p95 del turno en 19.6s (meta: 12 s)"
+              summary: "latencia p95 en 19.6s (metas: 4 s la primera respuesta, 12 s el turno)"
   # Turnos rápidos: todos debajo de 4 s. No dispara
   - interval: 1m
     input_series:
@@ -69,6 +69,45 @@ tests:
       - series: 'agent_turn_duration_seconds_bucket{le="20.0"}'
         values: '0+100x30'
       - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts: []
+  # La otra mitad: la primera respuesta, 100 por minuto entre 4 y 8 s (el p95 queda arriba de 4), con los turnos rápidos
+  - interval: 1m
+    input_series:
+      - series: 'agent_first_response_seconds_bucket{le="2.0"}'
+        values: '0+0x30'
+      - series: 'agent_first_response_seconds_bucket{le="4.0"}'
+        values: '0+0x30'
+      - series: 'agent_first_response_seconds_bucket{le="8.0"}'
+        values: '0+100x30'
+      - series: 'agent_first_response_seconds_bucket{le="+Inf"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="12.0"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "latencia p95 en 7.8s (metas: 4 s la primera respuesta, 12 s el turno)"
+  # Primera respuesta en menos de 2 s: no dispara
+  - interval: 1m
+    input_series:
+      - series: 'agent_first_response_seconds_bucket{le="2.0"}'
+        values: '0+100x30'
+      - series: 'agent_first_response_seconds_bucket{le="4.0"}'
+        values: '0+100x30'
+      - series: 'agent_first_response_seconds_bucket{le="+Inf"}'
         values: '0+100x30'
     alert_rule_test:
       - eval_time: 20m

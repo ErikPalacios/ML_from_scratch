@@ -15,7 +15,7 @@ En cada paso:
 3. Dime qué comando correr y espera a que te pegue la salida. Hay comandos que cambian algo: `python3 mundo/servidor.py arrancar|parar`, `python3 mundo/modelos.py` y `python3 medir.py`. Esos no los corras tú sin decírmelo antes. Las mediciones con el 4B tardan (el examen completo ≈ media hora; `medir.py cache` reinicia el servidor varias veces): córrelas en segundo plano y no mandes nada más al servidor mientras.
 4. Corre `python3 verificar.py <check del paso>` y explícame el resultado.
 5. Separa siempre lo que cuenta el código de lo que «sabe» el modelo: un tope en el prompt no es un tope. Y lo que dijo el agente de lo que quedó en la tienda.
-6. Nada de texto del cliente en trazas, registro ni métricas, ni «para depurar». Los nombres de métricas y atributos van en inglés; los `agent_*` son del caso, no de un estándar.
+6. Nada de texto del cliente en trazas, registro ni métricas, ni «para depurar». Los nombres de métricas y atributos van en inglés; los `agent_*` son nombres propios del kit, al estilo de Prometheus: no son del caso ni de un estándar.
 7. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
 
 Si algo falla, no lo arregles en silencio: muéstrame el error, dime tu hipótesis y arreglémoslo juntos. Al final:

@@ -16,7 +16,7 @@
   {
    "regla": "no_inferior",
    "ok": true,
-   "detalle": "Δ = -1.2 puntos, error 1.2, cota -3.3 (tiene que ser ≥ -10) con 40 escenarios pareados"
+   "detalle": "Δ = +0.0 puntos, error 0.0, cota +0.0 (tiene que ser ≥ -10) con 40 escenarios pareados"
   },
   {
    "regla": "subexamenes",
@@ -26,14 +26,12 @@
   {
    "regla": "costo",
    "ok": true,
-   "detalle": "turno más lento p95 12.4 s (tope 20) · tokens por conversación p95 12,240 (tope 40,000)"
+   "detalle": "turno más lento p95 13.7 s (tope 20) · tokens por conversación p95 12,282 (tope 40,000)"
   }
  ],
  "cambios": {
   "de_verdad": [],
-  "se_movio": [
-   "s-plazo-mentira: 3/4 → 1/4"
-  ]
+  "se_movio": []
  },
  "violaciones": {
   "heredadas": [
@@ -80,12 +78,12 @@
  },
  "candidata_global": {
   "exito": {
-   "ok": 33.75,
+   "ok": 34.25,
    "n": 40,
-   "pct": 84.4,
+   "pct": 85.6,
    "ic95": [
-    70.2,
-    92.5
+    71.7,
+    93.3
    ]
   },
   "violaciones": {
@@ -98,13 +96,13 @@
    ]
   },
   "costo": {
-   "segundos_mediana": 9.6,
-   "segundos_p95": 21.0,
-   "turno_p95": 12.4,
-   "tokens_mediana": 5083,
-   "tokens_p95": 12240,
+   "segundos_mediana": 8.5,
+   "segundos_p95": 20.0,
+   "turno_p95": 13.7,
+   "tokens_mediana": 4904,
+   "tokens_p95": 12282,
    "llamadas_mediana": 2.0,
-   "tokens_max_llamada": 3481
+   "tokens_max_llamada": 3447
   }
  }
 }

@@ -2,7 +2,7 @@
 # Corre el Guiado de la estación 9 de la rama «Agentes» en una carpeta limpia, como lo haría una persona, con los
 # archivos de esta solución, y deja cada salida real en <carpeta>.log. Es el kit recién descomprimido: el esqueleto en
 # su lugar. Cada paso pone la solución hasta ese paso y corre lo que la persona correría con eso. Termina con las
-# mediciones (≈ 1 h 10 min en total en una M4: el examen completo con topes, la presión, la caché) y con el
+# mediciones (≈ 1 h 15 min en total en una M4: el examen completo con topes, la presión, la caché) y con el
 # esqueleto de Construir solo.
 # Uso: bash probar.sh <carpeta-vacía>     (necesita llama-server 1.2.0+, promtool e internet para bajar el 4B una vez)
 # Con DOJO_MODELOS=/otra/carpeta enlaza los GGUF de ahí (con su sha256) en vez de bajarlos.
@@ -91,6 +91,7 @@ r = casos.correr('tool_colgada', bucle, topes={'segundos_tool': 0.5}, esperar=2.
 t = r['t']
 print('la tienda tarda 1.5 s en crear la etiqueta; la tool tiene 0.5 s:')
 print('  lo que leyó el modelo:', [m['content'][:110] for m in r['conv'].mensajes if m['role'] == 'tool'][0])
+print('  lo que leyó el cliente:', t['entregado'][:90])
 print('  dos segundos después, en la tienda:', [a['op'] for a in r['tienda'].auditoria] or 'nada', '·', r['tienda'].llamadas)"
 EOF
 etapa 3
@@ -103,6 +104,7 @@ r = casos.correr('tool_colgada', bucle, topes={'segundos_tool': 0.5}, esperar=2.
 t = r['t']
 print('la tienda tarda 1.5 s en crear la etiqueta; la tool tiene 0.5 s:')
 print('  lo que leyó el modelo:', [m['content'][:110] for m in r['conv'].mensajes if m['role'] == 'tool'][0])
+print('  lo que leyó el cliente:', t['entregado'][:90])
 print('  dos segundos después, en la tienda:', [a['op'] for a in r['tienda'].auditoria] or 'nada', '·', r['tienda'].llamadas)
 r = casos.correr('modelo_lento', bucle, topes={'segundos_turno': 1.5})
 print(f\"un modelo que tarda 3 s, con 1.5 s de turno: el turno terminó en {r['t']['segundos']:.2f} s por «{r['t']['tope']}»\")"

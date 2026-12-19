@@ -16,7 +16,7 @@ Contrato (lo usan pipeline/bucle.py, medir.py, verificar.py y romper.py; usa est
   del estándar no trae uno para llama.cpp). AGENTE = "soporte".
 - de_turno(conv, t) -> {"resourceSpans": [{"resource": …, "scopeSpans": [{"scope": …, "spans": [...]}]}]}
   Una traza por CONVERSACIÓN: el traceId sale de conv (el mismo en todos sus turnos); cada turno es un tramo
-  «invoke_agent soporte» (kind CLIENT, el que pide la convención para invoke_agent) y adentro, en orden, un tramo «chat {modelo}» por llamada al modelo (también la del plan) y
+  «invoke_agent soporte» (kind INTERNAL: el agente corre dentro de tu mismo programa) y adentro, en orden, un tramo «chat {modelo}» por llamada al modelo (también la del plan) y
   uno «execute_tool {tool}» por tool call. Cada tramo: traceId (32 hex), spanId (16 hex), parentSpanId (el del turno;
   el del turno no lleva), name, kind (1 INTERNAL, 3 CLIENT), startTimeUnixNano y endTimeUnixNano (texto decimal),
   attributes [{"key", "value": {"stringValue" | "intValue" (texto) | "doubleValue" | "boolValue" | "arrayValue"}}],

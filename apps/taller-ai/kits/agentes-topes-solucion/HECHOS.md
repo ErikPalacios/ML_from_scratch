@@ -15,7 +15,11 @@ HECHOS, que se escribe solo con esto.
 - `gen_ai.provider.name` no tiene un valor para llama.cpp en la lista del estándar; se permite uno propio: el kit usa
   `llama.cpp` y lo dice.
 - Tramo de una tool: `execute_tool {gen_ai.tool.name}`, kind INTERNAL; `gen_ai.tool.call.id` solo si el modelo lo dio.
-- Tramo del agente: `invoke_agent {gen_ai.agent.name}`, kind CLIENT; el nombre, de baja cardinalidad.
+- Tramo del agente: `invoke_agent {gen_ai.agent.name}`, kind **INTERNAL** cuando el agente corre dentro del mismo
+  proceso (`gen-ai-agent-spans.md`: «Span kind SHOULD be INTERNAL», para un agente «invoked within the instrumented
+  process»). `client-invoke-agent.md` (kind CLIENT) es para un agente que es un servicio aparte, fuera del proceso.
+  El kit corre el agente en el mismo programa: INTERNAL. El nombre, de baja cardinalidad. (Lo encontró la revisión
+  de hechos del 2026-12-19, leyendo los dos documentos en la etiqueta v0.1.0.)
 - El contenido (mensajes, instrucciones, definiciones de tools, argumentos y resultados de tools) es **opt-in**:
   por omisión no se captura. La variable es `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`, por omisión `NO_CONTENT`.
 - `gen_ai.client.token.usage` ya no existe en v0.1.0 (la reemplazan contadores e histogramas de tokens de inferencia).
@@ -60,8 +64,9 @@ HECHOS, que se escribe solo con esto.
   por traza, ≈ 150k trazas al día).
 - 8 alertas, con sus pruebas de promtool en `reference/c12/monitoring/alerts.yml`. Las tres del kit, del caso:
   AgentStepLimitHit (> 2 % de los turnos durante 15 min, ticket), AgentTurnLatencyHigh (p95 del turno > 12 s o de la
-  primera respuesta > 4 s durante 10 min, page; el kit solo hace la del turno), AgentCostPerConversationHigh
-  (> US$0.025 durante 30 min, ticket). El caso avisa: un contador con etiquetas no existe hasta su primer incremento
+  primera respuesta > 4 s durante 10 min, page; el kit hace las dos mitades en una sola regla con `or`, porque
+  dos reglas con el mismo nombre y las mismas etiquetas son un error de lint de promtool), AgentCostPerConversationHigh
+  (> US$0.025 por conversación, promedio de 1 h sostenido 30 min, ticket). El caso avisa: un contador con etiquetas no existe hasta su primer incremento
   (por eso el kit los pone en 0 desde el principio).
 
 ## Claude Code (documentación oficial, para el recuadro opcional)

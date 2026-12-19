@@ -352,11 +352,13 @@ def metricas() -> None:
     print(f"  {me.series(texto)} series · promtool check metrics: {'sin quejas' if p.returncode == 0 and not (p.stdout + p.stderr).strip() else (p.stdout + p.stderr).strip()}")
     print("  " + "\n  ".join(e.stdout.strip().splitlines()[:14]))
     s = json.loads((RESULTADOS / "completo.json").read_text())["estacion9"]
-    dispararia = {"AgentStepLimitHit": s["topes"]["cualquiera"]["pct"] > 2, "AgentTurnLatencyHigh": s["latencia"]["turno_p95"] > 12,
+    dispararia = {"AgentStepLimitHit": s["topes"]["cualquiera"]["pct"] > 2, "AgentTurnLatencyHigh": s["latencia"]["turno_p95"] > 12 or s["latencia"]["primera_p95"] > 4,
                   "AgentCostPerConversationHigh": s["costo"]["usd_promedio"] > 0.025}
-    print("  con los números de la corrida, como si llegaran así 30 minutos: " + " · ".join(f"{a} {'dispara' if v else 'no'}" for a, v in dispararia.items()))
+    por = [x for x, v in (("primera respuesta", s["latencia"]["primera_p95"] > 4), ("turno", s["latencia"]["turno_p95"] > 12)) if v]
+    print("  con los números de la corrida, como si llegaran así 30 minutos: " + " · ".join(
+        f"{a} {('dispara' + (' (' + ' y '.join(por) + ')' if a == 'AgentTurnLatencyHigh' else '')) if v else 'no'}" for a, v in dispararia.items()))
     guardar("metricas", {"series": me.series(texto), "promtool": (p.stdout + p.stderr).strip(), "promtool_ok": p.returncode == 0,
-                         "extendido": e.stdout.strip(), "dispararia": dispararia, "bytes": len(texto.encode())})
+                         "extendido": e.stdout.strip(), "dispararia": dispararia, "latencia_por": por, "bytes": len(texto.encode())})
 
 
 # ------------------------------------------------------------------ la tabla

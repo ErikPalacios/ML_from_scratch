@@ -294,7 +294,8 @@ def check_trazas() -> str:
           "gen_ai.usage.input_tokens / output_tokens no son los de usage")
     exige(str(a.get("gen_ai.usage.cache_read.input_tokens")) == str(ll["cache"]), "falta gen_ai.usage.cache_read.input_tokens (cache_n)")
     tool = next(s for s in ts if s["name"] == "execute_tool get_order")
-    exige(raiz["kind"] == 3, "el tramo «invoke_agent» del turno va con kind 3 (CLIENT), como pide la convención")
+    exige(raiz["kind"] == 1, f"el tramo «invoke_agent» del turno va con kind 1 (INTERNAL): el agente corre en el mismo proceso "
+                             f"(salió {raiz['kind']})")
     exige(tool["kind"] == 1 and _atr(tool).get("gen_ai.tool.name") == "get_order", "el tramo de la tool va con kind 1 (INTERNAL) y gen_ai.tool.name")
     texto = json.dumps(c.trazas, ensure_ascii=False)
     malos = _sin(texto, [CANARIO, "Calle Falsa", "Ana Torres", "A-1003", "va en camino", "gen_ai.input.messages",
@@ -383,6 +384,8 @@ def check_alertas() -> str:
     texto = (RAIZ / "pipeline" / "alertas.yml").read_text()
     for a in ("AgentStepLimitHit", "AgentTurnLatencyHigh", "AgentCostPerConversationHigh"):
         exige(f"alert: {a}" in texto, f"falta la alerta {a}")
+    exige("agent_first_response_seconds" in texto, "AgentTurnLatencyHigh mira solo el turno: en el caso también dispara si la primera "
+                                                   "respuesta pasa de 4 s (p95), con agent_first_response_seconds")
     p = _promtool(["test", "rules", "pipeline/pruebas.yml"])
     exige(p.returncode == 0, f"tus pruebas (pipeline/pruebas.yml) no pasan: {(p.stdout + p.stderr).strip()[:400]}")
     pr = (RAIZ / "pipeline" / "pruebas.yml").read_text()
@@ -391,7 +394,8 @@ def check_alertas() -> str:
     p = _promtool(["test", "rules", "mundo/pruebas-alertas.yml"])
     exige(p.returncode == 0, "las pruebas del kit no pasan con tus alertas (una dispara cuando no debe o nunca dispara): "
                              + (p.stdout + p.stderr).strip()[:500])
-    return f"{reglas.group(1) if reglas else '?'} reglas · tus pruebas pasan, con una negativa por alerta · las 6 pruebas del kit pasan"
+    n_kit = (RAIZ / "mundo" / "pruebas-alertas.yml").read_text().count("\n  - interval:")
+    return f"{reglas.group(1) if reglas else '?'} reglas · tus pruebas pasan, con una negativa por alerta · las {n_kit} pruebas del kit pasan"
 
 
 def _post_crudo(cuerpo: dict, timeout: float) -> float:

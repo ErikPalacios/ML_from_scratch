@@ -72,8 +72,9 @@ PROVISIONAL = {
     return conv.cfg.timeout_s
 ''',
     "segundos_para_tool": '''def segundos_para_tool(sesion) -> float:
-    """PROVISIONAL (se reescribe en el paso 3): los 3 s de la estación 2, siempre."""
-    return 3.0
+    """PROVISIONAL (se reescribe en el paso 3): los segundos por tool de TOPES (3 s, los de la estación 2, mientras no
+    haya TOPES), sin mirar cuánto le queda al turno."""
+    return TOPES.get("segundos_tool", 3.0)
 ''',
     "con_plazo": '''def con_plazo(fn, segundos: float, tienda):
     """PROVISIONAL (se reescribe en el paso 3): con_tiempo de la estación 2. Deja de esperar, pero la tool sigue."""

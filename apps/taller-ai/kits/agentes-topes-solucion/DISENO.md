@@ -41,7 +41,7 @@
 ## Trazas y registro
 
 - **Una traza por conversación** (como el caso): traceId de la conversación; un tramo `invoke_agent soporte` (kind
-  CLIENT) por turno, sin padre; adentro, `chat {modelo}` (CLIENT) por llamada, incluida la del plan, y
+  INTERNAL: el agente corre en el mismo proceso) por turno, sin padre; adentro, `chat {modelo}` (CLIENT) por llamada, incluida la del plan, y
   `execute_tool {tool}` (INTERNAL) por tool call. Ids deterministas (sha256 de la conversación, el turno y el índice):
   la misma corrida da la misma traza, y el check no depende del reloj.
 - `gen_ai.provider.name = llama.cpp` (valor propio). Atributos propios con prefijo `app.` (uso de la llamada,
@@ -52,11 +52,12 @@
 
 ## Métricas y alertas
 
-- Nombres propios de Prometheus (`agent_*_total`, `_seconds`), sin `:`; no son los de OpenTelemetry. Etiquetas
+- Nombres propios del kit, con las reglas de Prometheus (`agent_*_total`, `_seconds`), sin `:`; no son del caso ni los de OpenTelemetry. Etiquetas
   acotadas (outcome, limit, tool); ningún id. Los contadores con etiqueta empiezan en 0. 85 series.
 - `le` como flotante (`"4.0"`), por Prometheus 3. Content-Type `text/plain; version=0.0.4` al servir.
-- Alertas sobre reglas de grabación (`agent:…`, con `:`, que es para lo que está). AgentTurnLatencyHigh solo mira el
-  turno (el caso también la primera respuesta).
+- Alertas sobre reglas de grabación (`agent:…`, con `:`, que es para lo que está). AgentTurnLatencyHigh tiene las dos
+  mitades del caso en una regla: `agent:first_response_p95:rate5m > 4 or agent:turn_duration_p95:rate5m > 12` (dos
+  reglas con el mismo nombre y etiquetas son un error de lint). Con la Mac, la mitad de la primera respuesta dispara.
 - Las pruebas del kit (`mundo/pruebas-alertas.yml`) miran la serie `ALERTS`, no las anotaciones, para no depender
   del texto de la persona.
 
@@ -70,8 +71,9 @@ la métrica) porque es donde el caso guarda más tiempo y donde el texto se ve a
 
 ## Lo que cambió con la corrida final (2026-12-19)
 
-- **El tramo `invoke_agent` pasó de INTERNAL a CLIENT**, como dice `client-invoke-agent.md` de v0.1.0 (SHOULD).
-  `verificar.py trazas` lo revisa (kind 3).
+- **El tramo `invoke_agent` pasó de INTERNAL a CLIENT y volvió a INTERNAL.** El cambio a CLIENT se hizo leyendo solo
+  `client-invoke-agent.md`, que es para un agente fuera del proceso; la revisión de hechos encontró
+  `gen-ai-agent-spans.md` (agente dentro del proceso: INTERNAL). `verificar.py trazas` revisa kind 1.
 - **`ahorro_cache`** estima los ms por token con las llamadas que leyeron ≥ 500 tokens nuevos (si no hay, con todas):
   con pocos tokens nuevos, el tiempo fijo de cada petición inflaba la cuenta.
 - **`medir.py presion`:** en las 20 conversaciones pesadas casi ninguna llega a una segunda llamada del agente (el reloj

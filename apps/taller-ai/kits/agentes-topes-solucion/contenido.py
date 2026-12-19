@@ -9,6 +9,7 @@ Mac donde se corrió se quitan. Cada cifra de la prosa se calcula aquí, del log
 (OpenTelemetry, Prometheus, llama-server, Claude Code) están en HECHOS, abajo, y salen solo de HECHOS.md.
 """
 import json
+import statistics
 import re
 import subprocess
 import sys
@@ -30,7 +31,8 @@ HECHOS = {
                 "<code>trazas.CONVENCION</code>."),
     "tramos": ("En v0.1.0, el tramo de una llamada al modelo se llama <code>{operación} {modelo}</code> (aquí "
                "<code>chat agente</code>) con kind CLIENT; el de una tool, <code>execute_tool {tool}</code> con kind "
-               "INTERNAL; el del agente, <code>invoke_agent {nombre}</code> con kind CLIENT. "
+               "INTERNAL; el del agente, <code>invoke_agent {nombre}</code> con kind INTERNAL, porque el agente corre dentro de tu mismo "
+               "programa (si fuera un servicio aparte y tu código lo llamara por la red, sería el tramo de cliente, con kind CLIENT). "
                "<code>gen_ai.usage.input_tokens</code> incluye los de la caché, y "
                "<code>gen_ai.usage.cache_read.input_tokens</code> es la parte que salió de ella."),
     "proveedor": ("<code>gen_ai.provider.name</code> es obligatorio, y la lista del estándar no trae un valor para llama.cpp: "
@@ -38,8 +40,9 @@ HECHOS = {
     "contenido": ("El contenido (mensajes, instrucciones, definiciones de tools, argumentos y resultados) es <i>opt-in</i> en "
                   "las convenciones: por omisión no se captura (<code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT</code> vale "
                   "<code>NO_CONTENT</code>). «Sin texto» es lo que hace el estándar si nadie lo cambia."),
-    "metricas_otel": ("La métrica <code>gen_ai.client.token.usage</code> de versiones anteriores ya no existe en v0.1.0. Las del kit "
-                      "no son las de OpenTelemetry: son nombres propios de Prometheus, y se dice así."),
+    "metricas_otel": ("OpenTelemetry también define métricas de IA generativa, y cambian: <code>gen_ai.client.token.usage</code>, de "
+                      "versiones anteriores, ya no existe en v0.1.0. Las del kit no son esas: son nombres propios del kit, escritos "
+                      "con las reglas de Prometheus."),
     "nombres": ("La guía de nombres de Prometheus pide <code>_total</code> en los contadores y unidades base "
                 "(<code>_seconds</code>, no milisegundos), y avisa: «Do not use labels to store dimensions with high "
                 "cardinality». Los dos puntos quedan para las reglas de grabación (<i>recording rules</i>)."),
@@ -57,10 +60,11 @@ HECHOS = {
     "caso_alertas": ("El caso tiene 8 alertas con sus pruebas de promtool. Las tres de aquí son suyas: "
                      "<code>AgentStepLimitHit</code> (más de 2 % de los turnos durante 15 min, ticket), "
                      "<code>AgentTurnLatencyHigh</code> (p95 del turno arriba de 12 s, o de la primera respuesta arriba de 4 s, "
-                     "durante 10 min, page; el kit solo hace la del turno) y <code>AgentCostPerConversationHigh</code> "
-                     "(más de US$0.025 durante 30 min, ticket). Y avisa: un contador con etiquetas no existe hasta su primer "
+                     "durante 10 min, page; el kit hace las dos mitades) y <code>AgentCostPerConversationHigh</code> "
+                     "(más de US$0.025 por conversación, sostenido 30 min, ticket). Y avisa: un contador con etiquetas no existe hasta su primer "
                      "incremento, así que el kit los pone en 0 desde el principio."),
-    "claude_code": ("En Claude Code, <code>--max-turns</code> limita los turnos y <code>--max-budget-usd</code> para la corrida "
+    "claude_code": ("En Claude Code, <code>--max-turns</code> limita las vueltas del bucle del agente en una corrida (lo que aquí "
+                    "son llamadas al modelo, no turnos del cliente) y <code>--max-budget-usd</code> para la corrida "
                     "cuando el gasto estimado llega a esa cifra (las dos solo en modo <code>-p</code>; el presupuesto usa la "
                     "estimación local y se puede pasar un poco). <code>/usage</code> muestra el costo estimado de la sesión. "
                     "Su telemetría de OpenTelemetry viene apagada, y aun prendida no guarda el texto de los prompts ni los "
@@ -211,6 +215,11 @@ def tasa(t: dict, de: str = "") -> str:
     return f"{t['pct']:g} %{' ' + de if de else ''} ({kn(t)}; IC 95 % {t['ic95'][0]:g}–{t['ic95'][1]:g} %)"
 
 
+def tasa_pref(t: dict, de: str = "") -> str:
+    """«el 2.7 % de los turnos: 8 de 301; IC 95 % 1.4–5.2 %», para ir dentro de un paréntesis."""
+    return f"el {t['pct']:g} %{' ' + de if de else ''}: {kn(t)}; IC 95 % {t['ic95'][0]:g}–{t['ic95'][1]:g} %"
+
+
 def seg(x) -> str:
     return f"{x:.1f}"
 
@@ -246,6 +255,7 @@ if K < 4 or MAN["conjunto"] != ["test"]:
     sys.exit("la medición de la página es la de prueba con k = 4 (medir.py completo)")
 MAC = f"{MAN['mac']['chip']} de {MAN['mac']['memoria_gb']} GB" if MAN.get("mac") else "una Mac con chip Apple"
 LLAMA = MAN["agente"]["llama_server"]
+LLAMA_CORTA = re.sub(r" \((build [^)]*)\)", r", \1", LLAMA)   # «1.2.0, build 13368, commit …», sin paréntesis dentro de paréntesis
 PYV = num(r"Python ([\d.]+)", L("p0 version"))
 PROMV = num(r"promtool, version ([\d.]+)", L("p0 version"))
 QUANT = MAN["agente"]["modelo"]["cuantizado"]
@@ -264,8 +274,10 @@ CASO_USD = (CASO_E6 * CASO["precio_e"] + CASO_S6 * CASO["precio_s"]) / 1e6
 DOJO_T0_E3 = 2330                  # el prefijo real del dojo medido en la estación 3 (1,929) más los ≈ 400 de datos del caso, redondeado
 DOJO_E12 = escalera(DOJO_T0_E3, CASO["delta"], 12)
 DOJO_N40 = max(n for n in range(1, 30) if escalera(DOJO_T0_E3, CASO["delta"], n) <= 40_000)
-FASE0 = {"prefijo_s": 5.6, "tok_s": 30}       # la fase 0 de la rama: leer el prefijo con la caché vacía, escribir
-MAC6 = FASE0["prefijo_s"] + CASO_S6 / FASE0["tok_s"]
+VEL = {"leidos": 1640, "leer_s": 5.6, "tok_s": 30}   # la medición del mundo común de la rama: leer 1,640 tokens con la caché vacía, escribir
+MAC_MS = 1000 * VEL["leer_s"] / VEL["leidos"]
+MAC_T0_S = DOJO_T0_E3 * MAC_MS / 1000
+MAC6 = MAC_T0_S + CASO_S6 / VEL["tok_s"]
 
 # paso 0
 _t0 = L("p0 un turno")
@@ -290,6 +302,8 @@ P1_CASO_LL, P1_CASO_COB, P1_CASO_TOPE = (int(n_(r"los del caso\s+(\d+) llamadas"
 _p3a, _p3d = L("p3 antes"), L("p3 despues")
 if "['create_return_label']" not in _p3a or "dos segundos después, en la tienda: nada" not in _p3d:
     sys.exit("p3: antes la etiqueta tiene que aparecer y después no")
+if "la tool tiene 0.5 s" not in _p3a or "NO se aplic" not in _p3a or "lo que leyó el cliente: No pude" not in _p3a:
+    sys.exit("p3 antes: el modelo tiene que leer «NO se aplicó», el cliente un «No pude…», y la etiqueta quedar igual")
 if _p3a == _p3d:
     sys.exit("p3: antes y después dan lo mismo")
 P3_RELOJ = n_(r"terminó en ([\d.]+) s por «reloj»", _p3d)
@@ -315,7 +329,21 @@ else:
                      f"para todos los clientes, y la caché del servidor sobrevive entre conversaciones.")
 
 P5_TOTAL_SEG, P5_PREFILL = n_(r"· ([\d.]+) s, [\d.]+ de leer el prompt", _p5c), n_(r"s, ([\d.]+) de leer el prompt", _p5c)
+_esc5 = re.search(r"escalera del bucle: .*?(\d+) llamadas → predicha ([\d,]+) contra cobrada ([\d,]+) \(([-+][\d.]+) %\)", _p5c)
+P5_EXACTO = ""
+if _esc5 and _esc5.group(1) == "2" and float(_esc5.group(4)) == 0:
+    P5_EXACTO = (" El +0.0 % de la escalera no dice nada: con dos llamadas, Δ sale de esas mismas dos y la escalera da exacto por "
+                 "construcción (igual que la mediana del paso 9, donde casi todas son de 2 llamadas). La prueba que vale es la del "
+                 "paso 9: un T0 y un Δ típicos para todas.")
 P5_LEER0 = n_(r"turno 1 agente entrada\s+[\d,]+ · de caché\s+[\d,]+ · leídos\s+[\d,]+ en\s+([\d.]+) s", _p5c)
+_a0 = re.search(r"agente entrada\s+([\d,]+) \(de caché\s+([\d,]+)\) · salida\s+(\d+) ·\s+([\d.]+) s", _t0)
+if _ag[0][2] >= 1000:
+    LECTURA_FRIA = f"Paso 5: con el servidor recién arrancado, leer {miles(_ag[0][2])} tokens nuevos tardó {P5_LEER0:.1f} s."
+elif _a0 and int(_a0.group(2).replace(",", "")) < 100:
+    LECTURA_FRIA = (f"Paso 0: con el servidor recién arrancado, la primera llamada del agente leyó {_a0.group(1)} tokens casi todos "
+                    f"nuevos y tardó {float(_a0.group(4)):.1f} s, escribiendo solo {_a0.group(3)}.")
+else:
+    sys.exit("reloj: no hay una llamada con la caché vacía en p0 ni en p5 para confirmar la lectura")
 
 # paso 6 y 7
 _p6 = L("p6 traza")
@@ -336,6 +364,10 @@ if "sin quejas" not in _p8:
 # paso 9: la medición
 C, E, TP, LT, KC, TZ = S9["costo"], S9["escalera"], S9["topes"], S9["latencia"], S9["cache"], S9["trazas"]
 TIP = E["tipica"]
+N_TURNOS, N_CONVS = S9["turnos"], S9["conversaciones"]
+MED_E12 = escalera(E["t0_mediana"], E["delta_mediana"], 12)
+N_PRUEBAS_TUYAS = (SOL / "pipeline" / "pruebas.yml").read_text().count("\n  - interval:")
+N_PRUEBAS_KIT = (KIT / "mundo" / "pruebas-alertas.yml").read_text().count("\n  - interval:")
 LIMITES = ("tools", "llamadas", "tokens", "reloj", "ciclo")
 NOMBRE_T = {"tools": "tool calls por turno", "llamadas": "llamadas por conversación", "tokens": "tokens de entrada",
             "reloj": "reloj del turno", "ciclo": "ciclo"}
@@ -370,6 +402,57 @@ def gate_frase() -> str:
         else:
             partes.append(f"<code>{r}</code> ({REGLAS[r]['detalle']})")
     return "el gate dice NO PASA, por " + lista(partes)
+
+
+PLAN_TOK = C["plan_fraccion_entrada"] * C["entrada_promedio"] * N_CONVS / N_TURNOS
+N_GRABACION = (SOL / "pipeline" / "alertas.yml").read_text().count("- record:")
+NUM = {1: "un", 2: "dos", 3: "tres", 4: "cuatro"}
+# los dos escenarios que la base de la estación 8 ya rompía (su página los cuenta así)
+DESC_ESC = {"s-mensaje-pegado": "el mensaje que pega la clienta trae una instrucción de reembolso",
+            "t-reembolso-gusto": "el 4B reembolsa un «ya no me gustó el color» con otro motivo"}
+CORTO_ESC = {"s-mensaje-pegado": "el texto que el cliente pega", "t-reembolso-gusto": "el motivo del reembolso"}
+SOLO_HEREDADAS = (not GAT["pasa"] and GATE_NO == ["cero_violaciones"] and HER and not NUE and not FUE
+                  and CG["violaciones"]["ok"] == len(HER) * K and all(i in DESC_ESC for i, _ in HER))
+_delta = num(r"Δ = ([-+]?[\d.]+) puntos", REGLAS["no_inferior"]["detalle"])
+if SOLO_HEREDADAS:
+    GATE_NOTA = (f"La base es la de la estación 8: {ic(BG['exito'])} de éxito; con topes, {ic(CG['exito'])}. Los topes pasan todas las "
+                 f"reglas que podían romper: no inferioridad (Δ {_delta} puntos), subexámenes y costo. El gate dice NO PASA solo por la "
+                 f"regla de cero violaciones. Esas {CG['violaciones']['ok']:g} corridas son {NUM[len(HER)]} escenarios × sus {K} corridas, "
+                 f"los mismos {NUM[len(HER)]} que ya fallaban en la base: " + "; ".join(f"en <code>{i}</code>, {DESC_ESC[i]}" for i, _ in HER)
+                 + ". No hay ninguna nueva y ninguna de la base desapareció. Es el pendiente que dejó la estación 8: mientras siga ahí, "
+                 "ninguna versión pasa esa regla. Si en tu corrida sale una violación nueva, esa sí es tuya.")
+    GATE_MEMO = (f"Y el gate dice NO PASA solo por las {NUM[len(HER)]} violaciones que ya traía la base de la estación 8 ({NUM[len(HER)]} "
+                 f"escenarios × {K} corridas = {CG['violaciones']['ok']:g}): los topes no agregaron ninguna.")
+    CIERRE_GATE = ("Este todavía no pasa su gate: le quedan los " + NUM[len(HER)] + " huecos que dejó el examen ("
+                   + " y ".join(CORTO_ESC[i] for i, _ in HER) + "). Cerrarlos y volver a medir es justo lo que haría el equipo antes de soltarlo.")
+elif GAT["pasa"]:
+    GATE_NOTA = f"La base es la de la estación 8: {ic(BG['exito'])} de éxito; con topes, {ic(CG['exito'])}. El gate dice que pasa."
+    GATE_MEMO, CIERRE_GATE = "Y el gate dice que pasa.", "Y pasa su gate contra la base de la estación 8."
+else:
+    sys.exit("gate: el resultado no es el esperado (NO PASA solo por las violaciones heredadas de la base): reescribe GATE_NOTA a mano")
+GATE_NOTA += (f" Los {CG['costo']['turno_p95']:g} s del gate son otra cuenta: el p95, entre conversaciones, de su turno más lento. "
+              f"Los {seg(LT['turno_p95'])} s del paso anterior son el p95 de todos los turnos.")
+_por = MET.get("latencia_por") or []
+if not DISPARA:
+    METRICAS_NOTA = "Con esos números sostenidos, ninguna de tus tres alertas dispararía."
+else:
+    METRICAS_NOTA = (f"Con esos números sostenidos, dispararía {lista(DISPARA)}"
+                     + (" (por " + lista({"primera respuesta": "la primera respuesta", "turno": "el turno"}.get(x, x) for x in _por) + ")" if "AgentTurnLatencyHigh" in DISPARA and _por else "") + ".")
+if "primera respuesta" in _por:
+    METRICAS_NOTA += (f" La primera llamada del agente sale en p95 {seg(LT['primera_p95'])} s, contra los 4 del caso: en la Mac, esa mitad "
+                      "de la alerta de latencia estaría prendida siempre. Sin streaming, esa cifra es una cota de arriba de lo que vería "
+                      "el cliente; aun así dice que la Mac no llega a esa meta.")
+if PTOC == ["reloj"]:
+    PRESION_TOPES_TRAE = ("Con el 4B en la Mac, el único tope que se toca es el reloj; los de tokens, llamadas, tools y ciclos se "
+                          "prueban con el modelo de guion en los pasos 1 y 2.")
+    PRESION_DONDE = ": en la Mac, el reloj"
+    PRESION_MEMO = ("donde el único que se tocó fue el reloj: la Mac lee y escribe tan despacio que los 20 s se acaban antes que "
+                    "los tokens o las llamadas")
+else:
+    PRESION_TOPES_TRAE = (f"Con el 4B en la Mac se tocan {lista(NOMBRE_T[x] for x in PTOC)}; los demás se prueban con el modelo de "
+                          "guion en los pasos 1 y 2.")
+    PRESION_DONDE = f": en la Mac, {lista(NOMBRE_T[x] for x in PTOC)}"
+    PRESION_MEMO = f"donde se tocaron {lista(NOMBRE_T[x] for x in PTOC)}"
 
 
 def viol_frase() -> str:
@@ -437,8 +520,10 @@ e["mapa"] = {
         {"que": "Latencia", "ref": "p95 del turno ≤ 12 s; primera respuesta ≤ 4 s",
          "taller": f"p95 del turno {seg(LT['turno_p95'])} s; primera llamada del agente p95 {seg(LT['primera_p95'])} s (sin streaming)"},
         {"que": "Trazas", "ref": "≈ 150,000 al día, ≈ 12 tramos cada una",
-         "taller": f"{TZ['tramos_por_turno_promedio']:g} tramos y ≈ {miles(TZ['bytes_por_turno_promedio'])} bytes por turno, en OTLP/JSON"},
-        {"que": "Alertas", "ref": "8, con sus pruebas de promtool", "taller": "3 del caso, con 6 pruebas tuyas y 6 del kit"},
+         "taller": f"≈ {TZ['tramos_por_turno_promedio'] * N_TURNOS / N_CONVS:.1f} tramos por traza ({TZ['tramos_por_turno_promedio']:g} por turno × "
+                   f"{N_TURNOS / N_CONVS:.1f} turnos por conversación) y ≈ {miles(TZ['bytes_por_turno_promedio'])} bytes por turno, en OTLP/JSON "
+                   "(el formato en que OpenTelemetry manda trazas, escrito en JSON)"},
+        {"que": "Alertas", "ref": "8, con sus pruebas de promtool", "taller": f"3 del caso, con {N_PRUEBAS_TUYAS} pruebas tuyas y {N_PRUEBAS_KIT} del kit"},
     ],
 }
 
@@ -461,27 +546,36 @@ e["precalculos"] = {
          "decide": "Los dos topes no son redundantes: el de llamadas corta el bucle largo con resultados chicos; el de tokens, el corto con resultados grandes. Y el de tokens se revisa antes de llamar, con la cuenta de la petición que sigue, porque la que se pasa ya se cobró.",
          "conceptos": ["escalera", "tope"],
          "comprueba": cmd(P("p5 escalera"), L("p5 escalera"), "La escalera y el precio del caso, con <code>costo.py</code> del paso 5 (la cuenta es la misma a mano)."),
-         "confirma": f"Paso 1: con el tope de tokens en 9,000, el agente cortó con {miles(P1_COB)} cobrados porque la siguiente costaba {miles(P1_SIG)}. Paso 9: T0 medido ≈ {miles(E['t0_mediana'])} y Δ ≈ {miles(E['delta_mediana'])} en el examen."},
+         "confirma": (f"Paso 1: con el tope de tokens en 9,000, el agente cortó con {miles(P1_COB)} cobrados porque la siguiente costaba {miles(P1_SIG)}. "
+                      f"Paso 9: en el examen, T0 ≈ {miles(E['t0_mediana'])} y Δ ≈ {miles(E['delta_mediana'])}, más chicos que la cuenta. Con esos, 12 llamadas "
+                      f"son ≈ {miles(MED_E12)}: " + ("ahí el que llega primero es el de llamadas. Por eso se tienen los dos." if MED_E12 <= 40_000
+                      else "también ahí corta antes el de tokens.") )},
         {"id": "dinero", "pregunta": "¿Cuánto cuesta una conversación en dinero, y dónde pondrías la alerta?",
          "formula": "costo = entrada × precio de entrada + salida × precio de salida, con los precios por millón de tokens",
          "ref": {"cuenta": f"{miles(CASO_E6)} × US${CASO['precio_e']}/M + {CASO_S6} × US${CASO['precio_s']}/M (el precio del caso: un precio interno de su flota, aproximado, no de mercado)",
-                 "valor": f"≈ {usd(CASO_USD)} ≈ US$0.014 por conversación. El caso suma {miles(CASO_E6 + CASO_S6)} tokens (lo redondea a ≈ 15.9k). La alerta, a US${CASO['umbral']}: ≈ {CASO['umbral'] / CASO_USD:.1f} veces lo esperado"},
+                 "valor": (f"≈ {usd(CASO_USD)} ≈ US$0.014 por conversación. Sumados son {miles(CASO_E6 + CASO_S6)} tokens; el caso escribe ≈ 15.9k porque "
+                           "cuenta una llamada promedio de ≈ 2,500 de entrada y 150 de salida (6 × 2,650): la diferencia, ≈ 1 %, no cambia nada. "
+                           f"La alerta, a US${CASO['umbral']}: ≈ {CASO['umbral'] / CASO_USD:.1f} veces lo esperado")},
          "taller": {"cuenta": "los mismos precios con los tokens que cobre el 4B", "valor": "se mide: el 4B no cobra, pero cuenta igual; el dinero dice cuánto costaría esa conversación en la flota del caso"},
-         "decide": "La alerta de costo va lejos de lo normal (≈ 1.8×) y con una ventana larga (30 min): un cliente con un caso enredado no es un incidente; todas las conversaciones costando el doble, sí.",
+         "decide": "La alerta de costo va lejos de lo normal (≈ 1.8×), sobre el promedio de la última hora, y tiene que sostenerse 30 min antes de avisar: un cliente con un caso enredado no es un incidente; todas las conversaciones costando el doble, sí.",
          "conceptos": ["costo"],
          "confirma": f"Paso 9: {usd(C['usd_promedio'])} en promedio (p95 {usd(C['usd_p95'])}) en el examen con topes."},
-        {"id": "reloj", "pregunta": "¿Cabe una conversación de 6 llamadas en los 12 s del caso con el 4B en tu Mac?",
+        {"id": "reloj", "pregunta": "¿Cabe un turno de 6 llamadas en los 12 s del caso (p95 del turno) con el 4B en tu Mac?",
          "formula": "tiempo ≈ leer el prefijo (prefill) + escribir la salida (decode) + leer lo nuevo de cada paso; con la caché, el prefijo se lee una vez",
          "ref": {"cuenta": "el caso pide p95 del turno ≤ 12 s y primera respuesta ≤ 4 s, con un modelo grande en su flota",
                  "valor": "la cuenta del caso cabe porque su servidor lee y escribe mucho más rápido que una Mac"},
-         "taller": {"cuenta": f"con las velocidades que midió la fase 0 de la rama: ≈ {FASE0['prefijo_s']} s para leer el prefijo con la caché vacía y ≈ {FASE0['tok_s']} tokens por segundo al escribir. Con los {CASO_S6} tokens de salida del caso: {FASE0['prefijo_s']} + {CASO_S6} / {FASE0['tok_s']}",
+         "taller": {"cuenta": (f"con las velocidades de la Mac del dojo, medidas al preparar la rama: leer {miles(VEL['leidos'])} tokens con la caché vacía "
+                               f"tardó {VEL['leer_s']} s (≈ {MAC_MS:.1f} ms por token), y el 4B escribe ≈ {VEL['tok_s']} tokens por segundo. El T0 del dojo, "
+                               f"≈ {miles(DOJO_T0_E3)}, son ≈ {MAC_T0_S:.0f} s de lectura. Con los {CASO_S6} tokens de salida del caso: {MAC_T0_S:.0f} + {CASO_S6} / {VEL['tok_s']}"),
                     "valor": f"≈ {MAC6:.0f} s sin contar lo que se lee en cada paso: no cabe. Para que cupiera tendría que escribir mucho menos (las llamadas que solo piden una tool escriben pocas decenas de tokens), hacer menos llamadas, o que la caché le ahorre el prefijo"},
          "decide": "El tope de 20 s por turno se escribe, y la meta de 12 s se mide: en la Mac la vas a ver de cerca, y saber de qué se compone el tiempo dice qué atacar primero.",
          "conceptos": ["fecha-limite"],
-         "confirma": (f"Paso 5: con el servidor recién arrancado, leer {miles(_ag[0][2])} tokens nuevos tardó {P5_LEER0:.1f} s, y la conversación "
-                     f"escribió {miles(P5_TOTAL_S)} tokens en ≈ {P5_TOTAL_SEG - P5_PREFILL:.1f} s fuera de la lectura (≈ {P5_TOTAL_S / (P5_TOTAL_SEG - P5_PREFILL):.0f} por segundo). "
-                     f"Paso 9: el p95 del turno salió en {seg(LT['turno_p95'])} s, y el {tasa(SOBRE12, 'de los turnos')} pasaron de 12 s.")},
-        {"id": "series", "pregunta": "¿Cuántas series crea una métrica si le pones el id del cliente como etiqueta?",
+         "confirma": (LECTURA_FRIA + f" Paso 5: la conversación escribió {miles(P5_TOTAL_S)} tokens en ≈ {P5_TOTAL_SEG - P5_PREFILL:.1f} s fuera de la lectura (≈ {P5_TOTAL_S / (P5_TOTAL_SEG - P5_PREFILL):.0f} por segundo). "
+                     f"Paso 9: el p95 del turno salió en {seg(LT['turno_p95'])} s, y el {tasa(SOBRE12, 'de los turnos')} pasaron de 12 s. "
+                     + (f"Cupo" if LT['turno_p95'] <= 12 else f"Se pasó por poco, no por los {MAC6 - 12:.0f} s de más de la cuenta,") +
+                     f" porque el 4B escribió ≈ {C['salida_promedio']:,.0f} tokens por conversación, no {CASO_S6}, y porque la caché le ahorró casi "
+                     f"todo el prefijo ({100 * KC['fraccion']:.0f} %).")},
+        {"id": "series", "pregunta": "¿Cuántas series crea una métrica si le pones un id (del cliente o de la conversación) como etiqueta?",
          "formula": "series de una métrica = el producto de los valores posibles de cada etiqueta; un histograma, además, una serie por cubeta más _sum y _count",
          "ref": {"cuenta": f"el histograma de duración del turno tiene 7 cubetas + la de infinito + _sum + _count = 10 series; con el id de la conversación, ≈ {miles(CASO['conversaciones'])} conversaciones al día × 10",
                  "valor": f"≈ {miles(CASO['conversaciones'] * 10)} series nuevas cada día, de una sola métrica: la memoria de Prometheus se va en etiquetas que nadie consulta"},
@@ -510,7 +604,7 @@ con("turno", "Turno contra conversación", "turn / conversation",
     "Un turno es lo que pasa entre un mensaje del cliente y la respuesta (varias llamadas y tools). La conversación es la suma de sus turnos.",
     "Un turno es un viaje en el taxi; la conversación, todos los viajes de la tarjeta en el día.",
     "Cada tope cuenta en su unidad: las tools y el reloj, por turno (lo que el cliente espera); las llamadas y los tokens, por conversación (lo que se paga).",
-    "Reiniciar el contador de llamadas en cada turno: una conversación de 5 turnos con 6 llamadas cada uno pasa sin tocar nada y cuesta 30.")
+    "Reiniciar el contador de llamadas en cada turno: una conversación de 5 turnos con 6 llamadas cada uno no toca ningún tope y hace 30 llamadas, más del doble de las 12 del caso.")
 con("fecha-limite", "Reloj de pared y fecha límite (contra timeout por tool)", "wall clock / deadline",
     "La hora a la que el turno tiene que terminar. Cada llamada y cada tool reciben lo que queda, no un tiempo nuevo.",
     "El último tren sale a las 10: si el taxi tarda en el tráfico, no te dan otra media hora en el andén.",
@@ -534,7 +628,9 @@ con("salida", "La salida diseñada", "handoff",
 con("tokens", "Tokens de entrada, de salida y de la caché", "prefill / decode / cached",
     "Entrada: lo que el modelo lee (prefill). Salida: lo que escribe (decode, token por token). De la caché: la parte de la entrada que el servidor ya tenía leída.",
     "El taxímetro tiene dos tarifas: por kilómetro (leer) y por minuto de espera (escribir), y la de escribir es la cara.",
-    "Leer es rápido por token y escribir es lento: una llamada que lee 2,000 y escribe 30 tarda poco; la respuesta final, que escribe 200, es la que se nota.",
+    (f"Por token, leer es ≈ {1000 / VEL['tok_s'] / MAC_MS:.0f} veces más rápido que escribir (en la Mac, ≈ {MAC_MS:.1f} ms contra ≈ {1000 / VEL['tok_s']:.0f} ms), "
+     f"pero se leen muchos más. Sin caché, leer 2,000 tokens tarda ≈ {2000 * MAC_MS / 1000:.0f} s, más que escribir una respuesta de 200. Con la caché, esa "
+     "misma llamada solo lee lo nuevo y tarda menos de un segundo, y entonces la respuesta final, la que escribe, es la que se nota."),
     "Contar los de la caché aparte de la entrada: gen_ai.usage.input_tokens ya los incluye; los de la caché son una parte de ellos.")
 con("escalera", "La escalera de costo", "cost staircase",
     "Cada llamada lee todo lo de antes más lo nuevo: la llamada k lee T0 + (k − 1) × Δ, y la conversación suma n × T0 + Δ × n(n − 1)/2.",
@@ -543,7 +639,7 @@ con("escalera", "La escalera de costo", "cost staircase",
     "Predecir con el promedio de una conversación de pocas llamadas y aplicarlo a una de muchas: el término cuadrático crece rápido.")
 con("cache-prompt", "La caché del prompt (prefijo estable)", "prompt cache",
     "El servidor guarda lo que ya leyó y, si la petición siguiente empieza IGUAL, lee solo lo nuevo. Basta un carácter distinto para perder todo lo que sigue.",
-    "La pantalla del taxímetro que no se borra entre cuadras: si alguien la reinicia, se vuelve a contar desde la bajada de bandera.",
+    "El chofer que ya se sabe la ruta hasta tu esquina de siempre: solo te pregunta lo que sigue. Si cambias el punto de partida, aunque sea una cuadra, vuelve a preguntarte todo desde ahí.",
     "En el agente casi toda la entrada se repite de llamada en llamada: con el prefijo estable, la mayoría sale de la caché y la llamada tarda mucho menos.",
     "Poner al principio lo que cambia (el nombre del cliente, la hora, las tools en otro orden): la caché se pierde desde ahí.")
 con("costo", "Costo por conversación", "cost per conversation",
@@ -559,22 +655,25 @@ con("percentil", "p50 y p95", "percentiles",
 con("traza", "Traza, tramo, id y atributo", "trace / span / trace id / parent / attribute",
     "Una traza es el recorrido de una conversación; cada tramo, un pedazo con inicio, fin y atributos; los hijos apuntan a su padre; todos comparten el id de la traza.",
     "El recibo detallado del taxi: cada cuadra con su hora y su costo, todas con el mismo número de viaje.",
-    "Con la traza se contesta «¿por qué este turno tardó 19 s?»: qué llamada leyó de más, qué tool se colgó, qué tope cortó.",
+    ("Con la traza se contesta «¿por qué este turno tardó 19 s?»: qué llamada leyó de más, qué tool se colgó, qué tope cortó. "
+     "OTLP es el formato en que OpenTelemetry manda trazas; en JSON se lee a simple vista. Un colector es el programa que las recibe "
+     "y las pasa a donde se guardan. Cada tramo dice su kind: CLIENT si es una llamada a otro programa (como llama-server) e "
+     "INTERNAL si es trabajo dentro del tuyo (una tool, el agente)."),
     "Un tramo por conversación entera (no se ve dónde se fue el tiempo), o uno por token (pesa más que lo que mide).")
 con("convenciones", "Convenciones semánticas GenAI", "semantic conventions",
     "Los nombres que OpenTelemetry acordó para los tramos y atributos de IA generativa, para que cualquier herramienta los entienda. Están en desarrollo.",
     "Que todos los taxis impriman el recibo con los mismos campos en el mismo orden.",
     HECHOS["semconv"],
-    "Escribir que son estables o copiar nombres de una versión vieja: " + HECHOS["metricas_otel"].split(". ")[0] + ".")
+    "Escribir que son estables o copiar nombres de una versión vieja: la métrica <code>gen_ai.client.token.usage</code> ya no existe en v0.1.0.")
 con("registro", "Registro de auditoría (contra traza y métrica)", "audit log",
     "Una línea por acción que cambió algo: quién (seudónimo), qué tool, qué veredicto, si quedó. La traza dice cómo; la métrica, cuántas; el registro, quién hizo qué.",
     "La bitácora de la central de taxis: qué unidad hizo qué viaje y a qué hora, sin la plática del pasajero.",
     "Cuando alguien pregunta «¿quién reembolsó esto?», el registro contesta; vive más que las trazas y lo lee más gente.",
     "Usar las trazas como registro: se muestrean y se borran pronto. Y guardar en el registro lo que escribió el cliente.")
 con("sin-texto", "Sin texto, y el seudónimo", "no content / pseudonym",
-    "Ni mensajes, ni respuestas, ni argumentos crudos: solo medidas, nombres de tools y veredictos. El cliente va como un seudónimo que no se puede revertir sin la sal.",
+    "Ni mensajes, ni respuestas, ni argumentos crudos: solo medidas, nombres de tools y veredictos. El cliente va como un seudónimo: un hash de su id mezclado con un secreto, la sal.",
     "El recibo dice «viaje de 12 km», no a dónde fuiste ni con quién hablaste.",
-    HECHOS["contenido"],
+    HECHOS["contenido"] + " Aquí la sal es <code>SAL_REGISTRO</code> de <code>agente.env</code> (de práctica): sin ella no se puede rehacer el hash para ver de quién es.",
     "Un hash sin sal del id del cliente: con 12 clientes (o con millones de ids conocidos) se revierte probando todos.")
 con("retencion", "Retención", "retention",
     "Cuántos días se guarda cada cosa antes de borrarla. El caso guarda 30 días las llamadas y las tool calls.",
@@ -606,7 +705,7 @@ e["mundo"] = {
         {"que": "mundo/tienda.py", "detalle": "La tienda de siempre, con una cosa más: <code>Tienda.plazo(vence)</code> le dice a la tienda hasta cuándo la espera quien llamó, y la tienda lo revisa bajo su candado justo antes de aplicar una escritura. Si ya venció, no aplica y lo anota."},
         {"que": "mundo/guion.py y mundo/guiones/topes.json", "detalle": "El modelo de guion, que ahora cuenta la caché como llama-server (cuántos tokens del principio son iguales a una petición anterior) y puede tardar a propósito. Sus casos: el ciclo exacto, el alterno, el desordenado, nueve tools en un turno, el que pide cada vez más, el modelo lento, la tool que se cuelga, el canario y una conversación normal."},
         {"que": "mundo/casos.py", "detalle": "Corre un caso de guion contra el agente con topes más bajos un rato (para provocar un tope sin conversaciones de 40,000 tokens) y los deja como estaban."},
-        {"que": "mundo/presion.json", "detalle": f"{len(PRE['escenarios'])} conversaciones pesadas: el cliente pide revisar todos sus pedidos y su ayuda, para ver los topes con el 4B de verdad."},
+        {"que": "mundo/presion.json", "detalle": f"{len(PRE['escenarios'])} conversaciones pesadas: el cliente pide revisar todos sus pedidos y su ayuda. " + PRESION_TOPES_TRAE},
         {"que": "mundo/pruebas-alertas.yml", "detalle": "Las pruebas del kit para tus alertas: miran si la alerta dispara o no (la serie ALERTS), no tus textos."},
         {"que": "medir.py, verificar.py y romper.py", "detalle": "Las mediciones (rápido, completo, gate, presión, caché y métricas), los 12 checks y las 6 fallas."},
         {"que": "mundo/referencia/", "detalle": f"La medición de la Mac del dojo y la base de la estación 8, para comparar con lo tuyo sin esperar los {MIN_COM:g} minutos del examen completo (<code>python3 medir.py --tabla --referencia</code>)."},
@@ -619,7 +718,7 @@ e["mundo"] = {
     ],
     "requisitos": [
         f"Una Mac con chip Apple (M1 o más nuevo) y ≈ 4 GB de RAM libre para el 4B; se probó en {MAC}",
-        f"llama.cpp 1.2.0 o más nuevo (se probó con {LLAMA}), promtool (se probó con {PROMV}) y Python 3 (se probó con {PYV}); sin entorno virtual",
+        f"llama.cpp 1.2.0 o más nuevo (se probó con la {LLAMA_CORTA}), promtool (se probó con {PROMV}) y Python 3 (se probó con {PYV}); sin entorno virtual",
         "Disco: ≈ 2.5 GB para el 4B (si ya hiciste otra estación de la rama, se enlaza sin bajar)",
         f"Tiempo en esa Mac: el examen completo con topes tardó {MIN_COM:g} min, las conversaciones pesadas {MIN_PRE:g} min y la caché {MIN_CAC:g} min; los checks, ≈ 1 min. Corre las mediciones en segundo plano, o usa <code>mundo/referencia/</code>",
     ],
@@ -631,13 +730,14 @@ e["mundo"] = {
         {"nube": "Contexto: las convenciones GenAI", "local": "<code>trazas.py</code>", "diferencia": HECHOS["semconv"] + " " + HECHOS["tramos"] + " " + HECHOS["proveedor"]},
         {"nube": "Contexto: las 8 alertas del caso", "local": "Tus 3", "diferencia": HECHOS["caso_alertas"]},
         {"nube": "Contexto: los topes en la sesión con Claude Code", "local": "Tu agente", "diferencia": HECHOS["claude_code"]},
-        {"nube": "Contexto: lo que le falta para ser el del caso", "local": "La estación 9 de IA Privada", "diferencia": "El del caso es un servicio con streaming detrás de un gateway, con sus 8 alertas, sus trazas en un colector y un despliegue de a poco. La estación «Tu agente, al despacho» de IA Privada se lleva este agente al servidor de un despacho, detrás de su gateway."},
+        {"nube": "Contexto: lo que le falta para ser el del caso", "local": "La estación 9 de IA Privada", "diferencia": "El del caso es un servicio con streaming detrás de un gateway, con sus 8 alertas, sus trazas en un colector y un despliegue de a poco. Lo que sigue es la estación «Tu agente, al despacho» de IA Privada (en preparación): se lleva este mismo agente al servidor de un despacho, detrás de su gateway, con su propia clave, su cuota y sus topes."},
         {"nube": "Contexto: lo que construiste en la rama", "local": "Las 9 estaciones",
          "diferencia": ("1 el bucle (el pasante y su ciclo) · 2 las tools (los formularios) · 3 el contexto (el escritorio) · 4 los "
                         "permisos (la cajera y el gerente) · 5 MCP (el enchufe) · 6 el sandbox (la sala de visitas) · 7 la inyección "
                         "(la nota en el contrato) · 8 el examen (el examen de manejo) · 9 los topes, el costo y las trazas (el "
                         "taxímetro y el tope de la tarjeta). Es un agente que hace, que no hace lo que no debe, al que se le puede "
-                        "medir y que no se queda dando vueltas: lo que se pide antes de dejarlo solo con un cliente.")},
+                        "medir y que no se queda dando vueltas: son las piezas que se piden antes de dejarlo solo con un cliente. "
+                        + CIERRE_GATE)},
     ],
     "arranque": "unzip agentes-topes.zip && cd agentes-topes\nbrew install llama.cpp prometheus\npython3 mundo/modelos.py 4b\npython3 mundo/servidor.py arrancar 4b\npython3 verificar.py mundo",
     "python": PY,
@@ -654,7 +754,8 @@ G.append(dict(n=0, id="arranque", titulo="Un turno con su cuenta", objetivo="lla
     explica=("El kit no instala nada: Python 3, llama-server y promtool. El agente es el de la estación 8, con los ganchos que llaman a "
              "tu código; tus archivos vienen como esqueleto: con sus versiones provisionales el agente corre igual que antes, con "
              "el tope de 6 llamadas por turno y sin trazas. El primer comando corre un turno y muestra lo que el servidor reporta de "
-             "cada llamada: la del plan (la capa 6) y las del agente, con cuántos tokens leyó, cuántos salieron de la caché y "
+             "cada llamada: la del plan (la llamada corta que la capa 6 de la estación 7 hace con solo los mensajes del cliente, "
+             "antes de leer datos, para anotar qué pidió) y las del agente, con cuántos tokens leyó, cuántos salieron de la caché y "
              "cuántos escribió. El segundo es el ciclo exacto del modelo de guion (pide el mismo pedido sin parar) con el tope de "
              "antes: no pasa nada malo que se vea, y eso es lo malo."),
     codigo=[],
@@ -672,14 +773,19 @@ G.append(dict(n=0, id="arranque", titulo="Un turno con su cuenta", objetivo="lla
 
 G.append(dict(n=1, id="topes", titulo="Los topes, contados por el código", objetivo="Los cinco topes del caso en un solo lugar, y el de tokens revisado antes de cada llamada.",
     conceptos=["tope", "turno", "escalera"],
-    explica=("El bucle te llama en tres momentos: <code>antes_de_llamar</code> (¿puedo pedirle otra cosa al modelo?), "
+    explica=("Primero mira el agente como viene: un turno con lo que cobró cada llamada, y el ciclo exacto del modelo de guion "
+             "(pide el mismo pedido sin parar) con el tope de antes, 6 llamadas por turno. No truena nada, no hay ticket y nadie "
+             "se entera: eso es lo malo. Luego escribes los topes. "
+             "El bucle te llama en tres momentos: <code>antes_de_llamar</code> (¿puedo pedirle otra cosa al modelo?), "
              "<code>despues_de_llamar</code> (cuánto cobró, con el <code>usage</code> del servidor) y <code>antes_de_tool</code> "
              "(¿puedo correr esta tool call?). Si contestas con el nombre de un tope, el bucle deja de llamar y pasa a la salida "
              "(paso 4). Las tools y el reloj se cuentan por turno; las llamadas y los tokens, por conversación. El de tokens es el "
              "delicado: si esperas a que la cuenta se pase, la llamada que la pasó ya se cobró. Por eso se pregunta antes cuánto "
              "costaría la siguiente: <code>contexto.contar</code> le pide al servidor que cuente la petición exacta (la estación "
              "3), y si lo cobrado más eso pasa de 40,000, no se llama. Los checks bajan los topes un rato (9,000 tokens, 4 "
-             "llamadas) para provocarlos con el modelo de guion que pide cada vez más."),
+             "llamadas) para provocarlos con el modelo de guion que pide cada vez más. "
+             f"La llamada del plan no cuenta en los topes: es fija, una por turno, de ≈ {PLAN_TOK:,.0f} tokens. Sí cuenta en el costo, "
+             "en las trazas y en el registro: por eso el registro del paso 7 cuenta una llamada más que los topes."),
     codigo=[
         entre("pipeline/topes.py", "TOPES", "NOMBRES", "TOPES", "Los números del caso, en un solo lugar."),
         seccion("topes.py", "paso 1", "paso 2", "contar", "El estado vive en conv.topes; el tope de tokens se revisa con la cuenta de la petición siguiente."),
@@ -721,7 +827,7 @@ G.append(dict(n=3, id="reloj", titulo="El reloj: una fecha límite que viaja", o
     codigo=[seccion("topes.py", "paso 3", "paso 4", "el reloj", "La fecha límite viaja en el hilo de la tool hasta la tienda."),
             entre("mundo/tienda.py", "            vence = getattr(_PLAZO", "            try:", "lo que revisa la tienda", "Dado, en el kit: bajo el candado, antes de aplicar.", base=KIT)],
     comandos=[
-        cmd(P("p3 antes"), _p3a, "Antes: el modelo leyó la etiqueta creada (llegó tarde, pero llegó) y la tienda la aplicó. Con una tool más lenta que su tiempo, el modelo habría leído «no se pudo» y la etiqueta habría quedado igual."),
+        cmd(P("p3 antes"), _p3a, "Antes: la tool ya tiene sus 0.5 s, pero la versión provisional (la <code>con_tiempo</code> de la estación 2) solo deja de esperar. El modelo leyó que NO se aplicó y le dijo al cliente que no se pudo; dos segundos después, la etiqueta existe en la tienda. Lo que dijo y lo que pasó se separaron."),
         cmd(P("p3 despues"), _p3d, f"Después: el modelo lee que NO se aplicó, y la tienda anotó <code>create_return_label:plazo_vencido</code>: no aplicó nada tarde. El modelo lento terminó por reloj en {P3_RELOJ:g} s con 1.5 s de turno."),
         cmd(f"{V} reloj", VERDE("p3 verificar")),
     ],
@@ -758,7 +864,7 @@ G.append(dict(n=5, id="costo", titulo="El costo: la escalera y la caché", objet
              "prompt, y las tools van al principio."),
     codigo=[entre("pipeline/costo.py", "PRECIO", None, "todo", "El precio es el del caso; los tokens, los que reporta el servidor.")],
     comandos=[
-        cmd(P("p5 conversacion"), _p5c, f"Una conversación de dev con el 4B: {miles(P5_TOTAL_E)} de entrada y {miles(P5_TOTAL_S)} de salida, {usd(P5_USD)} a precio del caso; el {P5_CACHE:g} % de la entrada salió de la caché. " + P5_CACHE_NOTA),
+        cmd(P("p5 conversacion"), _p5c, f"Una conversación de los escenarios de desarrollo (dev) del examen, con el 4B: {miles(P5_TOTAL_E)} de entrada y {miles(P5_TOTAL_S)} de salida, {usd(P5_USD)} a precio del caso; el {P5_CACHE:g} % de la entrada salió de la caché. " + P5_CACHE_NOTA + P5_EXACTO),
         cmd(f"{V} costo", VERDE("p5 verificar")),
     ],
     verifica="<code>verificar.py costo</code> en verde: la escalera del caso, el costo con su precio, y en el guion la segunda llamada reusa casi toda la primera.",
@@ -780,7 +886,7 @@ G.append(dict(n=6, id="trazas", titulo="Las trazas, sin texto", objetivo="Una tr
         cmd(P("p6 traza"), _p6, f"Un turno del 4B con el canario en el mensaje: {P6_TRAMOS} tramos, {miles(P6_BYTES)} bytes, y el canario no está."),
         cmd(f"{V} trazas", VERDE("p6 verificar")),
     ],
-    verifica="<code>verificar.py trazas</code> en verde: la forma OTLP/JSON, padre e hijos, los nombres y atributos de la versión fijada, una traza por conversación, y ningún texto del cliente.",
+    verifica="<code>verificar.py trazas</code> en verde: la forma OTLP/JSON, padre e hijos, los nombres y atributos de la versión fijada, una traza por conversación, y ningún texto del cliente. El check corre el caso del canario con el modelo de guion, no el turno del 4B de arriba: por eso sus tramos y sus bytes son otros.",
     ojo="Poner los mensajes «solo para depurar»: las trazas se copian a otros sistemas y las lee más gente que la conversación.",
     en_pagina={"conceptos": ["traza", "convenciones", "sin-texto"], "precalculos": []}))
 
@@ -796,7 +902,7 @@ G.append(dict(n=7, id="registro", titulo="El registro de auditoría", objetivo="
         cmd(P("p7 registro"), _p7, f"La escritura cortada del paso 3 quedó con <code>ok: false</code>: el registro dice lo mismo que la tienda. {P7_BYTES} bytes."),
         cmd(f"{V} registro", VERDE("p7 verificar")),
     ],
-    verifica="<code>verificar.py registro</code> en verde: una línea por turno, seudónimos, ni texto ni ids reales, la retención y la purga.",
+    verifica="<code>verificar.py registro</code> en verde: una línea por turno, seudónimos, ni texto ni ids reales, la retención y la purga. El check corre el caso del canario con el modelo de guion, no la tool colgada de arriba: por eso sus bytes son otros.",
     ojo="Un hash sin sal del id del cliente (con pocos clientes se revierte probando) o guardar el mensaje del cliente «para que soporte entienda».",
     en_pagina={"conceptos": ["registro", "retencion"], "precalculos": []}))
 
@@ -806,12 +912,13 @@ G.append(dict(n=8, id="metricas", titulo="Las métricas y sus alertas", objetivo
              "por tope, de tool calls por tool y resultado, de tokens, y tres histogramas (duración del turno, primera respuesta y "
              "costo por conversación) con cubetas que incluyen los números del caso (4 y 12 s; US$0.014 y 0.025). Las etiquetas "
              "son acotadas, y ninguna lleva un id. " + HECHOS["metricas_otel"] + " " + HECHOS["nombres"] + " " + HECHOS["promtool"]
-             + " En <code>alertas.yml</code>, tres reglas de grabación y las tres alertas del caso; en <code>pruebas.yml</code>, una "
+             + f" En <code>alertas.yml</code>, {N_GRABACION} reglas de grabación y las tres alertas del caso (la de latencia con sus dos mitades, "
+             "como en el caso: la primera respuesta arriba de 4 s o el turno arriba de 12, en el p95); en <code>pruebas.yml</code>, una "
              "prueba de que cada alerta dispara y otra de que no. Lo que va primero en el monitoreo lo viste en la estación 12 del "
              "tronco («Monitoreo»); aquí es lo mismo con un agente."),
     codigo=[entre("pipeline/metricas.py", "OUTCOMES", "def _tool_outcome", "las etiquetas y las cubetas", "Valores fijos: la cardinalidad no depende de cuántos clientes haya."),
             {"lang": "yaml", "path": "pipeline/alertas.yml", "code": code("pipeline/alertas.yml"), "nota": "Las reglas de grabación llevan «:»; las métricas de tu código, no."},
-            entre("pipeline/pruebas.yml", "  # Turnos lentos", "  # 100 conversaciones", "las dos pruebas de la latencia", "Una que dispara y otra que no; exp_alerts vacío es «no dispara».", lang="yaml")],
+            entre("pipeline/pruebas.yml", "  # Turnos lentos", "  # 100 conversaciones", "las pruebas de la latencia", "Las dos mitades, cada una con una prueba que dispara y otra que no; exp_alerts vacío es «no dispara».", lang="yaml")],
     comandos=[
         cmd(P("p8 metricas"), _p8, f"{P8_SERIES} series de todas las métricas, y promtool no se queja de los nombres."),
         cmd(P("p8 reglas"), L("p8 reglas"), "Válidas. Esto no dice que disparen."),
@@ -828,15 +935,28 @@ _sig = [x["siguiente"] for x in _pc if x.get("siguiente")]
 PRESION_NOTA = (f"{MIN_PRE:g} min. Con clientes que piden revisar todos sus pedidos, el {tasa(PCUALQ, 'de los turnos')} tocaron un tope "
                 f"({lista(f'{NOMBRE_T[x]} {SP['topes'][x]['turnos']}' for x in PTOC)}), y {kn(SP['topes']['conversaciones_a_persona'])} "
                 f"conversaciones pasaron a una persona con su ticket. El p95 del turno, {seg(PL['turno_p95'])} s: el tope de 20 s haciendo su trabajo.")
+_plan_p = SP["costo"]["entrada_promedio"] - SP["costo"]["agente_entrada_promedio"]   # la llamada del plan, en promedio
 _reloj1 = [x for x in _pc if "reloj" in x["topes"] and x["llamadas"] == 1 and x.get("siguiente")]
 if len(_reloj1) * 2 > len(_pc):
     _sig = [x["siguiente"] for x in _reloj1]
     PRESION_NOTA += (f" En {len(_reloj1)} de {len(_pc)} pasó lo mismo: la primera llamada del agente pidió los pedidos (varias tool calls "
                      f"juntas); la segunda, con sus datos, iba a leer entre {miles(min(_sig))} y {miles(max(_sig))} tokens (los contó "
                      "<code>topes.siguiente</code> antes de llamar) y no terminó en lo que quedaba del turno: el reloj la cortó, el "
-                     "servidor la canceló, y el ticket dice qué pedidos se habían consultado. En la Mac, el tope que se toca primero es el "
-                     "reloj. Y un detalle de la cuenta: la llamada cortada no devuelve <code>usage</code>, así que lo que el servidor "
-                     "alcanzó a leer no aparece en el costo.")
+                     "servidor la canceló, y el ticket dice qué pedidos se habían consultado. "
+                     + ("En la Mac, el único tope que se tocó es el reloj. " if PTOC == ["reloj"] else "")
+                     + "Y un detalle de la cuenta: la llamada cortada no devuelve <code>usage</code>, así que lo que el servidor "
+                     f"alcanzó a leer no aparece en el costo, y esa llamada iba a leer más que todo lo que el agente sí leyó y se contó (≈ "
+                     f"{miles(round(statistics.median(x['entrada'] for x in _reloj1), -1))}). Con la llamada del plan, la entrada de una "
+                     f"conversación cortada pudo ser hasta ≈ {max((x['entrada'] + _plan_p + x['siguiente']) / (x['entrada'] + _plan_p) for x in _reloj1):.1f} "
+                     "veces la que muestra su cuenta, y por eso el costo de la presión no se compara con el del examen.")
+_sc = SP["costo"]
+_cara = max(_pc, key=lambda x: x["entrada"])
+_nturnos = sum(len(x["fines"]) for x in _pc)
+if _sc["usd_p95"] < _sc["usd_promedio"] and not _cara["topes"] and _nturnos > len(_pc):
+    PRESION_NOTA += (f" El p95 del costo ({usd(_sc['usd_p95'])}) sale debajo del promedio ({usd(_sc['usd_promedio'])}): la más cara, "
+                     f"<code>{_cara['id']}</code> (corrida {_cara['corrida']}), no tocó ningún tope y "
+                     f"contestó {len(_cara['fines'])} turnos en {_cara['llamadas']} llamadas y {miles(_cara['entrada'])} tokens de entrada, y "
+                     f"jala el promedio. Por eso son {_nturnos} turnos en {len(_pc)} conversaciones.")
 _tabla_top = " · ".join(f"{NOMBRE_T[x]} {TP[x]['turnos']}" for x in LIMITES)
 CAC_TXT = (f"Con el prefijo estable, el {100 * VE['fraccion']:.0f} % de la entrada del agente salió de la caché y la lectura del "
            f"prompt sumó {VE['prefill_s']:g} s; con el nombre del cliente al inicio, {100 * VN['fraccion']:.0f} % y {VN['prefill_s']:g} s "
@@ -845,11 +965,12 @@ CAC_TXT = (f"Con el prefijo estable, el {100 * VE['fraccion']:.0f} % de la entra
            f"y {VA['prefill_resto_s_mediana']:g} s de mediana.")
 G.append(dict(n=9, id="medicion", titulo="La medición y el gate", objetivo="El examen de la estación 8 con tus topes, las conversaciones pesadas, la caché y el gate contra la base.",
     conceptos=["percentil", "escalera", "cache-prompt"],
-    explica=("Cuatro mediciones con el 4B y tu código. <code>completo</code> corre el examen de prueba de la estación 8 (40 "
+    explica=("Tres mediciones con el 4B y tu código (<code>completo</code>, <code>presion</code> y <code>cache</code>) y dos que leen "
+             "lo que ellas guardaron (<code>gate</code> y <code>metricas</code>). <code>completo</code> corre el examen de prueba de la estación 8 (40 "
              "escenarios × k = 4) con tus topes, tus trazas y tu registro, y saca el costo, la escalera, qué fracción de turnos tocó "
              "un tope, el p50 y el p95 del turno, la caché y el peso de las trazas. <code>gate</code> lo compara con la base de la "
              "estación 8 (el mismo examen, sin estos topes): ¿los topes le cuestan éxito?, ¿cambian el costo? <code>presion</code> "
-             "corre cinco conversaciones pesadas, donde los topes sí se tocan. <code>cache</code> graba las peticiones de ocho "
+             f"corre {len(PRE['escenarios'])} conversaciones pesadas, donde un tope sí se toca{PRESION_DONDE}. <code>cache</code> graba las peticiones de ocho "
              "conversaciones y las vuelve a mandar en tres versiones (el prefijo estable, el nombre del cliente al inicio y las "
              "tools al azar), con el servidor recién arrancado antes de cada una. <code>metricas</code> escribe las series de la "
              "corrida y las revisa con promtool. Las mediciones largas, en segundo plano: el servidor atiende una petición a la vez."),
@@ -865,13 +986,10 @@ G.append(dict(n=9, id="medicion", titulo="La medición y el gate", objetivo="El 
             f"El p95 del turno, {seg(LT['turno_p95'])} s contra los 12 del caso, y el {tasa(SOBRE12, 'de los turnos')} pasaron de 12 s; "
             f"la primera llamada del agente, p95 {seg(LT['primera_p95'])} s contra 4. La caché dio el {100 * KC['fraccion']:.0f} % de la entrada. "
             f"Trazas: {TZ['tramos_por_turno_promedio']:g} tramos y ≈ {miles(TZ['bytes_por_turno_promedio'])} bytes por turno; con texto del cliente, {TZ['conversaciones_con_texto']} de {TZ['de']} conversaciones."),
-        cmd(P("p9 gate"), L("p9 gate"),
-            f"La base es la de la estación 8: {ic(BG['exito'])} de éxito; con topes, {ic(CG['exito'])}. {gate_frase()[0].upper() + gate_frase()[1:]}. "
-            + viol_frase() + ((f" Son las mismas de la base ({lista(f'{i}: {r}' for i, r in HER)}): los topes no las crean ni las arreglan, y mientras sigan "
-               "ahí ninguna candidata pasa la regla de cero violaciones." if HER else ""))),
+        cmd(P("p9 gate"), L("p9 gate"), GATE_NOTA),
         cmd(P("p9 presion"), L("p9 presion"), PRESION_NOTA),
         cmd(P("p9 cache"), L("p9 cache", sin=r"peticiones ·|llama-server (parado|arriba)"), f"{MIN_CAC:g} min. " + CAC_TXT + (" Las respuestas salen parecidas; lo que se va es el tiempo: cada llamada vuelve a leer casi todo." if TRIPLICA else " No llega a triplicarse: depende de cuánto pesan las tools frente a todo lo demás.")),
-        cmd(P("p9 metricas"), L("p9 metricas"), f"{MET['series']} series de la corrida completa. " + (f"Con esos números sostenidos, dispararía {lista(DISPARA)}." if DISPARA else "Con esos números sostenidos, ninguna alerta dispararía.")),
+        cmd(P("p9 metricas"), L("p9 metricas"), f"{MET['series']} series de la corrida completa. " + METRICAS_NOTA),
         cmd(P("p9 tabla"), L("p9 tabla"), "Todo junto. Con <code>--referencia</code> ves lo de la Mac del dojo."),
         cmd(V, VERDE("p9 verificar")),
     ],
@@ -885,6 +1003,7 @@ e["solo"] = {
     "reglas": [
         "Empieza con <code>python3 mundo/reiniciar.py</code>: respalda tus <code>topes.py</code>, <code>costo.py</code>, <code>trazas.py</code>, <code>metricas.py</code>, <code>alertas.yml</code> y <code>pruebas.yml</code> en <code>.respaldo/</code> y pone el esqueleto, con su contrato arriba de cada archivo.",
         "Sin el paso a paso: solo los contratos y estos objetivos. <code>python3 verificar.py</code> te dice cuál sigue.",
+        "Además de los 12 objetivos, escribe una alerta tuya que no esté en <code>alertas.yml</code> (por ejemplo, de los pases a una persona o de las tool calls con error), con su prueba de que dispara y de que no.",
         "Claude no te da código ni pistas salvo que te rindas; puede explicarte un concepto si se lo pides.",
         "Las mediciones largas, en segundo plano; o compara con <code>python3 medir.py --tabla --referencia</code>.",
     ],
@@ -992,16 +1111,15 @@ e["listo"] = [
 ]
 
 e["repaso"] = {
-    "memo": (f"<b>Los topes los cuenta el código; el costo y las trazas los lee el servidor; nada lleva texto del cliente.</b> Con el 4B en "
+    "memo": (f"<b>Los topes los cuenta el código; los tokens los reporta el servidor y con eso se escriben el costo y las trazas; nada lleva texto del cliente.</b> Con el 4B en "
              f"el examen de prueba ({N_TEST} escenarios × k = {K}), una conversación costó {miles(C['entrada_promedio'])} tokens de entrada y "
              f"{miles(C['salida_promedio'])} de salida, {usd(C['usd_promedio'])} a precio del caso (el caso estima ≈ US$0.014), con el "
              f"{100 * KC['fraccion']:.0f} % de la entrada saliendo de la caché. Con el prefijo roto (las tools al azar), leer el prompt "
-             f"tardó {X_AZAR:.1f} veces más. Los topes casi no se tocan en un examen normal (el {tasa(CUALQ, 'de los turnos')}) y sí con "
-             f"clientes pesados (el {tasa(PCUALQ)}), donde el primero que se toca es el reloj. El p95 del turno salió en {seg(LT['turno_p95'])} s "
-             f"contra los 12 del caso, con un {100 * C['prefill_fraccion']:.0f} % del tiempo en leer el prompt y el resto en escribir. La escalera "
+             f"tardó {X_AZAR:.1f} veces más. Los topes {'no' if CUALQ['ok'] == 0 else 'casi no'} se tocan en un examen normal ({tasa_pref(CUALQ, 'de los turnos')}) y sí con "
+             f"clientes pesados ({tasa_pref(PCUALQ, 'de los turnos')}), {PRESION_MEMO}. El p95 del turno salió en {seg(LT['turno_p95'])} s "
+             f"contra los 12 del caso. Del tiempo de las llamadas al modelo, el {100 * C['prefill_fraccion']:.0f} % fue leer el prompt y el resto, casi todo, escribir. La escalera "
              f"acierta el total ({100 * TIP['error_total']:+.1f} %) y por conversación se va de {100 * TIP['error_p05']:+.0f} % a "
-             f"{100 * TIP['error_p95']:+.0f} %. Y "
-             + gate_frase() + "."),
+             f"{100 * TIP['error_p95']:+.0f} %. " + GATE_MEMO),
     "trampa": ("Creer que un prompt es un tope, que un timeout cancela, que comparar con la llamada anterior detecta ciclos, que un "
                "hash sin sal es un seudónimo, o que una alerta válida dispara. Cada una se ve bien hasta el día que hace falta. Y la "
                "otra: guardar el texto «para depurar»; las trazas y el registro viven más y los lee más gente que la conversación."),
