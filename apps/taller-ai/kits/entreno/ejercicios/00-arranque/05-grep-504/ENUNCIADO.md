@@ -1,6 +1,8 @@
 ---
 titulo: Los 504 de cada día
 tipo: escribe
+area: Terminal
+tema: "Buscar texto en logs (grep)"
 semana: 0
 minutos: 15
 archivos: [comando.sh]

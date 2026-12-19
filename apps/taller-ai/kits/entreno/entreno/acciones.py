@@ -72,7 +72,7 @@ def estado_semana() -> dict:
         estado = "paso" if ej.id in pasados else ("fallo" if ultimos.get(ej.id) is False else "pendiente")
         ejercicios.append({
             "id": ej.id, "corto": ej.corto, "numero": ej.numero, "slug": ej.slug, "titulo": ej.titulo,
-            "tipo": ej.tipo, "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "minutos": ej.minutos,
+            "tipo": ej.tipo, "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "area": ej.area, "tema": ej.tema, "minutos": ej.minutos,
             "conceptos": ej.conceptos, "estado": estado, "para_hoy": ej.id in hoy,
             "preguntas": len(ej.preguntas), "predicciones": len(ej.predicciones),
         })
@@ -89,7 +89,7 @@ def detalle(ej: Ejercicio) -> dict:
     con_bug = sorted(p.name for p in ej.carpeta.glob("con_bug.*"))
     return {
         "id": ej.id, "corto": ej.corto, "numero": ej.numero, "slug": ej.slug, "titulo": ej.titulo, "tipo": ej.tipo,
-        "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "minutos": ej.minutos, "conceptos": ej.conceptos,
+        "tipo_nombre": TIPOS.get(ej.tipo, ej.tipo), "area": ej.area, "tema": ej.tema, "minutos": ej.minutos, "conceptos": ej.conceptos,
         "enunciado": texto, "carpeta": rel(ej.carpeta), "solucion": rel(ej.solucion),
         "solucion_absoluta": str(ej.solucion), "archivos": ej.archivos,
         "existen": [a for a in ej.archivos if (ej.solucion / a).exists()], "con_bug": con_bug,

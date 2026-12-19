@@ -123,11 +123,15 @@
   const ESTADOS = { paso: 'pasó', fallo: 'falló', pendiente: 'pendiente' };
   const estadoHTML = (e) => '<span class="e-estado ' + e + '">' + ESTADOS[e] + '</span>';
 
+  // De qué tema es: «Terminal · Buscar archivos por tamaño (find, du)».
+  const areaHTML = (a) => a ? '<span class="e-area ' + esc(a.toLowerCase()) + '">' + esc(a) + '</span>' : '';
+  const temaHTML = (ej) => ej.tema ? '<p class="e-tema">' + areaHTML(ej.area) + '<span>' + esc(ej.tema) + '</span></p>' : '';
+
   function tarjetaEj(ej) {
     return '<a class="e-ej ' + ej.estado + (ej.para_hoy ? ' hoy' : '') + '" href="#/ej/' + encodeURIComponent(ej.corto) + '">' +
       '<div class="e-ej-top"><span class="e-num">' + esc(ej.numero === 'sab' ? 'sábado' : ej.numero) + '</span>' +
       '<span class="e-fila">' + (ej.para_hoy ? '<span class="e-hoy-tag">para hoy</span>' : '') + estadoHTML(ej.estado) + '</span></div>' +
-      '<h3>' + esc(ej.titulo) + '</h3>' +
+      '<h3>' + esc(ej.titulo) + '</h3>' + temaHTML(ej) +
       '<div class="e-meta"><span class="e-chip">' + esc(ej.tipo_nombre) + '</span><span>≈ ' + esc(ej.minutos) + ' min</span></div></a>';
   }
 
@@ -169,7 +173,7 @@
       '<div><b>' + p.racha + '</b><span>racha (mejor: ' + p.mejor_racha + ')</span></div></div></section>' +
       '<div class="e-main">' + avisosMaquina(s) +
       '<section class="d-sec" id="hoy"><div class="d-card e-hoy"><h3>Para hoy</h3>' +
-      (hoy.length ? '<div class="e-hoy-lista">' + hoy.map((e) => '<a href="#/ej/' + encodeURIComponent(e.corto) + '">' + esc(e.numero) + ' · ' + esc(e.titulo) + '<span>' + esc(e.tipo_nombre) + ' · ≈ ' + esc(e.minutos) + ' min</span></a>').join('') + '</div>'
+      (hoy.length ? '<div class="e-hoy-lista">' + hoy.map((e) => '<a href="#/ej/' + encodeURIComponent(e.corto) + '">' + '<span class="e-hoy-nom">' + esc(e.numero) + ' · ' + esc(e.titulo) + temaHTML(e) + '</span><span>' + esc(e.tipo_nombre) + ' · ≈ ' + esc(e.minutos) + ' min</span></a>').join('') + '</div>'
         : '<p class="d-txt">Pasaste toda la semana 0. La semana 1 y los repasos llegan en la próxima actualización del kit.</p>') +
       '</div></section>' +
       '<section class="d-sec" id="semana"><div class="d-h2"><span class="d-tag">Semana 0</span><h2>Los ejercicios</h2></div>' +
@@ -207,7 +211,7 @@
     vista.innerHTML =
       '<section class="e-cab"><a class="d-back" href="#/">← La semana</a>' +
       '<div class="e-fila"><span class="d-pill">' + esc(d.tipo_nombre) + ' · ≈ ' + esc(d.minutos) + ' min</span>' + estadoHTML(estado) + (info && info.para_hoy ? '<span class="e-hoy-tag">para hoy</span>' : '') + '</div>' +
-      '<h1>' + esc(d.numero === 'sab' ? 'Sábado' : d.numero) + ' · ' + esc(d.titulo) + '</h1>' +
+      '<h1>' + esc(d.numero === 'sab' ? 'Sábado' : d.numero) + ' · ' + esc(d.titulo) + '</h1>' + temaHTML(d) +
       (d.conceptos.length ? '<div class="e-meta">' + d.conceptos.map((c) => '<span class="e-chip">' + esc(c) + '</span>').join('') + '</div>' : '') +
       '</section>' +
       '<div class="e-dos">' +

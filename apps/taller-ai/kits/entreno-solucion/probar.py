@@ -119,6 +119,8 @@ def probar_ui(copia: Path) -> None:
         codigo, semana = pedir("/api/semana", token=token)
         cierto("GET /api/semana: 11 ejercicios con estado", codigo == 200 and len(semana["ejercicios"]) == 11
                and all(e["estado"] in ("paso", "fallo", "pendiente") for e in semana["ejercicios"]), semana)
+        cierto("cada ejercicio dice su área (Terminal o Python) y su tema",
+               all(e["area"] in ("Terminal", "Python") and e["tema"] for e in semana["ejercicios"]), semana)
         codigo, detalle = pedir("/api/ejercicio?id=07", token=token)
         cierto("GET /api/ejercicio: el enunciado sin encabezado y la ruta de solucion/",
                codigo == 200 and detalle["enunciado"].startswith("# 07") and detalle["solucion"].endswith("solucion"), detalle)

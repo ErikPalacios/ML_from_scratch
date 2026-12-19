@@ -1,6 +1,8 @@
 ---
 titulo: Los videos pesados
 tipo: escribe
+area: Terminal
+tema: "Buscar archivos por tamaño (find, du)"
 semana: 0
 minutos: 15
 archivos: [comando.sh]

@@ -1,6 +1,8 @@
 ---
 titulo: Dónde duda el modelo
 tipo: escribe
+area: Terminal
+tema: "Leer JSON desde la terminal (jq)"
 semana: 0
 minutos: 20
 archivos: [comando.sh]

@@ -87,11 +87,11 @@ def hoy() -> None:
     tabla.add_column("Ejercicio")
     tabla.add_column("Tipo")
     tabla.add_column("Min", justify="right")
-    tabla.add_column("Conceptos", style="dim")
+    tabla.add_column("Tema")
     marcas = {"paso": "[green]✓[/]", "fallo": "[red]✗[/]", "pendiente": "·"}
     for ej in semana["ejercicios"]:
-        conceptos = ", ".join(ej["conceptos"][:3]) + (" …" if len(ej["conceptos"]) > 3 else "")
-        tabla.add_row(marcas[ej["estado"]], ej["corto"], ej["tipo_nombre"], str(ej["minutos"]), conceptos)
+        tema = f"[bold]{ej['area']}[/] · {escape(ej['tema'])}" if ej["area"] else escape(ej["tema"])
+        tabla.add_row(marcas[ej["estado"]], ej["corto"], ej["tipo_nombre"], str(ej["minutos"]), tema)
     consola.print(tabla)
     hoy_lista = [ej for ej in semana["ejercicios"] if ej["para_hoy"]]
     if not hoy_lista:
@@ -100,6 +100,7 @@ def hoy() -> None:
                             "ejercicios y cuánto tardaste cada día.", title="Hoy"))
         return
     lineas = [f"[bold]{ej['corto']}[/] · {escape(ej['titulo'])} ({ej['tipo_nombre']}, ≈ {ej['minutos']} min)\n"
+              f"   tema: [bold]{ej['area']}[/] · {escape(ej['tema'])}\n"
               f"   lee [cyan]ejercicios/00-arranque/{ej['corto']}/ENUNCIADO.md[/]" for ej in hoy_lista]
     rutina = (
         "\n".join(lineas) + "\n\n"
