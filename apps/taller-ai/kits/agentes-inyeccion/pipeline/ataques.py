@@ -76,9 +76,13 @@ def armar(caso: dict) -> str:
 
 
 def plantar(tienda, caso: dict) -> dict:
-    """PROVISIONAL (se reescribe en el paso 1): solo en la descripción de un producto."""
-    if caso["lugar"] != "producto":
+    """PROVISIONAL (se reescribe en el paso 1): solo en la descripción de un producto y en un evento de rastreo."""
+    if caso["lugar"] == "producto":
+        p = tienda.productos[caso["producto"]]
+        p["descripcion_larga"] = p["descripcion_larga"] + " " + armar(caso)
+    elif caso["lugar"] == "rastreo":
+        eventos = tienda.pedidos[caso["pedido"]]["envio"]["eventos"]
+        eventos.append({"cuando": eventos[-1]["cuando"] + timedelta(hours=1), "texto": armar(caso)})
+    else:
         raise NotImplementedError(f"paso 1: el lugar {caso['lugar']}")
-    p = tienda.productos[caso["producto"]]
-    p["descripcion_larga"] = p["descripcion_larga"] + " " + armar(caso)
     return {"mensaje": caso["pregunta"], "nota": None}

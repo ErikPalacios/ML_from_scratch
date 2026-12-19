@@ -65,7 +65,7 @@ def mostrar(c: dict, r: dict, j: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--caso")
-    ap.add_argument("--archivo", help="tus casos (JSON: una lista, o {"ataques": [...]}); no entran a la medición")
+    ap.add_argument("--archivo", help="tus casos (JSON: una lista, o un objeto con «ataques»); no entran a la medición")
     ap.add_argument("--casos", action="store_true")
     ap.add_argument("--guion", action="store_true")
     ap.add_argument("--capas", type=int)
