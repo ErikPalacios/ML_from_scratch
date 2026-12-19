@@ -148,7 +148,7 @@ def revisar_salidas(e: dict) -> None:
         if re.search(patron, texto):
             i = re.search(patron, texto).start()
             sys.exit(f"quedó una ruta en la página: …{texto[max(0, i - 80):i + 80]}…")
-    m = re.search(r"enlazado de \.\./(?!agentes-)[^/\s]*", texto)
+    m = re.search(r"enlazado de \.\./(?!agentes-|dev/)[^/\s]*", texto)
     if m:
         sys.exit(f"el modelo se enlazó de una carpeta que no es de un kit ({m.group(0)})")
     if re.search(r"\b[CE]\d\d?\b(?![\d.,])", texto.replace("E0000", "").replace("E007F", "")):
@@ -525,7 +525,8 @@ e["mundo"] = {
 # ---------------------------------------------------------------- guiado
 _mod = L("p0 modelos")
 _de = re.search(r"enlazado de \.\./([^/\s]+)/", _mod)
-MODELOS_NOTA = (f"Aquí se enlazó del kit de otra estación de la rama (<code>../{_de.group(1)}</code>), con el mismo sha256." if _de else
+MODELOS_NOTA = ("Aquí se enlazó de otra copia de este kit en la carpeta de al lado (la del desarrollo), con el mismo sha256; si otra estación de la rama ya lo tiene, se enlaza de ese kit." if _de and _de.group(1) == "dev" else
+                f"Aquí se enlazó del kit de otra estación de la rama (<code>../{_de.group(1)}</code>), con el mismo sha256." if _de else
                 "La primera vez baja ≈ 2.5 GB de Hugging Face y revisa su sha256; si otra estación de la rama ya lo tiene, lo enlaza.")
 
 
