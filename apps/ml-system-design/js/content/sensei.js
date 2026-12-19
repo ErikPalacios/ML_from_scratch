@@ -884,4 +884,24 @@
       ]
     }
   };
+  // Por caso, la rama del Dojo que lo practica en miniatura (apps/trueml/sync.mjs, RONDA_DOJO).
+  MSD.dojo = {
+    "url": "https://dojo.trueml.app",
+    "paginas": {
+      "c11": {
+        "id": "rag",
+        "nombre": "RAG",
+        "url": "https://dojo.trueml.app/rag/",
+        "total": 12,
+        "listas": 10
+      },
+      "c12": {
+        "id": "agentes",
+        "nombre": "Agentes",
+        "url": "https://dojo.trueml.app/agentes/",
+        "total": 9,
+        "listas": 9
+      }
+    }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

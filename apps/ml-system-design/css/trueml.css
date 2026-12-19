@@ -245,3 +245,4 @@ html.notes-drawer-open .tm-dock { opacity: 0; pointer-events: none; }
 @media (max-width: 560px) { .tm-code__copy .cx__icon { display: inline-flex; } }
 /* en el celular la barra «Nota · Ver notas» sube para no pelearse con «Volver a TrueML» (abajo a la izquierda) */
 @media (max-width: 767px) { .nbar { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); } }
+.sensei-pre--dojo { box-shadow: inset 4px 0 0 var(--tm-dojo, var(--accent)); margin-top: 22px; }

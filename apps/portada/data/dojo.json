@@ -455,63 +455,72 @@
           "id": "bucle",
           "titulo": "El bucle, desde cero",
           "etapa": "api",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/bucle/"
         },
         {
           "num": 2,
           "id": "tools",
           "titulo": "Tools bien diseñadas",
           "etapa": "api",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/tools/"
         },
         {
           "num": 3,
           "id": "contexto",
           "titulo": "Contexto y memoria",
           "etapa": "datos",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/contexto/"
         },
         {
           "num": 4,
           "id": "permisos",
           "titulo": "Permisos: permitir, preguntar, negar",
           "etapa": "orquestacion",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/permisos/"
         },
         {
           "num": 5,
           "id": "mcp",
           "titulo": "MCP: una tool escrita una vez",
           "etapa": "api",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/mcp/"
         },
         {
           "num": 6,
           "id": "sandbox",
           "titulo": "La caja: correr lo que no escribiste",
           "etapa": "contenedor",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/sandbox/"
         },
         {
           "num": 7,
           "id": "inyeccion",
           "titulo": "Atácalo: inyección indirecta",
           "etapa": "datos",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/inyeccion/"
         },
         {
           "num": 8,
           "id": "examen",
           "titulo": "El examen del agente",
           "etapa": "modelo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/examen/"
         },
         {
           "num": 9,
           "id": "topes",
           "titulo": "Topes, costo y trazas",
           "etapa": "monitoreo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/agentes/topes/"
         }
       ]
     }

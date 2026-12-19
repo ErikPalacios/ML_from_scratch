@@ -819,6 +819,20 @@
         h('a', { href: l.url, target: '_blank', rel: 'noopener' }, l.titulo, h('span', { class: 'sensei-pre__ext', 'aria-hidden': 'true' }, ' ↗'))))));
   }
 
+  // «Para practicarlo»: la rama del Dojo (la app de práctica de TrueML) que construye este caso en miniatura.
+  // Datos: MSD.dojo, generado por apps/trueml/sync.mjs.
+  function dojoBlock(id) {
+    const r = safe(() => MSD.dojo.paginas[id], null);
+    if (!r || !r.url || !r.listas) return null;
+    const cuantas = r.listas >= r.total ? r.total + ' estaciones' : r.listas + ' de ' + r.total + ' estaciones listas';
+    return h('aside', { class: 'sensei-pre sensei-pre--dojo', 'aria-label': 'Para practicarlo, en el Dojo' },
+      h('p', { class: 'sensei-pre__k' }, h('span', { class: 'sensei-pre__ico', html: icon('link') }),
+        h('b', null, 'Para practicarlo: este caso, construido en el Dojo')),
+      h('p', { class: 'sensei-pre__txt' }, 'El Dojo es la app de práctica de TrueML. En la rama «' + r.nombre + '» construyes este caso en miniatura en tu computadora, estación por estación: lo armas, lo rompes a propósito y lo mides. Se abre en otra pestaña.'),
+      h('ul', { class: 'sensei-pre__list' }, h('li', null,
+        h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Rama «' + r.nombre + '» · ' + cuantas, h('span', { class: 'sensei-pre__ext', 'aria-hidden': 'true' }, ' ↗')))));
+  }
+
   function renderModule(c, p) {
     const m = Object.assign({}, meta(p.id), p);
     S.page = { id: p.id, kind: 'module', sections: p.sections };
@@ -919,6 +933,8 @@
           h('span', null, s.title || s.id),
           h('span', { class: 'tnav__tick', html: icon('check') })))))));
     p.sections.forEach((s, i) => c.appendChild(buildSection(p, s, s.num || i + 1)));
+    const dj = dojoBlock(p.id);
+    if (dj) c.appendChild(dj);
     const ia = iaPrivadaBlock(p.id, 'case');
     if (ia) c.appendChild(ia);
     c.appendChild(pageFoot(p));

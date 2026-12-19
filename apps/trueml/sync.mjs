@@ -59,6 +59,15 @@ const dojo = {
     estaciones: estacionesDe(r.id, r.estaciones, (s) => s.etapa).map(conTeoria(r.id)) })),
 };
 salidas.push([join(APPS_DIR, 'portada', 'data', 'dojo.json'), JSON.stringify(dojo, null, 2) + '\n']);
+// La Ronda enlaza un caso con la rama del Dojo que lo practica: caso de la Ronda → id de la rama (ramas.json).
+// La rama «agentes» no lleva el código del caso en el Dojo (ahí se llama «el agente de soporte del marketplace»);
+// el vínculo con el caso C12 vive solo aquí.
+const RONDA_DOJO = { c11: 'rag', c12: 'agentes' };
+const dojoRonda = Object.fromEntries(Object.entries(RONDA_DOJO).map(([caso, rid]) => {
+  const r = dojo.ramas.find((x) => x.id === rid);
+  if (!r) throw new Error(`sync.mjs RONDA_DOJO: la rama «${rid}» no está en taller-ai/content/ramas.json`);
+  return [caso, { id: r.id, nombre: r.nombre, url: r.url, total: r.total, listas: r.estaciones.filter((s) => s.lista).length }];
+}));
 // El avance de Sensei para la portada: qué lecciones del temario ya tienen su archivo (la portada lo pinta como el del Dojo).
 const SENSEI = { carpeta: 'sensei', url: 'https://sensei.trueml.app' };
 {
@@ -127,6 +136,8 @@ const IA_TEORIA = (() => {
   MSD.sensei = ${JSON.stringify(datosRonda, null, 2).replace(/\n/g, '\n  ')};
   // Por módulo o caso, las páginas de IA Privada que lo llevan al hardware propio de una empresa.
   MSD.iaPrivada = ${JSON.stringify({ url: IA_TEORIA.url, paginas: IA_TEORIA.ronda }, null, 2).replace(/\n/g, '\n  ')};
+  // Por caso, la rama del Dojo que lo practica en miniatura (apps/trueml/sync.mjs, RONDA_DOJO).
+  MSD.dojo = ${JSON.stringify({ url: DOJO.url, paginas: dojoRonda }, null, 2).replace(/\n/g, '\n  ')};
 })(typeof window !== 'undefined' ? window : globalThis);
 `]);
   const requisitos = (id) => {
