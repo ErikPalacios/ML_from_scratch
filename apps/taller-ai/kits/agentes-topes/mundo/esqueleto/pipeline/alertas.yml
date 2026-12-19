@@ -1,0 +1,5 @@
+# Las alertas del agente: reglas sobre las métricas de pipeline/metricas.py. Las escribes tú (paso 8).
+# Primero las reglas de grabación (recording rules), con «:» en el nombre; después las tres alertas del caso:
+# AgentStepLimitHit, AgentTurnLatencyHigh y AgentCostPerConversationHigh.
+# Se revisan con:  promtool check rules pipeline/alertas.yml   y   promtool test rules pipeline/pruebas.yml
+groups: []

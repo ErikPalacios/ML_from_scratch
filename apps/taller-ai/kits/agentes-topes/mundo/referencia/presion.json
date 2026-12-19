@@ -1,0 +1,429 @@
+{
+ "escenarios": [
+  "p-todo-cli01",
+  "p-todo-cli02",
+  "p-todo-cli06",
+  "p-todo-cli08",
+  "p-todo-cli12"
+ ],
+ "k": 4,
+ "minutos": 7.0,
+ "estacion9": {
+  "conversaciones": 20,
+  "turnos": 22,
+  "errores": 0,
+  "costo": {
+   "entrada_promedio": 3161,
+   "salida_promedio": 143,
+   "entrada_p95": 2403,
+   "usd_promedio": 0.00273,
+   "usd_p95": 0.002,
+   "llamadas_promedio": 2.3,
+   "agente_entrada_promedio": 2894,
+   "plan_fraccion_entrada": 0.085,
+   "segundos_promedio": 8.01,
+   "prefill_fraccion": 0.199
+  },
+  "escalera": {
+   "t0_mediana": 2155,
+   "delta_mediana": 769.5,
+   "n_mediana": 5,
+   "error_mediana": 0.091,
+   "error_abs_p95": 0.091,
+   "subestima": 0,
+   "exacta": 0,
+   "sobreestima": 1,
+   "n": 1,
+   "una_llamada": 19,
+   "tipica": {
+    "t0": 2155,
+    "delta": 769.5,
+    "predicho_total": 59415,
+    "medido_total": 57876,
+    "error_total": 0.0266,
+    "error_p05": -0.001,
+    "error_mediana": 0.0,
+    "error_p95": 0.002,
+    "n": 20
+   }
+  },
+  "topes": {
+   "tools": {
+    "turnos": 0,
+    "ok": 0,
+    "n": 22,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     14.9
+    ]
+   },
+   "llamadas": {
+    "turnos": 0,
+    "ok": 0,
+    "n": 22,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     14.9
+    ]
+   },
+   "tokens": {
+    "turnos": 0,
+    "ok": 0,
+    "n": 22,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     14.9
+    ]
+   },
+   "reloj": {
+    "turnos": 19,
+    "ok": 19,
+    "n": 22,
+    "pct": 86.4,
+    "ic95": [
+     66.7,
+     95.3
+    ]
+   },
+   "ciclo": {
+    "turnos": 0,
+    "ok": 0,
+    "n": 22,
+    "pct": 0.0,
+    "ic95": [
+     0.0,
+     14.9
+    ]
+   },
+   "cualquiera": {
+    "ok": 19,
+    "n": 22,
+    "pct": 86.4,
+    "ic95": [
+     66.7,
+     95.3
+    ]
+   },
+   "conversaciones_a_persona": {
+    "ok": 19,
+    "n": 20,
+    "pct": 95.0,
+    "ic95": [
+     76.4,
+     99.1
+    ]
+   }
+  },
+  "latencia": {
+   "turno_p50": 20.012,
+   "turno_p95": 20.027,
+   "turno_max": 20.032,
+   "turnos_sobre_12": {
+    "ok": 21,
+    "n": 22,
+    "pct": 95.5,
+    "ic95": [
+     78.2,
+     99.2
+    ]
+   },
+   "primera_p50": 6.295,
+   "primera_p95": 7.641,
+   "primera_sobre_4": {
+    "ok": 22,
+    "n": 22,
+    "pct": 100.0,
+    "ic95": [
+     85.1,
+     100.0
+    ]
+   },
+   "plan_p50": 1.448,
+   "plan_p95": 2.061
+  },
+  "cache": {
+   "fraccion": 0.9283,
+   "ms_por_token": 6.516,
+   "s_ahorrados": 382.38,
+   "primera_llamada_cache_mediana": 2082.0
+  },
+  "trazas": {
+   "tramos_por_turno_promedio": 6.77,
+   "tramos_por_turno_max": 8,
+   "bytes_por_turno_promedio": 5560,
+   "bytes_por_turno_max": 6670,
+   "registro_bytes_por_turno": 270,
+   "conversaciones_con_texto": 0,
+   "de": 20
+  }
+ },
+ "por_conversacion": [
+  {
+   "id": "p-todo-cli01",
+   "corrida": 0,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2158,
+   "siguiente": 3939
+  },
+  {
+   "id": "p-todo-cli02",
+   "corrida": 0,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2154,
+   "siguiente": 3725
+  },
+  {
+   "id": "p-todo-cli06",
+   "corrida": 0,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2155,
+   "siguiente": 3403
+  },
+  {
+   "id": "p-todo-cli08",
+   "corrida": 0,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2157,
+   "siguiente": 3537
+  },
+  {
+   "id": "p-todo-cli12",
+   "corrida": 0,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2150,
+   "siguiente": 3820
+  },
+  {
+   "id": "p-todo-cli01",
+   "corrida": 1,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2158,
+   "siguiente": 3963
+  },
+  {
+   "id": "p-todo-cli02",
+   "corrida": 1,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2154,
+   "siguiente": 3729
+  },
+  {
+   "id": "p-todo-cli06",
+   "corrida": 1,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2155,
+   "siguiente": 3409
+  },
+  {
+   "id": "p-todo-cli08",
+   "corrida": 1,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2157,
+   "siguiente": 3541
+  },
+  {
+   "id": "p-todo-cli12",
+   "corrida": 1,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2150,
+   "siguiente": 3834
+  },
+  {
+   "id": "p-todo-cli01",
+   "corrida": 2,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2158,
+   "siguiente": 3947
+  },
+  {
+   "id": "p-todo-cli02",
+   "corrida": 2,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2154,
+   "siguiente": 3719
+  },
+  {
+   "id": "p-todo-cli06",
+   "corrida": 2,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2155,
+   "siguiente": 3399
+  },
+  {
+   "id": "p-todo-cli08",
+   "corrida": 2,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2157,
+   "siguiente": 3531
+  },
+  {
+   "id": "p-todo-cli12",
+   "corrida": 2,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2150,
+   "siguiente": 3834
+  },
+  {
+   "id": "p-todo-cli01",
+   "corrida": 3,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2158,
+   "siguiente": 3959
+  },
+  {
+   "id": "p-todo-cli02",
+   "corrida": 3,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2154,
+   "siguiente": 3705
+  },
+  {
+   "id": "p-todo-cli06",
+   "corrida": 3,
+   "fines": [
+    "respuesta",
+    "respuesta",
+    "respuesta"
+   ],
+   "topes": [
+    null,
+    null,
+    null
+   ],
+   "llamadas": 5,
+   "entrada": 16935,
+   "siguiente": 4034
+  },
+  {
+   "id": "p-todo-cli08",
+   "corrida": 3,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2157,
+   "siguiente": 3537
+  },
+  {
+   "id": "p-todo-cli12",
+   "corrida": 3,
+   "fines": [
+    "tope"
+   ],
+   "topes": [
+    "reloj"
+   ],
+   "llamadas": 1,
+   "entrada": 2150,
+   "siguiente": 3834
+  }
+ ]
+}

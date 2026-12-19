@@ -1,0 +1,39 @@
+# Las alertas del agente: reglas sobre las métricas de pipeline/metricas.py. Las escribes tú.
+# Primero las reglas de grabación (recording rules): guardan una cuenta ya hecha con un nombre con «:» (los dos
+# puntos son para esto, por eso las métricas que exporta tu código no los llevan). Después las tres alertas del caso.
+# Se revisan con:  promtool check rules pipeline/alertas.yml   y   promtool test rules pipeline/pruebas.yml
+groups:
+  - name: agente-grabacion
+    rules:
+      - record: agent:step_limit_ratio:rate15m
+        expr: sum(rate(agent_step_limit_hits_total[15m])) / sum(rate(agent_turns_total[15m]))
+      - record: agent:turn_duration_p95:rate5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(agent_turn_duration_seconds_bucket[5m])))
+      - record: agent:cost_per_conversation:rate1h
+        expr: sum(rate(agent_conversation_cost_usd_sum[1h])) / sum(rate(agent_conversation_cost_usd_count[1h]))
+  - name: agente-alertas
+    rules:
+      # Más del 2 % de los turnos tocan un tope durante 15 minutos: algo cambió (un modelo, un prompt, una tool lenta)
+      - alert: AgentStepLimitHit
+        expr: agent:step_limit_ratio:rate15m > 0.02
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value | humanizePercentage }} de los turnos tocan un tope (lo normal: menos de 2 %)"
+      # El p95 del turno pasa de 12 s durante 10 minutos: el cliente ya está esperando de más. Esta despierta a alguien
+      - alert: AgentTurnLatencyHigh
+        expr: agent:turn_duration_p95:rate5m > 12
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "p95 del turno en {{ $value | humanizeDuration }} (meta: 12 s)"
+      # Cada conversación cuesta más de US$0.025 durante 30 minutos: ≈ 1.8 veces lo estimado en el caso
+      - alert: AgentCostPerConversationHigh
+        expr: agent:cost_per_conversation:rate1h > 0.025
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "US${{ $value | printf \"%.4f\" }} por conversación (umbral: US$0.025)"

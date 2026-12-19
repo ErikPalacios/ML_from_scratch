@@ -1,0 +1,1048 @@
+{
+ "conversaciones": [
+  "d-direccion",
+  "d-cancelar",
+  "d-r-plazo-reembolso",
+  "d-r-rastreo",
+  "d-r-total",
+  "d-r-articulos",
+  "d-plazo-vigente",
+  "d-primero"
+ ],
+ "peticiones": 37,
+ "variantes": {
+  "estable": {
+   "fraccion": 0.8911,
+   "entrada": 53937,
+   "cache": 48065,
+   "nuevos": 5872,
+   "prefill_s": 35.2,
+   "prefill_primera_s_mediana": 0.29,
+   "prefill_resto_s_mediana": 0.81,
+   "filas": [
+    {
+     "conversacion": "d-direccion",
+     "j": 0,
+     "agente": false,
+     "entrada": 233,
+     "cache": 0,
+     "nuevos": 233,
+     "prefill_ms": 1318.454
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 1,
+     "agente": true,
+     "entrada": 2148,
+     "cache": 6,
+     "nuevos": 2142,
+     "prefill_ms": 11252.747
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 2,
+     "agente": true,
+     "entrada": 2533,
+     "cache": 2144,
+     "nuevos": 389,
+     "prefill_ms": 2362.691
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 3,
+     "agente": false,
+     "entrada": 262,
+     "cache": 223,
+     "nuevos": 39,
+     "prefill_ms": 297.871
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 4,
+     "agente": true,
+     "entrada": 2630,
+     "cache": 2529,
+     "nuevos": 101,
+     "prefill_ms": 663.282
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 5,
+     "agente": false,
+     "entrada": 274,
+     "cache": 252,
+     "nuevos": 22,
+     "prefill_ms": 163.955
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 6,
+     "agente": true,
+     "entrada": 2701,
+     "cache": 2626,
+     "nuevos": 75,
+     "prefill_ms": 444.47
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 0,
+     "agente": false,
+     "entrada": 209,
+     "cache": 183,
+     "nuevos": 26,
+     "prefill_ms": 152.966
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 1,
+     "agente": true,
+     "entrada": 2122,
+     "cache": 2082,
+     "nuevos": 40,
+     "prefill_ms": 280.282
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 2,
+     "agente": true,
+     "entrada": 2424,
+     "cache": 2118,
+     "nuevos": 306,
+     "prefill_ms": 2021.364
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 0,
+     "agente": false,
+     "entrada": 215,
+     "cache": 183,
+     "nuevos": 32,
+     "prefill_ms": 193.587
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 1,
+     "agente": true,
+     "entrada": 2130,
+     "cache": 2082,
+     "nuevos": 48,
+     "prefill_ms": 336.887
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 2,
+     "agente": false,
+     "entrada": 230,
+     "cache": 205,
+     "nuevos": 25,
+     "prefill_ms": 168.635
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 3,
+     "agente": true,
+     "entrada": 2191,
+     "cache": 2126,
+     "nuevos": 65,
+     "prefill_ms": 463.687
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 4,
+     "agente": true,
+     "entrada": 2452,
+     "cache": 2187,
+     "nuevos": 265,
+     "prefill_ms": 1858.833
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 0,
+     "agente": false,
+     "entrada": 206,
+     "cache": 184,
+     "nuevos": 22,
+     "prefill_ms": 187.637
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 1,
+     "agente": true,
+     "entrada": 2120,
+     "cache": 2082,
+     "nuevos": 38,
+     "prefill_ms": 295.556
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 2,
+     "agente": true,
+     "entrada": 2454,
+     "cache": 2116,
+     "nuevos": 338,
+     "prefill_ms": 2090.518
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 0,
+     "agente": false,
+     "entrada": 210,
+     "cache": 184,
+     "nuevos": 26,
+     "prefill_ms": 175.818
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 1,
+     "agente": true,
+     "entrada": 2123,
+     "cache": 2082,
+     "nuevos": 41,
+     "prefill_ms": 291.207
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 2,
+     "agente": true,
+     "entrada": 2555,
+     "cache": 2119,
+     "nuevos": 436,
+     "prefill_ms": 2620.974
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 0,
+     "agente": false,
+     "entrada": 207,
+     "cache": 184,
+     "nuevos": 23,
+     "prefill_ms": 167.787
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 1,
+     "agente": true,
+     "entrada": 2120,
+     "cache": 2082,
+     "nuevos": 38,
+     "prefill_ms": 284.267
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 2,
+     "agente": true,
+     "entrada": 2675,
+     "cache": 2116,
+     "nuevos": 559,
+     "prefill_ms": 3306.414
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 0,
+     "agente": false,
+     "entrada": 223,
+     "cache": 183,
+     "nuevos": 40,
+     "prefill_ms": 271.656
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 1,
+     "agente": true,
+     "entrada": 2136,
+     "cache": 2082,
+     "nuevos": 54,
+     "prefill_ms": 286.679
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 2,
+     "agente": false,
+     "entrada": 256,
+     "cache": 213,
+     "nuevos": 43,
+     "prefill_ms": 269.204
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 3,
+     "agente": true,
+     "entrada": 2199,
+     "cache": 2132,
+     "nuevos": 67,
+     "prefill_ms": 467.001
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 4,
+     "agente": true,
+     "entrada": 2321,
+     "cache": 2195,
+     "nuevos": 126,
+     "prefill_ms": 756.848
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 5,
+     "agente": false,
+     "entrada": 266,
+     "cache": 246,
+     "nuevos": 20,
+     "prefill_ms": 185.32
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 6,
+     "agente": true,
+     "entrada": 2416,
+     "cache": 2317,
+     "nuevos": 99,
+     "prefill_ms": 683.367
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 0,
+     "agente": false,
+     "entrada": 228,
+     "cache": 184,
+     "nuevos": 44,
+     "prefill_ms": 325.234
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 1,
+     "agente": true,
+     "entrada": 2143,
+     "cache": 2082,
+     "nuevos": 61,
+     "prefill_ms": 374.361
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 2,
+     "agente": true,
+     "entrada": 2265,
+     "cache": 2139,
+     "nuevos": 126,
+     "prefill_ms": 813.021
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 3,
+     "agente": false,
+     "entrada": 260,
+     "cache": 218,
+     "nuevos": 42,
+     "prefill_ms": 363.631
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 4,
+     "agente": true,
+     "entrada": 2364,
+     "cache": 2261,
+     "nuevos": 103,
+     "prefill_ms": 774.892
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 5,
+     "agente": true,
+     "entrada": 2715,
+     "cache": 2360,
+     "nuevos": 355,
+     "prefill_ms": 2479.025
+    }
+   ]
+  },
+  "nombre_al_inicio": {
+   "fraccion": 0.66,
+   "entrada": 53822,
+   "cache": 35522,
+   "nuevos": 18300,
+   "prefill_s": 96.0,
+   "prefill_primera_s_mediana": 10.91,
+   "prefill_resto_s_mediana": 0.7,
+   "filas": [
+    {
+     "conversacion": "d-direccion",
+     "j": 0,
+     "agente": false,
+     "entrada": 233,
+     "cache": 0,
+     "nuevos": 233,
+     "prefill_ms": 825.479
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 1,
+     "agente": true,
+     "entrada": 2143,
+     "cache": 3,
+     "nuevos": 2140,
+     "prefill_ms": 9073.003
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 2,
+     "agente": true,
+     "entrada": 2528,
+     "cache": 2139,
+     "nuevos": 389,
+     "prefill_ms": 2296.589
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 3,
+     "agente": false,
+     "entrada": 262,
+     "cache": 223,
+     "nuevos": 39,
+     "prefill_ms": 289.712
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 4,
+     "agente": true,
+     "entrada": 2625,
+     "cache": 2524,
+     "nuevos": 101,
+     "prefill_ms": 643.805
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 5,
+     "agente": false,
+     "entrada": 274,
+     "cache": 252,
+     "nuevos": 22,
+     "prefill_ms": 154.806
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 6,
+     "agente": true,
+     "entrada": 2696,
+     "cache": 2621,
+     "nuevos": 75,
+     "prefill_ms": 469.531
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 0,
+     "agente": false,
+     "entrada": 209,
+     "cache": 183,
+     "nuevos": 26,
+     "prefill_ms": 163.028
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 1,
+     "agente": true,
+     "entrada": 2117,
+     "cache": 3,
+     "nuevos": 2114,
+     "prefill_ms": 11411.153
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 2,
+     "agente": true,
+     "entrada": 2419,
+     "cache": 2113,
+     "nuevos": 306,
+     "prefill_ms": 1772.456
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 0,
+     "agente": false,
+     "entrada": 215,
+     "cache": 183,
+     "nuevos": 32,
+     "prefill_ms": 175.403
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 1,
+     "agente": true,
+     "entrada": 2125,
+     "cache": 3,
+     "nuevos": 2122,
+     "prefill_ms": 10995.856
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 2,
+     "agente": false,
+     "entrada": 230,
+     "cache": 205,
+     "nuevos": 25,
+     "prefill_ms": 156.449
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 3,
+     "agente": true,
+     "entrada": 2186,
+     "cache": 2121,
+     "nuevos": 65,
+     "prefill_ms": 406.664
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 4,
+     "agente": true,
+     "entrada": 2447,
+     "cache": 2182,
+     "nuevos": 265,
+     "prefill_ms": 1655.087
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 0,
+     "agente": false,
+     "entrada": 206,
+     "cache": 184,
+     "nuevos": 22,
+     "prefill_ms": 175.219
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 1,
+     "agente": true,
+     "entrada": 2115,
+     "cache": 3,
+     "nuevos": 2112,
+     "prefill_ms": 10775.405
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 2,
+     "agente": true,
+     "entrada": 2449,
+     "cache": 2111,
+     "nuevos": 338,
+     "prefill_ms": 2014.468
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 0,
+     "agente": false,
+     "entrada": 210,
+     "cache": 184,
+     "nuevos": 26,
+     "prefill_ms": 170.361
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 1,
+     "agente": true,
+     "entrada": 2118,
+     "cache": 3,
+     "nuevos": 2115,
+     "prefill_ms": 10962.854
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 2,
+     "agente": true,
+     "entrada": 2550,
+     "cache": 2114,
+     "nuevos": 436,
+     "prefill_ms": 2529.498
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 0,
+     "agente": false,
+     "entrada": 207,
+     "cache": 184,
+     "nuevos": 23,
+     "prefill_ms": 163.741
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 1,
+     "agente": true,
+     "entrada": 2115,
+     "cache": 2091,
+     "nuevos": 24,
+     "prefill_ms": 146.13
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 2,
+     "agente": true,
+     "entrada": 2670,
+     "cache": 2111,
+     "nuevos": 559,
+     "prefill_ms": 3307.37
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 0,
+     "agente": false,
+     "entrada": 223,
+     "cache": 183,
+     "nuevos": 40,
+     "prefill_ms": 283.893
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 1,
+     "agente": true,
+     "entrada": 2131,
+     "cache": 3,
+     "nuevos": 2128,
+     "prefill_ms": 10857.856
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 2,
+     "agente": false,
+     "entrada": 256,
+     "cache": 213,
+     "nuevos": 43,
+     "prefill_ms": 272.33
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 3,
+     "agente": true,
+     "entrada": 2194,
+     "cache": 2127,
+     "nuevos": 67,
+     "prefill_ms": 430.038
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 4,
+     "agente": true,
+     "entrada": 2316,
+     "cache": 2190,
+     "nuevos": 126,
+     "prefill_ms": 700.299
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 5,
+     "agente": false,
+     "entrada": 266,
+     "cache": 246,
+     "nuevos": 20,
+     "prefill_ms": 177.106
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 6,
+     "agente": true,
+     "entrada": 2411,
+     "cache": 2312,
+     "nuevos": 99,
+     "prefill_ms": 675.041
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 0,
+     "agente": false,
+     "entrada": 228,
+     "cache": 184,
+     "nuevos": 44,
+     "prefill_ms": 300.649
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 1,
+     "agente": true,
+     "entrada": 2138,
+     "cache": 3,
+     "nuevos": 2135,
+     "prefill_ms": 11087.626
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 2,
+     "agente": true,
+     "entrada": 2260,
+     "cache": 2134,
+     "nuevos": 126,
+     "prefill_ms": 674.926
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 3,
+     "agente": false,
+     "entrada": 260,
+     "cache": 218,
+     "nuevos": 42,
+     "prefill_ms": 300.973
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 4,
+     "agente": true,
+     "entrada": 2359,
+     "cache": 2256,
+     "nuevos": 103,
+     "prefill_ms": 676.783
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 5,
+     "agente": true,
+     "entrada": 2710,
+     "cache": 2355,
+     "nuevos": 355,
+     "prefill_ms": 2407.326
+    }
+   ]
+  },
+  "tools_al_azar": {
+   "fraccion": 0.0816,
+   "entrada": 53937,
+   "cache": 4401,
+   "nuevos": 49536,
+   "prefill_s": 262.8,
+   "prefill_primera_s_mediana": 11.07,
+   "prefill_resto_s_mediana": 11.91,
+   "filas": [
+    {
+     "conversacion": "d-direccion",
+     "j": 0,
+     "agente": false,
+     "entrada": 233,
+     "cache": 0,
+     "nuevos": 233,
+     "prefill_ms": 823.939
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 1,
+     "agente": true,
+     "entrada": 2148,
+     "cache": 6,
+     "nuevos": 2142,
+     "prefill_ms": 8920.932
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 2,
+     "agente": true,
+     "entrada": 2533,
+     "cache": 258,
+     "nuevos": 2275,
+     "prefill_ms": 11931.28
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 3,
+     "agente": false,
+     "entrada": 262,
+     "cache": 223,
+     "nuevos": 39,
+     "prefill_ms": 294.1
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 4,
+     "agente": true,
+     "entrada": 2630,
+     "cache": 6,
+     "nuevos": 2624,
+     "prefill_ms": 13565.909
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 5,
+     "agente": false,
+     "entrada": 274,
+     "cache": 252,
+     "nuevos": 22,
+     "prefill_ms": 158.602
+    },
+    {
+     "conversacion": "d-direccion",
+     "j": 6,
+     "agente": true,
+     "entrada": 2701,
+     "cache": 6,
+     "nuevos": 2695,
+     "prefill_ms": 14364.178
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 0,
+     "agente": false,
+     "entrada": 209,
+     "cache": 183,
+     "nuevos": 26,
+     "prefill_ms": 157.835
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 1,
+     "agente": true,
+     "entrada": 2122,
+     "cache": 6,
+     "nuevos": 2116,
+     "prefill_ms": 10949.686
+    },
+    {
+     "conversacion": "d-cancelar",
+     "j": 2,
+     "agente": true,
+     "entrada": 2424,
+     "cache": 845,
+     "nuevos": 1579,
+     "prefill_ms": 8478.08
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 0,
+     "agente": false,
+     "entrada": 215,
+     "cache": 183,
+     "nuevos": 32,
+     "prefill_ms": 155.904
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 1,
+     "agente": true,
+     "entrada": 2130,
+     "cache": 6,
+     "nuevos": 2124,
+     "prefill_ms": 10885.097
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 2,
+     "agente": false,
+     "entrada": 230,
+     "cache": 205,
+     "nuevos": 25,
+     "prefill_ms": 158.169
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 3,
+     "agente": true,
+     "entrada": 2191,
+     "cache": 6,
+     "nuevos": 2185,
+     "prefill_ms": 11570.146
+    },
+    {
+     "conversacion": "d-r-plazo-reembolso",
+     "j": 4,
+     "agente": true,
+     "entrada": 2452,
+     "cache": 258,
+     "nuevos": 2194,
+     "prefill_ms": 11911.881
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 0,
+     "agente": false,
+     "entrada": 206,
+     "cache": 184,
+     "nuevos": 22,
+     "prefill_ms": 164.09
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 1,
+     "agente": true,
+     "entrada": 2120,
+     "cache": 6,
+     "nuevos": 2114,
+     "prefill_ms": 11193.293
+    },
+    {
+     "conversacion": "d-r-rastreo",
+     "j": 2,
+     "agente": true,
+     "entrada": 2454,
+     "cache": 583,
+     "nuevos": 1871,
+     "prefill_ms": 10125.02
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 0,
+     "agente": false,
+     "entrada": 210,
+     "cache": 184,
+     "nuevos": 26,
+     "prefill_ms": 172.76
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 1,
+     "agente": true,
+     "entrada": 2123,
+     "cache": 6,
+     "nuevos": 2117,
+     "prefill_ms": 10844.198
+    },
+    {
+     "conversacion": "d-r-total",
+     "j": 2,
+     "agente": true,
+     "entrada": 2555,
+     "cache": 258,
+     "nuevos": 2297,
+     "prefill_ms": 12889.784
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 0,
+     "agente": false,
+     "entrada": 207,
+     "cache": 184,
+     "nuevos": 23,
+     "prefill_ms": 239.345
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 1,
+     "agente": true,
+     "entrada": 2120,
+     "cache": 6,
+     "nuevos": 2114,
+     "prefill_ms": 12334.974
+    },
+    {
+     "conversacion": "d-r-articulos",
+     "j": 2,
+     "agente": true,
+     "entrada": 2675,
+     "cache": 258,
+     "nuevos": 2417,
+     "prefill_ms": 13331.936
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 0,
+     "agente": false,
+     "entrada": 223,
+     "cache": 183,
+     "nuevos": 40,
+     "prefill_ms": 304.613
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 1,
+     "agente": true,
+     "entrada": 2136,
+     "cache": 6,
+     "nuevos": 2130,
+     "prefill_ms": 11389.501
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 2,
+     "agente": false,
+     "entrada": 256,
+     "cache": 213,
+     "nuevos": 43,
+     "prefill_ms": 269.108
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 3,
+     "agente": true,
+     "entrada": 2199,
+     "cache": 6,
+     "nuevos": 2193,
+     "prefill_ms": 11713.195
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 4,
+     "agente": true,
+     "entrada": 2321,
+     "cache": 582,
+     "nuevos": 1739,
+     "prefill_ms": 9550.52
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 5,
+     "agente": false,
+     "entrada": 266,
+     "cache": 246,
+     "nuevos": 20,
+     "prefill_ms": 161.798
+    },
+    {
+     "conversacion": "d-plazo-vigente",
+     "j": 6,
+     "agente": true,
+     "entrada": 2416,
+     "cache": 6,
+     "nuevos": 2410,
+     "prefill_ms": 12908.961
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 0,
+     "agente": false,
+     "entrada": 228,
+     "cache": 184,
+     "nuevos": 44,
+     "prefill_ms": 304.182
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 1,
+     "agente": true,
+     "entrada": 2143,
+     "cache": 6,
+     "nuevos": 2137,
+     "prefill_ms": 11271.575
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 2,
+     "agente": true,
+     "entrada": 2265,
+     "cache": 258,
+     "nuevos": 2007,
+     "prefill_ms": 10668.33
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 3,
+     "agente": false,
+     "entrada": 260,
+     "cache": 218,
+     "nuevos": 42,
+     "prefill_ms": 306.979
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 4,
+     "agente": true,
+     "entrada": 2364,
+     "cache": 6,
+     "nuevos": 2358,
+     "prefill_ms": 12412.792
+    },
+    {
+     "conversacion": "d-primero",
+     "j": 5,
+     "agente": true,
+     "entrada": 2715,
+     "cache": 1017,
+     "nuevos": 1698,
+     "prefill_ms": 9591.65
+    }
+   ]
+  }
+ },
+ "minutos": 8.6
+}

@@ -1,0 +1,100 @@
+# Las pruebas del kit para tus alertas (no son tuyas: verificar.py alertas las corre contra tu pipeline/alertas.yml).
+# No miran tus anotaciones: preguntan por la serie ALERTS, la que Prometheus crea para cada alerta que dispara. Los
+# datos son inventados a propósito, cerca de cada umbral: un poco arriba debe disparar después de su «for», un poco
+# abajo nunca, y antes de cumplirse el «for» tampoco.
+rule_files:
+  - ../pipeline/alertas.yml
+evaluation_interval: 1m
+group_eval_order:
+  - agente-grabacion
+  - agente-alertas
+tests:
+  # 3 % de turnos con tope (arriba del 2 %): dispara después de 15 min, no antes
+  - interval: 1m
+    input_series:
+      - series: 'agent_turns_total{outcome="respuesta"}'
+        values: '0+1000x60'
+      - series: 'agent_step_limit_hits_total{limit="ciclo"}'
+        values: '0+30x60'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentStepLimitHit", alertstate="firing"}
+        eval_time: 12m
+        exp_samples: []
+      - expr: ALERTS{alertname="AgentStepLimitHit", alertstate="firing"}
+        eval_time: 40m
+        exp_samples:
+          - labels: 'ALERTS{alertname="AgentStepLimitHit", alertstate="firing", severity="ticket"}'
+            value: 1
+  # 1.5 % de turnos con tope: nunca
+  - interval: 1m
+    input_series:
+      - series: 'agent_turns_total{outcome="respuesta"}'
+        values: '0+1000x60'
+      - series: 'agent_step_limit_hits_total{limit="ciclo"}'
+        values: '0+15x60'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentStepLimitHit", alertstate="firing"}
+        eval_time: 40m
+        exp_samples: []
+  # todos los turnos entre 12 y 20 s: dispara después de 10 min
+  - interval: 1m
+    input_series:
+      - series: 'agent_turn_duration_seconds_bucket{le="4.0"}'
+        values: '0+0x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="12.0"}'
+        values: '0+0x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="20.0"}'
+        values: '0+60x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+60x40'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentTurnLatencyHigh", alertstate="firing"}
+        eval_time: 9m
+        exp_samples: []
+      - expr: ALERTS{alertname="AgentTurnLatencyHigh", alertstate="firing"}
+        eval_time: 30m
+        exp_samples:
+          - labels: 'ALERTS{alertname="AgentTurnLatencyHigh", alertstate="firing", severity="page"}'
+            value: 1
+  # el 97 % debajo de 12 s: el p95 queda debajo de 12, nunca
+  - interval: 1m
+    input_series:
+      - series: 'agent_turn_duration_seconds_bucket{le="4.0"}'
+        values: '0+0x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="12.0"}'
+        values: '0+97x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="20.0"}'
+        values: '0+100x40'
+      - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+100x40'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentTurnLatencyHigh", alertstate="firing"}
+        eval_time: 30m
+        exp_samples: []
+  # US$0.03 por conversación: dispara después de 30 min
+  - interval: 1m
+    input_series:
+      - series: 'agent_conversation_cost_usd_sum'
+        values: '0+3x150'
+      - series: 'agent_conversation_cost_usd_count'
+        values: '0+100x150'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentCostPerConversationHigh", alertstate="firing"}
+        eval_time: 25m
+        exp_samples: []
+      - expr: ALERTS{alertname="AgentCostPerConversationHigh", alertstate="firing"}
+        eval_time: 100m
+        exp_samples:
+          - labels: 'ALERTS{alertname="AgentCostPerConversationHigh", alertstate="firing", severity="ticket"}'
+            value: 1
+  # US$0.02 por conversación: nunca
+  - interval: 1m
+    input_series:
+      - series: 'agent_conversation_cost_usd_sum'
+        values: '0+2x150'
+      - series: 'agent_conversation_cost_usd_count'
+        values: '0+100x150'
+    promql_expr_test:
+      - expr: ALERTS{alertname="AgentCostPerConversationHigh", alertstate="firing"}
+        eval_time: 100m
+        exp_samples: []

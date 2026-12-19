@@ -1,0 +1,102 @@
+# Las pruebas de tus alertas: datos inventados a propósito (input_series) y lo que debe pasar con ellos. Cada alerta
+# con una prueba de que SÍ dispara y otra de que NO dispara (exp_alerts vacío): una alerta que nunca dispara también
+# pasa promtool check rules. Se corren con:  promtool test rules pipeline/pruebas.yml
+rule_files:
+  - alertas.yml
+evaluation_interval: 1m
+group_eval_order:
+  - agente-grabacion
+  - agente-alertas
+tests:
+  # 1000 turnos por minuto; 50 tocan un tope (5 %): dispara a los 15 minutos de cumplirse, no antes
+  - interval: 1m
+    input_series:
+      - series: 'agent_turns_total{outcome="respuesta"}'
+        values: '0+1000x40'
+      - series: 'agent_step_limit_hits_total{limit="tokens"}'
+        values: '0+50x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AgentStepLimitHit
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: AgentStepLimitHit
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "5% de los turnos tocan un tope (lo normal: menos de 2 %)"
+  # 1 % de turnos con tope: no dispara nunca
+  - interval: 1m
+    input_series:
+      - series: 'agent_turns_total{outcome="respuesta"}'
+        values: '0+1000x40'
+      - series: 'agent_step_limit_hits_total{limit="tokens"}'
+        values: '0+10x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AgentStepLimitHit
+        exp_alerts: []
+  # Turnos lentos: 100 por minuto, todos entre 12 y 20 s (el p95 queda arriba de 12): dispara a los 10 minutos
+  - interval: 1m
+    input_series:
+      - series: 'agent_turn_duration_seconds_bucket{le="4.0"}'
+        values: '0+0x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="12.0"}'
+        values: '0+0x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="20.0"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "p95 del turno en 19.6s (meta: 12 s)"
+  # Turnos rápidos: todos debajo de 4 s. No dispara
+  - interval: 1m
+    input_series:
+      - series: 'agent_turn_duration_seconds_bucket{le="4.0"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="12.0"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="20.0"}'
+        values: '0+100x30'
+      - series: 'agent_turn_duration_seconds_bucket{le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: AgentTurnLatencyHigh
+        exp_alerts: []
+  # 100 conversaciones por minuto a US$0.03 cada una: dispara a los 30 minutos
+  - interval: 1m
+    input_series:
+      - series: 'agent_conversation_cost_usd_sum'
+        values: '0+3x120'
+      - series: 'agent_conversation_cost_usd_count'
+        values: '0+100x120'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: AgentCostPerConversationHigh
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "US$0.0300 por conversación (umbral: US$0.025)"
+  # A US$0.01 cada una: no dispara
+  - interval: 1m
+    input_series:
+      - series: 'agent_conversation_cost_usd_sum'
+        values: '0+1x120'
+      - series: 'agent_conversation_cost_usd_count'
+        values: '0+100x120'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: AgentCostPerConversationHigh
+        exp_alerts: []

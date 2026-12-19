@@ -1,0 +1,6 @@
+# Las pruebas de tus alertas (paso 8): cada alerta con una prueba de que SÍ dispara y otra de que NO dispara
+# (exp_alerts vacío). Se corren con:  promtool test rules pipeline/pruebas.yml
+rule_files:
+  - alertas.yml
+evaluation_interval: 1m
+tests: []

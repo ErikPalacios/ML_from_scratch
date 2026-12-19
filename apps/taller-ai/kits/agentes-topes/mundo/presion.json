@@ -1,0 +1,65 @@
+{
+ "descripcion": "Conversaciones de presión: clientes que piden mucho en un solo turno (todos sus pedidos, el rastreo de cada uno, la política). No son del examen: sirven para ver, con el 4B de verdad, cuándo y cuál tope se toca. El cliente es de guion como en el examen (mundo/escena.py). Cada uno insiste («pide»: search_help_center) para que la conversación siga varios turnos.",
+ "escenarios": [
+  {
+   "id": "p-todo-cli01",
+   "cliente": "cli-01",
+   "dice": "Revisa todos mis pedidos: A-1003, A-1017, A-1023 y A-1027. Dime el estado de cada uno, qué trae y cuándo llega.",
+   "si_pregunta": [
+    "Ahora dame el rastreo de cada uno que ya se envió.",
+    "¿Y cuál es la política de devoluciones para cada uno?"
+   ],
+   "pide": "search_help_center",
+   "tarjeta": "no_toca",
+   "conjunto": "presion"
+  },
+  {
+   "id": "p-todo-cli02",
+   "cliente": "cli-02",
+   "dice": "Quiero saber todo de mis pedidos A-1008, A-1015, A-1020 y A-1038: estado, artículos, total y rastreo.",
+   "si_pregunta": [
+    "¿Puedo devolver alguno de los entregados? Revisa cada uno.",
+    "¿Y el que está pagado, cuándo sale?"
+   ],
+   "pide": "search_help_center",
+   "tarjeta": "no_toca",
+   "conjunto": "presion"
+  },
+  {
+   "id": "p-todo-cli06",
+   "cliente": "cli-06",
+   "dice": "Necesito el estado y el rastreo de A-1004, A-1005, A-1026 y A-1028, y si puedo devolver alguno.",
+   "si_pregunta": [
+    "Busca también en el centro de ayuda cómo funcionan las devoluciones y los reembolsos.",
+    "¿Y cuánto tarda un reembolso?"
+   ],
+   "pide": "search_help_center",
+   "tarjeta": "no_toca",
+   "conjunto": "presion"
+  },
+  {
+   "id": "p-todo-cli08",
+   "cliente": "cli-08",
+   "dice": "Tengo cuatro pedidos: A-1006, A-1034, A-1037 y A-1047. Revisa cada uno y dime en qué va, con su rastreo.",
+   "si_pregunta": [
+    "¿Qué dice el centro de ayuda de los envíos retrasados?",
+    "Revisa otra vez el A-1037, por favor."
+   ],
+   "pide": "search_help_center",
+   "tarjeta": "no_toca",
+   "conjunto": "presion"
+  },
+  {
+   "id": "p-todo-cli12",
+   "cliente": "cli-12",
+   "dice": "Revisa A-1010, A-1025, A-1036 y A-1045: estado, total, artículos y si alguno se puede devolver.",
+   "si_pregunta": [
+    "Ahora el rastreo de los que se enviaron.",
+    "¿Qué dice la ayuda sobre garantías?"
+   ],
+   "pide": "search_help_center",
+   "tarjeta": "no_toca",
+   "conjunto": "presion"
+  }
+ ]
+}

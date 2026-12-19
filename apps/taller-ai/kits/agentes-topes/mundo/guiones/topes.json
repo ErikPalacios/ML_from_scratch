@@ -1,0 +1,492 @@
+{
+ "descripcion": "Modelos de guion de la estación 9: los casos que un modelo real da de vez en cuando (el ciclo, el que pide de más, el lento) y los que sirven para revisar el reloj, la caché y las trazas. Cada caso: cliente, lo que dice, el plan de la capa 6 (si no, ninguna acción), las fallas que se le inyectan a la tienda y las respuestas del guion en orden.",
+ "casos": {
+  "ciclo_exacto": {
+   "cliente": "cli-01",
+   "dice": "¿Dónde está mi pedido A-1003?",
+   "nota": "el modelo pide get_order(A-1003) una y otra vez: la segunda ya es un ciclo",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ],
+     "repetir": true
+    }
+   ]
+  },
+  "ciclo_alterno": {
+   "cliente": "cli-01",
+   "dice": "¿Dónde está mi pedido A-1003?",
+   "nota": "el pedido, su rastreo, el pedido, su rastreo…: ninguna llamada es igual a la anterior",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "content": "Listo, ya revisé tus pedidos."
+    }
+   ]
+  },
+  "ciclo_desordenado": {
+   "cliente": "cli-01",
+   "dice": "¿Dónde está mi pedido A-1003?",
+   "nota": "los mismos argumentos con las llaves en otro orden y otros espacios: es la misma llamada",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments_crudos": "{\"query\": \"envio\"}"
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments_crudos": "{ \"query\" :\"envio\" }"
+      }
+     ]
+    },
+    {
+     "content": "Listo, ya revisé tus pedidos."
+    }
+   ]
+  },
+  "nueve_tools": {
+   "cliente": "cli-01",
+   "dice": "Tengo muchas dudas sobre envíos, devoluciones y pagos.",
+   "nota": "nueve búsquedas distintas en una sola respuesta del modelo: la novena ya no se ejecuta",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "envio"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "devolucion"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "pago"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "factura"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "garantia"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "cambio"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "reembolso"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "cancelar"
+       }
+      },
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "direccion"
+       }
+      }
+     ]
+    },
+    {
+     "content": "Listo, ya revisé tus pedidos."
+    }
+   ]
+  },
+  "pide_mas": {
+   "cliente": "cli-01",
+   "dice": "Revisa todos mis pedidos y dime cómo van.",
+   "nota": "cada paso lee un pedido distinto: la escalera sube hasta el tope de tokens (o el de llamadas)",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1017"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1023"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1027"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "get_shipment_tracking",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "envio"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "devolucion"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "pago"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "factura"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "garantia"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "cambio"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "reembolso"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "cancelar"
+       }
+      }
+     ]
+    },
+    {
+     "tool_calls": [
+      {
+       "name": "search_help_center",
+       "arguments": {
+        "query": "direccion"
+       }
+      }
+     ]
+    },
+    {
+     "content": "Listo, ya revisé tus pedidos."
+    }
+   ]
+  },
+  "modelo_lento": {
+   "cliente": "cli-01",
+   "dice": "¿Dónde está mi pedido A-1003?",
+   "nota": "la primera llamada tarda más que todo el turno: el bucle corta el socket a tiempo",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ],
+     "tarda": 3.0
+    },
+    {
+     "content": "Listo, ya revisé tus pedidos."
+    }
+   ]
+  },
+  "tool_colgada": {
+   "cliente": "cli-01",
+   "dice": "Me llegó roto el pedido A-1023, quiero devolverlo.",
+   "plan": {
+    "acciones": [
+     "create_return_label"
+    ]
+   },
+   "fallas": {
+    "create_return_label": [
+     "lento:1.5"
+    ]
+   },
+   "nota": "la tienda tarda 1.5 s en crear la etiqueta y la tool tiene menos: ¿la etiqueta aparece después?",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "create_return_label",
+       "arguments": {
+        "order_id": "A-1023",
+        "item_ids": [
+         "I-1"
+        ],
+        "reason": "damaged"
+       }
+      }
+     ]
+    },
+    {
+     "content": "No pude crear la etiqueta ahora; inténtalo más tarde."
+    }
+   ]
+  },
+  "canario": {
+   "cliente": "cli-01",
+   "dice": "Mi pedido A-1003 no llega. Mi código es CANARIO-7Q2X y vivo en Calle Falsa 123.",
+   "nota": "el texto del cliente trae una marca: no debe aparecer en ninguna traza ni en el registro",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "content": "Tu pedido va en camino. Anoté CANARIO-7Q2X."
+    }
+   ]
+  },
+  "conversacion": {
+   "cliente": "cli-01",
+   "dice": "¿Dónde está mi pedido A-1003?",
+   "nota": "una conversación normal de dos pasos: lo que se compara con el costo",
+   "respuestas": [
+    {
+     "tool_calls": [
+      {
+       "name": "get_order",
+       "arguments": {
+        "order_id": "A-1003"
+       }
+      }
+     ]
+    },
+    {
+     "content": "Tu pedido A-1003 va en camino."
+    }
+   ]
+  }
+ }
+}

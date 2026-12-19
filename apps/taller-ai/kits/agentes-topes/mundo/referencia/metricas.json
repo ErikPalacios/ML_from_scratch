@@ -1,0 +1,12 @@
+{
+ "series": 85,
+ "promtool": "",
+ "promtool_ok": true,
+ "extendido": "Metric                               Cardinality    Percentage    \nagent_tool_calls_total               40             47.06%        \nagent_turn_duration_seconds          10             11.76%        \nagent_first_response_seconds         10             11.76%        \nagent_conversation_cost_usd          8              9.41%         \nagent_turns_total                    7              8.24%         \nagent_step_limit_hits_total          5              5.88%         \nagent_handoffs_total                 1              1.18%         \nagent_llm_cached_tokens_total        1              1.18%         \nagent_llm_output_tokens_total        1              1.18%         \nagent_conversations_started_total    1              1.18%         \nagent_llm_input_tokens_total         1              1.18%         \nTotal                                85             100%",
+ "dispararia": {
+  "AgentStepLimitHit": false,
+  "AgentTurnLatencyHigh": false,
+  "AgentCostPerConversationHigh": false
+ },
+ "bytes": 6033
+}
