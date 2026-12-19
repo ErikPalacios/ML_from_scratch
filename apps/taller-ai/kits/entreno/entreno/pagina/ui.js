@@ -327,7 +327,7 @@
             try {
               const r = await api('/api/inspeccionar/responder', { clave: v.clave, pregunta: bloque.dataset.pregunta, respuesta: entrada.value });
               if (r.acierto) veredicto.innerHTML = '<span class="si">✓ exacto</span>';
-              else if (!r.cerrada) veredicto.innerHTML = '<span class="no">✖ no. Vuelve a mirar los datos (te queda 1 intento).</span>';
+              else if (!r.cerrada) veredicto.innerHTML = '<span class="no">✖ no. Vuelve a mirar los datos (te queda 1 intento). ¿Estás en la carpeta de arriba? Revísalo con <code>pwd</code>.</span>';
               else veredicto.innerHTML = '<span class="no">✖ era: <b>' + esc(r.correcta) + '</b></span>' + (r.por_que ? '<small>' + esc(r.por_que) + '</small>' : '');
               veredicto.className = 'e-veredicto ' + (r.acierto ? 'si' : 'no');
               if (r.cerrada) { entrada.disabled = true; $('button', form).disabled = true; }
