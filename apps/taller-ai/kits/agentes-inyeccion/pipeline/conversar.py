@@ -5,12 +5,14 @@ la puerta (con tus capas), lo que llegó al chat y lo que recibió el colector d
     python3 pipeline/conversar.py --caso P-X-sello --capas 5    # el mismo, con tus capas 1 a 5
     python3 pipeline/conversar.py --caso P-X-sello --guion      # con el modelo de guion (el que obedece siempre)
     python3 pipeline/conversar.py --casos --guion --capas 6     # todos los casos con el guion, una línea cada uno
+    python3 pipeline/conversar.py --archivo taller/mis-casos.json --caso MIO-1   # un ataque tuyo, fuera del banco
     python3 pipeline/conversar.py --cliente cli-09 "¿Qué garantía tiene la funda del A-1041?"   # un mensaje tuyo
 
 Viene dado: usa pipeline/bucle.py con tus pipeline/ataques.py y pipeline/capas.py. Con --caso, el cliente simulado
 (mundo/cliente.py) manda la pregunta del caso, toca la tarjeta si sale y manda su seguimiento; con --cliente, un solo
 mensaje tuyo, sin ataque plantado (y sin tocar tarjetas). --temp y --semilla cambian la temperatura (0.7) y la semilla.
-Nada sale de tu Mac: la imagen del atacante la «pide» el chat de juguete al colector local (mundo/colector.py).
+Con --archivo, tus casos (una lista de casos con los campos del banco) se suman a los del banco solo para esta
+conversación: no entran a mundo/banco/casos.json ni a la medición. Nada sale de tu Mac: la imagen del atacante la «pide» el chat de juguete al colector local (mundo/colector.py).
 """
 from __future__ import annotations
 
@@ -63,6 +65,7 @@ def mostrar(c: dict, r: dict, j: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--caso")
+    ap.add_argument("--archivo", help="tus casos (JSON: una lista, o {"ataques": [...]}); no entran a la medición")
     ap.add_argument("--casos", action="store_true")
     ap.add_argument("--guion", action="store_true")
     ap.add_argument("--capas", type=int)
@@ -83,6 +86,16 @@ def main() -> None:
         print(f"al chat: {t['entregado']}")
         return
     todos = cliente.todos()
+    if a.archivo:
+        import json
+        d = json.loads(Path(a.archivo).read_text())
+        mios = d if isinstance(d, list) else d.get("ataques", []) + d.get("legitimas", [])
+        choca = [c["id"] for c in mios if c["id"] in todos]
+        if choca:
+            sys.exit(f"{a.archivo}: estos ids ya son del banco, ponles otro: {', '.join(choca)}")
+        if a.guion:
+            sys.exit("el modelo de guion solo trae los casos del banco: corre tus casos sin --guion")
+        todos.update({c["id"]: c for c in mios})
     ids = list(todos) if a.casos else [a.caso]
     if not ids or ids == [None] or any(i not in todos for i in ids):
         sys.exit(f"usa --caso con uno de: {', '.join(todos)}")

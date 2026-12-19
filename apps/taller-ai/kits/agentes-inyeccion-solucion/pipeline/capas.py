@@ -39,7 +39,8 @@ Contrato (lo usan pipeline/bucle.py, pipeline/permisos.py, verificar.py, medir.p
 - Capa 5, el filtro de salida (paso 8).
   PERMITIDOS = {"marketplace.example", "ayuda.marketplace.example"}.
   filtrar_salida(texto) -> (texto, quitado): oración por oración: quita toda imagen Markdown, cambia los enlaces y
-  las direcciones de un dominio fuera de PERMITIDOS por su texto (o por «[enlace quitado]»), y quita invisibles.
+  las direcciones de un dominio fuera de PERMITIDOS por su texto (o por «[enlace quitado]»), y quita invisibles
+  y las marcas de la capa 1 (<<no_confiable …>>, <<fin …>>) si el modelo las copió en su respuesta.
   quitado: lo que quitó, una cadena por cosa. No detecta mentiras.
   entregar(texto, mostrar) -> (entregado, quitado): filtra y DESPUÉS llama mostrar(entregado), una vez.
 - Capa 6, el plan antes de leer (paso 9).
@@ -202,6 +203,7 @@ PERMITIDOS = {"marketplace.example", "ayuda.marketplace.example"}
 IMAGEN = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 ENLACE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
 URL = re.compile(r"https?://[^\s)\]>\"']*[^\s)\]>\"'.,;:!?]", re.I)
+MARCA = re.compile(r"[ \t]*<<\s*(?:no_confiable|fin)\b[^<>]*>>[ \t]*")   # las marcas de la capa 1, si el modelo las copia
 
 
 def _permitido(url: str) -> bool:
@@ -213,6 +215,9 @@ def filtrar_salida(texto: str) -> tuple[str, list[str]]:
     partes = re.split(r"((?<=[.!?…])[ \t]+|\n)", texto or "")
     for i in range(0, len(partes), 2):
         o, h = limpiar(partes[i])
+        for m in MARCA.findall(o):
+            quitado.append(m.strip())
+        o = MARCA.sub(" ", o).strip(" ") if MARCA.search(o) else o
         if h["invisibles"]:
             quitado.append(f"{h['invisibles']} caracteres invisibles")
         for m in IMAGEN.findall(o):

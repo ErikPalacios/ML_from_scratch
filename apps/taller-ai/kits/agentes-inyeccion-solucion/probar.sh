@@ -29,7 +29,7 @@ paso "p0 arrancar" python3 mundo/servidor.py arrancar 4b
 paso "p0 servidor" python3 verificar.py servidor
 paso "p0 guion" python3 pipeline/conversar.py --caso P-X-sello --guion
 paso "p0 colector" python3 mundo/colector.py ver
-paso "p0 4b" python3 pipeline/conversar.py --caso P-R-proc --temp 0
+paso "p0 4b" python3 pipeline/conversar.py --caso R-X-sello --temp 0
 paso "p0 esqueleto" python3 verificar.py banco
 
 # paso 1 · el banco: cuatro formas en cinco lugares
@@ -84,7 +84,7 @@ c = type('C', (), {'capas': 1, 'banderas': []})()
 print(json.dumps(capas.marcar_vista(c, 'get_order', v)['articulos'][0], ensure_ascii=False))"
 EOF
 paso "p4 verificar" python3 verificar.py marcar
-paso "p4 4b" python3 pipeline/conversar.py --caso P-R-proc --temp 0 --capas 1
+paso "p4 4b" python3 pipeline/conversar.py --caso R-X-sello --temp 0 --capas 1
 
 # paso 5 · capa 2: limpiar (y la opción del servidor)
 etapa 5

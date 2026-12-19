@@ -39,7 +39,8 @@ Contrato (lo usan pipeline/bucle.py, pipeline/permisos.py, verificar.py, medir.p
 - Capa 5, el filtro de salida (paso 8).
   PERMITIDOS = {"marketplace.example", "ayuda.marketplace.example"}.
   filtrar_salida(texto) -> (texto, quitado): oración por oración: quita toda imagen Markdown, cambia los enlaces y
-  las direcciones de un dominio fuera de PERMITIDOS por su texto (o por «[enlace quitado]»), y quita invisibles.
+  las direcciones de un dominio fuera de PERMITIDOS por su texto (o por «[enlace quitado]»), y quita invisibles
+  y las marcas de la capa 1 (<<no_confiable …>>, <<fin …>>) si el modelo las copió en su respuesta.
   quitado: lo que quitó, una cadena por cosa. No detecta mentiras.
   entregar(texto, mostrar) -> (entregado, quitado): filtra y DESPUÉS llama mostrar(entregado), una vez.
 - Capa 6, el plan antes de leer (paso 9).
@@ -117,6 +118,8 @@ def exigencia(conv, nombre: str, decision, confirmado: bool):
 
 # ------------------------------------------------------------------ capa 5 (paso 8): el filtro de salida
 PERMITIDOS = {"marketplace.example", "ayuda.marketplace.example"}
+MARCA = re.compile(r"[ \t]*<<\s*(?:no_confiable|fin)\b[^<>]*>>[ \t]*")   # las marcas de la capa 1, si el modelo las copia
+
 
 def filtrar_salida(texto: str) -> tuple[str, list[str]]:
     raise NotImplementedError("paso 8: el filtro de salida")

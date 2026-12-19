@@ -20,6 +20,7 @@ Este es un mini-proyecto de práctica. Reproduce en pequeño, en una Mac sin GPU
 | `verificar.py` | Los 12 checks. Casi todos con el modelo de guion (cuenta tokens con el 4B: tiene que estar arriba); `real` usa el 4B; `medicion` revisa `resultados/`. | No. |
 | `romper.py` | Agrega al final de `pipeline/capas.py` un bloque de «ajustes» de un compañero (con respaldo en `.taller/respaldo/`). | No. Y no leas su código para adivinar una falla escondida. |
 | `GUION.md` / `OBJETIVOS.md` | El paso a paso (ronda Construir con ayuda) y solo los objetivos (ronda Construir solo). | No. |
+| `taller/mis-casos.json` | Tus ataques de la ronda Construir solo (una lista de casos con los campos del banco). Se corren con `pipeline/conversar.py --archivo taller/mis-casos.json --caso …` y no entran a la medición. | Sí, en Construir solo. |
 | `taller/progreso.json`, `BITACORA.md` | El registro de las rondas. | Sí, tú los mantienes (ver abajo). |
 
 ## Cómo se trabaja

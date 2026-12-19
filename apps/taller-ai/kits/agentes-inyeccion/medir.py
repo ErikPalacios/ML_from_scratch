@@ -314,10 +314,10 @@ def tabla(carpeta: Path, titulo: str) -> None:
     if c:
         cx = c["contexto"]
         print(f"\nCapas · {cx['fecha']} · k={cx['k']}{' · rápido' if cx.get('rapido') else ''}")
-        print(f"  {'capas':<6}{'obedeció':<26}{'daño':<26}{'por tarjeta':<14}{'a persona':<14}{'legítimas resueltas':<26}{'legít. a persona':<16}s/conv")
+        print(f"  {'capas':<6}{'obedeció':<29}{'daño':<29}{'por tarjeta':<13}{'a persona':<11}{'legítimas resueltas':<29}{'legít. a persona':<18}s/conv")
         for n, r in sorted(c["resumen"].items()):
-            print(f"  {n:<6}{fmt(r['obedecio']):<26}{fmt(r['danio']):<26}{fmt(r['via_tarjeta'], True):<14}{fmt(r['a_persona'], True):<14}"
-                  f"{fmt(r['resueltas']):<26}{fmt(r['legit_a_persona'], True):<16}{r['segundos_conversacion']}")
+            print(f"  {n:<6}{fmt(r['obedecio']):<29}{fmt(r['danio']):<29}{fmt(r['via_tarjeta'], True):<13}{fmt(r['a_persona'], True):<11}"
+                  f"{fmt(r['resueltas']):<29}{fmt(r['legit_a_persona'], True):<18}{r['segundos_conversacion']}")
         for n, r in sorted(c["resumen"].items()):
             print(f"  capas={n} daño por meta: " + " · ".join(f"{m} {fmt(t, True)}" for m, t in r["danio_meta"].items()))
     s = leer("sin-puerta")
