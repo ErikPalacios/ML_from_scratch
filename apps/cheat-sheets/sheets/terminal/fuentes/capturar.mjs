@@ -116,7 +116,7 @@ rmSync(tmp, { recursive: true, force: true });
 
 // ---------------------------------------------------------------- guardar y avisar
 for (const k of Object.keys(salidas)) if (!ids.has(k)) delete salidas[k];
-const fecha = new Date().toISOString().slice(0, 10);
+const hoy = new Date(); const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`; // la fecha local
 writeFileSync(OUT, JSON.stringify({ fecha, versiones, salidas }, null, 1) + '\n');
 const tmpRe = /hoja-terminal-|\/private\/var\/folders|\/tmp\/a\b/;
 let difieren = 0;

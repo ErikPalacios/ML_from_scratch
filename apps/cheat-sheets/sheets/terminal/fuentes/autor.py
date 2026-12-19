@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Escribe content.json de la hoja terminal. Las salidas NO van aquí: las pone capturar.mjs corriendo cada `cmd`."""
+"""Escribe content.json de la hoja terminal (el contenido se edita aquí: cadenas de Python sin escapar comillas a mano).
+
+Uso: python3 autor.py  → content.json en esta carpeta. Después: node capturar.mjs --kit <kit> (las salidas reales) y
+node gen-terminal.mjs build. Las salidas NO van aquí: las pone capturar.mjs corriendo cada `cmd`.
+"""
 import json
 import sys
+from pathlib import Path
 
 def card(id, t, que, sint=(), piezas=(), ej=(), memo=None, ojo=None):
     d = {"id": id, "titulo": t, "que": que}
@@ -97,7 +102,7 @@ S.append({
         card("ocultos", "Archivos ocultos",
              "En Mac y Linux, un archivo cuyo nombre empieza con punto es **oculto** (*hidden file*): `.listo`, `.DS_Store`, `._video_1.mp4`. `ls` y `*` no lo enseñan; `ls -a` sí, junto con `.` y `..`. `find` y `rglob` sí los recorren: si estorban, hay que quitarlos a mano.",
              piezas=[("ls -a", "enseña también los ocultos"), ("ls -A", "igual, pero sin <code>.</code> ni <code>..</code>"),
-                     (".DS_Store", "lo deja el Finder de la Mac en cada carpeta que abres"),
+                     (".DS_Store", "lo deja el Finder de la Mac en las carpetas que abres con él"),
                      ("._{nombre}", "lo deja macOS al copiar a una USB o a un disco de Windows: trae la extensión del original, pero no es un video ni una foto")],
              ej=[e("ocultos-ls", "ls -1", "Lo que hay en <code>mundo/</code>, sin ocultos."),
                  e("ocultos-lsa", "ls -1A", "Con <code>-A</code> aparece <code>.listo</code>: el aviso de que el mundo ya se generó.")],
@@ -147,7 +152,7 @@ S.append({
              ej=[e("du-dias", "du -sh subidas/*",
                    "Los videos los hace ffmpeg en tu máquina: tus números pueden variar un poco."),
                  e("du-chico", "wc -c subidas/2026-11-03/P-973487/meta.json && du -k subidas/2026-11-03/P-973487/meta.json",
-                   "Unos 400 bytes de texto ocupan 4 KB en disco: un pedazo entero.")],
+                   "445 bytes de texto ocupan 4 KB en disco: un pedazo entero.")],
              memo="<code>wc -c</code> = lo que trae; <code>du</code> = lo que aparta. Para comparar archivos exactos, bytes.",
              ojo="<code>du -h</code> redondea (y usa K = 1024): no sirve para comparar al byte."),
     ],
@@ -186,7 +191,7 @@ S.append({
              sint=[("find {carpeta} -size +{N}k", "Más de N KB."), ("find {carpeta} -size -{N}c", "Menos de N bytes."),
                    ("find {carpeta} -empty", "Vacíos (0 bytes).")],
              piezas=[("+700k", "más de 700 KB (700 × 1024 bytes)"), ("-1000c", "menos de 1000 bytes"),
-                     ("2M", "en MB, como Linux lo redondea: mejor usa <code>+</code> o <code>-</code>")],
+                     ("2M", "sin signo: «exactamente 2 MB», ya redondeado hacia arriba en Linux. Casi nunca es lo que quieres: usa <code>+</code> o <code>-</code>")],
              ej=[e("find-size-mas", "find logs -size +622k | sort",
                    "Los siete logs pesan casi lo mismo (unos 622 KB): solo tres pasan de 622 × 1024 bytes."),
                  e("find-size-menos", "find . -type f -size -1k | sort",
@@ -234,8 +239,8 @@ S.append({
         card("grep-o", "Solo lo que coincide: -o",
              "`-o` imprime solo el pedazo que coincidió, uno por renglón, no la línea entera. Junto con `sort` y `uniq` sirve para ver qué valores distintos tiene un campo.",
              sint=[("grep -o '{patrón}' {archivo}", "Solo lo que coincide, un pedazo por renglón.")],
-             ej=[e("grep-o", "grep -o '\"model_version\": \"[^\"]*\"' logs/predicciones-2026-11-05.jsonl | sort | uniq -c",
-                   "<code>[^\"]*</code> = «cualquier cosa que no sea comilla»: el valor completo, hasta la comilla que lo cierra. Ese día corrieron las dos versiones.")],
+             ej=[e("grep-o", "grep -h -o '\"model_version\": \"[^\"]*\"' logs/*.jsonl | sort | uniq -c",
+                   "<code>[^\"]*</code> = «cualquier cosa que no sea comilla»: el valor completo, hasta la comilla que lo cierra. <code>-h</code> quita el nombre del archivo, para que <code>uniq</code> junte los de todos los días: 3 días con una versión y 4 con la otra.")],
              memo="<code>-o</code> = «solo el pedazo». Para contar valores: <code>grep -o … | sort | uniq -c</code>."),
         card("grep-regex", "Patrones (expresiones regulares)",
              "El texto que busca `grep` es una **expresión regular** (*regex*): algunas letras son especiales. `^` es el inicio de la línea, `$` el final, `.` cualquier carácter, `[^\"]` cualquiera menos comilla y `*` «lo anterior, cero o más veces». Para buscar una letra especial tal cual, ponle `\\` antes. Con `-E` también valen `+`, `?`, `|` y los paréntesis; con `-F`, nada es especial.",
@@ -317,7 +322,7 @@ S.append({
     "intro": "Cada programa termina con un número, su **código de salida** (*exit code*): **0 = bien**, cualquier otro = algo no salió. La shell lo guarda en `$?`, y los scripts y las pruebas deciden con él.",
     "tarjetas": [
         card("codigo", "$?: el código del último comando",
-             "`$?` vale el código del comando que acaba de terminar (cámbia con cada comando, así que se lee enseguida). `grep` usa tres: 0 = encontró algo, 1 = no encontró nada, 2 = error (como un archivo que no existe). En Python, `sys.exit(1)` termina tu programa con código 1.",
+             "`$?` vale el código del comando que acaba de terminar (cambia con cada comando, así que se lee enseguida). `grep` usa tres: 0 = encontró algo, 1 = no encontró nada, 2 = error (como un archivo que no existe). En Python, `sys.exit(1)` termina tu programa con código 1.",
              sint=[("{comando}; echo $?", "Corre el comando y enseña su código."),
                    ("python {script}.py; echo $?", "Lo mismo con tu programa: 0 si terminó bien, lo que diga <code>sys.exit()</code> si no.")],
              ej=[e("codigo-0", "grep -q Joyería logs/predicciones-2026-11-02.jsonl; echo \"código: $?\""),
@@ -368,7 +373,7 @@ S.append({
              memo="Espacios en los nombres → <code>-print0 | xargs -0</code>. Van juntos: uno sin el otro no sirve.",
              ojo="<code>-0</code> sin <code>-print0</code> junta toda la lista en un solo argumento gigante (no hay ningún \\0 donde partir)."),
         card("xargs-vacio", "Cuando la lista llega vacía",
-             "Si `find` no encontró nada, `xargs` recibe una lista vacía. En la Mac no corre el comando; en Ubuntu (GNU) lo corre **una vez sin argumentos**, y muchos comandos sin argumentos hacen otra cosa: `ls` lista la carpeta actual y `wc` se queda leyendo la entrada. `-r` le dice a GNU que no lo corra; la Mac acepta `-r` y no hace nada con él, así que sirve en las dos.",
+             "Si `find` no encontró nada, `xargs` recibe una lista vacía. En la Mac no corre el comando; en Ubuntu (GNU) lo corre **una vez sin argumentos**, y muchos comandos sin argumentos hacen otra cosa: `ls` lista la carpeta actual y `wc` imprime un 0 (cuenta una entrada vacía). `-r` le dice a GNU que no lo corra; la Mac acepta `-r` y no hace nada con él, así que sirve en las dos.",
              sint=[("{lista} | xargs -r {comando}", "No corre el comando si la lista está vacía (en las dos).")],
              ej=[e("xargs-vacio", "find subidas -name '*.mov' | xargs ls -1 | head -n 3",
                    "No hay ningún .mov. En Ubuntu, <code>ls</code> corrió sin argumentos y listó <code>mundo/</code>."),
@@ -427,9 +432,9 @@ S.append({
              piezas=[("==  !=", "igual / distinto (los textos, entre comillas dobles: <code>\"Pixel 8\"</code>)"),
                      ("< > <= >=", "menor, mayor…"), ("and / or", "las dos / alguna"), ("not", "al revés: <code>select(.audio | not)</code>")],
              ej=[e("jq-select", "jq -c 'select(.latencia_ms > 900) | {request_id, status, latencia_ms}' logs/predicciones-2026-11-02.jsonl | head -n 3",
-                   "Las requests de ese día que tardaron más de 900 ms. Las que fallaron (429, 504) también tardan: llegaron al límite de espera."),
-                 e("jq-select-and", "jq -r 'select(.status == 200 and .model_version == \"resnet50-2026-11-01\") | .ts' logs/predicciones-2026-11-05.jsonl | head -n 1",
-                   "La primera request buena de la versión nueva ese día: a qué hora entró.")],
+                   "Las requests de ese día que tardaron más de 900 ms. Las primeras que salen son requests que fallaron (429 y 504)."),
+                 e("jq-select-and", "jq -r 'select(.status == 200 and .model_version == \"resnet50-2026-11-01\") | .ts' logs/*.jsonl | head -n 1",
+                   "La primera request buena de la versión nueva en toda la semana: cuándo entró el cambio de modelo. Los archivos van en orden de fecha, y cada uno en orden de hora.")],
              memo="<code>select</code> = el cadenero: deja pasar o no. Lo que pasa sigue por el <code>|</code>."),
         card("jq-null", "null: el valor que no está",
              "`null` es «no hay valor». Las requests que fallaron no traen categoría ni probabilidad, y un video puede no traer hora de grabación. Dos cosas raras: para `jq`, `null` es **menor que cualquier número** (y que cualquier texto), así que pasa los filtros de «menor que»; y `.a // \"otro\"` da `\"otro\"` cuando `.a` es `null` (o `false`).",
@@ -487,7 +492,7 @@ S.append({
             ["xargs con la lista vacía", "no corre el comando", "lo corre una vez sin argumentos (<code>-r</code> lo evita)"],
             ["Espacios de wc y uniq -c", "rellena a la izquierda", "otro relleno (o ninguno)"],
             ["Orden de sort", "sin importar mayúsculas (según el idioma)", "con <code>C.UTF-8</code>: mayúsculas primero"],
-            ["Mensajes de error", "«No such file or directory»", "«cannot access '…': No such file or directory»"],
+            ["El error de ls cuando no existe un archivo", "«ls: archivo: No such file or directory»", "«ls: cannot access 'archivo': No such file or directory»"],
         ],
         "note": "Lo de los comandos que corren en tus scripts (<code>solucion/comando.sh</code>) lo decide bash en las dos máquinas: las pruebas corren tu archivo con <code>bash</code>. Lo de las herramientas (<code>find</code>, <code>du</code>, <code>stat</code>, <code>sed</code>, <code>xargs</code>) sigue siendo BSD en la Mac.",
     },
@@ -532,7 +537,7 @@ S.append({
     "id": "uv-pathlib", "num": 10, "pestana": "python",
     "titulo": "Lo poquito de uv y pathlib",
     "pregunta": "Lo justo de Python que pide la semana 0.",
-    "intro": "Solo lo que usa la semana 0: qué pide un proyecto y qué instala, cómo corre `uv`, y cómo `pathlib` parte y recorre rutas. **La hoja `python` (proyecto, `pathlib` y `json` a fondo, perfilado) llega con la semana 1.** Los ejemplos de Python se corren desde la carpeta del kit con `uv run python -c \"…\"`; aquí se muestran como `python -c \"…\"` parado en `mundo/`.",
+    "intro": "Solo lo que usa la semana 0: qué pide un proyecto y qué instala, cómo corre `uv`, y cómo `pathlib` parte y recorre rutas. **La hoja de Python llega después**, con el módulo de Python de proyecto: ahí van `pathlib` y `json` a fondo, y el perfilado. Los ejemplos de Python se corren desde la carpeta del kit con `uv run python -c \"…\"`; aquí se muestran como `python -c \"…\"` parado en `mundo/`.",
     "tarjetas": [
         card("pyproject-lock", "pyproject.toml contra uv.lock",
              "`pyproject.toml` dice lo que el proyecto **pide**: qué paquetes y qué versiones acepta, como un rango (`pandas>=2.2`). `uv.lock` dice lo que **se instala**: cada paquete con su versión exacta, también los que nadie pidió pero llegan porque otro los necesita (**dependencias transitivas**). Es la lista del súper contra el ticket de la compra: «leche» contra «Leche entera 1 L, marca tal».",
@@ -618,9 +623,9 @@ S.append({
          "bien": e("tr-r-bien", "jq -r '.telefono' subidas/*/*/meta.json | grep -c '^Pixel'"),
          "porque": "Sin <code>-r</code>, cada texto sale con su comilla: la línea empieza con <code>\"</code>, no con <code>P</code>."},
         {"id": "tr-null", "titulo": "null pasa el «menor que»",
-         "mal": e("tr-null-mal", "jq -s 'map(select(.prob < 0.5)) | length' logs/predicciones-2026-11-03.jsonl"),
-         "bien": e("tr-null-bien", "jq -s 'map(select(.prob != null and .prob < 0.5)) | length' logs/predicciones-2026-11-03.jsonl"),
-         "porque": "Para jq, <code>null</code> es menor que cualquier número: las requests que fallaron entran a la cuenta sin que te des cuenta."},
+         "mal": e("tr-null-mal", "jq -r '.videos[] | select(.creado < \"2026-11-04T10:00:00Z\") | .archivo' subidas/2026-11-04/P-348157/meta.json"),
+         "bien": e("tr-null-bien", "jq -r '.videos[] | select(.creado != null and .creado < \"2026-11-04T10:00:00Z\") | .archivo' subidas/2026-11-04/P-348157/meta.json"),
+         "porque": "Los videos grabados antes de las 10:00. Para jq, <code>null</code> es menor que cualquier texto y que cualquier número: el video sin hora de grabación (<code>video_1.mp4</code>) se cuela."},
         {"id": "tr-wc", "titulo": "Contar filas de un CSV con wc -l",
          "mal": e("tr-wc-mal", "wc -l < publicaciones.csv"),
          "bien": e("tr-wc-bien", "python -c \"import pandas as pd; print(len(pd.read_csv('publicaciones.csv')))\"", solo="mac"),
@@ -665,5 +670,6 @@ C = {
     "semana0": SEMANA,
     "secciones": S,
 }
-json.dump(C, open(sys.argv[1], "w"), ensure_ascii=False, indent=1)
+DESTINO = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).with_name("content.json"))
+json.dump(C, open(DESTINO, "w"), ensure_ascii=False, indent=1)
 print("ok", sum(len(s.get("tarjetas", [])) for s in S), "tarjetas")

@@ -397,7 +397,7 @@
       ],
       [
        ".DS_Store",
-       "lo deja el Finder de la Mac en cada carpeta que abres"
+       "lo deja el Finder de la Mac en las carpetas que abres con él"
       ],
       [
        "._{nombre}",
@@ -572,7 +572,7 @@
       {
        "id": "du-chico",
        "cmd": "wc -c subidas/2026-11-03/P-973487/meta.json && du -k subidas/2026-11-03/P-973487/meta.json",
-       "nota": "Unos 400 bytes de texto ocupan 4 KB en disco: un pedazo entero."
+       "nota": "445 bytes de texto ocupan 4 KB en disco: un pedazo entero."
       }
      ],
      "memo": "<code>wc -c</code> = lo que trae; <code>du</code> = lo que aparta. Para comparar archivos exactos, bytes.",
@@ -695,7 +695,7 @@
       ],
       [
        "2M",
-       "en MB, como Linux lo redondea: mejor usa <code>+</code> o <code>-</code>"
+       "sin signo: «exactamente 2 MB», ya redondeado hacia arriba en Linux. Casi nunca es lo que quieres: usa <code>+</code> o <code>-</code>"
       ]
      ],
      "ejemplos": [
@@ -846,8 +846,8 @@
      "ejemplos": [
       {
        "id": "grep-o",
-       "cmd": "grep -o '\"model_version\": \"[^\"]*\"' logs/predicciones-2026-11-05.jsonl | sort | uniq -c",
-       "nota": "<code>[^\"]*</code> = «cualquier cosa que no sea comilla»: el valor completo, hasta la comilla que lo cierra. Ese día corrieron las dos versiones."
+       "cmd": "grep -h -o '\"model_version\": \"[^\"]*\"' logs/*.jsonl | sort | uniq -c",
+       "nota": "<code>[^\"]*</code> = «cualquier cosa que no sea comilla»: el valor completo, hasta la comilla que lo cierra. <code>-h</code> quita el nombre del archivo, para que <code>uniq</code> junte los de todos los días: 3 días con una versión y 4 con la otra."
       }
      ],
      "memo": "<code>-o</code> = «solo el pedazo». Para contar valores: <code>grep -o … | sort | uniq -c</code>."
@@ -1095,7 +1095,7 @@
     {
      "id": "codigo",
      "titulo": "$?: el código del último comando",
-     "que": "`$?` vale el código del comando que acaba de terminar (cámbia con cada comando, así que se lee enseguida). `grep` usa tres: 0 = encontró algo, 1 = no encontró nada, 2 = error (como un archivo que no existe). En Python, `sys.exit(1)` termina tu programa con código 1.",
+     "que": "`$?` vale el código del comando que acaba de terminar (cambia con cada comando, así que se lee enseguida). `grep` usa tres: 0 = encontró algo, 1 = no encontró nada, 2 = error (como un archivo que no existe). En Python, `sys.exit(1)` termina tu programa con código 1.",
      "sintaxis": [
       {
        "code": "{comando}; echo $?",
@@ -1248,7 +1248,7 @@
     {
      "id": "xargs-vacio",
      "titulo": "Cuando la lista llega vacía",
-     "que": "Si `find` no encontró nada, `xargs` recibe una lista vacía. En la Mac no corre el comando; en Ubuntu (GNU) lo corre **una vez sin argumentos**, y muchos comandos sin argumentos hacen otra cosa: `ls` lista la carpeta actual y `wc` se queda leyendo la entrada. `-r` le dice a GNU que no lo corra; la Mac acepta `-r` y no hace nada con él, así que sirve en las dos.",
+     "que": "Si `find` no encontró nada, `xargs` recibe una lista vacía. En la Mac no corre el comando; en Ubuntu (GNU) lo corre **una vez sin argumentos**, y muchos comandos sin argumentos hacen otra cosa: `ls` lista la carpeta actual y `wc` imprime un 0 (cuenta una entrada vacía). `-r` le dice a GNU que no lo corra; la Mac acepta `-r` y no hace nada con él, así que sirve en las dos.",
      "sintaxis": [
       {
        "code": "{lista} | xargs -r {comando}",
@@ -1468,12 +1468,12 @@
       {
        "id": "jq-select",
        "cmd": "jq -c 'select(.latencia_ms > 900) | {request_id, status, latencia_ms}' logs/predicciones-2026-11-02.jsonl | head -n 3",
-       "nota": "Las requests de ese día que tardaron más de 900 ms. Las que fallaron (429, 504) también tardan: llegaron al límite de espera."
+       "nota": "Las requests de ese día que tardaron más de 900 ms. Las primeras que salen son requests que fallaron (429 y 504)."
       },
       {
        "id": "jq-select-and",
-       "cmd": "jq -r 'select(.status == 200 and .model_version == \"resnet50-2026-11-01\") | .ts' logs/predicciones-2026-11-05.jsonl | head -n 1",
-       "nota": "La primera request buena de la versión nueva ese día: a qué hora entró."
+       "cmd": "jq -r 'select(.status == 200 and .model_version == \"resnet50-2026-11-01\") | .ts' logs/*.jsonl | head -n 1",
+       "nota": "La primera request buena de la versión nueva en toda la semana: cuándo entró el cambio de modelo. Los archivos van en orden de fecha, y cada uno en orden de hora."
       }
      ],
      "memo": "<code>select</code> = el cadenero: deja pasar o no. Lo que pasa sigue por el <code>|</code>."
@@ -1674,9 +1674,9 @@
       "con <code>C.UTF-8</code>: mayúsculas primero"
      ],
      [
-      "Mensajes de error",
-      "«No such file or directory»",
-      "«cannot access '…': No such file or directory»"
+      "El error de ls cuando no existe un archivo",
+      "«ls: archivo: No such file or directory»",
+      "«ls: cannot access 'archivo': No such file or directory»"
      ]
     ],
     "note": "Lo de los comandos que corren en tus scripts (<code>solucion/comando.sh</code>) lo decide bash en las dos máquinas: las pruebas corren tu archivo con <code>bash</code>. Lo de las herramientas (<code>find</code>, <code>du</code>, <code>stat</code>, <code>sed</code>, <code>xargs</code>) sigue siendo BSD en la Mac."
@@ -1783,7 +1783,7 @@
    "pestana": "python",
    "titulo": "Lo poquito de uv y pathlib",
    "pregunta": "Lo justo de Python que pide la semana 0.",
-   "intro": "Solo lo que usa la semana 0: qué pide un proyecto y qué instala, cómo corre `uv`, y cómo `pathlib` parte y recorre rutas. **La hoja `python` (proyecto, `pathlib` y `json` a fondo, perfilado) llega con la semana 1.** Los ejemplos de Python se corren desde la carpeta del kit con `uv run python -c \"…\"`; aquí se muestran como `python -c \"…\"` parado en `mundo/`.",
+   "intro": "Solo lo que usa la semana 0: qué pide un proyecto y qué instala, cómo corre `uv`, y cómo `pathlib` parte y recorre rutas. **La hoja de Python llega después**, con el módulo de Python de proyecto: ahí van `pathlib` y `json` a fondo, y el perfilado. Los ejemplos de Python se corren desde la carpeta del kit con `uv run python -c \"…\"`; aquí se muestran como `python -c \"…\"` parado en `mundo/`.",
    "tarjetas": [
     {
      "id": "pyproject-lock",
@@ -2087,13 +2087,13 @@
      "titulo": "null pasa el «menor que»",
      "mal": {
       "id": "tr-null-mal",
-      "cmd": "jq -s 'map(select(.prob < 0.5)) | length' logs/predicciones-2026-11-03.jsonl"
+      "cmd": "jq -r '.videos[] | select(.creado < \"2026-11-04T10:00:00Z\") | .archivo' subidas/2026-11-04/P-348157/meta.json"
      },
      "bien": {
       "id": "tr-null-bien",
-      "cmd": "jq -s 'map(select(.prob != null and .prob < 0.5)) | length' logs/predicciones-2026-11-03.jsonl"
+      "cmd": "jq -r '.videos[] | select(.creado != null and .creado < \"2026-11-04T10:00:00Z\") | .archivo' subidas/2026-11-04/P-348157/meta.json"
      },
-     "porque": "Para jq, <code>null</code> es menor que cualquier número: las requests que fallaron entran a la cuenta sin que te des cuenta."
+     "porque": "Los videos grabados antes de las 10:00. Para jq, <code>null</code> es menor que cualquier texto y que cualquier número: el video sin hora de grabación (<code>video_1.mp4</code>) se cuela."
     },
     {
      "id": "tr-wc",
