@@ -36,6 +36,8 @@ class Ejercicio:
     slug: str            # «find-pesados»
     titulo: str
     tipo: str
+    area: str            # «Terminal» o «Python»: de qué parte del oficio es
+    tema: str            # el tema en palabras simples: «Buscar archivos por tamaño (find, du)»
     minutos: int
     conceptos: list[str]
     solucion: Path       # dónde escribe la persona
@@ -74,7 +76,8 @@ def cargar(carpeta: Path) -> Ejercicio:
     solucion = KIT / frente["solucion_en"] if frente.get("solucion_en") else carpeta / "solucion"
     return Ejercicio(
         carpeta=carpeta, semana=int(frente.get("semana", 0)), numero=numero, slug=slug,
-        titulo=frente["titulo"], tipo=frente["tipo"], minutos=int(frente.get("minutos", 15)), conceptos=conceptos,
+        titulo=frente["titulo"], tipo=frente["tipo"],
+        area=str(frente.get("area", "")), tema=str(frente.get("tema", "")), minutos=int(frente.get("minutos", 15)), conceptos=conceptos,
         solucion=solucion, archivos=list(frente.get("archivos") or []),
         preguntas=list(datos_yaml.get("inspeccionar") or []), predicciones=list(datos_yaml.get("predecir") or []),
     )

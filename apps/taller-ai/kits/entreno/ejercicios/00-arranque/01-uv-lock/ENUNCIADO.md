@@ -1,6 +1,8 @@
 ---
 titulo: Lo que pides y lo que instalas
 tipo: inspecciona
+area: Python
+tema: "Dependencias con uv: qué pides y qué se instala"
 semana: 0
 minutos: 10
 ---

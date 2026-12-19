@@ -1,6 +1,8 @@
 ---
 titulo: Todos los videos de una carpeta
 tipo: escribe
+area: Python
+tema: "Recorrer carpetas con pathlib"
 semana: 0
 minutos: 15
 archivos: [videos.py]

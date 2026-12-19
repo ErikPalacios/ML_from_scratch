@@ -1,6 +1,8 @@
 ---
 titulo: "ver v0: mira cualquier archivo en un segundo"
 tipo: reto
+area: Python
+tema: "Tu primera herramienta de terminal"
 semana: 0
 minutos: 45
 solucion_en: ver

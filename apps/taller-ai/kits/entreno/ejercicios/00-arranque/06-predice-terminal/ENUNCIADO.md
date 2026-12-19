@@ -1,6 +1,8 @@
 ---
 titulo: Adivina antes de correr
 tipo: predice
+area: Terminal
+tema: "Pipes y comandos básicos"
 semana: 0
 minutos: 10
 ---

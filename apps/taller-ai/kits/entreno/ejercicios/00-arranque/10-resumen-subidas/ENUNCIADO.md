@@ -1,6 +1,8 @@
 ---
 titulo: El resumen de las subidas
 tipo: escribe
+area: Python
+tema: "JSON y diccionarios"
 semana: 0
 minutos: 20
 archivos: [resumen.py]

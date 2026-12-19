@@ -1,6 +1,8 @@
 ---
 titulo: Un CSV visto a ojo
 tipo: inspecciona
+area: Terminal
+tema: "Mirar un archivo de datos sin abrirlo (head, wc)"
 semana: 0
 minutos: 10
 ---

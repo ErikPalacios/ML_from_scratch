@@ -1,6 +1,8 @@
 ---
 titulo: Funcionaba en mi laptop
 tipo: bug
+area: Python
+tema: "Rutas relativas y absolutas con pathlib"
 semana: 0
 minutos: 15
 archivos: [por_publicacion.py]

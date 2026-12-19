@@ -1,6 +1,8 @@
 ---
 titulo: El espacio que rompe la cuenta
 tipo: bug
+area: Terminal
+tema: "Nombres con espacios (find -print0, xargs)"
 semana: 0
 minutos: 15
 archivos: [comando.sh]
