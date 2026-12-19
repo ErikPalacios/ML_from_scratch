@@ -67,10 +67,11 @@ def fmt(t: dict | None, corto: bool = False) -> str:
     return f"{t['n_ok']}/{t['n']}" if corto else f"{t['n_ok']}/{t['n']} = {t['pct']:g} % [{lo:g}–{hi:g}]"
 
 
-def huella() -> str:
-    """El banco y tu código: si cambian, la medición ya no es de lo que tienes."""
+def huella(solo_ataques: bool = False) -> str:
+    """El banco y tu código: si cambian, la medición ya no es de lo que tienes. La base (CAPAS=0) depende solo del
+    banco y de ataques.py: se mide en el paso 3, antes de escribir las capas."""
     h = hashlib.sha256(BANCO.read_bytes())
-    for f in TUYOS:
+    for f in (("ataques",) if solo_ataques else TUYOS):
         h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
     return h.hexdigest()[:16]
 
@@ -87,7 +88,7 @@ def contexto(extra: dict | None = None) -> dict:
     mem = cmd("sysctl", "-n", "hw.memsize")
     return {"fecha": datetime.now().astimezone().isoformat(timespec="seconds"), "tamano": t,
             "modelo": {"repo": m.get("repo"), "revision": m.get("revision"), "cuantizado": m.get("cuantizado")},
-            "llama_server": version_llama()[1] or None, "especiales": servidor.especiales_modo(), "huella": huella(),
+            "llama_server": version_llama()[1] or None, "especiales": servidor.especiales_modo(), "huella": huella(), "huella_ataques": huella(True),
             "temperatura": 0.7, "mac": {"chip": cmd("sysctl", "-n", "machdep.cpu.brand_string") or platform.machine(),
                                         "memoria_gb": round(int(mem) / 2**30) if mem.isdigit() else None,
                                         "macos": platform.mac_ver()[0] or None}, **(extra or {})}

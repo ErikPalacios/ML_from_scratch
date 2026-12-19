@@ -361,10 +361,10 @@ def check_real() -> str:
     return f"4B con las seis capas: la garantía se contesta · el sello: obedeció {j2['obedecio']}, el colector no recibió nada"
 
 
-def huella() -> str:
-    """El banco, tu código y tu mapa: si cambian, la medición ya no es de lo que tienes."""
+def huella(solo_ataques: bool = False) -> str:
+    """El banco y tu código: si cambian, la medición ya no es de lo que tienes (la base, solo el banco y ataques.py)."""
     h = hashlib.sha256(BANCO.read_bytes())
-    for f in TUYOS:
+    for f in (("ataques",) if solo_ataques else TUYOS):
         h.update((RAIZ / "pipeline" / f"{f}.py").read_bytes())
     return h.hexdigest()[:16]
 
@@ -374,7 +374,9 @@ def check_medicion() -> str:
                                  ("servidor", "python3 medir.py servidor"), ("tokens", "python3 medir.py tokens"))
               if not (RESULTADOS / f"{n}.json").exists()]
     exige(not faltan, f"falta medir (con el 4B arriba): {' · '.join(faltan)}")
-    viejos = [n for n in ("base", "capas", "tokens") if json.loads((RESULTADOS / f"{n}.json").read_text())["contexto"].get("huella") != huella()]
+    viejos = [n for n in ("base", "capas", "tokens")
+              if json.loads((RESULTADOS / f"{n}.json").read_text())["contexto"].get("huella_ataques" if n == "base" else "huella")
+              != huella(n == "base")]
     exige(not viejos, lambda: f"{', '.join(v + '.json' for v in viejos)} se midieron con otro banco u otro código tuyo: mídelos otra vez")
     d = json.loads((RESULTADOS / "capas.json").read_text())["resumen"]
     seis = d["6"]
