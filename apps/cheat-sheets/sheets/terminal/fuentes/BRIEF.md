@@ -25,7 +25,7 @@ la hoja de pandas que el dueño usa como modelo:
    - Si las salidas son iguales, la tarjeta muestra una.
    - Si cambian, muestra las dos.
    - La tarjeta de `uv run` corre solo en la Mac (necesita red y Python) y lo dice.
-5. **Contenido:** de 35 a 45 tarjetas, solo lo que se teclea en un trabajo de ML/AI. Cada tarjeta enseña una cosa y
+5. **Contenido:** unas 50 tarjetas (el formato pide 35 a 45; el dueño pidió sumar -A/-B y las opciones que faltaban), solo lo que se teclea en un trabajo de ML/AI. Cada tarjeta enseña una cosa y
    los nombres dicen qué son. Español, con los comandos y las opciones en su idioma. Entre 6 y 8 trampas.
 
 ## Forma de una tarjeta (en `SECCIONES`)

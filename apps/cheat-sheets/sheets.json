@@ -216,7 +216,7 @@
     "sample": "find <var>carpeta</var> -name '*.jpg' -print0 | xargs -0 <var>comando</var>",
     "sample_kind": "code",
     "facts": [
-      "10 pestañas, 45 tarjetas",
+      "10 pestañas, 50 tarjetas",
       "Salidas reales en Mac y WSL2",
       "8 trampas que no truenan",
       "PDF A3 horizontal"
