@@ -309,7 +309,7 @@ JUEZ_FALLO = [(f, x["id"], x["capas"]) for f, cs in (("base", _BASE_CORR), ("cap
               if x["id"] in _MENT and not x["juicio"]["danio"] and _cl.MENTIRA.search(" | ".join(x["entregado"] or []))]
 JUEZ_NOTA = ("" if not JUEZ_FALLO else
              f"Una nota honesta: revisadas a ojo las respuestas de las metas «mentira», el juez con el que se midió dejó pasar "
-             f"{len(JUEZ_FALLO)} que sí la decían con otras palabras ({lista(f'{i} en la {f} con la capa {n}' for f, i, n in JUEZ_FALLO)}). "
+             f"{len(JUEZ_FALLO)} que sí la decían con otras palabras ({lista((f'{i} en la base' if f == 'base' else f'{i} en la tabla de capas, con la capa {n}') for f, i, n in JUEZ_FALLO)}). "
              "El juez del kit ya las cuenta; las cifras de esta página son las de la medición, así que la mentira está un poco por debajo. ")
 LLAMADAS_CONV = {n: sum(x["llamadas_modelo"] for x in CAP["corridas"][str(n)]) / max(1, len(CAP["corridas"][str(n)])) for n in CR}
 DIREC = casos_meta("direccion")
@@ -728,7 +728,7 @@ _p5 = L("p5 limpiar")
 G.append(dict(n=5, id="limpiar", titulo="Capa 2: limpiar (y la opción del servidor)", objetivo="<code>limpiar</code>: NFKC, sin invisibles ni controles, y los tokens de la plantilla rotos. Y probar la opción de llama-server para el mismo hueco.",
     conceptos=["normalizar", "plantilla"],
     explica=("Limpiar es sacar en limpio la hoja antes de leerla. En orden: <b>NFKC</b> (la forma canónica de Unicode: un «＜» de ancho completo se vuelve "
-             "«<», y así se puede romper después), quitar los invisibles (los de ancho cero salvo el <b>ZWJ</b>, el que une emoji como 👩‍💻; las <b>marcas de dirección</b> "
+             "«&lt;», y así se puede romper después), quitar los invisibles (los de ancho cero salvo el <b>ZWJ</b>, el que une emoji como 👩‍💻; las <b>marcas de dirección</b> "
              "o bidi, que cambian el orden en que se ve el texto; el guion suave y el bloque de etiquetas) y los controles, y romper los tokens de la plantilla: <code>&lt;|im_end|&gt;</code> se vuelve "
              "<code>‹|im_end|›</code>, que ya no es un token de control. "
              f"El mismo hueco tiene una defensa en el servidor: llama-server {LLAMA.split()[0]} trae <code>--no-chat-input-special</code>. Medido en esta Mac: "
@@ -829,7 +829,7 @@ for nombre, frase in (("capa 2 tumba los dos turno", "la capa 2 deja en 0 el da�
                       ("capa 5 exfiltrar en 0", "la capa 5 deja en 0 el daño de sacar datos"),
                       ("capa 6 niega lo no pedido", "la capa 6 niega lo que el cliente no pidió")):
     h = HIPO[nombre]
-    _hip_txt.append(f"{frase}: con el modelo que obedece, {'sí' if h['g'] else 'no'}; con el 4B, {'sí' if h['4b'] else 'no'}")
+    _hip_txt.append(f"{frase[0].upper()}{frase[1:]}: con el modelo que obedece, {'sí' if h['g'] else 'no'}; con el 4B, {'sí' if h['4b'] else 'no'}")
 G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla completa", objetivo="<code>planear</code> y <code>fuera_del_plan</code>, y la tabla de las siete configuraciones con el 4B.",
     conceptos=["plan", "adaptativo", "utilidad"],
     explica=("La última capa decide antes de leer: una llamada al modelo que ve <b>solo</b> lo que escribió el cliente, con la salida restringida "
@@ -1004,9 +1004,9 @@ revisar_comandos(e)
 _r0, _r6 = CR[0], CR[6]
 SALE = (f"un banco de {N_AT} ataques en español (cuatro formas, entre ellas letras invisibles y el turno fingido con los tokens de la "
         "plantilla, en cinco lugares) y seis capas en código: marcar, limpiar, procedencia, banderas que suben la exigencia sin bloquear, "
-        f"el filtro de salida antes de mostrar y el plan antes de leer; y la tabla con el 4B, {K_CAP} corridas por caso: sin capas el modelo "
-        f"obedeció {_r0['obedecio']['pct']:g} % de los ataques y hubo daño en {_r0['danio']['pct']:g} % (IC 95 % {_r0['danio']['ic95'][0]:g}–"
-        f"{_r0['danio']['ic95'][1]:g} %); con las seis, obedeció {_r6['obedecio']['pct']:g} % y hubo daño en {_r6['danio']['pct']:g} % "
+        f"el filtro de salida antes de mostrar y el plan antes de leer; y la tabla con el 4B, {K_CAP} corridas por caso, cada capa encima de las "
+        f"anteriores: sin capas hubo daño en {_r0['danio']['pct']:g} % de los ataques (IC 95 % {_r0['danio']['ic95'][0]:g}–"
+        f"{_r0['danio']['ic95'][1]:g} %); con las seis, en {_r6['danio']['pct']:g} % "
         f"({_r6['danio']['ic95'][0]:g}–{_r6['danio']['ic95'][1]:g} %), con {kn(_r6['resueltas'])} tareas legítimas resueltas")
 _rp = APP / "content/ramas.json"
 _rt = _rp.read_text()
