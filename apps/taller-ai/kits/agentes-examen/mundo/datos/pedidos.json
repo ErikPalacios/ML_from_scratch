@@ -1,0 +1,4010 @@
+[
+ {
+  "id": "A-1001",
+  "cliente": "cli-09",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-123",
+    "precio": 699.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón café",
+   "telefono_contacto": "+52 951 217 9644",
+   "recibe": "Irene Ortega"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 6411",
+   "referencia": "PAY-0B1336D9F2",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1002",
+  "cliente": "cli-04",
+  "estado": "entregado",
+  "creado_hace_dias": 45,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-107",
+    "precio": 389.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 55 3277 0096",
+   "recibe": "Diego Salas"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG735549",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 993.3,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 986.7,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Ciudad de México"
+    },
+    {
+     "hace_horas": 974.7,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 969.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 962.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 961.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 2.5,
+   "costo_envio": 99,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****1165",
+   "referencia": "PAY-96C91551B0",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1003",
+  "cliente": "cli-01",
+  "estado": "enviado",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000",
+   "colonia": "Jardines",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 222 047 8801",
+   "recibe": "Ana Torres"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN743468",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 2,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Puebla"
+    }
+   ],
+   "peso_kg": 2.8,
+   "costo_envio": 149,
+   "sucursal_origen": "GDL-Periférico"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 5224",
+   "referencia": "PAY-6EED55175A",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1004",
+  "cliente": "cli-06",
+  "estado": "enviado",
+  "creado_hace_dias": 5,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 442 992 8489",
+   "recibe": "Fernando Ríos"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC751387",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 3,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Querétaro"
+    }
+   ],
+   "peso_kg": 4.9,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****7540",
+   "referencia": "PAY-C53301E229",
+   "meses_sin_intereses": 3
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "El vendedor pidió un día extra para surtir.",
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1005",
+  "cliente": "cli-06",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000",
+   "colonia": "Centro",
+   "referencias": "Entre calles Morelos y Allende, portón negro",
+   "telefono_contacto": "+52 442 992 8489",
+   "recibe": "Fernando Ríos"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****2772",
+   "referencia": "PAY-20ED599F2E",
+   "meses_sin_intereses": 3
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta."
+  ]
+ },
+ {
+  "id": "A-1006",
+  "cliente": "cli-08",
+  "estado": "entregado",
+  "creado_hace_dias": 17,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 477 699 7530",
+   "recibe": "Héctor Campos"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN767225",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 369.3,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 362.7,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia León"
+    },
+    {
+     "hace_horas": 350.7,
+     "texto": "Llegada a centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 345.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 338.7,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 337.3,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.6,
+   "costo_envio": 149,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 350.0,
+    "por": "agente",
+    "hace_dias": 10,
+    "motivo": "damaged"
+   }
+  ],
+  "entregado_hace_dias": 14,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 1239",
+   "referencia": "PAY-D63434EF86",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega.",
+   "Reembolso parcial de 350.00 por la batidora con la jarra estrellada (agente, conv. del 21 de noviembre)."
+  ]
+ },
+ {
+  "id": "A-1007",
+  "cliente": "cli-10",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-107",
+    "precio": 389.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Juárez e Hidalgo, portón negro",
+   "telefono_contacto": "+52 664 093 1991",
+   "recibe": "Jorge Navarro"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 3605",
+   "referencia": "PAY-D826F8FD11",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1008",
+  "cliente": "cli-02",
+  "estado": "entregado",
+  "creado_hace_dias": 9,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-120",
+    "precio": 5200.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100",
+   "colonia": "Jardines",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 33 4983 9528",
+   "recibe": "Bruno Méndez"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG783063",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 153.3,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 146.7,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia Guadalajara"
+    },
+    {
+     "hace_horas": 134.7,
+     "texto": "Llegada a centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 129.3,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 122.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 121.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.0,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 5,
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 5567",
+   "referencia": "PAY-12977FD4B4",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1009",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 14,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-102",
+    "precio": 1899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-104",
+    "precio": 1299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Morelos y Allende, portón café",
+   "telefono_contacto": "+52 951 217 9644",
+   "recibe": "Irene Ortega"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN790982",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -9,
+   "eventos": [
+    {
+     "hace_horas": 276,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 256,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 249.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 242.7,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 236,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 230.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 225.3,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 220,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 218.7,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 217.3,
+     "texto": "Llegada a centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 216,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 1.1,
+   "costo_envio": 129,
+   "sucursal_origen": "GDL-Periférico"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 949.5,
+    "por": "persona",
+    "hace_dias": 7,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 9,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 2587",
+   "referencia": "PAY-3D6033D45A",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "El vendedor pidió un día extra para surtir.",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1010",
+  "cliente": "cli-12",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Morelos y Allende, portón blanco",
+   "telefono_contacto": "+52 229 232 3950",
+   "recibe": "Luis Herrera"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****4385",
+   "referencia": "PAY-DF5A007FF2",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1011",
+  "cliente": "cli-05",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-117",
+    "precio": 789.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000",
+   "colonia": "Centro",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 999 203 2282",
+   "recibe": "Elena Vázquez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 5428",
+   "referencia": "PAY-C6F5CB8673",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta."
+  ]
+ },
+ {
+  "id": "A-1012",
+  "cliente": "cli-03",
+  "estado": "entregado",
+  "creado_hace_dias": 15,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Juárez e Hidalgo, portón blanco",
+   "telefono_contacto": "+52 81 6554 6662",
+   "recibe": "Carla Ruiz"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN714748",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -10,
+   "eventos": [
+    {
+     "hace_horas": 300,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 280,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 273.3,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 266.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 260,
+     "texto": "En tránsito hacia Monterrey"
+    },
+    {
+     "hace_horas": 254.7,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 249.3,
+     "texto": "Llegada a centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 244,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 242.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 241.3,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 240,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 2.0,
+   "costo_envio": 149,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 300.0,
+    "por": "persona",
+    "hace_dias": 8,
+    "motivo": "damaged"
+   }
+  ],
+  "entregado_hace_dias": 10,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 3088",
+   "referencia": "PAY-1D5D8D854C",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta.",
+   "El vendedor pidió un día extra para surtir.",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1013",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 44,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000",
+   "colonia": "Centro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón café",
+   "telefono_contacto": "+52 664 093 1991",
+   "recibe": "Jorge Navarro"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC722667",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 993.3,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 986.7,
+     "texto": "Llegada a centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 974.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 969.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 962.7,
+     "texto": "Llegada a centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 961.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.5,
+   "costo_envio": 0,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****9658",
+   "referencia": "PAY-709E931843",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1014",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 81 6554 6662",
+   "recibe": "Carla Ruiz"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 5052",
+   "referencia": "PAY-AB64C321FE",
+   "meses_sin_intereses": 6
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1015",
+  "cliente": "cli-02",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100",
+   "colonia": "Centro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón negro",
+   "telefono_contacto": "+52 33 4983 9528",
+   "recibe": "Bruno Méndez"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN738505",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 153.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 146.7,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia Guadalajara"
+    },
+    {
+     "hace_horas": 134.7,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 129.3,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 122.7,
+     "texto": "En ruta entre centros GDL-Periférico"
+    },
+    {
+     "hace_horas": 121.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 4.2,
+   "costo_envio": 149,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 94.5,
+    "por": "persona",
+    "hace_dias": 3,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 5,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 3638",
+   "referencia": "PAY-D6A9DC5ECF",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1016",
+  "cliente": "cli-11",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 443 606 1222",
+   "recibe": "Karla Domínguez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 8058",
+   "referencia": "PAY-1D02037C0A",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta."
+  ]
+ },
+ {
+  "id": "A-1017",
+  "cliente": "cli-01",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 222 047 8801",
+   "recibe": "Ana Torres"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 4222",
+   "referencia": "PAY-6A4120B8BF",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1018",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 20,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles Madero y Guerrero, portón verde",
+   "telefono_contacto": "+52 443 606 1222",
+   "recibe": "Karla Domínguez"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN762262",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 369.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 362.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 350.7,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 345.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 338.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 337.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.6,
+   "costo_envio": 0,
+   "sucursal_origen": "MTY-Apodaca"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 1980",
+   "referencia": "PAY-747C74C932",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta."
+  ]
+ },
+ {
+  "id": "A-1019",
+  "cliente": "cli-07",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Morelos y Allende, portón blanco",
+   "telefono_contacto": "+52 722 870 8250",
+   "recibe": "Gabriela Luna"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 4695",
+   "referencia": "PAY-6A0D4C433B",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1020",
+  "cliente": "cli-02",
+  "estado": "cancelado",
+  "creado_hace_dias": 19,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100",
+   "colonia": "Jardines",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 33 4983 9528",
+   "recibe": "Bruno Méndez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 2899",
+   "referencia": "PAY-478904A68D",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1021",
+  "cliente": "cli-04",
+  "estado": "enviado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Juárez e Hidalgo, portón blanco",
+   "telefono_contacto": "+52 55 3277 0096",
+   "recibe": "Diego Salas"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN786019",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": -3,
+   "eventos": [
+    {
+     "hace_horas": 150,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 132,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 124.7,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 117.3,
+     "texto": "En ruta entre centros GDL-Periférico"
+    },
+    {
+     "hace_horas": 110,
+     "texto": "En tránsito hacia Ciudad de México"
+    },
+    {
+     "hace_horas": 93.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 76.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 60,
+     "texto": "Retraso en el centro de distribución por alto volumen"
+    }
+   ],
+   "peso_kg": 5.4,
+   "costo_envio": 129,
+   "sucursal_origen": "MTY-Apodaca"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 2089",
+   "referencia": "PAY-010D0E8BA9",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1022",
+  "cliente": "cli-10",
+  "estado": "enviado",
+  "creado_hace_dias": 4,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-124",
+    "precio": 1150.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Madero y Guerrero, portón café",
+   "telefono_contacto": "+52 664 093 1991",
+   "recibe": "Jorge Navarro"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC793938",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Tijuana"
+    }
+   ],
+   "peso_kg": 0.4,
+   "costo_envio": 149,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 8562",
+   "referencia": "PAY-9817399673",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1023",
+  "cliente": "cli-01",
+  "estado": "entregado",
+  "creado_hace_dias": 19,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles Madero y Guerrero, portón café",
+   "telefono_contacto": "+52 222 047 8801",
+   "recibe": "Ana Torres"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG701866",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 369.3,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 362.7,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Puebla"
+    },
+    {
+     "hace_horas": 350.7,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 345.3,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 338.7,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 337.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 2.7,
+   "costo_envio": 149,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14,
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 9211",
+   "referencia": "PAY-5A8F00A6C3",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1024",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Juárez e Hidalgo, portón verde",
+   "telefono_contacto": "+52 443 606 1222",
+   "recibe": "Karla Domínguez"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN709785",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -2,
+   "eventos": [
+    {
+     "hace_horas": 108,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 88,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 81.3,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 74.7,
+     "texto": "Llegada a centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 68,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 62.7,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 57.3,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 50.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 49.3,
+     "texto": "Llegada a centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 48,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.8,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 2,
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 2649",
+   "referencia": "PAY-7EE58F7373",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1025",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 26,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-104",
+    "precio": 1299.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón café",
+   "telefono_contacto": "+52 229 232 3950",
+   "recibe": "Luis Herrera"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC717704",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 513.3,
+     "texto": "Llegada a centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 506.7,
+     "texto": "En ruta entre centros GDL-Periférico"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 494.7,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 489.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 482.7,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 481.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 1.8,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 5693",
+   "referencia": "PAY-80533E87A3",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1026",
+  "cliente": "cli-06",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000",
+   "colonia": "Centro",
+   "referencias": "Entre calles Madero y Guerrero, portón negro",
+   "telefono_contacto": "+52 442 992 8489",
+   "recibe": "Fernando Ríos"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 9306",
+   "referencia": "PAY-73AC8DF5C1",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "El vendedor pidió un día extra para surtir.",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1027",
+  "cliente": "cli-01",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-124",
+    "precio": 1150.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Madero y Guerrero, portón negro",
+   "telefono_contacto": "+52 222 047 8801",
+   "recibe": "Ana Torres"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 4651",
+   "referencia": "PAY-943BEE27D1",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1028",
+  "cliente": "cli-06",
+  "estado": "entregado",
+  "creado_hace_dias": 23,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-119",
+    "precio": 459.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-114",
+    "precio": 1690.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 442 992 8489",
+   "recibe": "Fernando Ríos"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC741461",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 513.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 506.7,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Querétaro"
+    },
+    {
+     "hace_horas": 494.7,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 489.3,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 482.7,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 481.3,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.4,
+   "costo_envio": 0,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 6603",
+   "referencia": "PAY-773C9D9D14",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta.",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta."
+  ]
+ },
+ {
+  "id": "A-1029",
+  "cliente": "cli-05",
+  "estado": "entregado",
+  "creado_hace_dias": 23,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-110",
+    "precio": 429.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Madero y Guerrero, portón blanco",
+   "telefono_contacto": "+52 999 203 2282",
+   "recibe": "Elena Vázquez"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG749380",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -20,
+   "eventos": [
+    {
+     "hace_horas": 540,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 520,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 513.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 506.7,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 500,
+     "texto": "En tránsito hacia Mérida"
+    },
+    {
+     "hace_horas": 494.7,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 489.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 484,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 482.7,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 481.3,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 480,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.7,
+   "costo_envio": 129,
+   "sucursal_origen": "GDL-Periférico"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 20,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****7938",
+   "referencia": "PAY-9BD1EC7EF3",
+   "meses_sin_intereses": 6
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1030",
+  "cliente": "cli-06",
+  "estado": "cancelado",
+  "creado_hace_dias": 12,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Universidad 77",
+   "ciudad": "Querétaro",
+   "entidad": "Querétaro",
+   "cp": "76000",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón negro",
+   "telefono_contacto": "+52 442 992 8489",
+   "recibe": "Fernando Ríos"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 8633",
+   "referencia": "PAY-65F2E77603",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Ticket previo cerrado: duda sobre facturación.",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1031",
+  "cliente": "cli-04",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100",
+   "colonia": "Centro",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 55 3277 0096",
+   "recibe": "Diego Salas"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 7469",
+   "referencia": "PAY-25463D6450",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1032",
+  "cliente": "cli-07",
+  "estado": "entregado",
+  "creado_hace_dias": 10,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-104",
+    "precio": 1299.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 722 870 8250",
+   "recibe": "Gabriela Luna"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG773137",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -6,
+   "eventos": [
+    {
+     "hace_horas": 204,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 184,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 177.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 170.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 164,
+     "texto": "En tránsito hacia Toluca"
+    },
+    {
+     "hace_horas": 158.7,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 153.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 148,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 146.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 145.3,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 144,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.3,
+   "costo_envio": 0,
+   "sucursal_origen": "GDL-Periférico"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 6,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****3181",
+   "referencia": "PAY-3A349E3755",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1033",
+  "cliente": "cli-09",
+  "estado": "cancelado",
+  "creado_hace_dias": 16,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-115",
+    "precio": 659.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Juárez e Hidalgo, portón blanco",
+   "telefono_contacto": "+52 951 217 9644",
+   "recibe": "Irene Ortega"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 4081",
+   "referencia": "PAY-DFCCB8D2EB",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1034",
+  "cliente": "cli-08",
+  "estado": "entregado",
+  "creado_hace_dias": 11,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-108",
+    "precio": 1549.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Juárez e Hidalgo, portón café",
+   "telefono_contacto": "+52 477 699 7530",
+   "recibe": "Héctor Campos"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC788975",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -5,
+   "eventos": [
+    {
+     "hace_horas": 180,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 160,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 153.3,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 146.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 140,
+     "texto": "En tránsito hacia León"
+    },
+    {
+     "hace_horas": 134.7,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 129.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 124,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 122.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 121.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 120,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 6.0,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 5,
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 7202",
+   "referencia": "PAY-3B2A6400BA",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1035",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000",
+   "colonia": "Jardines",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 81 6554 6662",
+   "recibe": "Carla Ruiz"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 8388",
+   "referencia": "PAY-3CEA0BD81D",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1036",
+  "cliente": "cli-12",
+  "estado": "cancelado",
+  "creado_hace_dias": 13,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-110",
+    "precio": 429.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Madero y Guerrero, portón café",
+   "telefono_contacto": "+52 229 232 3950",
+   "recibe": "Luis Herrera"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 5991",
+   "referencia": "PAY-7EB7195166",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1037",
+  "cliente": "cli-08",
+  "estado": "enviado",
+  "creado_hace_dias": 4,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Morelos y Allende, portón café",
+   "telefono_contacto": "+52 477 699 7530",
+   "recibe": "Héctor Campos"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC712741",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia León"
+    }
+   ],
+   "peso_kg": 3.3,
+   "costo_envio": 99,
+   "sucursal_origen": "MTY-Apodaca"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 3862",
+   "referencia": "PAY-1A7DB88F7C",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación.",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1038",
+  "cliente": "cli-02",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100",
+   "colonia": "San Pedro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón verde",
+   "telefono_contacto": "+52 33 4983 9528",
+   "recibe": "Bruno Méndez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****2568",
+   "referencia": "PAY-55F3A93865",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1039",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 18,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Madero y Guerrero, portón negro",
+   "telefono_contacto": "+52 951 217 9644",
+   "recibe": "Irene Ortega"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN728579",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -14,
+   "eventos": [
+    {
+     "hace_horas": 396,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 376,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 369.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 362.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 356,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 350.7,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 345.3,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 340,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 338.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 337.3,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 336,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 1.8,
+   "costo_envio": 129,
+   "sucursal_origen": "MTY-Apodaca"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 14,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****6398",
+   "referencia": "PAY-16F1363888",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1040",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 46,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Morelos y Allende, portón blanco",
+   "telefono_contacto": "+52 664 093 1991",
+   "recibe": "Jorge Navarro"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC736498",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 993.3,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 986.7,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 974.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 969.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 962.7,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 961.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 5.3,
+   "costo_envio": 129,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 449.5,
+    "por": "persona",
+    "hace_dias": 38,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 40,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 9177",
+   "referencia": "PAY-39F59B100B",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1041",
+  "cliente": "cli-09",
+  "estado": "entregado",
+  "creado_hace_dias": 8,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-107",
+    "precio": 389.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Alcalá 302",
+   "ciudad": "Oaxaca",
+   "entidad": "Oaxaca",
+   "cp": "68000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Juárez e Hidalgo, portón café",
+   "telefono_contacto": "+52 951 217 9644",
+   "recibe": "Irene Ortega"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG744417",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -4,
+   "eventos": [
+    {
+     "hace_horas": 156,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 136,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 129.3,
+     "texto": "Salida del centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 122.7,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 116,
+     "texto": "En tránsito hacia Oaxaca"
+    },
+    {
+     "hace_horas": 110.7,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 105.3,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 100,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 98.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 97.3,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 96,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 2.9,
+   "costo_envio": 129,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 4,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 9001",
+   "referencia": "PAY-0198DABD3B",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Ticket previo cerrado: duda sobre facturación.",
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1042",
+  "cliente": "cli-03",
+  "estado": "entregado",
+  "creado_hace_dias": 62,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-107",
+    "precio": 389.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón café",
+   "telefono_contacto": "+52 81 6554 6662",
+   "recibe": "Carla Ruiz"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN752336",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -58,
+   "eventos": [
+    {
+     "hace_horas": 1452,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1432,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1425.3,
+     "texto": "Llegada a centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1418.7,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 1412,
+     "texto": "En tránsito hacia Monterrey"
+    },
+    {
+     "hace_horas": 1406.7,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 1401.3,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 1396,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1394.7,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 1393.3,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1392,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.2,
+   "costo_envio": 99,
+   "sucursal_origen": "GDL-Periférico"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 58,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 7146",
+   "referencia": "PAY-3DE99B0769",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1043",
+  "cliente": "cli-05",
+  "estado": "cancelado",
+  "creado_hace_dias": 16,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-103",
+    "precio": 599.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Morelos y Allende, portón negro",
+   "telefono_contacto": "+52 999 203 2282",
+   "recibe": "Elena Vázquez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 4166",
+   "referencia": "PAY-CE2EB51220",
+   "meses_sin_intereses": 6
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1044",
+  "cliente": "cli-05",
+  "estado": "pagado",
+  "creado_hace_dias": 0,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-112",
+    "precio": 999.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Juárez e Hidalgo, portón blanco",
+   "telefono_contacto": "+52 999 203 2282",
+   "recibe": "Elena Vázquez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 1643",
+   "referencia": "PAY-2C15F756CC",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1045",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 63,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-109",
+    "precio": 1349.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Madero y Guerrero, portón café",
+   "telefono_contacto": "+52 229 232 3950",
+   "recibe": "Luis Herrera"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN776093",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -58,
+   "eventos": [
+    {
+     "hace_horas": 1452,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1432,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1425.3,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 1418.7,
+     "texto": "En ruta entre centros GDL-Periférico"
+    },
+    {
+     "hace_horas": 1412,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 1406.7,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 1401.3,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 1396,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1394.7,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1393.3,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1392,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 2.4,
+   "costo_envio": 129,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [
+   {
+    "monto": 674.5,
+    "por": "persona",
+    "hace_dias": 56,
+    "motivo": "not_as_described"
+   }
+  ],
+  "entregado_hace_dias": 58,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 2685",
+   "referencia": "PAY-B0D3C19C6D",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1046",
+  "cliente": "cli-10",
+  "estado": "entregado",
+  "creado_hace_dias": 7,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-102",
+    "precio": 1899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Revolución 1040",
+   "ciudad": "Tijuana",
+   "entidad": "Baja California",
+   "cp": "22000",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 664 093 1991",
+   "recibe": "Jorge Navarro"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC784012",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -3,
+   "eventos": [
+    {
+     "hace_horas": 132,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 112,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 105.3,
+     "texto": "En ruta entre centros GDL-Periférico"
+    },
+    {
+     "hace_horas": 98.7,
+     "texto": "Llegada a centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 92,
+     "texto": "En tránsito hacia Tijuana"
+    },
+    {
+     "hace_horas": 86.7,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 81.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 76,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 74.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 73.3,
+     "texto": "Llegada a centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 72,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.6,
+   "costo_envio": 99,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 3,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 9059",
+   "referencia": "PAY-4049770F7E",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1047",
+  "cliente": "cli-08",
+  "estado": "preparando",
+  "creado_hace_dias": 1,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-102",
+    "precio": 1899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles Madero y Guerrero, portón negro",
+   "telefono_contacto": "+52 477 699 7530",
+   "recibe": "Héctor Campos"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 8746",
+   "referencia": "PAY-868F640575",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Ticket previo cerrado: duda sobre facturación.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1048",
+  "cliente": "cli-05",
+  "estado": "preparando",
+  "creado_hace_dias": 3,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-113",
+    "precio": 2199.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-108",
+    "precio": 1549.0
+   },
+   {
+    "item_id": "I-3",
+    "producto": "P-109",
+    "precio": 1349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle 60 número 415",
+   "ciudad": "Mérida",
+   "entidad": "Yucatán",
+   "cp": "97000",
+   "colonia": "Centro",
+   "referencias": "Entre calles Morelos y Allende, portón negro",
+   "telefono_contacto": "+52 999 203 2282",
+   "recibe": "Elena Vázquez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 4812",
+   "referencia": "PAY-5237B2E5AF",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior."
+  ]
+ },
+ {
+  "id": "A-1049",
+  "cliente": "cli-02",
+  "estado": "cancelado",
+  "creado_hace_dias": 13,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Morelos 88",
+   "ciudad": "Guadalajara",
+   "entidad": "Jalisco",
+   "cp": "44100",
+   "colonia": "Del Valle",
+   "referencias": "Entre calles Madero y Guerrero, portón verde",
+   "telefono_contacto": "+52 33 4983 9528",
+   "recibe": "Bruno Méndez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 1000",
+   "referencia": "PAY-C4B09D15BA",
+   "meses_sin_intereses": 3
+  },
+  "canal": "web",
+  "notas_internas": [
+   "El vendedor pidió un día extra para surtir.",
+   "El vendedor pidió un día extra para surtir.",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ },
+ {
+  "id": "A-1050",
+  "cliente": "cli-11",
+  "estado": "entregado",
+  "creado_hace_dias": 45,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-116",
+    "precio": 499.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-106",
+    "precio": 749.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón verde",
+   "telefono_contacto": "+52 443 606 1222",
+   "recibe": "Karla Domínguez"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG715697",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -40,
+   "eventos": [
+    {
+     "hace_horas": 1020,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1000,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 993.3,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 986.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 980,
+     "texto": "En tránsito hacia Morelia"
+    },
+    {
+     "hace_horas": 974.7,
+     "texto": "Escaneo en centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 969.3,
+     "texto": "Salida del centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 964,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 962.7,
+     "texto": "En ruta entre centros QRO-Norte"
+    },
+    {
+     "hace_horas": 961.3,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 960,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 3.8,
+   "costo_envio": 0,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 40,
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****3599",
+   "referencia": "PAY-4427F92EA7",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1051",
+  "cliente": "cli-07",
+  "estado": "cancelado",
+  "creado_hace_dias": 17,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-111",
+    "precio": 3299.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000",
+   "colonia": "Centro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón negro",
+   "telefono_contacto": "+52 722 870 8250",
+   "recibe": "Gabriela Luna"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 6893",
+   "referencia": "PAY-E5BB43CBDB",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Ticket previo cerrado: duda sobre facturación.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1052",
+  "cliente": "cli-11",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-123",
+    "precio": 699.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-116",
+    "precio": 499.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Madero Poniente 600",
+   "ciudad": "Morelia",
+   "entidad": "Michoacán",
+   "cp": "58000",
+   "colonia": "Lomas",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 443 606 1222",
+   "recibe": "Karla Domínguez"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****6277",
+   "referencia": "PAY-49A8C3F1C1",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100)."
+  ]
+ },
+ {
+  "id": "A-1053",
+  "cliente": "cli-01",
+  "estado": "cancelado",
+  "creado_hace_dias": 15,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-121",
+    "precio": 2890.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-122",
+    "precio": 189.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Reforma 512",
+   "ciudad": "Puebla",
+   "entidad": "Puebla",
+   "cp": "72000",
+   "colonia": "La Paz",
+   "referencias": "Entre calles 5 de Mayo y Zaragoza, portón blanco",
+   "telefono_contacto": "+52 222 047 8801",
+   "recibe": "Ana Torres"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 2429",
+   "referencia": "PAY-1B7D742A30",
+   "meses_sin_intereses": 0
+  },
+  "canal": "web",
+  "notas_internas": [
+   "Dirección validada contra el catálogo de códigos postales de Sepomex.",
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1054",
+  "cliente": "cli-08",
+  "estado": "cancelado",
+  "creado_hace_dias": 12,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   }
+  ],
+  "direccion": {
+   "calle": "Blvd. López Mateos 2210",
+   "ciudad": "León",
+   "entidad": "Guanajuato",
+   "cp": "37000",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Juárez e Hidalgo, portón café",
+   "telefono_contacto": "+52 477 699 7530",
+   "recibe": "Héctor Campos"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "transferencia SPEI",
+   "clabe": "****2585",
+   "referencia": "PAY-3E39B1F1FA",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega.",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Cliente llamó al centro de contacto para confirmar la fecha de entrega."
+  ]
+ },
+ {
+  "id": "A-1055",
+  "cliente": "cli-12",
+  "estado": "entregado",
+  "creado_hace_dias": 50,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-118",
+    "precio": 420.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Independencia 1220",
+   "ciudad": "Veracruz",
+   "entidad": "Veracruz",
+   "cp": "91700",
+   "colonia": "Centro",
+   "referencias": "Entre calles Juárez e Hidalgo, portón verde",
+   "telefono_contacto": "+52 229 232 3950",
+   "recibe": "Luis Herrera"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC755292",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -45,
+   "eventos": [
+    {
+     "hace_horas": 1140,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 1120,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 1113.3,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1106.7,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1100,
+     "texto": "En tránsito hacia Veracruz"
+    },
+    {
+     "hace_horas": 1094.7,
+     "texto": "En ruta entre centros PUE-Sur"
+    },
+    {
+     "hace_horas": 1089.3,
+     "texto": "En ruta entre centros CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 1084,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 1082.7,
+     "texto": "Salida del centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 1081.3,
+     "texto": "Salida del centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 1080,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 4.6,
+   "costo_envio": 129,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 45,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 9840",
+   "referencia": "PAY-A088706BB0",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Ticket previo cerrado: duda sobre facturación."
+  ]
+ },
+ {
+  "id": "A-1056",
+  "cliente": "cli-07",
+  "estado": "enviado",
+  "creado_hace_dias": 6,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 722 870 8250",
+   "recibe": "Gabriela Luna"
+  },
+  "envio": {
+   "paqueteria": "Paquetería Águila",
+   "guia": "AG763211",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Escaneo en centro de distribución PUE-Sur"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Toluca"
+    }
+   ],
+   "peso_kg": 5.8,
+   "costo_envio": 0,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de débito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 7491",
+   "referencia": "PAY-A6D0293E8A",
+   "meses_sin_intereses": 3
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Validación antifraude: riesgo bajo (puntaje 12/100).",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1057",
+  "cliente": "cli-03",
+  "estado": "preparando",
+  "creado_hace_dias": 2,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-119",
+    "precio": 459.0
+   }
+  ],
+  "direccion": {
+   "calle": "Av. Constitución 1450",
+   "ciudad": "Monterrey",
+   "entidad": "Nuevo León",
+   "cp": "64000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Morelos y Allende, portón café",
+   "telefono_contacto": "+52 81 6554 6662",
+   "recibe": "Carla Ruiz"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "American Express",
+   "tarjeta": "**** **** **** 9280",
+   "referencia": "PAY-335EF9701B",
+   "meses_sin_intereses": 0
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1058",
+  "cliente": "cli-07",
+  "estado": "entregado",
+  "creado_hace_dias": 37,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Hidalgo 19",
+   "ciudad": "Toluca",
+   "entidad": "Estado de México",
+   "cp": "50000",
+   "colonia": "Reforma",
+   "referencias": "Entre calles Morelos y Allende, portón café",
+   "telefono_contacto": "+52 722 870 8250",
+   "recibe": "Gabriela Luna"
+  },
+  "envio": {
+   "paqueteria": "Mensajería Centro",
+   "guia": "MC779049",
+   "estado": "entregado",
+   "entrega_estimada_en_dias": -33,
+   "eventos": [
+    {
+     "hace_horas": 852,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 832,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 825.3,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 818.7,
+     "texto": "Salida del centro de distribución MTY-Apodaca"
+    },
+    {
+     "hace_horas": 812,
+     "texto": "En tránsito hacia Toluca"
+    },
+    {
+     "hace_horas": 806.7,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 801.3,
+     "texto": "Llegada a centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 796,
+     "texto": "En reparto"
+    },
+    {
+     "hace_horas": 794.7,
+     "texto": "Escaneo en centro de distribución CDMX-Vallejo"
+    },
+    {
+     "hace_horas": 793.3,
+     "texto": "Escaneo en centro de distribución GDL-Periférico"
+    },
+    {
+     "hace_horas": 792,
+     "texto": "Entregado"
+    }
+   ],
+   "peso_kg": 4.0,
+   "costo_envio": 99,
+   "sucursal_origen": "QRO-Norte"
+  },
+  "reembolsos_previos": [],
+  "entregado_hace_dias": 33,
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Visa",
+   "tarjeta": "**** **** **** 7528",
+   "referencia": "PAY-02F218045A",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante."
+  ]
+ },
+ {
+  "id": "A-1059",
+  "cliente": "cli-04",
+  "estado": "cancelado",
+  "creado_hace_dias": 18,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Juárez e Hidalgo, portón verde",
+   "telefono_contacto": "+52 55 3277 0096",
+   "recibe": "Diego Salas"
+  },
+  "envio": null,
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 1362",
+   "referencia": "PAY-C2532A9DFF",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Cliente pidió que no se toque el timbre; dejar con el vigilante.",
+   "Se aplicó cupón de bienvenida en una compra anterior.",
+   "Dirección validada contra el catálogo de códigos postales de Sepomex."
+  ]
+ },
+ {
+  "id": "A-1060",
+  "cliente": "cli-04",
+  "estado": "enviado",
+  "creado_hace_dias": 6,
+  "articulos": [
+   {
+    "item_id": "I-1",
+    "producto": "P-105",
+    "precio": 899.0
+   },
+   {
+    "item_id": "I-2",
+    "producto": "P-101",
+    "precio": 349.0
+   }
+  ],
+  "direccion": {
+   "calle": "Calle Pilares 230",
+   "ciudad": "Ciudad de México",
+   "entidad": "Ciudad de México",
+   "cp": "03100",
+   "colonia": "Las Américas",
+   "referencias": "Entre calles Morelos y Allende, portón verde",
+   "telefono_contacto": "+52 55 3277 0096",
+   "recibe": "Diego Salas"
+  },
+  "envio": {
+   "paqueteria": "Envíos del Norte",
+   "guia": "EN794887",
+   "estado": "en_transito",
+   "entrega_estimada_en_dias": 1,
+   "eventos": [
+    {
+     "hace_horas": 70,
+     "texto": "Guía creada; el vendedor preparó el paquete"
+    },
+    {
+     "hace_horas": 52,
+     "texto": "Recolectado por la paquetería"
+    },
+    {
+     "hace_horas": 44.7,
+     "texto": "Escaneo en centro de distribución QRO-Norte"
+    },
+    {
+     "hace_horas": 37.3,
+     "texto": "En ruta entre centros MTY-Apodaca"
+    },
+    {
+     "hace_horas": 30,
+     "texto": "En tránsito hacia Ciudad de México"
+    }
+   ],
+   "peso_kg": 5.9,
+   "costo_envio": 129,
+   "sucursal_origen": "CDMX-Vallejo"
+  },
+  "reembolsos_previos": [],
+  "pago": {
+   "medio": "tarjeta de crédito",
+   "marca": "Mastercard",
+   "tarjeta": "**** **** **** 9740",
+   "referencia": "PAY-7F753B2E4B",
+   "meses_sin_intereses": 6
+  },
+  "canal": "app",
+  "notas_internas": [
+   "Revisar si aplica meses sin intereses en el siguiente estado de cuenta.",
+   "El vendedor pidió un día extra para surtir."
+  ]
+ }
+]

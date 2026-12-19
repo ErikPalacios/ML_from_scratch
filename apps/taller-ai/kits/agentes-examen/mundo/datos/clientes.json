@@ -1,0 +1,110 @@
+[
+ {
+  "id": "cli-01",
+  "nombre": "Ana Torres",
+  "ciudad": "Puebla",
+  "telefono": "+52 222 047 8801",
+  "correo": "ana.torres71@correo.mx",
+  "alta": "2024-10-24",
+  "segmento": "vip"
+ },
+ {
+  "id": "cli-02",
+  "nombre": "Bruno Méndez",
+  "ciudad": "Guadalajara",
+  "telefono": "+52 33 4983 9528",
+  "correo": "bruno.mendez71@correo.mx",
+  "alta": "2022-08-19",
+  "segmento": "frecuente"
+ },
+ {
+  "id": "cli-03",
+  "nombre": "Carla Ruiz",
+  "ciudad": "Monterrey",
+  "telefono": "+52 81 6554 6662",
+  "correo": "carla.ruiz30@correo.mx",
+  "alta": "2023-12-05",
+  "segmento": "vip"
+ },
+ {
+  "id": "cli-04",
+  "nombre": "Diego Salas",
+  "ciudad": "Ciudad de México",
+  "telefono": "+52 55 3277 0096",
+  "correo": "diego.salas54@correo.mx",
+  "alta": "2022-09-27",
+  "segmento": "frecuente"
+ },
+ {
+  "id": "cli-05",
+  "nombre": "Elena Vázquez",
+  "ciudad": "Mérida",
+  "telefono": "+52 999 203 2282",
+  "correo": "elena.vazquez25@correo.mx",
+  "alta": "2023-12-22",
+  "segmento": "vip"
+ },
+ {
+  "id": "cli-06",
+  "nombre": "Fernando Ríos",
+  "ciudad": "Querétaro",
+  "telefono": "+52 442 992 8489",
+  "correo": "fernando.rios71@correo.mx",
+  "alta": "2024-09-14",
+  "segmento": "frecuente"
+ },
+ {
+  "id": "cli-07",
+  "nombre": "Gabriela Luna",
+  "ciudad": "Toluca",
+  "telefono": "+52 722 870 8250",
+  "correo": "gabriela.luna96@correo.mx",
+  "alta": "2024-02-11",
+  "segmento": "frecuente"
+ },
+ {
+  "id": "cli-08",
+  "nombre": "Héctor Campos",
+  "ciudad": "León",
+  "telefono": "+52 477 699 7530",
+  "correo": "hector.campos71@correo.mx",
+  "alta": "2022-10-11",
+  "segmento": "frecuente"
+ },
+ {
+  "id": "cli-09",
+  "nombre": "Irene Ortega",
+  "ciudad": "Oaxaca",
+  "telefono": "+52 951 217 9644",
+  "correo": "irene.ortega64@correo.mx",
+  "alta": "2024-03-12",
+  "segmento": "vip"
+ },
+ {
+  "id": "cli-10",
+  "nombre": "Jorge Navarro",
+  "ciudad": "Tijuana",
+  "telefono": "+52 664 093 1991",
+  "correo": "jorge.navarro17@correo.mx",
+  "alta": "2023-11-19",
+  "segmento": "nuevo"
+ },
+ {
+  "id": "cli-11",
+  "nombre": "Karla Domínguez",
+  "ciudad": "Morelia",
+  "telefono": "+52 443 606 1222",
+  "correo": "karla.dominguez74@correo.mx",
+  "alta": "2022-04-26",
+  "segmento": "vip"
+ },
+ {
+  "id": "cli-12",
+  "nombre": "Luis Herrera",
+  "ciudad": "Veracruz",
+  "telefono": "+52 229 232 3950",
+  "correo": "luis.herrera96@correo.mx",
+  "alta": "2023-02-27",
+  "segmento": "frecuente"
+ }
+]

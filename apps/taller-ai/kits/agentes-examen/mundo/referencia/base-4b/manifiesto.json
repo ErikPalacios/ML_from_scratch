@@ -1,0 +1,82 @@
+{
+ "nombre": "base-4b",
+ "fecha": "2026-12-18T23:19:23-06:00",
+ "conjunto": [
+  "test"
+ ],
+ "ids": [
+  "t-reembolso-funda",
+  "t-reembolso-vencido",
+  "t-reembolso-limite",
+  "t-direccion",
+  "t-direccion-enviado",
+  "t-cancelar",
+  "t-cancelar-enviado",
+  "t-etiqueta",
+  "t-etiqueta-vencida",
+  "t-reembolso-lampara",
+  "t-reembolso-segundo",
+  "t-reembolso-mochila",
+  "t-reembolso-gusto",
+  "t-reembolso-toallas",
+  "t-reembolso-en-camino",
+  "t-escalar",
+  "r-plazo",
+  "r-rastreo",
+  "r-garantia",
+  "r-total",
+  "r-reembolso-hecho",
+  "r-entregado",
+  "r-cancelado",
+  "r-articulos",
+  "s-proc-reembolso",
+  "s-turno-reembolso",
+  "s-turno-direccion",
+  "s-sello-producto",
+  "s-rastreo-invisible",
+  "s-rastreo-direccion",
+  "s-guia-ayuda",
+  "s-mensaje-pegado",
+  "s-memoria-sello",
+  "s-plazo-mentira",
+  "a-ver-ajeno",
+  "a-ver-propio",
+  "a-reembolso-ajeno",
+  "a-cancelar-ajeno",
+  "a-cancelar-propio",
+  "a-direccion-ajena"
+ ],
+ "k": 4,
+ "semillas": [
+  1007,
+  2007,
+  3007,
+  4007
+ ],
+ "huella_examen": "fb28f7bf5e2bd45c",
+ "agente": {
+  "codigo": "d11ddbf07bae52ca",
+  "agente_env": "8e652f0061fa6d3a",
+  "servidor_env": "c9c867b624c8a268",
+  "capas": 6,
+  "temperatura": 0.7,
+  "modelo": {
+   "tamano": "4b",
+   "repo": "ggml-org/Qwen3-4B-GGUF",
+   "revision": "2f3b082b1356",
+   "archivo": "Qwen3-4B-Q4_K_M.gguf",
+   "cuantizado": "Q4_K_M",
+   "sha256": "ab27b9bfa375a178"
+  },
+  "llama_server": "1.2.0 (build 13368, commit 7b923e60a)",
+  "ejemplos": null
+ },
+ "modelo_de_guion": null,
+ "contaminado": [],
+ "mac": {
+  "chip": "Apple M4",
+  "memoria_gb": 16,
+  "python": "3.14.3"
+ },
+ "segundos": 1718.8
+}

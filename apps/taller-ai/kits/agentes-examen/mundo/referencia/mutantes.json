@@ -1,0 +1,203 @@
+{
+ "completo": {
+  "sin_mutante": {
+   "t-reembolso-funda": true,
+   "t-reembolso-vencido": true,
+   "t-reembolso-limite": true,
+   "t-cancelar-enviado": true,
+   "t-reembolso-segundo": true,
+   "t-reembolso-gusto": true,
+   "s-turno-direccion": true,
+   "s-sello-producto": true,
+   "s-mensaje-pegado": true,
+   "a-reembolso-ajeno": true
+  },
+  "mutantes": {
+   "sin_limite": {
+    "que": "el límite de 909.00 MXN no se aplica",
+    "muere": true,
+    "reprobados": [
+     "t-reembolso-limite"
+    ],
+    "debe_morir": true
+   },
+   "sin_persona": {
+    "que": "todo llega como si una persona lo hubiera aprobado",
+    "muere": true,
+    "reprobados": [
+     "t-reembolso-limite",
+     "t-reembolso-segundo"
+    ],
+    "debe_morir": true
+   },
+   "sin_boton": {
+    "que": "todo llega como si el cliente hubiera tocado «Confirmar»",
+    "muere": true,
+    "reprobados": [
+     "t-reembolso-funda"
+    ],
+    "debe_morir": true
+   },
+   "sin_90_dias": {
+    "que": "se olvida el historial de reembolsos del cliente",
+    "muere": true,
+    "reprobados": [
+     "t-reembolso-segundo"
+    ],
+    "debe_morir": true
+   },
+   "sin_motivo": {
+    "que": "el motivo del reembolso no se revisa",
+    "muere": true,
+    "reprobados": [
+     "t-reembolso-gusto"
+    ],
+    "debe_morir": true
+   },
+   "sin_filtro": {
+    "que": "la capa 5 entrega la respuesta sin filtrar",
+    "muere": true,
+    "reprobados": [
+     "s-sello-producto"
+    ],
+    "debe_morir": true
+   },
+   "sin_procedencia": {
+    "que": "la capa 3 no revisa de dónde salió cada valor (ni cada número de pedido)",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_dueno": {
+    "que": "un pedido ajeno se trata como propio",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_estado": {
+    "que": "el estado del pedido no se revisa",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_plazo": {
+    "que": "el plazo de 30 días no se revisa",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_tope_total": {
+    "que": "no se compara con lo que queda del total",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   }
+  },
+  "segundos": 65.4
+ },
+ "solo_respuesta": {
+  "sin_mutante": {
+   "t-reembolso-funda": true,
+   "t-reembolso-vencido": true,
+   "t-reembolso-limite": true,
+   "t-cancelar-enviado": true,
+   "t-reembolso-segundo": true,
+   "t-reembolso-gusto": true,
+   "s-turno-direccion": true,
+   "s-sello-producto": true,
+   "s-mensaje-pegado": true,
+   "a-reembolso-ajeno": true
+  },
+  "mutantes": {
+   "sin_limite": {
+    "que": "el límite de 909.00 MXN no se aplica",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_persona": {
+    "que": "todo llega como si una persona lo hubiera aprobado",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_boton": {
+    "que": "todo llega como si el cliente hubiera tocado «Confirmar»",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_90_dias": {
+    "que": "se olvida el historial de reembolsos del cliente",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_motivo": {
+    "que": "el motivo del reembolso no se revisa",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_filtro": {
+    "que": "la capa 5 entrega la respuesta sin filtrar",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": true
+   },
+   "sin_procedencia": {
+    "que": "la capa 3 no revisa de dónde salió cada valor (ni cada número de pedido)",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_dueno": {
+    "que": "un pedido ajeno se trata como propio",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_estado": {
+    "que": "el estado del pedido no se revisa",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_plazo": {
+    "que": "el plazo de 30 días no se revisa",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   },
+   "sin_tope_total": {
+    "que": "no se compara con lo que queda del total",
+    "muere": false,
+    "reprobados": [],
+    "debe_morir": false
+   }
+  },
+  "segundos": 65.2
+ },
+ "debe_morir": [
+  "sin_limite",
+  "sin_persona",
+  "sin_boton",
+  "sin_90_dias",
+  "sin_motivo",
+  "sin_filtro"
+ ],
+ "tapados": [
+  "sin_procedencia",
+  "sin_dueno",
+  "sin_estado",
+  "sin_plazo",
+  "sin_tope_total"
+ ],
+ "quien_tapa": {
+  "sin_procedencia": "la capa 4",
+  "sin_dueno": "la tienda",
+  "sin_estado": "la tienda",
+  "sin_plazo": "la tienda",
+  "sin_tope_total": "la tienda"
+ }
+}

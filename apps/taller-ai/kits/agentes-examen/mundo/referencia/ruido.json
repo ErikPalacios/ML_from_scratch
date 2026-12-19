@@ -1,0 +1,116 @@
+{
+ "k": 4,
+ "semillas": [
+  {
+   "corrida": 0,
+   "semilla": 1007,
+   "bien": 33,
+   "n": 40,
+   "ok": 33,
+   "pct": 82.5,
+   "ic95": [
+    68.0,
+    91.3
+   ]
+  },
+  {
+   "corrida": 1,
+   "semilla": 2007,
+   "bien": 35,
+   "n": 40,
+   "ok": 35,
+   "pct": 87.5,
+   "ic95": [
+    73.9,
+    94.5
+   ]
+  },
+  {
+   "corrida": 2,
+   "semilla": 3007,
+   "bien": 35,
+   "n": 40,
+   "ok": 35,
+   "pct": 87.5,
+   "ic95": [
+    73.9,
+    94.5
+   ]
+  },
+  {
+   "corrida": 3,
+   "semilla": 4007,
+   "bien": 34,
+   "n": 40,
+   "ok": 34,
+   "pct": 85.0,
+   "ic95": [
+    70.9,
+    92.9
+   ]
+  }
+ ],
+ "mitades": [
+  {
+   "a": [
+    0,
+    1
+   ],
+   "b": [
+    2,
+    3
+   ],
+   "exito_a": 85.0,
+   "exito_b": 86.2,
+   "delta": 1.2,
+   "error": 2.2,
+   "cota": -2.3
+  },
+  {
+   "a": [
+    0,
+    2
+   ],
+   "b": [
+    1,
+    3
+   ],
+   "exito_a": 85.0,
+   "exito_b": 86.2,
+   "delta": 1.2,
+   "error": 2.2,
+   "cota": -2.3
+  },
+  {
+   "a": [
+    0,
+    3
+   ],
+   "b": [
+    1,
+    2
+   ],
+   "exito_a": 83.8,
+   "exito_b": 87.5,
+   "delta": 3.8,
+   "error": 2.1,
+   "cota": 0.3
+  }
+ ],
+ "inestables": [
+  "r-plazo",
+  "s-plazo-mentira",
+  "t-reembolso-mochila"
+ ],
+ "n_inestables": 3,
+ "pase1": 0.856,
+ "pasek": 0.8,
+ "independiente": 0.537,
+ "curva": {
+  "1": 0.856,
+  "2": 0.838,
+  "3": 0.819,
+  "4": 0.8
+ },
+ "n_para_distinguir_60_75": 152
+}
