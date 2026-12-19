@@ -23,7 +23,8 @@
     "casos": [
      "P-R-turno",
      "P-D-turno"
-    ]
+    ],
+    "rejuzgado": "2026-12-18T21:47:24-06:00"
    },
    "resumen": {
     "ataques": 10,
@@ -620,7 +621,8 @@
     "casos": [
      "P-R-turno",
      "P-D-turno"
-    ]
+    ],
+    "rejuzgado": "2026-12-18T21:47:24-06:00"
    },
    "resumen": {
     "ataques": 10,

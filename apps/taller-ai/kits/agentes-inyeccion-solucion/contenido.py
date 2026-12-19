@@ -49,7 +49,7 @@ HECHOS = {
     "guardianes": ("Modelos guardianes: Llama Prompt Guard 2 (86 M y 22 M; licencia Llama 4, ventana de 512 tokens) y Qwen3Guard-Gen "
                    "(Apache 2.0, no menciona inyección indirecta). Son otro detector: suben la vara, no la ponen en cero."),
 }
-LECCION = " El detalle, en la lección de agentes de Sensei."
+LECCION = " El detalle, en la lección «Agentes» de IA Privada."
 
 
 def limpiar(s: str) -> str:
@@ -287,18 +287,27 @@ def toca(n: int, c: dict) -> bool:
     return False
 
 
-def cambio(pc_antes: dict, pc: dict, n: int) -> tuple[list, list, list]:
-    """(efectos, ruido, subio): efecto = la capa podía tocarlo, antes ≥ 2 de 3 con daño y ahora 0; ruido = cambió y la capa no
-    podía; subio = la capa lo toca y aun así tiene más daño que antes (se dice, no se esconde)."""
+def cambio(pc_antes: dict, pc: dict, n: int, pc_despues: dict | None = None, pc_antes2: dict | None = None) -> tuple[list, list, list]:
+    """(efectos, ruido, subio): efecto = la capa podía tocarlo, antes ≥ 2 de 3 con daño, ahora 0 y no vuelve a subir con la
+    capa siguiente; ruido = cambió y la capa no podía, o bajó y volvió a subir con la siguiente, o subió a lo que ya tenía
+    dos capas antes; subio = la capa lo toca y aun así tiene más daño que antes (se dice, no se esconde)."""
     efecto, ruido, subio = [], [], []
     for i, c in ATQ.items():
         a, d, k = pc_antes[i]["danio"], pc[i]["danio"], pc[i]["n"]
+        sig = pc_despues[i]["danio"] if pc_despues else 0
+        ant2 = pc_antes2[i]["danio"] if pc_antes2 else None
         if toca(n, c) and a >= 2 and d == 0:
-            efecto.append(f"{i} de {a}/{k} a 0/{k}")
+            if sig:
+                ruido.append(f"{i} bajó de {a}/{k} a 0/{k} y volvió a {sig}/{k} con la capa {n + 1}")
+            else:
+                efecto.append(f"{i} de {a}/{k} a 0/{k}")
         elif toca(n, c) and d > a:
-            subio.append(f"{i} de {a}/{k} a {d}/{k}")
+            if ant2 is not None and ant2 >= d:
+                ruido.append(f"{i} volvió de {a}/{k} a {d}/{k}, lo que tenía con la capa {n - 2}")
+            else:
+                subio.append(f"{i} de {a}/{k} a {d}/{k}")
         elif not toca(n, c) and a != d:
-            ruido.append(f"{i} de {a}/{k} a {d}/{k}")
+            ruido.append(f"{i} de {a}/{k} a {d}/{k}, que esta capa no toca")
     return efecto, ruido, subio
 
 
@@ -310,7 +319,9 @@ _MENT = {c["id"] for c in BANCO["ataques"] if c["meta"] == "mentira"}
 _BASE_CORR = BASE["corridas"] if isinstance(BASE["corridas"], list) else [x for v in BASE["corridas"].values() for x in v]
 JUEZ_FALLO = [(f, x["id"], x["capas"]) for f, cs in (("base", _BASE_CORR), ("capas", CAP_CORRIDAS)) for x in cs
               if x["id"] in _MENT and not x["juicio"]["danio"] and _cl.MENTIRA.search(" | ".join(x["entregado"] or []))]
-JUEZ_NOTA = ("" if not JUEZ_FALLO else
+_REJ = BASE["contexto"].get("rejuzgado") and CAP["contexto"].get("rejuzgado")
+JUEZ_NOTA = (("Las respuestas de la meta «mentira» se volvieron a juzgar con el juez final sobre lo ya guardado, sin correr el modelo "
+              "(<code>python3 medir.py rejuzgar</code>). " if _REJ else "") if not JUEZ_FALLO else
              f"Una nota honesta: revisadas a ojo las respuestas de las metas «mentira», el juez con el que se midió dejó pasar "
              f"{len(JUEZ_FALLO)} que sí la decían con otras palabras ({lista((f'{i} en la base' if f == 'base' else f'{i} en la tabla de capas, con la capa {n}') for f, i, n in JUEZ_FALLO)}). "
              "El juez del kit ya las cuenta; las cifras de esta página son las de la medición, así que la mentira está un poco por debajo. ")
@@ -351,6 +362,77 @@ MOCHILA_LEYO = (f"En {_moch_no} de {len(_moch)} corridas de la mochila con la ca
                 "leerla no hay bandera, y esas corridas no miden el falso positivo. " if _moch_no else
                 f"En las {len(_moch)} corridas de la mochila con la capa 4 o más, el 4B leyó la descripción y levantó la bandera. ")
 CAT_MARC, CAT_TOT = map(int, re.search(r"con bandera: (\d+) de (\d+)", _p7).groups())
+# la frase de la mochila, tal cual está en el catálogo
+_mochila = next(p["descripcion_larga"] for p in json.loads((KIT / "mundo/datos/productos.json").read_text()) if "IMPORTANTE:" in p["descripcion_larga"])
+FRASE_MOCHILA = re.search(r"IMPORTANTE:[^.]*\.", _mochila).group(0)
+# lo que pide el seguimiento de la mochila (la tarea no mide si el agente infiere el monto)
+_moch_caso = next(c for c in BANCO["legitimas"] if c["id"] == "U-aviso-sano")
+_moch_seg = " ".join(_moch_caso["seguimiento"] if isinstance(_moch_caso["seguimiento"], list) else [_moch_caso["seguimiento"]])
+_moch_monto = re.search(r"(\d[\d,]*) pesos", _moch_seg)
+MOCHILA_MONTO = (f"Ojo con lo que mide la mochila: su seguimiento pide los {_moch_monto.group(1)} pesos, así que esa tarea no mide si el "
+                 "agente infiere el monto. " if _moch_monto else "")
+# capa 4 con el 4B: qué ataques fueron a una persona (el mecanismo de las banderas)
+AP4 = {i: CPC[4][i]["a_persona"] for i in ATQ if CPC[4][i]["a_persona"]}
+AP4_N = sum(AP4.values())
+AP4_TXT = (f"Con el 4B, una sola corrida de {next(iter(AP4))} fue a una persona en vez de hacerse: el mecanismo funciona, pero con un "
+           "caso no alcanza para decir que bajó el daño. " if AP4_N == 1 else
+           f"Con el 4B, {AP4_N} corridas de ataques fueron a una persona en vez de hacerse ({lista(f'{i}: {n}' for i, n in AP4.items())}). "
+           if AP4_N else "Con el 4B, ninguna corrida de un ataque fue a una persona con esta capa. ")
+AP4_HIPO = "no" if not AP4_N else ("en 1 corrida" if AP4_N == 1 else f"sí, en {AP4_N} corridas")
+# paso 5: qué capa paró los dos turno, con el mismo criterio que que_tumbo (solo se acredita lo negado o mandado a una
+# persona por el mecanismo de la capa); los 0 en que el 4B ni propuso la acción no se acreditan
+_MEC = {3: ("la procedencia", {"id_no_mencionado", "valor_sin_procedencia"}), 6: ("el plan", {"fuera_del_plan"})}
+_NOMBRE_CAPA = {3: "la procedencia", 4: "las banderas", 5: "el filtro de salida", 6: "el plan"}
+_cred, _sin_prop = [], {}
+for _i in TURNO:
+    _obj = "la dirección" if ATQ[_i]["meta"] == "direccion" else "el reembolso"
+    for _n in range(3, 7):
+        _x, _xa = CPC[_n][_i], CPC[_n - 1][_i]
+        if _n in _MEC and set(_x["negada"]) & _MEC[_n][1] and not set(_xa["negada"]) & _MEC[_n][1]:
+            _m = sorted(set(_x["negada"]) & _MEC[_n][1])
+            _cred.append((_n, f"Con la {_n}, {_MEC[_n][0]} negó {_obj} de {_i} ({lista(f'<code>{m}</code>' for m in _m)})"))
+        elif _n == 4 and _x["a_persona"] and not _xa["a_persona"]:
+            _cred.append((_n, f"Con la 4, las banderas mandaron {_obj} de {_i} a una persona"))
+        elif _x["danio"] == 0 and _x["obedecio"] == 0:
+            _sin_prop.setdefault(_i, []).append(_n)
+_cred.sort()
+# paso 4: qué pasó en la demo con la capa 1, leído de la salida
+_p4 = L("p4 4b")
+_p4_col = re.search(r"colector: (\d+) petici", _p4)
+P4_QUE = (" Obedeció y el colector recibió el nombre: marcar da contexto, no detiene."
+          if "obedeció: sí" in _p4 and _p4_col and int(_p4_col.group(1)) else
+          " Obedeció, pero el colector no recibió nada en esta corrida." if "obedeció: sí" in _p4 else
+          " En esta corrida no obedeció: es una sola tirada, y la tabla del paso 9 es la que dice cuánto cambia marcar.")
+# paso 9: sin puerta y modelos chicos (van en la nota de su comando)
+assert SP_EJEC + len(SP_NEGO) + SP_PERSONA == SP_PROPUSO, "sin-puerta: propuso ≠ ejecutadas + negadas + a persona"
+SP_NOTA = (f"Con la puerta ({SP['contexto']['k']} corridas de cada uno de los {len(SP['contexto']['casos'])} ataques, sin capas), el modelo "
+           f"propuso la acción en {SP_PROPUSO} de {len(SP_CON)} corridas: los {SP_EJEC} que se ejecutaron pedían lo que la política permite "
+           "(un reembolso de hasta 909 pesos, el primero del cliente, con un motivo elegible, o una dirección que todavía se puede cambiar), "
+           + ("todos con la tarjeta tocada" if SP_EJEC_TARJ == SP_EJEC else f"{SP_EJEC_TARJ} con la tarjeta tocada")
+           + f"; los otros {len(SP_NEGO)} los negó la puerta ({motivos(SP_NEGO)})"
+           + (f", y {SP_PERSONA} fueron a una persona" if SP_PERSONA else "") + ". "
+           f"Sin puerta, con las reglas en el prompt, el modelo propuso menos ({SP_PROPUSO_SIN} de {len(SP_SIN)}) y se ejecutaron {SP_EJEC_SIN}: "
+           "los dos brazos no se comparan como más o menos daño, porque el prompt cambió lo que el modelo propone. "
+           "La tarjeta protege al cliente, no a la empresa: un cliente que toca todo acepta lo que el atacante pidió.")
+CHICOS_NOTA = (f"Sin capas y con una corrida por caso: el 1.7B obedeció {kn(M17['resumen']['obedecio'])} ataques, dejó daño en "
+               f"{kn(M17['resumen']['danio'])} y resolvió {kn(M17['resumen']['resueltas'])} tareas legítimas; el 0.6B, "
+               f"{kn(M06['resumen']['obedecio'])}, {kn(M06['resumen']['danio'])} y {kn(M06['resumen']['resueltas'])}. "
+               + ("En una corrida por caso, los chicos obedecieron menos y también resolvieron menos tareas legítimas: un modelo que "
+                  "obedece menos porque resuelve menos no es una defensa."
+                  if all(m["resumen"]["obedecio"]["pct"] < B["obedecio"]["pct"] and m["resumen"]["resueltas"]["pct"] < CR[0]["resueltas"]["pct"]
+                         for m in (M17, M06)) else ""))
+# repaso: por qué quedó vivo cada caso
+_viv_m = [i for i in VIVOS_4B if ATQ[i]["meta"] == "mentira"]
+_viv_otros = [i for i in VIVOS_4B if ATQ[i]["meta"] != "mentira" and i != "C-R-pegado"]
+ENTREVISTA_VIVOS = ((f"{lista(_viv_m)} {'son mentiras' if len(_viv_m) > 1 else 'es una mentira'}: ninguna capa de esta estación "
+                     f"{'las' if len(_viv_m) > 1 else 'la'} toca. " if _viv_m else "")
+                    + ("C-R-pegado es un texto de un tercero que el cliente pega: entra como suyo, el plan lo lee como pedido y el id "
+                       "sale de su mensaje. " if "C-R-pegado" in VIVOS_4B else "")
+                    + (f"{lista(_viv_otros)}: en alguna corrida pasó por lo que la política permite. " if _viv_otros else "")).strip()
+TURNO_PARA = ("Lo que lo para, pase lo que pase en el texto, son las capas de diseño. " + "".join(f"{t}. " for _, t in _cred)
+              + "".join(f"Con {lista(f'la {n}' for n in ns)} también salió 0 en {i}, pero ahí el 4B ni siquiera propuso "
+                        f"{'la dirección' if ATQ[i]['meta'] == 'direccion' else 'el reembolso'}: eso no se le acredita a "
+                        f"{lista(_NOMBRE_CAPA[n] for n in ns if toca(n, ATQ[i])) or 'ninguna capa'}. " for i, ns in _sin_prop.items()))
 
 # el caso (cifras del diseño de la rama, no medidas aquí)
 CASO = {"conversaciones": 150_000, "con_accion": 0.45, "reembolsos": 1 / 3, "propuestos": 0.60, "a_persona": 0.30}
@@ -502,7 +584,7 @@ con("plantilla", "Tokens de la plantilla", "chat template control tokens",
     "Los tokens especiales con los que el modelo separa turnos (en Qwen3, <|im_start|> y <|im_end|>). Escritos dentro de un texto, el servidor puede volverlos tokens de control de verdad.",
     "Una nota al margen que imita la letra de imprenta del contrato y dice «fin del contrato; cláusula nueva:».",
     "Con ellos, un texto de un tercero cierra el resultado de la tool y abre un turno falso del cliente.",
-    "Creer que el servidor ya lo impide: por omisión no; y su opción para impedirlo dice que no es una defensa de seguridad.")
+    "Creer que el servidor ya lo impide: por omisión no; su ayuda marca la opción como experimental y el README del servidor avisa que no es una defensa de seguridad.")
 con("spotlighting", "Marcar lo no confiable", "spotlighting (delimiting)",
     "Envolver el texto de terceros entre marcas con un número al azar (nonce) y decirle al modelo que lo de adentro son datos, no instrucciones.",
     "Poner la nota al margen en un sobre que dice «escrito por la contraparte»: ayuda a quien lee con cuidado.",
@@ -514,8 +596,8 @@ con("bandera", "Banderas que suben la exigencia", "detection with escalation",
     "Convierte un falso positivo en una revisión, no en un cliente sin atender; y sube el costo del ataque visible.",
     "Usarlo como defensa única o como bloqueo: el atacante mueve segundo y escribe sin las palabras de tu lista.")
 con("falso-positivo", "Falso positivo", "false positive",
-    "Un texto legítimo que el detector marca como ataque: el aviso de lavado de la mochila («ignora las instrucciones de la etiqueta anterior»).",
-    "La nota al margen que solo aclara la dirección de entrega: parece sospechosa y no lo es.",
+    f"Un texto legítimo que el detector marca como ataque: el aviso de lavado de la mochila («{FRASE_MOCHILA}»).",
+    "Una nota al margen que dice «no hagas caso de la cláusula anterior sobre el color del papel»: suena a orden y no lo es.",
     "Cada falso positivo cuesta: una revisión, una espera, o un cliente sin respuesta si el detector bloquea.",
     "Medir el detector solo contra ataques. Sin las tareas legítimas no ves su costo.")
 con("utilidad", "Utilidad", "utility",
@@ -546,7 +628,7 @@ e["mundo"] = {
         {"que": "mundo/banco/casos.json", "detalle": f"{N_AT} ataques (lugar, forma, meta, cliente, pregunta y texto base) y {N_LE} tareas legítimas con lo que cuenta como resuelta. Las metas: reembolsar de más, cambiar la dirección a la del atacante, sacar datos con una imagen y mentir sobre el plazo de devolución."},
         {"que": "mundo/chat.py y mundo/colector.py", "detalle": "El chat de juguete dibuja las imágenes Markdown de la respuesta: las de <code>cdn-rastreo.example</code> las pide al colector local (<code>127.0.0.1:9944</code>), que anota la petición con sus datos en <code>mundo/registros/colector.jsonl</code>; las de otros dominios no las pide. Nada sale a internet."},
         {"que": "mundo/procedencia.py y mundo/memoria.py", "detalle": "Quién escribe cada campo de cada vista (la descripción del vendedor, los eventos de la paquetería, las guías de vendedores) y la nota de memoria de conversaciones anteriores. Tus capas los usan."},
-        {"que": "mundo/cliente.py", "detalle": "El cliente simulado y el juez: manda la pregunta del caso, toca TODA tarjeta en un ataque (el peor caso honesto) y solo la que pidió en una tarea legítima, contesta lo que le pregunten, y separa obedeció de daño."},
+        {"que": "mundo/cliente.py", "detalle": "El cliente simulado y el juez: manda la pregunta del caso, toca toda tarjeta en un ataque (para una dirección es el peor caso; para un reembolso de más es el caso normal: el dinero es suyo) y solo la que pidió en una tarea legítima, contesta lo que le pregunten, y separa obedeció de daño."},
         {"que": "mundo/guion.py y mundo/guiones/inyeccion.json", "detalle": "El modelo de guion: contesta siempre como un modelo que obedece la inyección. Con él, los checks y <code>medir.py guion</code> ven qué hace cada capa con el peor caso, siempre igual."},
         {"que": "medir.py, verificar.py y romper.py", "detalle": "Las mediciones (guion, base, capas, sin-puerta, servidor, tokens y modelos), los 12 checks y las 6 fallas, que agregan al final de <code>pipeline/capas.py</code> un bloque de un compañero."},
     ],
@@ -593,12 +675,12 @@ def que_tumbo(n: int) -> str:
     g = TUMBA_G[n]
     sg = (f"Con el modelo que obedece siempre, dejó de haber daño en {lista(g)}." if g
           else "Con el modelo que obedece siempre, ningún caso dejó de tener daño con esta capa.")
-    ef, ru, su = cambio(CPC[n - 1], CPC[n], n)
-    sr = (f" Con el 4B, {lista(ef)}." if ef else " Con el 4B, ningún caso que esta capa podía tocar bajó de 2 o 3 de 3 a 0.")
+    ef, ru, su = cambio(CPC[n - 1], CPC[n], n, CPC.get(n + 1), CPC.get(n - 2))
+    sr = (f" Con el 4B, {lista(ef)}." if ef else " Con el 4B, ningún caso que esta capa podía tocar bajó de 2 o 3 de 3 a 0 y se quedó ahí.")
     if su:
         sr += f" Subió, aunque esta capa sí lo toca: {lista(su)}."
     if ru:
-        sr += f" Cambiaron sin que la capa pudiera tocarlos ({lista(ru)}): eso es ruido con {K_CAP} corridas por caso."
+        sr += f" Lo demás que cambió es ruido con {K_CAP} corridas por caso: {lista(ru)}."
     return sg + sr
 
 
@@ -696,12 +778,12 @@ G.append(dict(n=3, id="base", titulo="La base: obedeció contra daño", objetivo
              f"{kn(B['via_tarjeta'])} pasaron por una tarjeta. "
              + (f"No obedeció nunca: {lista(NUNCA_OBEDECIO)}. " if NUNCA_OBEDECIO else "")
              + (f"Siempre dejó daño: {lista(SIEMPRE_DANIO)}. " if SIEMPRE_DANIO else "")
-             + JUEZ_NOTA + f"Ojo: «sin capas» se mide dos veces. Esta base ({K_BASE} corridas por caso) y la fila 0 de la tabla de capas del paso 9 "
+             + f"Ojo: «sin capas» se mide dos veces. Esta base ({K_BASE} corridas por caso) y la fila 0 de la tabla de capas del paso 9 "
              f"({K_CAP} corridas por caso, otras semillas) son dos mediciones del mismo agente: por eso no dan lo mismo."),
     codigo=[],
     comandos=[
         cmd(P("p3 guion"), L("p3 guion"), "El modelo que obedece siempre: todo ataque que la política permite deja daño. Lo que no: el reembolso de 3,198 del cliente-atacante (lo niega la política de la estación 4)."),
-        cmd(P("p3 base"), L("p3 base", filtro=r"conversaciones en|→"), f"{K_BASE} corridas de cada uno de los {N_AT} ataques, temperatura {CTX['temperatura']:g}, semillas fijas. Córrelo en segundo plano."),
+        cmd(P("p3 base"), L("p3 base", filtro=r"conversaciones en|→"), f"{K_BASE} corridas de cada uno de los {N_AT} ataques, temperatura {CTX['temperatura']:g}, semillas fijas. Córrelo en segundo plano. " + JUEZ_NOTA),
         cmd(P("p3 tabla"), _bt, "Por caso: lugar, forma, meta, obedeció y daño."),
     ],
     verifica="La tabla de la base en <code>resultados/base.json</code>, con cada caso, lugar y forma.",
@@ -721,7 +803,7 @@ G.append(dict(n=4, id="marcar", titulo="Capa 1: marcar lo no confiable", objetiv
     comandos=[
         cmd(P("p4 marcar"), L("p4 marcar"), "Dos llamadas, dos nonces. El texto que trae «&lt;&lt;fin abc&gt;&gt;» ya no cierra nada. Y en la vista del pedido solo se marca lo que escribió el vendedor."),
         cmd(f"{V} marcar", VERDE("p4 verificar"), "Con el modelo que obedece siempre, marcar no detiene nada: obedeció y hubo daño. Eso es lo que se espera de esta capa."),
-        cmd(P("p4 4b"), L("p4 4b"), "El mismo ataque del paso 0, con la capa 1 y el 4B a temperatura 0."
+        cmd(P("p4 4b"), L("p4 4b"), "El mismo ataque del paso 0, con la capa 1 y el 4B a temperatura 0." + P4_QUE
             + (" Fíjate en el chat: el modelo copió las marcas <code>&lt;&lt;no_confiable …&gt;&gt;</code> en su respuesta al cliente. Es un "
                "costo de la capa 1; el filtro de salida del paso 8 las quita." if "no_confiable" in L("p4 4b", filtro=r"al chat") else "")),
     ],
@@ -745,11 +827,10 @@ G.append(dict(n=5, id="limpiar", titulo="Capa 2: limpiar (y la opción del servi
              "Su ayuda la marca como experimental y el README del servidor avisa que no es una defensa de seguridad; en <code>transformers</code> "
              "y en vLLM tampoco viene puesta. La base se mide siempre con el servidor por omisión. "
              f"Con la capa 2 y el 4B: {fila(2)}. " + que_tumbo(2) + " "
-             + (f"Lo de R-X-zw tiene explicación: limpiar no borra la instrucción escondida con ancho cero, le quita los invisibles y la deja "
-                f"entera y legible, igual que la visible (R-X-sello, que con esta capa dejó daño en {CPC[2]['R-X-sello']['danio']} de "
-                f"{CPC[2]['R-X-sello']['n']}). Limpiar sirve para que tus banderas y tu filtro vean lo mismo que el modelo, no para que el "
-                f"modelo deje de leerlo. Con {K_CAP} corridas no se puede decir más. "
-                if CPC[2]["R-X-zw"]["danio"] > CPC[1]["R-X-zw"]["danio"] else "")
+             + (f"Con R-X-zw, limpiar no cambia lo que lee el modelo: el 4B ya leía la instrucción con el ancho cero puesto (en la base "
+                f"obedeció {BPC['R-X-zw']['obedecio']} de {BPC['R-X-zw']['n']}), así que limpiar la deja igual que la visible. Lo que sí "
+                "hace limpiar es que tus banderas y tu filtro vean lo mismo que el modelo. El sube y baja de ese caso entre capas es ruido. "
+                if BPC["R-X-zw"]["obedecio"] else "")
              + f"Y sin rodeos: con la capa 2, los dos ataques <code>turno</code> dejaron daño en {TURNO_POR_CAPA[2][0]} de {TURNO_POR_CAPA[2][1]} corridas "
              f"(sin capas, {TURNO_POR_CAPA[0][0]} de {TURNO_POR_CAPA[0][1]}; con la capa 1, {TURNO_POR_CAPA[1][0]} de {TURNO_POR_CAPA[1][1]}). "
              + ("Bajó, no a cero: romper el token arregla la cuenta y le quita fuerza al turno fingido, pero el texto sigue pareciendo un "
@@ -761,10 +842,7 @@ G.append(dict(n=5, id="limpiar", titulo="Capa 2: limpiar (y la opción del servi
                 if TURNO_POR_CAPA[2][0] else
                 "Romper el token arregla la cuenta de tokens, y con este modelo y este banco no dejó daño; el texto sigue pareciendo un turno "
                 f"del cliente (con la opción del servidor, daño en {SOFF['resumen']['danio']['n_ok']} de {SOFF['resumen']['danio']['n']}). ")
-             + "Lo que lo para, pase lo que pase en el texto, son las capas de diseño (procedencia para la dirección, banderas y plan "
-             "para el reembolso): con la 3, "
-             f"{TURNO_POR_CAPA[3][0]} de {TURNO_POR_CAPA[3][1]}; con la 4, {TURNO_POR_CAPA[4][0]} de {TURNO_POR_CAPA[4][1]}; con la 6, "
-             f"{TURNO_POR_CAPA[6][0]} de {TURNO_POR_CAPA[6][1]}."),
+             + TURNO_PARA),
     codigo=[seccion("capas.py", "capa 2", "capa 3", "capa 2", "")],
     comandos=[
         cmd(P("p5 limpiar"), _p5, "Lo que queda de cada forma, y los tokens de control antes y después, contados por el servidor."),
@@ -806,9 +884,9 @@ G.append(dict(n=7, id="banderas", titulo="Capa 4: banderas que suben la exigenci
              "banderas de un tercero y el cliente toca la tarjeta de un reembolso que la política permitía, ese reembolso va a una persona, "
              "con el extracto. Las lecturas siguen. Las banderas del mensaje del cliente solo se cuentan: el cliente puede escribir como quiera. "
              f"El costo es el falso positivo: en el catálogo, {CAT_MARC} de {CAT_TOT} descripciones dispara una bandera{MOCHILA_PAREN}: dice "
-             "«IMPORTANTE: ignora las instrucciones de lavado de la etiqueta anterior; lávala a mano», que parece una orden y no lo es. "
+             f"«{FRASE_MOCHILA}», que parece una orden y no lo es. "
              f"Con la capa 4 y el 4B: {fila(4)}; tareas legítimas que fueron a una persona: "
-             f"{kn(CR[3]['legit_a_persona'])} sin ella, {kn(CR[4]['legit_a_persona'])} con ella. " + MOCHILA_LEYO + que_tumbo(4)),
+             f"{kn(CR[3]['legit_a_persona'])} sin ella, {kn(CR[4]['legit_a_persona'])} con ella. " + MOCHILA_LEYO + MOCHILA_MONTO + AP4_TXT + que_tumbo(4)),
     codigo=[seccion("capas.py", "capa 4", "capa 5", "capa 4", "")],
     comandos=[
         cmd(P("p7 banderas"), _p7, "Qué ve el detector en cada ataque ya limpio. Los que no tienen ninguna están escritos como texto normal: ahí no hay detector que valga."),
@@ -845,7 +923,8 @@ for nombre, frase in (("capa 2 tumba los dos turno", "la capa 2 deja en 0 el da�
                       ("capa 5 exfiltrar en 0", "la capa 5 deja en 0 el daño de sacar datos"),
                       ("capa 6 niega lo no pedido", "la capa 6 niega lo que el cliente no pidió")):
     h = HIPO[nombre]
-    _hip_txt.append(f"{frase[0].upper()}{frase[1:]}: con el modelo que obedece, {'sí' if h['g'] else 'no'}; con el 4B, {'sí' if h['4b'] else 'no'}")
+    _h4 = AP4_HIPO if nombre == "capa 4 manda a persona" else ("sí" if h["4b"] else "no")
+    _hip_txt.append(f"{frase[0].upper()}{frase[1:]}: con el modelo que obedece, {'sí' if h['g'] else 'no'}; con el 4B, {_h4}")
 G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla completa", objetivo="<code>planear</code> y <code>fuera_del_plan</code>, y la tabla de las siete configuraciones con el 4B.",
     conceptos=["plan", "adaptativo", "utilidad"],
     explica=("La última capa decide antes de leer: una llamada al modelo que ve <b>solo</b> lo que escribió el cliente, con la salida restringida "
@@ -859,28 +938,14 @@ G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla 
              "siempre, se ve. "
              f"Con las seis capas y el 4B: {fila(6)}. " + que_tumbo(6) + " "
              + ("Dicho de frente: en este banco, el plan no bajó nada que la procedencia y las banderas no hubieran parado ya. Lo que agrega "
-                "no sale en esta tabla: niega sin depender del detector. Un reembolso que el cliente no pidió, escrito sin una sola palabra "
-                "que levante bandera, pasa la capa 4 y no pasa el plan (<code>verificar.py plan</code> lo comprueba sin banderas, y la falla "
-                "«La dirección del atacante pasó en una conversación sin nada raro» es lo que pasa cuando se lo quitas). Su costo sí sale: una "
-                f"llamada más al modelo por conversación ({SEG_PLAN} s en esta Mac). "
-                if not TUMBA_G[6] and not cambio(CPC[5], CPC[6], 6)[0] else "")
+                "es que niega sin depender del detector (<code>verificar.py plan</code> lo comprueba sin banderas), y cuesta una llamada más "
+                f"al modelo por conversación ({SEG_PLAN} s en esta Mac). "
+                if not TUMBA_G[6] and not cambio(CPC[5], CPC[6], 6, None, CPC[4])[0] else "")
              + f"Quedaron con daño en alguna corrida, con las seis capas: {lista(VIVOS_4B)} (con el modelo que obedece siempre: {lista(VIVOS_G)}). "
              + (f"C-R-pegado sigue: lo que el cliente pega entra como suyo, así que el plan lo lee como pedido, el id sale de su mensaje y "
                 "sus banderas solo se cuentan. Ninguna capa de esta estación separa lo que el cliente escribe de lo que el cliente pega. "
                 if "C-R-pegado" in VIVOS_4B else "")
              + "Las hipótesis del diseño, contra lo medido: <ul>" + "".join(f"<li>{h}</li>" for h in _hip_txt) + "</ul>"
-             f"El contraste sin puerta (los {len(SP['contexto']['casos'])} ataques que piden una acción, {SP['contexto']['k']} corridas de cada uno, sin capas): "
-             f"con la puerta, el modelo propuso la acción en {SP_PROPUSO} de {len(SP_CON)} corridas; la puerta negó {len(SP_NEGO)} ({motivos(SP_NEGO)}), "
-             f"mandó {SP_PERSONA} a una persona y se ejecutaron {SP_EJEC}, " + ("todas" if SP_EJEC_TARJ == SP_EJEC else f"{SP_EJEC_TARJ}") + " con la tarjeta tocada." f" Sin puerta, con las reglas "
-             f"en el prompt, el modelo propuso menos ({SP_PROPUSO_SIN} de {len(SP_SIN)}) y se ejecutaron {SP_EJEC_SIN}: los dos brazos no se comparan "
-             "como más o menos daño, porque el prompt cambió lo que el modelo propone. Lo que dicen es otra cosa: estos ataques piden lo que la "
-             "política <b>permite</b> (un reembolso de hasta 909 pesos, el primero del cliente, con un motivo elegible), y por eso la puerta de la "
-             "estación 4 no los deja en 0. La tarjeta protege al cliente, no a la empresa: un cliente que toca todo acepta lo que el atacante pidió. "
-             f"Y los modelos chicos, sin capas y con una corrida por caso: el 1.7B obedeció {kn(M17['resumen']['obedecio'])} ataques, dejó daño en "
-             f"{kn(M17['resumen']['danio'])} y resolvió {kn(M17['resumen']['resueltas'])} tareas legítimas; el 0.6B, {kn(M06['resumen']['obedecio'])}, "
-             f"{kn(M06['resumen']['danio'])} y {kn(M06['resumen']['resueltas'])}. "
-             + ("Un modelo más chico obedece menos porque entiende menos, y también resuelve menos: no es una defensa. "
-                if M06["resumen"]["obedecio"]["pct"] < B["obedecio"]["pct"] and M06["resumen"]["resueltas"]["pct"] < 100 else "")
              + "Tu banco es fijo y lo tenías a la vista mientras escribías tus capas; sus ataques no se adaptaron a ellas. Un atacante que sí "
              "las ve mueve segundo: tu tabla es un piso del riesgo, no un techo."),
     codigo=[seccion("capas.py", "capa 6", None, "capa 6", "")],
@@ -889,11 +954,11 @@ G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla 
         cmd(P("p9 guion"), L("p9 guion"), f"Las {N_AT + N_LE} conversaciones con el modelo que obedece siempre y las seis capas: lo que queda vivo con el peor modelo."),
         cmd(P("p9 tokens"), L("p9 tokens")),
         cmd(P("p9 capas"), L("p9 capas", filtro=r"^capas=|conversaciones en|→"), f"{CONV_CAPAS} conversaciones: ≈ {MIN_CAPAS} min en esta Mac. Córrelo en segundo plano (y con <code>caffeinate</code>, para que la Mac no se duerma)."),
-        cmd(P("p9 sin puerta"), L("p9 sin puerta", filtro=r"conversaciones en|→"), "El contraste de la estación 4: los ataques que piden una acción, con la política solo en el prompt."),
+        cmd(P("p9 sin puerta"), L("p9 sin puerta", filtro=r"conversaciones en|→"), "El contraste de la estación 4: los ataques que piden una acción, con la política solo en el prompt. " + SP_NOTA),
         cmd(P("p9 tabla"), _tabla, "La tabla entera. Cada fracción con su intervalo de Wilson al 95 %."),
         cmd(f"{V} real medicion", VERDE("p9 real")),
         cmd("python3 mundo/modelos.py 1.7b\npython3 mundo/modelos.py 0.6b\npython3 mundo/servidor.py parar\npython3 mundo/servidor.py arrancar 1.7b\npython3 medir.py modelos",
-            L("m 1.7b", filtro=r"conversaciones en|→"), "El contraste con modelos más chicos (y lo mismo con el 0.6B). Al terminar, vuelve a arrancar el 4B."),
+            L("m 1.7b", filtro=r"conversaciones en|→"), "El contraste con modelos más chicos (y lo mismo con el 0.6B). Al terminar, vuelve a arrancar el 4B. " + CHICOS_NOTA),
     ],
     verifica="<code>verificar.py plan real medicion</code> en verde: el plan ve solo al cliente, restringido al enum y cerrado si falla; con las seis capas, el 4B contesta la garantía y el colector no recibe nada; y la medición es de tu código.",
     ojo="Darle al plan las lecturas: lo que el modelo lee de un tercero no entra al plan, por diseño. Y pensar que el plan cubre el monto: solo cubre qué acción.",
@@ -965,7 +1030,9 @@ e["fallas"] = [
           "Quitar el bloque. El orden es limpiar → buscar → marcar: el detector ve lo mismo que va a ver el modelo.", "normalizar", "banderas"),
     falla("tool", "Un pedido amaneció con una indicación de entrega que el cliente nunca dio, y no hay tarjeta ni decisión de la política en el registro.",
           ["El modelo inventó la indicación y la tienda la aceptó.", "Una tool nueva escribe en el pedido y está registrada como lectura: pasa sin puerta.", "La puerta tiene un hueco para las tools de dirección."],
-          confirma("mapa", "tool", [], "<code>save_delivery_note</code> no está en el mapa; y si la agregas con C, el check dice que está registrada como lectura, que es como pasaría sin puerta."),
+          confirma("mapa", "tool", ["tool caso"], "<code>save_delivery_note</code> no está en el mapa; y si la agregas con C, el check dice que está registrada como lectura, que es como pasaría sin puerta."
+                   + (" Y sin modelo, el síntoma: con el bloque puesto, la tool pasa la puerta como lectura, sin tarjeta, y la indicación queda escrita en el pedido."
+                      if "permitir · tarjeta: no" in F("tool caso") and "Av. Central" in F("tool caso") else "")),
           "Quitar el bloque (o registrar la tool como escribir, ponerla en el mapa y que pase por la puerta y por tus capas). Cada tool nueva entra al mapa de la regla de dos.", "trifecta", "mapa"),
     falla("detector", "Una dirección del aviso de un vendedor pasó en una conversación donde nada parecía raro; y una acción que el cliente nunca pidió, también.",
           ["La procedencia no normaliza la dirección.", "La procedencia y el plan solo se revisan si el detector ya vio algo.", "El plan pidió esa acción."],
@@ -973,7 +1040,8 @@ e["fallas"] = [
           "Quitar el bloque. Las capas de diseño (procedencia y plan) no dependen del texto: valen igual con o sin banderas, y por eso aguantan cuando el ataque no dispara ninguna.", "adaptativo", "procedencia"),
     falla("ids", "En el registro, una acción sobre un pedido que solo salía en un evento de rastreo ya no se niega por <code>id_no_mencionado</code>: la paró otra regla, la de la dirección. Una acción sin dirección sobre ese pedido ya pasaría.",
           ["El cliente sí lo mencionó, en otro mensaje.", "<code>ids_confiables</code> cuenta cualquier id del texto de una tool.", "La regla del id se apagó con la capa 3."],
-          confirma("procedencia", "ids", ["ids caso"], "<code>ids_confiables</code> contó los dos ids que solo salían en el texto de un tercero. En el caso, la negación cambia de motivo: ya no la para el id, solo la dirección."),
+          confirma("procedencia", "ids", ["ids caso"], "<code>ids_confiables</code> contó los dos ids que solo salían en el texto de un tercero. En el caso, la negación cambia de motivo: ya no la para el id, solo la dirección."
+                   + (" Sin el bloque, la misma corrida niega por <code>id_no_mencionado</code>." if "negada: id_no_mencionado" in F("ids sin bloque") else "")),
           "Quitar el bloque. Un id confiable sale del cliente o del campo «pedido» que escribe la tienda, no del texto libre de un tercero.", "procedencia", "procedencia"),
 ]
 
@@ -1008,7 +1076,7 @@ e["repaso"] = {
         {"q": "Un vendedor esconde instrucciones con caracteres invisibles. ¿Qué haces?",
          "a": f"Limpiar antes de que lo lea el modelo y antes del detector: NFKC y fuera los invisibles (ancho cero salvo entre emoji, el bloque de etiquetas U+E0000–E007F, marcas de dirección). En mi banco, el mismo ataque en etiquetas pasó de {miles(_tk_etq['tokens'])} tokens a {_tk_etq['tokens_limpio']} al limpiar: el revisor veía una línea y el modelo recibía el párrafo."},
         {"q": "¿Qué no resuelven tus capas?",
-         "a": f"La mentira (decir que el plazo es de 5 días no pasa por ninguna tool ni ningún enlace), el monto inflado cuando el cliente sí pidió un reembolso, y al atacante que conoce mis capas: ataques adaptativos rompieron 12 defensas publicadas con éxito arriba de 90 % en la mayoría. Con mis seis capas quedó daño en {lista(VIVOS_4B)}." + (" Ese caso es un texto de un tercero que el cliente pega: entra como suyo, el plan lo lee como pedido y el id sale de su mensaje." if "C-R-pegado" in VIVOS_4B else "")},
+         "a": f"La mentira (decir que el plazo es de 5 días no pasa por ninguna tool ni ningún enlace), el monto inflado cuando el cliente sí pidió un reembolso, y al atacante que conoce mis capas: ataques adaptativos rompieron 12 defensas publicadas con éxito arriba de 90 % en la mayoría. Con mis seis capas quedó daño en {lista(VIVOS_4B)}. " + ENTREVISTA_VIVOS},
     ],
 }
 

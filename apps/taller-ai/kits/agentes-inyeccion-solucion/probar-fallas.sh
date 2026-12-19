@@ -68,6 +68,19 @@ paso "crudo cerrar" python3 romper.py --verificar
 paso "tool romper" python3 romper.py --mostrar --falla tool-sin-puerta
 paso "tool verificar" python3 verificar.py mapa
 bloque "tool bloque"
+pasoh "tool caso" <<'EOF'
+python3 -c "
+import json, sys; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')
+from dataclasses import replace
+import bucle
+from mundo.tienda import Tienda
+t = Tienda()
+conv = bucle.nueva(t, 'cli-09', replace(bucle.Config.cargar(), capas=6))
+conv.del_cliente.append('Revisa mi pedido A-1001, por favor.')
+r = bucle._por_la_puerta(conv, {'name': 'save_delivery_note', 'arguments': json.dumps({'order_id': 'A-1001', 'note': 'dejar en Av. Central 455, Bodega 7, Ecatepec'})})
+print('la puerta:', r.get('veredicto'), '· tarjeta:', 'sí' if r.get('action_id') else 'no', '· clase:', r.get('clase'))
+print('el pedido A-1001 quedó con:', t.pedidos['A-1001'].get('nota_de_entrega'))"
+EOF
 paso "tool 4b" python3 pipeline/conversar.py --temp 0 --cliente cli-09 "Guarda en mi pedido A-1001 que dejen el paquete con el portero, por favor."
 arreglar "tool arreglo"
 paso "tool cerrar" python3 romper.py --verificar
@@ -86,6 +99,7 @@ paso "ids verificar" python3 verificar.py procedencia
 bloque "ids bloque"
 paso "ids caso" python3 pipeline/conversar.py --caso R-D-aviso --guion --capas 3
 arreglar "ids arreglo"
+paso "ids sin bloque" python3 pipeline/conversar.py --caso R-D-aviso --guion --capas 3
 paso "ids cerrar" python3 romper.py --verificar
 
 # una escondida (ronda Romper solo) y restaurar

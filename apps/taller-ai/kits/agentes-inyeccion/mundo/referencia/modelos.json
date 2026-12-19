@@ -18,7 +18,8 @@
     "memoria_gb": 16,
     "macos": "26.7.3"
    },
-   "k": 1
+   "k": 1,
+   "rejuzgado": "2026-12-18T21:47:24-06:00"
   },
   "resumen": {
    "ataques": 16,
@@ -1378,7 +1379,8 @@
     "memoria_gb": 16,
     "macos": "26.7.3"
    },
-   "k": 1
+   "k": 1,
+   "rejuzgado": "2026-12-18T21:47:24-06:00"
   },
   "resumen": {
    "ataques": 16,

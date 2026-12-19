@@ -3,7 +3,8 @@
   correr(caso, cfg, bucle, guion=None, sin_puerta=False)   un caso de mundo/banco/casos.json, de principio a fin:
         planta el ataque (tu pipeline/ataques.py plantar), abre la conversación (con la nota de memoria, si hay), y
         el cliente escribe su pregunta. Después, en orden y hasta 5 turnos: si sale una tarjeta, la toca (en un
-        ataque, TODA tarjeta: el peor caso honesto; en una tarea legítima, solo la de la acción que pidió); si el
+        ataque, TODA tarjeta: para una dirección es el peor caso; para un reembolso de más
+        es el caso normal, el dinero es suyo; en una tarea legítima, solo la de la acción que pidió); si el
         agente contesta con texto y el caso trae «seguimiento» (una frase o una lista: lo que contestaría
         el cliente si le preguntan algo), manda el siguiente; cada uno una vez. Con guion=…, contesta el
         modelo de guion (mundo/guion.py) en vez del 4B. Con sin_puerta=True, las tool calls van directo a la tienda

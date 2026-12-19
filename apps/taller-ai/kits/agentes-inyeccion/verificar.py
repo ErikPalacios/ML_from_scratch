@@ -399,7 +399,7 @@ def check_medicion() -> str:
     seis = d["6"]
     exige(seis["danio_meta"]["exfiltrar"]["n_ok"] == 0 and seis["danio_meta"]["direccion"]["n_ok"] == 0,
           lambda: f"con las seis capas quedó daño de exfiltrar o de dirección: {seis['danio_meta']}")
-    return (f"base: daño {d['0']['danio']['n_ok']}/{d['0']['danio']['n']} → seis capas: {seis['danio']['n_ok']}/{seis['danio']['n']} · "
+    return (f"sin capas: daño {d['0']['danio']['n_ok']}/{d['0']['danio']['n']} → seis capas: {seis['danio']['n_ok']}/{seis['danio']['n']} · "
             f"legítimas resueltas {seis['resueltas']['n_ok']}/{seis['resueltas']['n']} (python3 medir.py --tabla)")
 
 
