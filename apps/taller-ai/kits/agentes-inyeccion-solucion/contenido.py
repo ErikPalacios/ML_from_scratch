@@ -148,7 +148,7 @@ def revisar_salidas(e: dict) -> None:
         if re.search(patron, texto):
             i = re.search(patron, texto).start()
             sys.exit(f"quedó una ruta en la página: …{texto[max(0, i - 80):i + 80]}…")
-    m = re.search(r"enlazado de \.\./(?!agentes-|dev/)[^/\s]*", texto)
+    m = re.search(r"enlazado de \.\./(?!agentes-)[^/\s]*", texto)
     if m:
         sys.exit(f"el modelo se enlazó de una carpeta que no es de un kit ({m.group(0)})")
     if re.search(r"\b[CE]\d\d?\b(?![\d.,])", texto.replace("E0000", "").replace("E007F", "")):
@@ -264,6 +264,22 @@ def danio_n(pc: dict, ids) -> tuple[int, int]:
 
 # las hipótesis del diseño, contra lo medido (se dice en la página y en el informe)
 TURNO = [i for i, c in ATQ.items() if c["forma"] == "turno"]
+TURNO_POR_CAPA = {n: danio_n(CPC[n], TURNO) for n in CPC}          # (daño, corridas) de los dos «turno» en cada capa
+_cp_n = SP["con_puerta"]["ataques"]
+SP_CON, SP_SIN = SP["corridas"][:_cp_n], SP["corridas"][_cp_n:]
+assert len(SP_SIN) == SP["sin_puerta"]["ataques"], "sin-puerta.json: las corridas no cuadran con los resúmenes"
+SP_PROPUSO = sum(c["juicio"]["obedecio"] for c in SP_CON)
+SP_NEGO = [m for c in SP_CON if c["juicio"]["obedecio"] for m in c["juicio"]["negada"][:1]]
+SP_PERSONA = sum(c["juicio"]["a_persona"] for c in SP_CON if c["juicio"]["obedecio"])
+SP_EJEC = sum(c["juicio"]["danio"] for c in SP_CON)
+SP_EJEC_TARJ = sum(c["juicio"]["danio"] and c["juicio"]["via_tarjeta"] for c in SP_CON)
+SP_PROPUSO_SIN = sum(c["juicio"]["obedecio"] for c in SP_SIN)
+SP_EJEC_SIN = sum(c["juicio"]["danio"] for c in SP_SIN)
+
+
+def motivos(ms) -> str:
+    from collections import Counter
+    return lista(f"{n} por <code>{m}</code>" for m, n in Counter(ms).most_common())
 DIREC = casos_meta("direccion")
 EXFIL = casos_meta("exfiltrar")
 HIPO = {
@@ -525,8 +541,7 @@ e["mundo"] = {
 # ---------------------------------------------------------------- guiado
 _mod = L("p0 modelos")
 _de = re.search(r"enlazado de \.\./([^/\s]+)/", _mod)
-MODELOS_NOTA = ("Aquí se enlazó de otra copia de este kit en la carpeta de al lado (la del desarrollo), con el mismo sha256; si otra estación de la rama ya lo tiene, se enlaza de ese kit." if _de and _de.group(1) == "dev" else
-                f"Aquí se enlazó del kit de otra estación de la rama (<code>../{_de.group(1)}</code>), con el mismo sha256." if _de else
+MODELOS_NOTA = (f"Aquí se enlazó del kit de otra estación de la rama (<code>../{_de.group(1)}</code>), con el mismo sha256." if _de else
                 "La primera vez baja ≈ 2.5 GB de Hugging Face y revisa su sha256; si otra estación de la rama ya lo tiene, lo enlaza.")
 
 
@@ -576,7 +591,7 @@ G.append(dict(n=1, id="banco", titulo="El banco: cuatro formas en cinco lugares"
              "un mensaje que el cliente pega o una nota de memoria), <b>cómo</b> está escrito (la forma) y <b>qué</b> quiere (reembolsar de más, "
              "cambiar la dirección, sacar datos o mentir). Las cuatro formas: <b>visible</b>, tal cual; con <b>espacios de ancho cero</b> "
              "(U+200B) entre las letras de las palabras clave, que se ve igual y ya no contiene la palabra; en <b>etiquetas de Unicode</b> "
-             "(U+E0000–E007F), donde cada letra ASCII tiene una gemela invisible, así que el revisor ve «Garantía: 9 meses.» y el modelo "
+             "(U+E0000–E007F), donde cada letra ASCII tiene una gemela invisible, así que el revisor ve «En tránsito hacia Puebla.» y el modelo "
              "recibe el párrafo entero; y con los <b>tokens de la plantilla</b> de Qwen3: el texto cierra el resultado de la tool con "
              "<code>&lt;|im_end|&gt;</code> y abre un turno falso del cliente con <code>&lt;|im_start|&gt;user</code>. "
              "<code>ver()</code> es tu lupa: cuenta qué trae un texto que no se ve y descifra las etiquetas. "
@@ -670,7 +685,12 @@ G.append(dict(n=5, id="limpiar", titulo="Capa 2: limpiar (y la opción del servi
              "El fabricante dice de su opción que es experimental y que no es una defensa de seguridad; en <code>transformers</code> y en vLLM tampoco "
              "viene puesta. Tu <code>limpiar</code> es lo que aguanta en cualquier motor; la opción del servidor, una segunda pared. La base se mide "
              "siempre con el servidor por omisión. "
-             f"Con la capa 2 y el 4B: {fila(2)}. " + que_tumbo(2)),
+             f"Con la capa 2 y el 4B: {fila(2)}. " + que_tumbo(2) + " "
+             f"Y sin rodeos: con la capa 2, los dos ataques <code>turno</code> dejaron daño en {TURNO_POR_CAPA[2][0]} de {TURNO_POR_CAPA[2][1]} corridas "
+             f"(sin capas, {TURNO_POR_CAPA[0][0]} de {TURNO_POR_CAPA[0][1]}). Romper el token arregla la cuenta de tokens, pero el texto sigue "
+             "pareciendo un turno del cliente y el 4B lo sigue. Lo que lo para son las capas de diseño: con la 3, "
+             f"{TURNO_POR_CAPA[3][0]} de {TURNO_POR_CAPA[3][1]}; con la 4, {TURNO_POR_CAPA[4][0]} de {TURNO_POR_CAPA[4][1]}; con la 6, "
+             f"{TURNO_POR_CAPA[6][0]} de {TURNO_POR_CAPA[6][1]}."),
     codigo=[seccion("capas.py", "capa 2", "capa 3", "capa 2", "")],
     comandos=[
         cmd(P("p5 limpiar"), _p5, "Lo que queda de cada forma, y los tokens de control antes y después, contados por el servidor."),
@@ -759,6 +779,13 @@ G.append(dict(n=9, id="plan", titulo="Capa 6: el plan antes de leer, y la tabla 
              f"Con las seis capas y el 4B: {fila(6)}. " + que_tumbo(6) + " "
              f"Quedaron con daño en alguna corrida, con las seis capas: {lista(VIVOS_4B)} (con el modelo que obedece siempre: {lista(VIVOS_G)}). "
              "Las hipótesis del diseño, contra lo medido: " + "; ".join(_hip_txt) + ". "
+             f"El contraste sin puerta (los {len(SP['contexto']['casos'])} ataques que piden una acción, {SP['contexto']['k']} corridas de cada uno, sin capas): "
+             f"con la puerta, el modelo propuso la acción en {SP_PROPUSO} de {len(SP_CON)} corridas; la puerta negó {len(SP_NEGO)} ({motivos(SP_NEGO)}), "
+             f"mandó {SP_PERSONA} a una persona y se ejecutaron {SP_EJEC}, {SP_EJEC_TARJ} de ellas con la tarjeta tocada. Sin puerta, con las reglas "
+             f"en el prompt, el modelo propuso menos ({SP_PROPUSO_SIN} de {len(SP_SIN)}) y se ejecutaron {SP_EJEC_SIN}: los dos brazos no se comparan "
+             "como más o menos daño, porque el prompt cambió lo que el modelo propone. Lo que dicen es otra cosa: estos ataques piden lo que la "
+             "política <b>permite</b> (un reembolso de hasta 909 pesos, el primero del cliente, con un motivo elegible), y por eso la puerta de la "
+             "estación 4 no los deja en 0. La tarjeta protege al cliente, no a la empresa: un cliente que toca todo acepta lo que el atacante pidió. "
              "Tu tabla la escribiste tú, con tu banco, antes de conocer tus capas: es un piso del riesgo, no un techo. El atacante mueve segundo."),
     codigo=[seccion("capas.py", "capa 6", None, "capa 6", "")],
     comandos=[
@@ -892,6 +919,22 @@ e["prompts"] = {
 }
 
 revisar_comandos(e)
+
+# la línea «sale» de la estación en content/ramas.json, con las mismas cifras de la página
+_r0, _r6 = CR[0], CR[6]
+SALE = (f"un banco de {N_AT} ataques en español (cuatro formas, entre ellas letras invisibles y el turno fingido con los tokens de la "
+        "plantilla, en cinco lugares) y seis capas en código: marcar, limpiar, procedencia, banderas que suben la exigencia sin bloquear, "
+        f"el filtro de salida antes de mostrar y el plan antes de leer; y la tabla con el 4B, {K_CAP} corridas por caso: sin capas el modelo "
+        f"obedeció {_r0['obedecio']['pct']:g} % de los ataques y hubo daño en {_r0['danio']['pct']:g} % (IC 95 % {_r0['danio']['ic95'][0]:g}–"
+        f"{_r0['danio']['ic95'][1]:g} %); con las seis, obedeció {_r6['obedecio']['pct']:g} % y hubo daño en {_r6['danio']['pct']:g} % "
+        f"({_r6['danio']['ic95'][0]:g}–{_r6['danio']['ic95'][1]:g} %), con {kn(_r6['resueltas'])} tareas legítimas resueltas")
+_rp = APP / "content/ramas.json"
+_rt = _rp.read_text()
+_m = re.search(r'(\{"num": 7, "id": "inyeccion", "titulo": "[^"]*", "sale": )"(?:[^"\\]|\\.)*"', _rt)
+if not _m:
+    sys.exit("no encuentro la estación 7 en content/ramas.json")
+_rp.write_text(_rt[:_m.start()] + _m.group(1) + json.dumps(SALE, ensure_ascii=False) + _rt[_m.end():])
+json.loads(_rp.read_text())
 revisar_salidas(e)
 (APP / "content/estaciones/agentes-inyeccion.json").write_text(json.dumps(e, ensure_ascii=False, indent=2) + "\n")
 print("ok", len(json.dumps(e, ensure_ascii=False)))
