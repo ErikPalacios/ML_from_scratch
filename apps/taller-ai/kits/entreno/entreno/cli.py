@@ -95,13 +95,14 @@ def hoy() -> None:
     consola.print(tabla)
     hoy_lista = [ej for ej in semana["ejercicios"] if ej["para_hoy"]]
     if not hoy_lista:
-        consola.print(Panel("[green]Terminaste la semana 0.[/] La semana 1 (Python de proyecto) llega con la próxima "
-                            "actualización del kit. Mientras: escribe en la bitácora qué tan largos se sintieron los "
-                            "ejercicios y cuánto tardaste cada día.", title="Hoy"))
+        consola.print(Panel(f"[green]Terminaste la semana {semana['semana']}.[/] La semana {semana['semana'] + 1} "
+                            f"({escape(semana['siguiente_titulo'])}) llega con la próxima actualización del kit. Mientras: "
+                            "escribe en la bitácora qué tan largos se sintieron los ejercicios y cuánto tardaste cada día.",
+                            title="Hoy"))
         return
     lineas = [f"[bold]{ej['corto']}[/] · {escape(ej['titulo'])} ({ej['tipo_nombre']}, ≈ {ej['minutos']} min)\n"
               f"   tema: [bold]{ej['area']}[/] · {escape(ej['tema'])}\n"
-              f"   lee [cyan]ejercicios/00-arranque/{ej['corto']}/ENUNCIADO.md[/]" for ej in hoy_lista]
+              f"   lee [cyan]{ej['carpeta']}/ENUNCIADO.md[/]" for ej in hoy_lista]
     rutina = (
         "\n".join(lineas) + "\n\n"
         "[bold]La rutina[/] (25–30 min):\n"
@@ -180,7 +181,7 @@ def inspeccionar(
         raise typer.Exit(1)
     consola.rule(f"[bold]Inspecciona[/] · {ej.corto} · semilla {vuelta.semilla}")
     consola.print(f"Abre otra terminal y párate en los datos:\n\n   [bold cyan]cd {vuelta.carpeta}[/]\n\n"
-                  "Mira antes de contestar ([bold]ls[/], [bold]head[/], [bold]wc[/], [bold]find[/], [bold]jq[/]…). "
+                  "Mira antes de contestar ([bold]ls[/], [bold]head[/], [bold]wc[/], [bold]find[/]…). "
                   "Tienes 2 intentos por pregunta.\n")
     for numero, pregunta in enumerate(vuelta.preguntas, 1):
         consola.print(f"[bold]{numero}.[/] {escape(pregunta['texto'])}")
@@ -255,12 +256,14 @@ def bitacora(
 def datos(
     ejercicio: str = typer.Argument(..., help="04, find-pesados…"),
     semilla: int = typer.Option(1, help="La semilla de los datos"),
+    rehacer: bool = typer.Option(False, "--rehacer", help="Bórralos y vuélvelos a generar (si tu script movió o borró cosas)"),
 ) -> None:
     """Genera los datos de un ejercicio para una semilla y te dice dónde quedaron, para probar a mano."""
     ej = elegir(ejercicio)
     with consola.status("preparando…"):
-        carpeta = catalogo.preparar(ej, semilla)
-    consola.print(f"Datos de [bold]{ej.corto}[/] con semilla {semilla}:\n\n   [bold cyan]cd {carpeta}[/]")
+        carpeta = catalogo.preparar(ej, semilla, rehacer=rehacer)
+    consola.print(f"Datos de [bold]{ej.corto}[/] con semilla {semilla}" + (" (recién hechos)" if rehacer else "") +
+                  f":\n\n   [bold cyan]cd {carpeta}[/]")
 
 
 @app.command()

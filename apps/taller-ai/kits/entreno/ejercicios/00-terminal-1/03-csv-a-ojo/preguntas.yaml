@@ -1,0 +1,27 @@
+inspeccionar:
+  - id: columnas
+    pregunta: "¿Cuántas columnas tiene publicaciones.csv?"
+    con: "head -n 1 publicaciones.csv: el encabezado trae un nombre por columna"
+  - id: lineas
+    pregunta: "¿Cuántas líneas tiene?"
+    con: "wc -l"
+  - id: ultima
+    pregunta: "¿Cuál es el publicacion_id de la última publicación del archivo?"
+    con: "tail -n 1"
+  - id: con_salto
+    pregunta: "¿Cuántos títulos están partidos en dos renglones? (el segundo renglón dice «envío gratis»)"
+    con: "less publicaciones.csv, luego /gratis y n para saltar al siguiente"
+    por_que: "less avisa «Pattern not found» cuando ya no hay más. Cada aparición es un título que trae un salto de línea adentro."
+  - id: filas
+    pregunta: "Entonces, ¿cuántas publicaciones hay de verdad? (filas de datos, sin el encabezado)"
+    por_que: "wc -l cuenta saltos de línea, no filas: a las líneas réstales el encabezado (1) y una por cada título partido. Por eso un CSV se cuenta con un programa que entienda CSV, no con wc."
+  - id: bytes_csv
+    pregunta: "¿Cuántos bytes pesa publicaciones.csv?"
+    con: "wc -c, o la quinta columna de ls -l"
+predecir:
+  - codigo: "printf 'titulo,precio\\n\"Lámpara\\nenvío gratis\",350\\n' | wc -l"
+    contexto: "printf imprime el texto tal cual; \\n es un salto de línea. Es un CSV de 2 filas: el encabezado y una publicación cuyo título trae un salto de línea."
+    por_que: "wc -l no sabe qué es un CSV: cuenta los \\n, y el título trae uno adentro."
+  - codigo: "printf 'año' | wc -c"
+    contexto: "printf imprime tres letras, sin salto de línea al final."
+    por_que: "wc -c cuenta bytes, no letras: la ñ ocupa 2 bytes (en UTF-8, la forma más común de guardar texto)."

@@ -149,22 +149,24 @@
 
   const DIA = [
     ['1 · Hoy', '1 min', 'Abre esta página (o <code>uv run entreno hoy</code>). Te marca en amarillo qué toca: uno o dos ejercicios cortos.'],
-    ['2 · Inspecciona', '3 min', 'Mira los datos antes de escribir nada: <code>ls</code>, <code>head</code>, <code>jq</code>. Contestas 2–3 preguntas con número exacto; cambian con cada semilla.'],
+    ['2 · Inspecciona', '3 min', 'Mira los datos antes de escribir nada: <code>ls</code>, <code>head</code>, <code>wc</code>. Contestas 2–3 preguntas con número exacto; cambian con cada semilla.'],
     ['3 · Escribe', '15 min', 'Lee el enunciado, escribe tu función o comando en su carpeta <code>solucion/</code> (en VS Code) y dale <b>Revisar</b>: corre las pruebas con 3 semillas, o sea con 3 juegos de datos que no has visto.'],
     ['4 · Predice', '2 min', 'Te enseña un comando; escribes qué crees que imprime y luego lo ves. Acertar no es requisito: pensarlo antes es el ejercicio.'],
     ['5 · Bitácora', '3 min', 'Una línea de qué te costó. Lo que cuesta es lo que vas a repasar.'],
   ];
 
-  // la hoja de la semana 0 (find, grep, tuberías, jq, xargs), en hojas.trueml.app
+  // la hoja de las semanas de terminal, en hojas.trueml.app
   const HOJA_TERMINAL = '<a href="https://hojas.trueml.app/terminal/" target="_blank" rel="noopener noreferrer">Hoja de terminal ↗</a>';
 
   // ------------------------------------------------------------ inicio
   async function inicio() {
-    ruta.textContent = 'semana 0';
+    ruta.textContent = 'esta semana';
     nav.innerHTML = '<a href="#hoy">Para hoy</a><a href="#semana">La semana</a><a href="#dia">Cómo funciona un día</a><a href="#bitacora">Bitácora</a>' + HOJA_TERMINAL;
-    document.title = 'Entreno · semana 0';
+    document.title = 'Entreno';
     let s;
     try { s = semana = await api('/api/semana'); } catch (e) { return fallo(vista, e); }
+    ruta.textContent = 'semana ' + s.semana;
+    document.title = 'Entreno · semana ' + s.semana;
     const hoy = s.ejercicios.filter((e) => e.para_hoy);
     const p = s.predicciones;
     vista.innerHTML =
@@ -177,9 +179,9 @@
       '<div class="e-main">' + avisosMaquina(s) +
       '<section class="d-sec" id="hoy"><div class="d-card e-hoy"><h3>Para hoy</h3>' +
       (hoy.length ? '<div class="e-hoy-lista">' + hoy.map((e) => '<a href="#/ej/' + encodeURIComponent(e.corto) + '">' + '<span class="e-hoy-nom">' + esc(e.numero) + ' · ' + esc(e.titulo) + temaHTML(e) + '</span><span>' + esc(e.tipo_nombre) + ' · ≈ ' + esc(e.minutos) + ' min</span></a>').join('') + '</div>'
-        : '<p class="d-txt">Pasaste toda la semana 0. La semana 1 y los repasos llegan en la próxima actualización del kit.</p>') +
+        : '<p class="d-txt">Pasaste toda la semana ' + esc(s.semana) + '. La semana ' + esc(s.semana + 1) + ' (' + esc(s.siguiente_titulo) + ') y los repasos llegan en la próxima actualización del kit.</p>') +
       '</div></section>' +
-      '<section class="d-sec" id="semana"><div class="d-h2"><span class="d-tag">Semana 0</span><h2>Los ejercicios</h2></div>' +
+      '<section class="d-sec" id="semana"><div class="d-h2"><span class="d-tag">Semana ' + esc(s.semana) + '</span><h2>Los ejercicios</h2></div>' +
       '<div class="e-tablero">' + s.ejercicios.map(tarjetaEj).join('') + '</div></section>' +
       '<section class="d-sec" id="dia"><div class="d-h2"><span class="d-tag">Rutina</span><h2>Cómo funciona un día</h2></div>' +
       '<p class="d-p">Entreno no es un curso: es práctica corta todos los días, como el gimnasio. Cada ejercicio tiene datos de <b>Alba</b>, el marketplace ficticio de Sensei, y una <b>semilla</b> (un número que decide qué datos salen). Las pruebas usan 3 semillas para que tu código sirva con datos que no has visto, no solo con los de tu prueba.</p>' +
@@ -198,7 +200,7 @@
     const info = semana && semana.ejercicios.find((e) => e.id === d.id);
     const estado = info ? info.estado : 'pendiente';
     document.title = (d.numero === 'sab' ? 'Sábado' : d.numero) + ' · ' + d.titulo + ' · Entreno';
-    ruta.textContent = 'semana 0 · ' + (d.numero === 'sab' ? 'sábado' : d.numero);
+    ruta.textContent = 'semana ' + d.semana + ' · ' + (d.numero === 'sab' ? 'sábado' : d.numero);
     const enlaces = [['#enunciado', 'Enunciado'], ['#tu-solucion', 'Tu solución']];
     if (d.preguntas) enlaces.push(['#inspeccionar', 'Inspeccionar']);
     if (d.predicciones) enlaces.push(['#predecir', 'Predecir']);
@@ -208,7 +210,7 @@
     const archivos = d.archivos.length
       ? '<p class="d-nota">Escribes: ' + d.archivos.map((a) => '<code>' + esc(a) + '</code>' + (d.existen.includes(a) ? ' ✓' : ' (todavía no existe)')).join(', ') + '</p>'
       : '';
-    const conBug = d.con_bug.length ? '<p class="d-nota">El código con el bug está junto al enunciado: ' + d.con_bug.map((a) => '<code>' + esc(d.carpeta + '/' + a) + '</code>').join(', ') + '. Cópialo a tu carpeta y arréglalo ahí.</p>' : '';
+    const conBug = d.con_bug.length ? '<p class="d-nota">El archivo de partida está junto al enunciado: ' + d.con_bug.map((a) => '<code>' + esc(d.carpeta + '/' + a) + '</code>').join(', ') + '. Cópialo a tu carpeta y arréglalo ahí.</p>' : '';
     const deTerminal = d.interactivo ? '' : '<p class="d-nota">Para probar a mano con datos: <code>uv run entreno datos ' + esc(d.numero) + '</code> te dice dónde quedaron.</p>';
 
     vista.innerHTML =

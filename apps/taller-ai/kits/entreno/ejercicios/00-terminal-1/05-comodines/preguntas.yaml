@@ -1,0 +1,19 @@
+inspeccionar:
+  - id: publicaciones
+    pregunta: "¿Cuántas publicaciones hay en total, sumando todos los días? (carpetas P-…)"
+    con: "ls -d subidas/*/* | wc -l   (-d lista la carpeta misma, no lo que tiene adentro)"
+  - id: con_espacio
+    pregunta: "¿Cuántos videos tienen un espacio en su nombre?"
+    con: "ls subidas/*/*/video\\ *   (la diagonal invertida antes del espacio hace lo mismo que las comillas)"
+predecir:
+  - codigo: "mkdir -p caja && touch caja/a.mp4 caja/b.MP4 caja/.c.mp4 && ls caja/*.mp4"
+    contexto: "mkdir -p crea la carpeta y touch crea tres archivos vacíos adentro: a.mp4, b.MP4 y .c.mp4."
+    por_que: "El comodín distingue mayúsculas de minúsculas (b.MP4 no entra) y no toma los ocultos (.c.mp4 tampoco)."
+  - codigo: "echo \"caja/*.mp4\""
+    por_que: "Entre comillas, el comodín ya no se expande: echo recibe el texto tal cual."
+  - codigo: "mkdir -p dos && cd dos && touch 'video 2.mp4' video_2.mp4 video_12.mp4 && ls video?2.mp4"
+    contexto: "Tres archivos: «video 2.mp4» (con espacio), video_2.mp4 y video_12.mp4."
+    por_que: "? vale por exactamente un carácter: el espacio o el guion bajo. video_12.mp4 tiene dos caracteres ahí, no entra."
+  - codigo: "echo *.nada"
+    contexto: "En esta carpeta no hay ningún archivo que termine en .nada."
+    por_que: "Si el comodín no coincide con nada, bash lo deja tal cual. zsh, la shell de la Mac, da un error en su lugar."

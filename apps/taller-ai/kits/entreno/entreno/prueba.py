@@ -6,9 +6,12 @@ cuadra, `ctx.igual` levanta `Fallo` con lo que salió y lo que se esperaba.
 
 from __future__ import annotations
 
+import atexit
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from pprint import pformat
 
@@ -55,16 +58,37 @@ class Ctx:
             raise Fallo(f"{ruta.name} no tiene la función `{nombre}`.")
         return getattr(modulo, nombre)
 
-    def bash(self, archivo: str = "comando.sh", timeout: int = 60) -> str:
-        """Corre tu comando con bash, parado en la carpeta de datos. Devuelve lo que imprime (stdout)."""
-        ruta = self.archivo(archivo)
+    def copia(self) -> Path:
+        """Una copia nueva de la carpeta de datos (con las mismas fechas), para los scripts que mueven o borran:
+        así cada prueba parte de los datos intactos y la carpeta de datos de la persona no se toca."""
+        temporal = Path(tempfile.mkdtemp(prefix="entreno-copia-"))
+        atexit.register(shutil.rmtree, temporal, ignore_errors=True)
+        destino = temporal / self.datos.name
+        shutil.copytree(self.datos, destino, symlinks=True)
+        return destino
+
+    def _correr(self, argumentos: list[str], que: str, timeout: int, en: Path | None) -> str:
         try:
-            resultado = subprocess.run(["bash", str(ruta)], cwd=self.datos, capture_output=True, text=True,
+            resultado = subprocess.run(argumentos, cwd=en or self.datos, capture_output=True, text=True,
                                        timeout=timeout, env=entorno_shell())
         except subprocess.TimeoutExpired:
-            raise Fallo(f"{archivo} tardó más de {timeout} s. ¿Se quedó esperando entrada (un comando sin archivo lee stdin)?") from None
+            raise Fallo(f"{que} tardó más de {timeout} s. ¿Se quedó esperando entrada (un comando sin archivo lee stdin)?") from None
         self.ultimo_stderr = resultado.stderr.strip()
+        self.ultimo_codigo = resultado.returncode
         return resultado.stdout
+
+    def bash(self, archivo: str = "comando.sh", timeout: int = 60, en: Path | None = None) -> str:
+        """Corre tu archivo con bash, parado en la carpeta de datos (o en `en`). Devuelve lo que imprime (stdout)."""
+        return self._correr(["bash", str(self.archivo(archivo))], archivo, timeout, en)
+
+    def comandos(self, archivo: str = "comandos.sh") -> list[str]:
+        """Las líneas de tu archivo que son comandos: sin las vacías ni las que empiezan con #."""
+        texto = self.archivo(archivo).read_text(encoding="utf-8")
+        return [l.strip() for l in texto.splitlines() if l.strip() and not l.strip().startswith("#")]
+
+    def linea(self, comando: str, timeout: int = 60, en: Path | None = None) -> str:
+        """Corre una sola línea con bash, parado en la carpeta de datos (o en `en`)."""
+        return self._correr(["bash", "-c", comando], f"«{comando}»", timeout, en)
 
     # ---------------------------------------------------------------- comparar
     def igual(self, salio, esperado, que: str) -> None:

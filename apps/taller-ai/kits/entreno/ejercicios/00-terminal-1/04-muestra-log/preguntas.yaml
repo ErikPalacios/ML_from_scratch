@@ -1,0 +1,14 @@
+inspeccionar:
+  - id: archivos
+    pregunta: "¿Cuántos archivos hay en logs/?"
+    con: "ls logs"
+  - id: lineas_ultimo
+    pregunta: "¿Cuántas líneas tiene el log del último día que hay?"
+    con: "ls logs para ver cuál es, y wc -l"
+  - id: status_ultima
+    pregunta: "¿Qué número trae \"status\" en la última línea de logs/predicciones-2026-11-02.jsonl?"
+    con: "tail -n 1"
+predecir:
+  - codigo: "head -n 2 logs/predicciones-2026-11-02.jsonl | wc -l"
+    contexto: "La barra | le pasa a wc -l lo que imprimió head."
+    por_que: "head -n 2 deja pasar 2 líneas, y eso es lo único que wc alcanza a contar: no ve el archivo, ve lo que le llega."

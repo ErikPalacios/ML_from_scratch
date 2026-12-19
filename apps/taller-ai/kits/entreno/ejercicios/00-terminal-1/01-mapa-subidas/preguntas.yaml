@@ -1,0 +1,21 @@
+inspeccionar:
+  - id: dias
+    pregunta: "¿Cuántas carpetas de día hay dentro de subidas/?"
+    con: "cd subidas y luego ls"
+  - id: publicaciones_dia
+    pregunta: "¿Cuántas publicaciones (carpetas P-…) tiene el día {dia}?"
+    con: "cd {dia} y ls; o, sin moverte, ls subidas/{dia}"
+  - id: mas_pesado
+    pregunta: "Entra a subidas/{dia_elegida}/{elegida}/. ¿Cómo se llama su archivo más pesado?"
+    con: "ls -lS (la S mayúscula ordena por tamaño)"
+  - id: mas_reciente
+    pregunta: "En esa misma carpeta, ¿qué archivo se modificó más recientemente?"
+    con: "ls -lt"
+    por_que: "ls -lt ordena por fecha de modificación, la más nueva arriba. La fecha es la columna que va antes del nombre."
+  - id: bytes_meta
+    pregunta: "¿Cuántos bytes pesa su meta.json?"
+    con: "ls -l: el tamaño en bytes es la quinta columna"
+  - id: oculto
+    pregunta: "En subidas/{dia_oculto}/{con_oculto}/ hay un archivo oculto. ¿Cómo se llama? (con todo y su punto)"
+    con: "ls -a"
+    por_que: "ls no enseña los nombres que empiezan con punto; ls -a sí. Las apps y el sistema dejan ahí sus archivos de control."

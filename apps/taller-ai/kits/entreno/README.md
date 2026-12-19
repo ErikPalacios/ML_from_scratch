@@ -1,23 +1,59 @@
 # Entreno · el gimnasio diario del Dojo
 
-25–30 minutos al día, de lunes a viernes, para que el código de todos los días te salga sin buscarlo: `pathlib`,
-la terminal, ffmpeg, numpy, pandas, SQL, pytest. No es un curso: cada día **inspeccionas** datos, **escribes** una
-función o un comando, **predices** una salida antes de verla y anotas qué te costó. Las pruebas corren con 3
-semillas, así que tu código tiene que servir con datos que no has visto.
+25–30 minutos al día, de lunes a viernes, para que el código de todos los días te salga sin buscarlo. No es un
+curso: cada día **inspeccionas** datos, **escribes** un comando o una función, **predices** una salida antes de verla
+y anotas qué te costó. Las pruebas corren con 3 semillas, así que lo que escribes tiene que servir con datos que no
+has visto.
+
+**Un tema a la vez, en orden.** Cada semana agrega una sola cosa nueva y usa lo de las anteriores:
+
+| Semana | Tema | Su hoja rápida |
+|---|---|---|
+| 0 | **Terminal I**: moverte y mirar | terminal |
+| 1 | Terminal II: texto y tuberías | terminal |
+| 2 | Terminal III: tu máquina de trabajo | bash |
+| 3–4 | ffprobe y ffmpeg | ffmpeg |
+| 5–7 | Python de proyecto | python |
+| 8–9 | numpy | numpy |
+| 10–11 | pandas | pandas |
+| 12 | SQL | sql |
+| 13 | OpenCV y PIL | opencv |
+| 14 | Pruebas y evaluación | pytest |
+| 15 | Servir y operar | docker y gateway |
 
 Los datos son de **Alba**, el marketplace ficticio de Sensei: publicaciones, el log del modelo que sugiere la categoría
 de cada foto y los videos cortos de producto que quien vende graba con su teléfono. Todo es sintético y se genera en
 tu máquina con semilla; nada se baja de internet.
 
-Esta versión del kit trae la **semana 0**: `uv`, `pathlib` y la terminal (`find`, `grep`, pipes, `xargs`, `jq`, `du`,
-`head`/`tail`, `wc`), 10 ejercicios y el reto del sábado: escribir `ver`, tu herramienta para mirar cualquier archivo.
+Esta versión del kit abre la **semana 0, Terminal I**: moverte entre carpetas (`pwd`, `cd`, `ls`), mirar un archivo
+sin abrirlo (`head`, `tail`, `wc`, `less`), comodines y comillas, buscar con `find`, medir con `du` y `df`, y crear,
+copiar, mover y borrar (`mkdir`, `cp`, `mv`, `rm`). Son 10 ejercicios y el reto del sábado. Nada de Python todavía:
+`uv`, `pathlib` y tu herramienta `ver` llegan en la semana 5, con todo lo de la terminal ya en las manos.
+
+La hoja rápida de la terminal, con la salida real de cada comando en la Mac y en WSL2, está en
+https://hojas.trueml.app/terminal/. Cada ejercicio enlaza a la tarjeta exacta que le toca.
 
 ## Arranque en la Mac
 
+Tres pasos. Los comandos van uno por bloque y sin comentarios al final: en `zsh`, la terminal de la Mac, un `#`
+escrito a mano no es comentario y rompe el comando.
+
+Instala las tres herramientas (`jq` ya viene en macOS 15 o más nuevo; `brew` lo deja al día):
+
 ```bash
-brew install uv ffmpeg jq        # jq ya viene en macOS 15 o más nuevo; brew lo deja al día
-cd entreno                       # esta carpeta
-uv run entreno hoy               # la primera vez instala Python y los paquetes (≈ 1 min) y genera mundo/
+brew install uv ffmpeg jq
+```
+
+Entra a esta carpeta:
+
+```bash
+cd ~/entreno
+```
+
+Y pide lo de hoy. La primera vez instala Python y los paquetes (≈ 1 min) y genera `mundo/`:
+
+```bash
+uv run entreno hoy
 ```
 
 ## Arranque en Windows (dentro de WSL2)
@@ -46,7 +82,17 @@ la terminal, las rutas y las salidas son los mismos que en la Mac.
 
    ```bash
    bash instalar-wsl.sh
-   source ~/.bashrc                 # para que la terminal encuentre uv
+   ```
+
+   Recarga la configuración de la terminal, para que encuentre `uv`:
+
+   ```bash
+   source ~/.bashrc
+   ```
+
+   Y pide lo de hoy:
+
+   ```bash
    uv run entreno hoy
    ```
 
@@ -54,21 +100,28 @@ Linux nativo (Ubuntu) funciona igual que WSL2: corre el mismo script.
 
 ## El día a día
 
+| Comando | Tiempo | Qué hace |
+|---|---|---|
+| `uv run entreno hoy` | 1 min | Qué toca hoy |
+| `uv run entreno inspeccionar` | 3 min | Te da la carpeta de los datos y 2–6 preguntas con respuesta exacta |
+| `uv run entreno datos 06` | | Te dice dónde quedaron los datos de un ejercicio, para probar a mano. Con `--rehacer` los deja como nuevos |
+| `uv run entreno revisar` | 15 min | Corre las pruebas de tu solución con 3 semillas |
+| `uv run entreno predecir` | 2 min | Te enseña un comando y predices su salida antes de verla |
+| `uv run entreno bitacora "me costó…"` | 3 min | Una línea de qué te costó |
+
+Sin número, cada comando toma el siguiente ejercicio pendiente; con número (`06`) o nombre (`find-pesados`,
+`entrega`), ese. Si te cansa escribir `uv run`:
+
 ```bash
-uv run entreno hoy               # qué toca hoy
-uv run entreno inspeccionar      # 3 min: mira los datos y contesta 2–3 preguntas exactas
-uv run entreno datos 04          # te dice dónde quedaron los datos de un ejercicio, para probar a mano
-uv run entreno revisar           # 15 min: corre las pruebas de tu solución con 3 semillas
-uv run entreno predecir          # 2 min: predice la salida antes de verla
-uv run entreno bitacora "…"      # 3 min: una línea de qué te costó
+alias entreno='uv run entreno'
 ```
 
-Sin número, cada comando toma el siguiente ejercicio pendiente; con número (`04`) o nombre (`find-pesados`, `ver`),
-ese. Si te cansa escribir `uv run`: `alias entreno='uv run entreno'`.
+Tus soluciones van en la carpeta `solucion/` de cada ejercicio. Lee primero su `ENUNCIADO.md`: dice qué hacer, define
+cada término nuevo, enlaza a la tarjeta de la hoja y a la lección de Sensei donde está la teoría. Esta semana casi
+todas las soluciones son un archivo `comando.sh`: un archivo de texto con tus comandos, uno por línea.
 
-Tus soluciones van en la carpeta `solucion/` de cada ejercicio (y `ver` en `ver/ver.py`). Lee primero su
-`ENUNCIADO.md`: dice qué hacer, define cada término nuevo y enlaza a la lección de Sensei donde está la teoría.
-`revisar` rechaza nombres que no dicen nada (`t`, `d`, `df2`, `tmp`).
+Los seis tipos de ejercicio: **Inspecciona** (miras y contestas), **Escribe**, **Predice**, **Encuentra el bug** (corre
+sin error y da mal el resultado), **Repara** (truena, y lees el error) y **De memoria** (sin la hoja).
 
 Puedes trabajar con Claude Code abierto en esta carpeta: te explica, te da una pista o te revisa como en un PR, pero
 no escribe tu solución salvo que se lo pidas (las reglas están en `CLAUDE.md`).
@@ -76,7 +129,7 @@ no escribe tu solución salvo que se lo pidas (las reglas están en `CLAUDE.md`)
 ### O en tu navegador: `entreno ui`
 
 ```bash
-uv run entreno ui                # abre una página local con la semana, cada enunciado y los botones
+uv run entreno ui
 ```
 
 `entreno ui` abre en tu navegador una página con la semana entera (qué pasaste, qué falló, qué toca hoy), el
@@ -95,20 +148,19 @@ puerto. Tu código lo sigues escribiendo en VS Code: la página no edita archivo
 | | |
 |---|---|
 | `entreno/` | La CLI y la página local (`entreno/pagina/`, con el diseño Dojo de TrueML copiado para que funcione sin internet). No se toca. |
-| `ejercicios/00-arranque/` | Los 10 ejercicios y el reto del sábado: `ENUNCIADO.md`, `datos.py` (genera los datos con semilla), `pruebas.py`, `preguntas.yaml` (inspeccionar y predecir), `etiquetas` (los conceptos) y `solucion/` (la tuya). |
-| `mundo/` | Alba en miniatura, para mirarla con `ver`: publicaciones (CSV y Parquet), una semana del log del clasificador y videos de producto. Lo genera `entreno hoy` la primera vez. |
-| `ver/` | Tu herramienta `ver`: empieza vacía, es el reto del sábado. |
+| `ejercicios/00-terminal-1/` | La semana 0: 10 ejercicios y el reto del sábado. Cada uno trae `ENUNCIADO.md`, `datos.py` (genera los datos con semilla), `pruebas.py`, `preguntas.yaml` (inspeccionar y predecir), `etiquetas` (los conceptos) y `solucion/` (la tuya). |
+| `ejercicios/01-terminal-2/`, `ejercicios/05-python/` | Lo que ya está escrito de las semanas 1 y 5. Están cerradas: se abren cuando termines la anterior. |
+| `mundo/` | Alba en miniatura, para caminarla con lo que vas aprendiendo: publicaciones (CSV y Parquet), una semana del log del clasificador y videos de producto. Lo genera `entreno hoy` la primera vez. |
+| `ver/` | Tu herramienta `ver`. Empieza vacía: la escribes en la semana 5. |
 | `datos/` | Los datos de cada ejercicio por semilla. Se generan solos; puedes borrarlos. |
 | `BITACORA.md` | Tu bitácora, legible en el celular. |
 | `progreso.sqlite` | Tu historial completo (intentos, respuestas, predicciones). Se queda en tu máquina. |
 | `taller/progreso.json` | El resumen: semana, ejercicios, racha de predicciones, aciertos por concepto. |
 | `instalar-wsl.sh` | El arranque de Windows/WSL2. |
 
-Lo que viene en las próximas versiones del kit: los repasos espaciados por concepto (empiezan en la semana 1),
-`entreno pista`, `entreno abrir`, `entreno progreso` completo y las semanas 1 a 12.
-
-La hoja de terminal de la semana 0 (`find`, `grep`, tuberías, `jq`, `xargs`, con salidas reales en Mac y WSL2) ya está
-en https://hojas.trueml.app/terminal/.
+Lo que viene en las próximas versiones del kit: la semana 1 completa (Terminal II), los repasos espaciados por
+concepto (empiezan en esa semana, y solo con lo que ya practicaste), `entreno pista`, `entreno abrir` y
+`entreno progreso` completo.
 
 ## Créditos
 
