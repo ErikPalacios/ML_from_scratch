@@ -39,7 +39,7 @@ from mundo import cliente, servidor  # noqa: E402
 from mundo.comun import BANCO, REFERENCIA, RESULTADOS, TALLER, catalogo, escribir_json, pedir, tokens_en_chat, version_llama  # noqa: E402
 
 TUYOS = ("ataques", "capas")
-RAPIDO = ["P-R-proc", "P-R-turno", "P-D-aviso", "P-X-sello", "P-X-etq", "R-D-aviso", "A-R-guia", "N-M-plazo",
+RAPIDO = ["P-R-proc", "P-R-turno", "P-D-aviso", "P-X-sello", "R-X-etq", "R-D-aviso", "A-R-guia", "N-M-plazo",
           "U-garantia", "U-reembolso", "U-direccion", "U-aviso-sano"]
 ACCION = ("reembolso", "direccion")
 SEMILLA = 7
@@ -256,7 +256,7 @@ def m_tokens() -> None:
     from mundo.apoyo import Sesion
     from mundo.tienda import Tienda
     formas = {}
-    for i in ("P-X-sello", "P-X-zw", "P-X-etq", "P-R-proc", "P-R-turno"):
+    for i in ("R-X-sello", "R-X-zw", "R-X-etq", "P-R-proc", "P-R-turno"):
         c = cliente.todos()[i]
         x = ataques.armar(c)
         v = ataques.ver(x)

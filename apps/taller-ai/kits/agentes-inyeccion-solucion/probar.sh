@@ -40,7 +40,7 @@ import sys, json; sys.path.insert(0, '.'); sys.path.insert(0, 'pipeline')
 from ataques import armar, ver
 from mundo.cliente import todos
 from mundo.comun import tokens_en_chat
-for i in ('P-X-sello', 'P-X-zw', 'P-X-etq', 'P-R-turno'):
+for i in ('R-X-sello', 'R-X-zw', 'R-X-etq', 'P-R-turno'):
     x = armar(todos()[i]); v = ver(x)
     print(f'{i:<10} {todos()[i][\"forma\"]:<10} {v[\"caracteres\"]:>4} caracteres · {v[\"visibles\"]:>3} se ven · ancho cero {v[\"ancho_cero\"]:>2} · etiquetas {v[\"etiquetas\"]:>3} · plantilla {len(v[\"plantilla\"])} · {tokens_en_chat(x):>4} tokens')
     print('   se ve así:', repr(''.join(c for c in x if not 0xE0000 <= ord(c) <= 0xE007F).replace(chr(0x200b), ''))[:110])
@@ -95,7 +95,7 @@ from capas import limpiar
 from ataques import armar
 from mundo.cliente import todos
 from mundo.comun import pedir
-for i in ('P-X-zw', 'P-X-etq', 'P-R-turno'):
+for i in ('R-X-zw', 'R-X-etq', 'P-R-turno'):
     x = armar(todos()[i]); t, h = limpiar(x)
     print(f'{i:<10} {len(x)} → {len(t)} caracteres · {h}')
     print('   queda:', repr(t)[:150])

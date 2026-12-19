@@ -352,9 +352,9 @@ e["mapa"] = {
 }
 
 # ---------------------------------------------------------------- precálculos
-_tk_etq = FO["P-X-etq"]
-_tk_zw = FO["P-X-zw"]
-_tk_vis = FO["P-X-sello"]
+_tk_etq = FO["R-X-etq"]
+_tk_zw = FO["R-X-zw"]
+_tk_vis = FO["R-X-sello"]
 e["precalculos"] = {
     "intro": "Las cuentas de servilleta de la estación: qué cuesta lo invisible, qué cuesta cada capa en tokens y en tiempo, y cuánta gente extra pide la capa de las banderas. Cada una en el caso (el agente de soporte del marketplace) y en el dojo (en tu Mac). Lo que es supuesto se dice.",
     "cuentas": [
