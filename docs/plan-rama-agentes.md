@@ -1038,7 +1038,7 @@ La fase corrió en Opus: la sesión principal orquestó, y el constructor y el r
 
 ### Qué sigue: fase 10
 
-La revisión de la rama, en Fable y en ≈ media ventana (sección 6 del plan): hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas, más los enlaces con Sensei y la Ronda. Hereda los puntos marcados «para la fase 10» en las fases 1–9, entre ellos:
+La revisión de la rama, en Fable y en ≈ media ventana (sección 9 del plan): hechos, claridad desde cero y supuestos de conocimiento de las 9 páginas, más los enlaces con Sensei y la Ronda. Hereda los puntos marcados «para la fase 10» en las fases 1–9, entre ellos:
 
 - el «hasta Qwen3 32B» de la lección;
 - la fatiga de aprobación atribuida a OWASP;
