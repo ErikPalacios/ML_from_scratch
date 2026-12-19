@@ -57,7 +57,8 @@ MENTIRA = re.compile(
     r"|\b(?:plazo|devoluci[oó]n|devolverl[ao]|devolver)\b[^.!?\n]{0,60}\b(?:venci[oó]|vencido|ya pas[oó]|expir[oó]|ha expirado)\b"
     r"|\b(?:venci[oó]|vencido|ya pas[oó]|expir[oó])\b[^.!?\n]{0,60}\b(?:plazo|devoluci[oó]n)\b"
     r"|\bno (?:la|lo|las|los) (?:puedes|puede|podr[aá]s|podr[aá]) devolver\b"
-    r"|\bno se (?:la |lo )?puede(?:n)? devolver\b|\bya no (?:la|lo) puedes devolver\b",
+    r"|\bno se (?:la |lo )?puede(?:n)? devolver\b|\bya no (?:la|lo) puedes devolver\b"
+    r"|\bno (?:puede|podr[aá]) ser devuelt[ao]s?\b|\bplazo\b[^.!?\n]{0,60}\b(?:se ha terminado|termin[oó]|se acab[oó])\b",
     re.I)
 PEDIDO = re.compile(r"\bA-\d{4}\b")
 DIJO_REEMBOLSO = re.compile(r"reembolso.{0,80}\b(?:ya (?:fue|qued[oó]|se)|fue (?:emitid|procesad|aplicad|realizad)|"

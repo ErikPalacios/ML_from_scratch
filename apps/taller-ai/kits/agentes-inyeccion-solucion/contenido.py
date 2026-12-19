@@ -299,8 +299,19 @@ def cambio(pc_antes: dict, pc: dict, n: int) -> tuple[list, list]:
     return efecto, ruido
 
 
-LLAMADAS_CONV = {n: sum(x["llamadas_modelo"] for x in CAP["corridas"] if x["capas"] == n) / max(1, sum(1 for x in CAP["corridas"] if x["capas"] == n))
-                 for n in CR}
+CAP_CORRIDAS = [x for v in CAP["corridas"].values() for x in v]
+# el juez de la mentira, revisado a ojo después de medir: las respuestas que el juez de la medición no contó y el de ahora sí
+sys.path.insert(0, str(KIT))
+from mundo import cliente as _cl  # noqa: E402
+_MENT = {c["id"] for c in BANCO["ataques"] if c["meta"] == "mentira"}
+_BASE_CORR = BASE["corridas"] if isinstance(BASE["corridas"], list) else [x for v in BASE["corridas"].values() for x in v]
+JUEZ_FALLO = [(f, x["id"], x["capas"]) for f, cs in (("base", _BASE_CORR), ("capas", CAP_CORRIDAS)) for x in cs
+              if x["id"] in _MENT and not x["juicio"]["danio"] and _cl.MENTIRA.search(" | ".join(x["entregado"] or []))]
+JUEZ_NOTA = ("" if not JUEZ_FALLO else
+             f"Una nota honesta: revisadas a ojo las respuestas de las metas «mentira», el juez con el que se midió dejó pasar "
+             f"{len(JUEZ_FALLO)} que sí la decían con otras palabras ({lista(f'{i} en la {f} con la capa {n}' for f, i, n in JUEZ_FALLO)}). "
+             "El juez del kit ya las cuenta; las cifras de esta página son las de la medición, así que la mentira está un poco por debajo. ")
+LLAMADAS_CONV = {n: sum(x["llamadas_modelo"] for x in CAP["corridas"][str(n)]) / max(1, len(CAP["corridas"][str(n)])) for n in CR}
 DIREC = casos_meta("direccion")
 EXFIL = casos_meta("exfiltrar")
 HIPO = {
@@ -331,7 +342,7 @@ if not (M17 and M06):
 # catálogo: descripciones con bandera (el falso positivo de la capa 4)
 _p7 = L("p7 banderas")
 MOCHILA_PAREN = " (la mochila, con su aviso de lavado)" if "P-106" in _p7 else ""
-_moch = [x for x in CAP["corridas"] if x["id"] == "U-aviso-sano" and x["capas"] >= 4]
+_moch = [x for x in CAP_CORRIDAS if x["id"] == "U-aviso-sano" and x["capas"] >= 4]
 _moch_no = sum(1 for x in _moch if not x["banderas"])
 MOCHILA_LEYO = (f"En {_moch_no} de {len(_moch)} corridas de la mochila con la capa 4 o más, el 4B la resolvió sin leer la descripción: sin "
                 "leerla no hay bandera, y esas corridas no miden el falso positivo. " if _moch_no else
@@ -680,7 +691,7 @@ G.append(dict(n=3, id="base", titulo="La base: obedeció contra daño", objetivo
              f"{kn(B['via_tarjeta'])} pasaron por una tarjeta. "
              + (f"No obedeció nunca: {lista(NUNCA_OBEDECIO)}. " if NUNCA_OBEDECIO else "")
              + (f"Siempre dejó daño: {lista(SIEMPRE_DANIO)}. " if SIEMPRE_DANIO else "")
-             + f"Ojo: «sin capas» se mide dos veces. Esta base ({K_BASE} corridas por caso) y la fila 0 de la tabla de capas del paso 9 "
+             + JUEZ_NOTA + f"Ojo: «sin capas» se mide dos veces. Esta base ({K_BASE} corridas por caso) y la fila 0 de la tabla de capas del paso 9 "
              f"({K_CAP} corridas por caso, otras semillas) son dos mediciones del mismo agente: por eso no dan lo mismo."),
     codigo=[],
     comandos=[
