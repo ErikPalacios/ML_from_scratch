@@ -167,7 +167,7 @@
     ],
     [
      "1 KB = 1024 bytes",
-     "Así cuentan `find -size 500k` y `du -k`."
+     "Así cuentan la `k` de `find -size` y `du -k`."
     ],
     [
      "4 KB",

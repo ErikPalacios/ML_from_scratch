@@ -332,7 +332,8 @@ footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--rule);
   .code pre { font-size: 9.5px; padding: 6px 9px; } .code__bar { font-size: 8.5px; padding: 3px 8px; } .out { padding: 4px 9px 7px; } .out__pre { font-size: 9px; max-height: none; overflow: visible; } .out__k { font-size: 8.5px; } .out__code { font-size: 8.5px; }
   .ejs { gap: 8px; margin-top: 8px; } .notes { gap: 8px; margin-top: 8px; } .memo, .trap { padding: 6px 9px; } .par { gap: 8px; } .par__k { font-size: 11px; }
   code { font-size: 9.5px; } .chip { font-size: 9.5px; padding: 1px 6px; }
-  .tarjeta, .trampa, .ej, .memo, .trap, tr, .tpl { break-inside: avoid; }
+  .code .code__lang { color: #5A6385; }
+  .trampa, .ej, .memo, .trap, tr, .tpl, .pad, .vars { break-inside: avoid; }
   .tarjeta__h, .tag, .sec__head { break-after: avoid; }
   footer { font-size: 9.5px; }
 }

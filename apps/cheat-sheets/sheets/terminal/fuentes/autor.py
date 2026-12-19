@@ -36,7 +36,7 @@ S.append({
         ["1 y 2 en grep", "1 = no encontró ninguna línea (no es un error de verdad). 2 = error de verdad, como un archivo que no existe."],
         ["0 · 1 · 2", "Los números de los tres **flujos** de un programa: entrada (*stdin*), salida normal (*stdout*) y salida de errores (*stderr*). Por eso `2>` desvía los errores."],
         ["10", "Las líneas que enseñan `head` y `tail` si no les dices cuántas."],
-        ["1 KB = 1024 bytes", "Así cuentan `find -size 500k` y `du -k`."],
+        ["1 KB = 1024 bytes", "Así cuentan la `k` de `find -size` y `du -k`."],
         ["4 KB", "El pedazo más chico que aparta el disco: un archivo de 1 byte ocupa 4 KB en disco."],
         ["1 o 2 bytes", "Lo que pesa una letra en UTF-8: 1 sin acento, 2 con acento (á, ñ). `wc -c` cuenta bytes, no letras."],
         ["\\0", "El **byte cero**: el único que no puede ir en una ruta. Por eso `find -print0` y `xargs -0` separan con él."],
