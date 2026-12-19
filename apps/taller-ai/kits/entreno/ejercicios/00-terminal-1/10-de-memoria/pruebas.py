@@ -14,9 +14,9 @@ def _rutas(salida: str) -> list[str]:
 
 
 def prueba_1_primeras(ctx):
-    """1 · las 3 primeras líneas de publicaciones.csv"""
+    """1 · las 4 primeras líneas de publicaciones.csv"""
     salio = [l for l in _linea(ctx, 1).splitlines() if l.strip()]
-    ctx.igual(salio, datos.esperado(ctx.datos)["primeras"], "Consigna 1: las 3 primeras líneas de publicaciones.csv")
+    ctx.igual(salio, datos.esperado(ctx.datos)["primeras"], "Consigna 1: las 4 primeras líneas de publicaciones.csv")
 
 
 def prueba_2_cuantas(ctx):

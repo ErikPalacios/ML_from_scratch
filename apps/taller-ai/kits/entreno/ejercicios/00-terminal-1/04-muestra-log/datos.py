@@ -16,7 +16,7 @@ def generar(semilla: int, carpeta: Path) -> None:
 
 def esperado(carpeta: Path) -> dict:
     lineas = (carpeta / LUNES).read_text(encoding="utf-8").splitlines()
-    return {"primera": lineas[0], "ultimas": lineas[-2:], "cuantas": len(lineas)}
+    return {"primera": lineas[0], "ultimas": lineas[-3:], "cuantas": len(lineas)}
 
 
 def respuestas(semilla: int, carpeta: Path) -> dict:

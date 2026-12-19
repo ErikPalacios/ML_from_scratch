@@ -26,7 +26,7 @@ def esperado(carpeta: Path) -> dict:
     relativa = lambda ruta: ruta.relative_to(carpeta).as_posix()  # noqa: E731
     kb = subprocess.run(["du", "-sk", "subidas"], cwd=carpeta, capture_output=True, text=True).stdout.split()[0]
     return {
-        "primeras": (carpeta / "publicaciones.csv").read_text(encoding="utf-8").splitlines()[:3],
+        "primeras": (carpeta / "publicaciones.csv").read_text(encoding="utf-8").splitlines()[:4],
         "lineas": len((carpeta / LUNES).read_text(encoding="utf-8").splitlines()),
         "metas": sorted(relativa(r) for r in subidas.rglob("meta.json")),
         "dias": sorted(d.name for d in subidas.iterdir() if d.is_dir()),

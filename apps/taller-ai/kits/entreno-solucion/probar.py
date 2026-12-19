@@ -275,7 +275,7 @@ def main() -> int:
         proceso = correr(copia, "revisar", "07", "--semillas", semillas)
         esperar("revisar 07 con solo las comillas arregladas", proceso, 1)
         cierto("… y avisa que faltan los .MP4", ".MP4" in proceso.stdout, proceso.stdout[-600:])
-        (copia / EJ / "10-de-memoria" / "solucion" / "comandos.sh").write_text("head -n 3 publicaciones.csv\necho pendiente\n")
+        (copia / EJ / "10-de-memoria" / "solucion" / "comandos.sh").write_text("head -n 4 publicaciones.csv\necho pendiente\n")
         proceso = correr(copia, "revisar", "10", "--semillas", semillas)
         esperar("revisar 10 con 2 líneas en vez de 6", proceso, 1)
 

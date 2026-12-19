@@ -27,11 +27,11 @@ Términos nuevos:
 ## Qué tiene que hacer
 
 `solucion/comando.sh` corre con `bash`, parado en la carpeta de datos, que tiene `logs/` adentro. Para el log del
-lunes, `logs/predicciones-2026-11-02.jsonl`, tiene que imprimir **cuatro líneas, en este orden**:
+lunes, `logs/predicciones-2026-11-02.jsonl`, tiene que imprimir **cinco líneas, en este orden**:
 
-1. su primera línea,
-2. y 3. sus dos últimas líneas,
-4. cuántas líneas tiene (el número; si después del número sale el nombre del archivo, también vale).
+1. su primera línea;
+2. a 4. sus tres últimas líneas;
+5. cuántas líneas tiene (el número; si después del número sale el nombre del archivo, también vale).
 
 Y nada más. Son tres comandos, uno por línea del archivo.
 

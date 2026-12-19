@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Hoja rápida de la terminal para ML (Entreno, semana 0).
+"""Hoja rápida de la terminal para ML (Entreno, semanas 0 y 1: Terminal I y II).
 
 Cada tarjeta trae su comando, y la salida que se ve en la hoja es la que dio ese comando al correrlo de verdad sobre
 un `mundo/` chico de Alba que este mismo script genera: nada se escribe a mano. Cada comando corre dos veces:
@@ -33,7 +33,7 @@ import sys
 import tempfile
 import textwrap
 import tokenize
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -84,13 +84,8 @@ SUBIDAS = [
 
 ETIQUETAS = ["Bicicletas", "Celulares", "Guitarras", "Joyería"]
 
-PYPROJECT = """\
-[project]
-name = "clasificador-alba"
-version = "0.1.0"
-requires-python = ">=3.12"
-dependencies = ["pandas>=2.2"]
-"""
+# Fechas fijas (UTC) para que `ls -l` y `ls -t` den lo mismo cada vez que se regenera la hoja
+FECHAS = {"etiquetas.json": "2026-10-28T10:00:00", "publicaciones.csv": "2026-11-01T08:00:00"}
 
 
 def ffmpeg(*argumentos: str) -> None:
@@ -124,10 +119,28 @@ def crear_mundo(raiz: Path) -> None:
                    str(carpeta / foto))
     # lo que deja Finder en una carpeta que abriste: un archivo oculto (empieza con punto)
     (raiz / "subidas" / "2026-11-02" / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1" + bytes(6140))
-    proyecto = raiz / "proyecto"
-    proyecto.mkdir()
-    (proyecto / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
-    subprocess.run(["uv", "lock", "-q"], cwd=proyecto, check=True)
+    fechar(raiz)
+
+
+def fechar(raiz: Path) -> None:
+    """Le pone a cada archivo la fecha de su día en Alba, y a cada carpeta la de lo más nuevo que tiene adentro."""
+    def segundos(texto: str) -> float:
+        return datetime.fromisoformat(texto.rstrip("Z")).replace(tzinfo=timezone.utc).timestamp()
+
+    for nombre, fecha in FECHAS.items():
+        os.utime(raiz / nombre, (segundos(fecha), segundos(fecha)))
+    for dia in LOGS:
+        os.utime(raiz / "logs" / f"predicciones-{dia}.jsonl", (segundos(f"{dia}T23:59:00"),) * 2)
+    for dia, publicacion_id, _vendedor, subida_utc, _telefono, videos, fotos in SUBIDAS:
+        carpeta = raiz / "subidas" / dia / publicacion_id
+        nombres = [archivo for archivo, _ in videos] + fotos + ["meta.json"]
+        for minuto, nombre in enumerate(nombres):  # un minuto entre uno y otro: el meta.json es el último en llegar
+            os.utime(carpeta / nombre, (segundos(subida_utc) + 60 * minuto,) * 2)
+    os.utime(raiz / "subidas" / "2026-11-02" / ".DS_Store", (segundos("2026-11-02T17:00:00"),) * 2)
+    carpetas = sorted((r for r in raiz.rglob("*") if r.is_dir()), key=lambda r: len(r.parts), reverse=True)
+    for carpeta in carpetas:
+        nueva = max(hijo.stat().st_mtime for hijo in carpeta.iterdir())
+        os.utime(carpeta, (nueva, nueva))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -137,6 +150,99 @@ def crear_mundo(raiz: Path) -> None:
 # ---------------------------------------------------------------------------------------------------------------
 
 SECCIONES = [
+    {
+        "id": "moverte",
+        "titulo": "Moverte por las carpetas",
+        "corto": "Moverte",
+        "que": "La terminal siempre está parada en una carpeta. Aquí: saber cuál, cambiarte, ver qué hay, y crear, copiar, mover y borrar.",
+        "color": "#1F5FAE",
+        "tarjetas": [
+            {
+                "titulo": "¿Dónde estoy parada?",
+                "fn": "pwd",
+                "cmd": "cd /usr/bin\npwd",
+                "params": [("pwd", "print working directory: la carpeta de trabajo, completa desde la raíz /")],
+                "ojo": "Todo comando corre «desde» esa carpeta: ls sin nada lista esa, y una ruta como logs/ se busca ahí adentro.",
+            },
+            {
+                "titulo": "Entrar a una carpeta y volver a subir",
+                "fn": "cd",
+                "cmd": "cd subidas/2026-11-03\nls\ncd ..\nls",
+                "params": [("cd carpeta", "entra"), ("cd ..", "sube una carpeta"), ("cd ../..", "sube dos"),
+                           ("cd -", "regresa a donde estabas antes"), ("cd", "solo, te lleva a tu carpeta personal")],
+                "ojo": "cd no imprime nada cuando sale bien: comprueba con pwd o con ls. La tecla Tab completa el nombre.",
+            },
+            {
+                "titulo": "Rutas: relativa, absoluta y ~",
+                "fn": "..",
+                "cmd": "cd logs\nls ../subidas\nls /",
+                "params": [("../subidas", "relativa: se cuenta desde donde estás (.. es la carpeta de arriba)"),
+                           ("/", "la raíz del disco: una ruta que empieza con / es absoluta y vale estés donde estés"),
+                           (".", "esta misma carpeta"),
+                           ("~", "tu carpeta personal: /Users/tu-usuario en la Mac, /home/tu-usuario en WSL2")],
+                "ojo": "La raíz no trae lo mismo en la Mac que en Linux: una ruta absoluta escrita en un script deja de servir en otra máquina.",
+            },
+            {
+                "titulo": "El detalle de cada archivo",
+                "fn": "-ln",
+                "cmd": "ls -ln subidas/2026-11-03/P-1003",
+                "params": [("-l", "formato largo: permisos, enlaces, dueño, grupo, bytes, fecha y nombre"),
+                           ("-n", "como -l, con dueño y grupo en número (aquí, para que la hoja no dependa de quién la corre)"),
+                           ("-h", "con -l, los bytes en K y M"),
+                           ("total", "bloques de disco que ocupa todo junto: de 512 bytes en la Mac, de 1 KB en Linux")],
+                "ojo": "La primera letra dice qué es: - archivo, d carpeta. El número antes de la fecha son los bytes. La @ de la Mac avisa que el archivo trae atributos extra; no cambia nada.",
+            },
+            {
+                "titulo": "También los ocultos",
+                "fn": "-a",
+                "cmd": "ls -a subidas/2026-11-02",
+                "params": [("-a", "todo, también lo que empieza con punto"), ("-A", "igual, sin . ni .."),
+                           (".", "esta carpeta"), ("..", "la de arriba")],
+                "ojo": "Un nombre que empieza con punto está oculto: ls solo no lo enseña y el comodín * no lo agarra.",
+            },
+            {
+                "titulo": "El más nuevo arriba",
+                "fn": "-t",
+                "cmd": "ls -t\nls -t subidas/2026-11-03/P-1003",
+                "params": [("-t", "por fecha de cambio, el más nuevo primero"), ("-tr", "al revés: el más viejo primero"),
+                           ("-lt", "con el detalle, para ver la fecha"), ("-S", "por tamaño (pestaña Mirar)")],
+                "ojo": "La fecha de una carpeta es la última vez que se agregó o se quitó algo directo en ella, no adentro de sus subcarpetas.",
+            },
+            {
+                "titulo": "Crear carpetas",
+                "fn": "mkdir",
+                "cmd": "mkdir -p nuevas/2026-11-04/P-1007\nls nuevas nuevas/2026-11-04",
+                "params": [("-p", "crea también las carpetas de en medio, y no se queja si ya existen")],
+                "ojo": "Sin -p, mkdir falla si falta la carpeta de arriba («No such file or directory») o si la carpeta ya existe («File exists»).",
+            },
+            {
+                "titulo": "Copiar un archivo o una carpeta",
+                "fn": "cp",
+                "cmd": "cp etiquetas.json etiquetas-copia.json\ncp -R subidas/2026-11-02/P-1001 respaldo\nls respaldo",
+                "params": [("cp a b", "copia el archivo a con el nombre b"), ("-R", "una carpeta con todo lo que tiene adentro"),
+                           ("cp a b carpeta", "varios archivos, adentro de una carpeta que ya existe"),
+                           ("-p", "conserva la fecha y los permisos"), ("-i", "pregunta antes de encimar")],
+                "ojo": "Si respaldo ya existía, la copia cae adentro (respaldo/P-1001). Sin diagonal al final del origen: en la Mac, cp -R carpeta/ copia el contenido y no la carpeta.",
+            },
+            {
+                "titulo": "Mover o renombrar",
+                "fn": "mv",
+                "cmd": "mv etiquetas.json clases.json\nmkdir archivo\nmv clases.json archivo\nls archivo",
+                "params": [("mv a b", "renombra: a deja de existir"), ("mv a carpeta", "si el destino es una carpeta que ya existe, lo mete ahí"),
+                           ("-n", "no encima si el destino ya existe"), ("-i", "pregunta antes de encimar")],
+                "ojo": "mv encima sin avisar: si clases.json ya existía, se pierde el que había.",
+            },
+            {
+                "titulo": "Borrar",
+                "fn": "rm",
+                "cmd": "rm logs/predicciones-2026-11-02.jsonl\nrm -r subidas/2026-11-02\nls logs subidas",
+                "params": [("rm archivo", "borra un archivo"), ("-r", "una carpeta con todo lo que tiene adentro"),
+                           ("-f", "no pregunta ni se queja si no existe"), ("-i", "pregunta antes de cada uno"),
+                           ("rmdir carpeta", "borra la carpeta solo si está vacía")],
+                "ojo": "No hay papelera: lo que borra rm no regresa. Antes de un rm con comodín, corre el mismo comodín con ls.",
+            },
+        ],
+    },
     {
         "id": "mirar",
         "titulo": "Mirar un archivo sin abrirlo",
@@ -188,10 +294,28 @@ SECCIONES = [
             {
                 "titulo": "Cuánto ocupa una carpeta",
                 "fn": "du",
-                "cmd": "du -sh subidas/*",
-                "params": [("-s", "un total por carpeta, no cada archivo"), ("-h", "en K, M, G para leerlo rápido"),
+                "cmd": "du -sh logs subidas",
+                "params": [("-s", "un total por cada carpeta que nombras, no una línea por subcarpeta"), ("-h", "en K, M, G para leerlo rápido"),
                            ("-k", "en kilobytes, para comparar números")],
                 "ojo": "du mide lo que ocupa en disco, no el tamaño del archivo: para bytes exactos, wc -c.",
+            },
+            {
+                "titulo": "Leer un archivo largo, por pantallas",
+                "fn": "less",
+                "cmd": "less publicaciones.csv",
+                "params": [("espacio", "la siguiente pantalla"), ("b", "la anterior"), ("/texto", "busca hacia abajo; n es la siguiente coincidencia"),
+                           ("G", "al final del archivo; g al principio"), ("q", "salir"),
+                           ("-S", "no dobla las líneas largas: útil con un CSV ancho"), ("-N", "con número de línea")],
+                "ojo": "less no imprime y termina: abre el archivo en la pantalla y espera tus teclas. Aquí se ve completo porque la hoja no tiene pantalla. Sales con q.",
+            },
+            {
+                "titulo": "Cuánto le queda al disco",
+                "fn": "df",
+                "cmd": "df -h . | head -n 1",
+                "params": [("-h", "en G y M"), (".", "solo el disco donde está esta carpeta; sin nada, todos"),
+                           ("-P", "formato fijo: las mismas columnas en Mac y en Linux"),
+                           ("Avail", "lo que queda libre"), ("Mounted on", "la carpeta donde empieza ese disco (su punto de montaje)")],
+                "ojo": "Aquí va solo el encabezado (| head -n 1): los números de abajo son los de tu disco. du dice qué carpeta pesa; df, cuánto queda.",
             },
         ],
     },
@@ -230,6 +354,14 @@ SECCIONES = [
                 "cmd": "ls subidas/**/meta.json",
                 "ojo": "En bash ** vale lo mismo que * hasta que corres shopt -s globstar. Para scripts que corren en los dos, usa find.",
             },
+            {
+                "titulo": "Un carácter de una lista: [ ]",
+                "fn": "[13]",
+                "cmd": "echo subidas/*/P-100[13]\necho logs/predicciones-2026-11-0[2-3].jsonl",
+                "params": [("[13]", "un carácter: 1 o 3"), ("[2-3]", "un carácter del 2 al 3"), ("[0-9]", "un dígito cualquiera"),
+                           ("[a-z]", "una letra minúscula"), ("[!0-9]", "un carácter que no sea dígito")],
+                "ojo": "Cada [ ] vale por un solo carácter, igual que ?: para dos dígitos van dos, [0-9][0-9].",
+            },
         ],
     },
     {
@@ -265,9 +397,40 @@ SECCIONES = [
                 "fn": "-exec",
                 "cmd": "find logs -name '*.jsonl' -exec wc -l {} +",
                 "params": [("{}", "donde van los nombres que encontró"), ("+", "todos los nombres en una sola corrida"),
-                           ("\\;", "una corrida por archivo (más lenta)"), ("-size +100k", "más de 100 KB (otra prueba útil)"),
-                           ("! -name '*.json'", "! niega la prueba que sigue"),
-                           ("-mtime -1", "cambiados en las últimas 24 horas"), ("-empty", "archivos o carpetas vacíos")],
+                           ("\\;", "una corrida por archivo (más lenta)"),
+                           ("-mtime -1", "otra prueba útil: cambiados en las últimas 24 horas")],
+            },
+            {
+                "titulo": "Por tamaño",
+                "fn": "-size",
+                "cmd": "find subidas -type f -size -10k | sort",
+                "params": [("-10k", "menos de 10 KB (k = 1024 bytes)"), ("+10k", "más de 10 KB"), ("+1M", "más de 1 MB; G para gigas"),
+                           ("-size +1000c", "c cuenta bytes exactos")],
+                "ojo": "Con k, M o G el tamaño se redondea hacia arriba antes de comparar, y la Mac y Linux no lo hacen igual: ver la trampa 9.",
+            },
+            {
+                "titulo": "Por nombre, sin distinguir mayúsculas",
+                "fn": "-iname",
+                "cmd": "find subidas -iname 'VIDEO*' | sort",
+                "params": [("-iname", "como -name, pero VIDEO, Video y video son lo mismo"), ("'VIDEO*'", "el patrón, siempre entre comillas")],
+                "ojo": "Los teléfonos y las cámaras mezclan .mp4 con .MP4 y .jpg con .JPG: con -name se te quedan fuera sin ningún aviso.",
+            },
+            {
+                "titulo": "Los que NO cumplen",
+                "fn": "!",
+                "cmd": "find subidas -type f ! -name '*.mp4' | sort",
+                "params": [("! prueba", "niega la prueba que sigue; va separado por espacios"),
+                           ("-name '*.jpg' -o -name '*.png'", "-o es «o»: una cosa o la otra"),
+                           ("prueba prueba", "dos pruebas seguidas son «y»: tienen que cumplirse las dos")],
+                "ojo": "También salen los ocultos (.DS_Store): find no los esconde como ls.",
+            },
+            {
+                "titulo": "Vacíos, y borrar lo que encontró",
+                "fn": "-empty -delete",
+                "cmd": "touch logs/vacio.jsonl\nfind logs -type f -empty\nfind logs -type f -empty -delete\nls logs",
+                "params": [("touch archivo", "crea un archivo vacío (o le pone la fecha de hoy si ya existe)"),
+                           ("-empty", "archivos de 0 bytes o carpetas sin nada adentro"), ("-delete", "borra cada cosa que encontró")],
+                "ojo": "-delete va al final: find lee de izquierda a derecha, y puesto antes de las pruebas borra todo. Corre primero el mismo find sin -delete.",
             },
         ],
     },
@@ -486,58 +649,6 @@ SECCIONES = [
         ],
     },
     {
-        "id": "uv",
-        "titulo": "uv y pathlib: lo justo de Python",
-        "corto": "uv · pathlib",
-        "que": "Lo que pide la semana 0: qué instala un proyecto, cómo correrlo con uv y cómo recorrer carpetas con pathlib. La hoja de Python llega después.",
-        "color": "#1F5FAE",
-        "tarjetas": [
-            {
-                "titulo": "Lo que pides contra lo que instalas",
-                "fn": "uv.lock",
-                "cmd": "grep '^name = ' proyecto/uv.lock",
-                "ojo": "pyproject.toml pide un paquete (pandas, arriba en el mundo); uv.lock anota todo lo que se instala, con versión exacta: pandas y lo que pandas necesita. El primero es el propio proyecto.",
-            },
-            {
-                "titulo": "Correr con el entorno del proyecto",
-                "fn": "uv run",
-                "cmd": "cd proyecto\nuv run python -c 'import pandas; print(pandas.__version__)'",
-                "solo_mac": True,
-                "ojo": "La primera vez crea .venv e instala lo del lock; después solo corre. No hace falta activar nada.",
-            },
-            {
-                "titulo": "Las partes de una ruta",
-                "fn": "Path",
-                "py": """
-                    ruta = Path("subidas/2026-11-03/P-1003/foto portada.jpg")
-                    ruta.name, ruta.stem, ruta.suffix, ruta.parent.name
-                """,
-                "params": [("ruta / 'otra'", "junta rutas con /"), (".parent", "la carpeta que la contiene"),
-                           (".exists()", "si está en el disco")],
-            },
-            {
-                "titulo": "Recorrer todas las subcarpetas",
-                "fn": "rglob",
-                "py": """
-                    sorted(str(ruta) for ruta in Path("subidas").rglob("*.json"))
-                """,
-                "params": [("rglob('*.json')", "busca en la carpeta y todas sus subcarpetas"), ("glob('*.json')", "solo en esa carpeta")],
-                "ojo": "No sale en orden: sorted() para que sea igual en todas las máquinas.",
-            },
-            {
-                "titulo": "Rutas relativas y archivos ocultos",
-                "fn": "relative_to",
-                "py": """
-                    base = Path("subidas")
-                    sorted(str(ruta.relative_to(base)) for ruta in base.rglob("*") if ruta.is_file())
-                """,
-                "params": [("relative_to(base)", "quita el principio: la ruta desde base"),
-                           (".resolve()", "la ruta absoluta, desde la raíz del disco")],
-                "ojo": "rglob sí trae los ocultos (.DS_Store). Una ruta absoluta cambia en cada máquina: no la guardes en datos.",
-            },
-        ],
-    },
-    {
         "id": "trampas",
         "titulo": "Trampas que no truenan",
         "corto": "Trampas",
@@ -600,6 +711,13 @@ SECCIONES = [
                 "bien": "wc -c etiquetas.json",
                 "ojo": "du cuenta los bloques que aparta el disco (4 KB mínimo); el archivo pesa 53 bytes.",
             },
+            {
+                "titulo": "find -size -1k no dice lo mismo en la Mac y en Linux",
+                "fn": "-size",
+                "cmd": "find . -type f -size -1k | sort",
+                "bien": "find . -type f -size -1024c | sort",
+                "ojo": "Linux redondea cada tamaño hacia arriba a KB enteros: un archivo de 53 bytes cuenta como 1k, y «menos de 1k» solo son los vacíos. La Mac compara los bytes. Con c (bytes) dan lo mismo.",
+            },
         ],
     },
 ]
@@ -631,15 +749,15 @@ except Exception as error:
 DRIVER_GNU = r'''
 import json, os, shutil, subprocess
 salidas = {}
-for tarea in json.load(open("/w/tareas.json", encoding="utf-8")):
+for tarea in json.load(open("/mnt/w/tareas.json", encoding="utf-8")):
     shutil.rmtree("/tmp/a", ignore_errors=True)
-    shutil.copytree("/w/mundo", "/tmp/a", symlinks=True)
+    shutil.copytree("/mnt/w/mundo", "/tmp/a", symlinks=True)
     if tarea["tipo"] == "py":
-        orden = ["python3", "/w/correr_py.py", "/w/" + tarea["archivo"]]
+        orden = ["python3", "/mnt/w/correr_py.py", "/mnt/w/" + tarea["archivo"]]
     else:
         orden = ["bash", "-c", tarea["codigo"]]
     r = subprocess.run(orden, cwd="/tmp/a", stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                       env={"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LANG": "C.UTF-8"})
+                       env={"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LANG": "C.UTF-8", "TZ": "UTC"})
     salidas[tarea["id"]] = {"out": r.stdout.decode("utf-8", "replace"), "code": r.returncode}
 v = lambda orden: subprocess.run(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=True).stdout.decode().strip()
 versiones = {
@@ -648,7 +766,7 @@ versiones = {
     "find": v("find --version | head -n 1"), "grep": v("grep --version | head -n 1"),
     "coreutils": v("sort --version | head -n 1"), "jq": v("jq --version"), "python": v("python3 --version"),
 }
-json.dump({"salidas": salidas, "versiones": versiones}, open("/w/salidas-gnu.json", "w", encoding="utf-8"), ensure_ascii=False)
+json.dump({"salidas": salidas, "versiones": versiones}, open("/mnt/w/salidas-gnu.json", "w", encoding="utf-8"), ensure_ascii=False)
 '''
 
 
@@ -668,7 +786,7 @@ def tareas() -> list[dict]:
 
 
 def correr_mac(lista: list[dict], mundo: Path, trabajo: Path) -> tuple[dict, dict]:
-    entorno = {"PATH": PATH_MAC, "HOME": os.environ["HOME"], "LANG": "es_MX.UTF-8", "TERM": "dumb"}
+    entorno = {"PATH": PATH_MAC, "HOME": os.environ["HOME"], "LANG": "es_MX.UTF-8", "TERM": "dumb", "TZ": "UTC"}
     salidas = {}
     for tarea in lista:
         copia = trabajo / "mac"
@@ -687,7 +805,7 @@ def correr_mac(lista: list[dict], mundo: Path, trabajo: Path) -> tuple[dict, dic
 
     versiones = {
         "sistema": "macOS " + v("sw_vers -productVersion"), "shell": v("zsh --version"),
-        "grep": v("grep --version | head -n 1"), "jq": v("jq --version"), "uv": v("uv --version"),
+        "grep": v("grep --version | head -n 1"), "jq": v("jq --version"),
         "python": f"Python {sys.version.split()[0]}",
     }
     return salidas, versiones
@@ -707,7 +825,7 @@ def correr_gnu(lista: list[dict], mundo: Path, trabajo: Path) -> tuple[dict, dic
             (carpeta / f"{tarea['id']}.py").write_text(tarea["codigo"], encoding="utf-8")
         para_gnu.append({**tarea, "archivo": f"{tarea['id']}.py"})
     (carpeta / "tareas.json").write_text(json.dumps(para_gnu, ensure_ascii=False), encoding="utf-8")
-    subprocess.run(["docker", "run", "--rm", "-v", f"{carpeta}:/w", IMAGEN_GNU, "python3", "/w/driver.py"], check=True)
+    subprocess.run(["docker", "run", "--rm", "-v", f"{carpeta}:/mnt/w", IMAGEN_GNU, "python3", "/mnt/w/driver.py"], check=True)
     datos = json.loads((carpeta / "salidas-gnu.json").read_text(encoding="utf-8"))
     return datos["salidas"], datos["versiones"]
 
@@ -786,7 +904,7 @@ def caja_salida(salida: dict, etiqueta: str) -> str:
 def mostrar_salidas(id_tarea: str, mac: dict, gnu: dict) -> str:
     m = mac[id_tarea]
     if id_tarea not in gnu:
-        return caja_salida(m, "en la Mac · zsh (uv hace lo mismo en WSL2)")
+        return caja_salida(m, "en la Mac · zsh")
     g = gnu[id_tarea]
     if m == g:
         return caja_salida(m, "igual en Mac y WSL2")
@@ -855,7 +973,6 @@ def datos_html(mundo: Path) -> str:
         ("logs/predicciones-2026-11-03.jsonl", "logs/predicciones-2026-11-03.jsonl"),
         ("subidas/2026-11-03/P-1003/meta.json", "subidas/2026-11-03/P-1003/meta.json"),
         ("etiquetas.json", "etiquetas.json"),
-        ("proyecto/pyproject.toml", "proyecto/pyproject.toml"),
     ]
     piezas = [f'<div class="dato dato-arbol"><div class="dato-nombre">el árbol</div><pre class="salida">{html.escape(arbol(mundo))}</pre></div>']
     for ruta, nombre in archivos:
@@ -884,7 +1001,7 @@ def pagina(mundo: Path, mac: dict, gnu: dict, versiones: dict) -> str:
         )
     vm, vg = versiones["mac"], versiones["gnu"]
     pie = (f'Mac: {html.escape(vm["sistema"])} · {html.escape(vm["shell"])} · {html.escape(vm["grep"])} · {html.escape(vm["jq"])} · '
-           f'{html.escape(vm["uv"])} · {html.escape(vm["python"])}<br>WSL2: {html.escape(vg["sistema"])} · {html.escape(vg["shell"])} · '
+           f'{html.escape(vm["python"])}<br>WSL2: {html.escape(vg["sistema"])} · {html.escape(vg["shell"])} · '
            f'{html.escape(vg["find"])} · {html.escape(vg["grep"])} · {html.escape(vg["coreutils"])} · {html.escape(vg["jq"])} · '
            f'{html.escape(vg["python"])}')
     n_tarjetas = sum(len(s["tarjetas"]) for s in SECCIONES)
@@ -900,7 +1017,7 @@ PLANTILLA = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>La terminal para ML: find, grep, pipes, jq y xargs</title>
-<meta name="description" content="Hoja rápida de la terminal para ML: head, wc, find, grep, tuberías, xargs, jq, uv y pathlib, con la salida real de cada comando en la Mac y en WSL2.">
+<meta name="description" content="Hoja rápida de la terminal para ML: moverte entre carpetas, head, wc, find, grep, tuberías, xargs y jq, con la salida real de cada comando en la Mac y en WSL2.">
 <style>
 :root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
   --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
@@ -1016,7 +1133,7 @@ pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(-
 <body class="sin-js">
 <div class="wrap">
 <header class="hero">
-  <p class="kicker">Entreno · semana 0 · hoja rápida</p>
+  <p class="kicker">Entreno · semanas 0 y 1 · hoja rápida</p>
   <h1>La terminal para ML</h1>
   <p class="lead">%%N%% tarjetas en %%S%% pestañas. Cada salida es real: el comando corrió sobre el <b>mundo</b> de abajo en una Mac (zsh) y en Ubuntu como el de WSL2 (bash); si cambian, ves las dos. Lo resaltado en amarillo es lo que enseña la tarjeta, «Ojo» es lo que falla sin avisar y ← → cambian de pestaña. Las tarjetas no traen las respuestas de los ejercicios.</p>
 </header>

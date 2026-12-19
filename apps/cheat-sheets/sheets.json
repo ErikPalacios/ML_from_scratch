@@ -206,24 +206,25 @@
   },
   {
     "id": "terminal",
-    "title": "La terminal para ML: find, grep, pipes, jq y xargs",
-    "topic": "Entreno · semana 0",
+    "title": "La terminal para ML: moverte, find, grep, pipes, jq y xargs",
+    "topic": "Entreno · hoja 1 · semanas 0 y 1",
+    "entreno": 1,
     "etapas": [
       "datos"
     ],
     "tono": "datos",
-    "summary": "Hoja rápida para mirar datos desde la terminal sin abrirlos: head, wc y du, comillas y comodines, find, grep, tuberías, códigos de salida, xargs, jq y lo poquito de uv y pathlib, sobre un mundo chico de Alba. Cada tarjeta trae la salida real del comando en Mac y en WSL2, y al final, las trampas que no truenan.",
+    "summary": "Hoja rápida de la terminal, en el orden en que se aprende: moverte entre carpetas (pwd, cd, ls, mkdir, cp, mv, rm), mirar un archivo sin abrirlo (head, tail, wc, less, du, df), comillas y comodines, find, grep, tuberías, códigos de salida, xargs y jq, sobre un mundo chico de Alba. Cada tarjeta trae la salida real del comando en Mac y en WSL2, y al final, las trampas que no truenan.",
     "sample": "find <var>carpeta</var> -name '*.jpg' -print0 | xargs -0 <var>comando</var>",
     "sample_kind": "code",
     "facts": [
-      "10 pestañas, 50 tarjetas",
+      "10 pestañas, 63 tarjetas",
       "Salidas reales en Mac y WSL2",
-      "8 trampas que no truenan",
+      "9 trampas que no truenan",
       "PDF A3 horizontal"
     ],
     "page": "terminal.html",
     "pdf": "terminal.pdf",
-    "updated": "2026-12-18",
-    "seo": "Hoja rápida de la terminal para ML: find, grep, tuberías, jq y xargs, con la salida real de cada comando en Mac y en WSL2 y las trampas que no truenan."
+    "updated": "2026-12-19",
+    "seo": "Hoja rápida de la terminal para ML: moverte entre carpetas, find, grep, tuberías, jq y xargs, con la salida real de cada comando en Mac y en WSL2 y las trampas que no truenan."
   }
 ]

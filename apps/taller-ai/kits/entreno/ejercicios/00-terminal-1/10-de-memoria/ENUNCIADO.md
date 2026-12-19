@@ -26,7 +26,7 @@ servidor caído a media noche: lo que cuenta es lo que te sale solo. Las reglas:
 vacías y las que empiezan con `#` no cuentan). Las pruebas corren cada línea por separado, con `bash`, parada en la
 carpeta de datos, que tiene `publicaciones.csv`, `logs/` y `subidas/`.
 
-1. Las **3 primeras líneas** de `publicaciones.csv`.
+1. Las **4 primeras líneas** de `publicaciones.csv`.
 2. **Cuántas líneas** tiene `logs/predicciones-2026-11-02.jsonl`.
 3. La ruta de **todos los `meta.json`** que hay dentro de `subidas/`, a cualquier profundidad.
 4. **Las carpetas de día**: las que están directamente dentro de `subidas/`, una por línea. Solo ellas: ni `subidas`

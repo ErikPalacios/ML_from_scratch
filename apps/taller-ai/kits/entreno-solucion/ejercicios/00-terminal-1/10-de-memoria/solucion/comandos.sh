@@ -1,5 +1,5 @@
-# 1 · las 3 primeras líneas
-head -n 3 publicaciones.csv
+# 1 · las 4 primeras líneas
+head -n 4 publicaciones.csv
 # 2 · cuántas líneas
 wc -l logs/predicciones-2026-11-02.jsonl
 # 3 · todos los meta.json
