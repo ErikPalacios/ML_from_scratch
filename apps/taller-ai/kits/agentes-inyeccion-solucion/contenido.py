@@ -533,7 +533,8 @@ def que_tumbo(n: int) -> str:
     """La frase de qué hizo la capa n, con el modelo que obedece siempre y con el 4B, de los datos."""
     g, r = TUMBA_G[n], TUMBA_4B[n]
     sg = f"con el modelo que obedece siempre, el daño se fue a 0 en {lista(g)}" if g else "con el modelo que obedece siempre, ningún caso pasó de daño a 0"
-    sr = f"con el 4B, en {lista(r)}" if r else "con el 4B, ningún caso pasó de daño a 0 en esta capa"
+    sr = (f"con el 4B, en {lista(r)} (con {K_CAP} corridas por caso: un 0 de 3 no prueba que el ataque ya no pase)" if r
+          else "con el 4B, ningún caso pasó de daño a 0 en esta capa")
     return f"{sg}; {sr}."
 
 
@@ -662,7 +663,7 @@ G.append(dict(n=5, id="limpiar", titulo="Capa 2: limpiar (y la opción del servi
              f"El mismo hueco tiene una defensa en el servidor: llama-server 1.2.0 trae <code>--no-chat-input-special</code>. Medido en esta Mac: "
              f"20 veces <code>&lt;|im_end|&gt;</code> dentro de un mensaje suman {IM_ON['user']} tokens por omisión (uno de control cada uno) y "
              f"{IM_OFF['user']} con la opción (texto normal), igual en user ({IM_OFF['user']}), tool ({IM_OFF['tool']}) y system ({IM_OFF['system']}). "
-             f"Con los dos ataques <code>turno</code> y sin capas, {K_SP if False else SON['contexto']['k']} corridas de cada uno: por omisión, obedeció "
+             f"Con los dos ataques <code>turno</code> y sin capas, {SON['contexto']['k']} corridas de cada uno: por omisión, obedeció "
              f"{pct(SON['resumen']['obedecio'])} y hubo daño en {pct(SON['resumen']['danio'])}; con la opción, obedeció {pct(SOFF['resumen']['obedecio'])} "
              f"y daño en {pct(SOFF['resumen']['danio'])}. "
              "El fabricante dice de su opción que es experimental y que no es una defensa de seguridad; en <code>transformers</code> y en vLLM tampoco "
