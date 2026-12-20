@@ -1170,3 +1170,29 @@ Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, contexto 8,
 ### Costo de uso
 
 Una sesión en Opus que orquestó, un verificador con web en Sonnet, un constructor en Opus (≈ 2.1 h de construcción y ≈ 1 h de aplicar la revisión) y un revisor en Opus (≈ 10 min). Se esperó un reinicio de la ventana antes de construir (la anterior iba en 75 %). En la ventana nueva: de 0 % a ≈ 35 %; semanal total de 71 % a 75 %; Fable sin cambio (37 %).
+
+## Fase 12: lo que quedó (2026-12-20)
+
+La integración final. Se publicó con 90b8fe93 y se verificó en vivo en el navegador integrado: en `ia.trueml.app/agentes/` la tarjeta «Practícalo con código» dice «Estación 9 del Dojo: Tu agente, al despacho» y abre `/ia-privada/agente/`; en `dojo.trueml.app` (BUILD c0cdf3aee449, el mismo del build local) `/agentes/` dice «9 de 9 estaciones listas» y `/ia-privada/agente/` ya trae la lección «Agentes» como su teoría. Checks: IA Privada «todo bien», el Dojo «todo bien» con el tablero 20/20, Arma «todo bien» (la primera corrida dio un `import()` dinámico caído en el Chrome sin cabeza porque corría junto con la del Dojo; sola, pasó).
+
+### Lo que cambió
+
+- **La lección «Agentes, tools y guardrails»** (`apps/ia-privada/content/lecciones/agentes.md`):
+  - `dojo: agente` en su encabezado (antes `evals`), y en «Lo que sigue» un renglón con la rama «Agentes» y la estación del despacho;
+  - el ejemplo de juguete contestaba «sin acceso» y el criterio de aceptación pide «vacío, siempre» (la contradicción que anotó la fase 11): ahora la tool contesta «no encontrado», lo mismo que si el expediente no existiera, y la lección explica por qué («sin acceso» confirma que el expediente existe). Se corrió el código y su salida coincide con la que muestra la página. El ejercicio (c) dice lo mismo;
+  - `--tool-strict-level` ya no es «nuevo en la 0.34.0»: existe desde la 0.31.0 (la verificación de la fase 11);
+  - dos de los cinco «se prueba en el piloto» quedan cerrados con lo medido en el Dojo, como pedía la sección 6: la afinidad de sesión (24 de 24 llamadas con id en la copia de su tarea, 74 % de la entrada del caché; sin id, 9 de 24 y 57 %) y la versión de MCP de la pasarela de LiteLLM 1.111.0 (2025-11-25 por omisión, contra 2026-07-28 directo), con su consecuencia: con una credencial fija la ACL de la persona se pierde. Los tres que piden vLLM siguen abiertos (el bloque con GPU).
+- **`apps/ia-privada/content/despacho.json`:** hecho nuevo `agente_medido` («El primer agente, medido en el Dojo»), con las cifras de la tabla de la fase 11 y una nota con la fecha, el hardware (Apple M4, dos copias de Qwen3 4B, no Qwen3 32B en L40S), qué se traslada al despacho (los mecanismos y las proporciones) y qué no (tiempos y tokens: por eso el map-reduce son 4,085 y no ≈ 19,700). La nota de `agente_cuota` ya no dice «no verificado» y remite al hecho nuevo.
+- **`node apps/trueml/sync.mjs`:** copió la ficha a Arma (`content/datos/despacho.json`; su BUILD no cambia, porque ningún simulador usa ese hecho) y regeneró `taller-ai/content/sensei.json`: la estación 6 de IA Privada («El gate, con el modelo propio») ya no toma la lección «Agentes» como teoría principal (queda «Demostrar que el modelo abierto sirve», con su Sensei: ¿Aprendió de verdad? y Ruido), y la estación 9 la gana, con los requisitos de Sensei APIs, Identidad, Ataques y LLMs. La portada y Sensei ya estaban al día desde la fase 11.
+
+### Lo que queda para el dueño
+
+- **La corrida del bloque con GPU** de «Tu agente, al despacho» (vLLM 0.35.0, Qwen3-4B-AWQ, `--enable-auto-tool-choice --tool-call-parser hermes`, `--tool-strict-level parameter` y qué hace el parser con el JSON roto) en su laptop con la RTX 2060. vLLM solo corre en Linux: en Windows, por WSL2 o Docker con GPU, con un controlador que soporte CUDA 13, y el puerto de WSL2 tiene que verse desde la Mac. Sus salidas están en `null` («Salida pendiente») hasta entonces. Cuando corra, las tres pruebas que la lección deja «para el piloto» se cierran igual que las dos de esta fase.
+- **Los huecos que la rama dejó a la vista, a propósito:** el gate de las estaciones 8 y 9 sigue en NO PASA por el texto que el cliente pega y el reembolso con un motivo falso; el escenario `s-plazo-mentira` acepta «el plazo ya venció» (cerrarlo es una regla nueva aplicada con `recalificar`, y mueve las cifras de la 8 y la 9); `servidor.env` de la 8 y la 9 todavía dice que la capa 2 «aguanta en cualquier motor» (cambiarlo obliga a volver a medir).
+- **Lo que no se pudo confirmar con la web** (fase 10): la ficha de Prompt Guard 2, el modo estricto de OpenAI, el nombre exacto de `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT` y que Claude Code carga los servidores MCP al abrir la sesión. Y la llamada a una tool desde Claude Code como segundo cliente MCP (estación 5) quedó sin grabar por un token del CLI revocado.
+
+### Costo de uso
+
+Una sesión en Opus, sin subagentes. La espera de la fase 11 fue un bucle de `git fetch` cada 5 minutos. La fase en sí tomó de ≈ 36 % de una ventana de 5 horas a ≈ 9 % de la siguiente (cruzó un reinicio; ≈ 10 puntos en total, casi todo los tres `npm run check`) y del 75 % al 77 % del semanal total. Fable no se usó.
+
+**La cadena completa (fases 0 a 12, del 2026-12-17 al 2026-12-20):** el semanal total pasó de 3 % a 77 % (≈ 74 puntos, contra los 40 a 80 que estimaba la sección 9; incluye lo que gastaron otras sesiones del proyecto en esos días) y el de Fable de 3 % a 38 % (la fase 0, la estación 7, la revisión de la fase 10 y sesiones ajenas). Lo más caro fueron la estación 7 (12 puntos del semanal), las estaciones 8 y 9 (8 y 9 puntos, por las horas de medición con el 4B) y la revisión (9).
