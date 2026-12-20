@@ -690,42 +690,21 @@
       "num": 6,
       "app": "IA Privada",
       "leccion": {
-        "id": "agentes",
-        "titulo": "Agentes, tools y guardrails",
-        "url": "https://ia.trueml.app/agentes/"
+        "id": "evals",
+        "titulo": "Demostrar que el modelo abierto sirve",
+        "url": "https://ia.trueml.app/evals/"
       },
-      "mas": [
-        {
-          "id": "evals",
-          "titulo": "Demostrar que el modelo abierto sirve",
-          "url": "https://ia.trueml.app/evals/"
-        }
-      ],
+      "mas": [],
       "requisitos": [
-        {
-          "id": "apis",
-          "titulo": "APIs: REST, JSON, gRPC y streaming",
-          "url": "https://sensei.trueml.app/apis/"
-        },
-        {
-          "id": "identidad",
-          "titulo": "Autenticación y permisos",
-          "url": "https://sensei.trueml.app/identidad/"
-        },
-        {
-          "id": "ataques",
-          "titulo": "Ataques y cadena de suministro",
-          "url": "https://sensei.trueml.app/ataques/"
-        },
-        {
-          "id": "llms",
-          "titulo": "Transformers y LLMs",
-          "url": "https://sensei.trueml.app/llms/"
-        },
         {
           "id": "aprendio",
           "titulo": "¿Aprendió de verdad?",
           "url": "https://sensei.trueml.app/aprendio/"
+        },
+        {
+          "id": "ruido",
+          "titulo": "Ruido, muestras y pruebas A/B",
+          "url": "https://sensei.trueml.app/ruido/"
         }
       ]
     },
@@ -808,6 +787,39 @@
           "id": "redes-nube",
           "titulo": "Redes en la nube: VPC, subredes y egress",
           "url": "https://sensei.trueml.app/redes-nube/"
+        }
+      ]
+    },
+    {
+      "linea": "ia-privada",
+      "num": 9,
+      "app": "IA Privada",
+      "leccion": {
+        "id": "agentes",
+        "titulo": "Agentes, tools y guardrails",
+        "url": "https://ia.trueml.app/agentes/"
+      },
+      "mas": [],
+      "requisitos": [
+        {
+          "id": "apis",
+          "titulo": "APIs: REST, JSON, gRPC y streaming",
+          "url": "https://sensei.trueml.app/apis/"
+        },
+        {
+          "id": "identidad",
+          "titulo": "Autenticación y permisos",
+          "url": "https://sensei.trueml.app/identidad/"
+        },
+        {
+          "id": "ataques",
+          "titulo": "Ataques y cadena de suministro",
+          "url": "https://sensei.trueml.app/ataques/"
+        },
+        {
+          "id": "llms",
+          "titulo": "Transformers y LLMs",
+          "url": "https://sensei.trueml.app/llms/"
         }
       ]
     },
