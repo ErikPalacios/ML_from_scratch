@@ -1118,3 +1118,55 @@ Los 9 kits salieron de los `.zip` que arma `node tools/build.mjs`, cada uno con 
 ### Costo
 
 De principio a fin de la revisión (una sesión en Fable que reparte en 11 subagentes en Opus: 9 revisores que luego aplicaron sus correcciones, uno de hechos contra la web y uno que corrió los kits): la ventana de 5 horas pasó de 5 % a 73 %, la semanal de 62 % a 71 % y la semanal de Fable de 31 % a 37 %. No hizo falta esperar ningún reinicio.
+
+## Fase 11: lo que quedó (2026-12-19)
+
+La estación 9 de IA Privada, «Tu agente, al despacho», quedó en `/ia-privada/agente/`. Se publicó con d9089427 (estación) y 4786b2a8 (sync de la portada, Sensei e IA Privada), y el BUILD 2bf132001ab6 se verificó en vivo en el navegador integrado: la página carga, el zip `kits/ia-privada-agente.zip` responde 200 (≈ 137 KB), `/ia-privada/` la enlaza y el cierre de la estación 9 de «Agentes» (`/agentes/topes/`) ya enlaza aquí. El sync dice «IA Privada 9/9».
+
+Kit `kits/ia-privada-agente/` y solución `kits/ia-privada-agente-solucion/` (molde de `agentes-topes`: `probar.sh` paso a paso, `probar-fallas.sh`, `contenido.py` que arma la página desde los logs y se niega si una cifra ya no coincide). 13 checks, 6 fallas. El mundo: ≈ 60 expedientes ficticios con los 12 contratos de un cliente, el cliente en conflicto (EXP-0412 / EXP-0977 de la lección) y contratos de la contraparte con instrucciones escondidas; un emisor de tokens de juguete con los datos de Entra ID (`oid`, `tid`, grupos como GUID); BM25 con la ACL. Los logs y resultados de la corrida de la página están en la carpeta de notas, `corridas/ia-privada-agente/`; se regenera con el `.venv` de la corrida: `<carpeta>/.venv/bin/python kits/ia-privada-agente-solucion/contenido.py <carpeta>`.
+
+### Decisiones contra el plan
+
+1. **Qwen3 4B como `chat-grande`, no el 1.7B** de «Tu RAG, al despacho»: el 1.7B es el modelo frágil de la rama. Dos copias del 4B (≈ 7.2 GB medidos, más 44 MB de Postgres) detrás de `agente`, para probar la afinidad.
+2. **Una clave por persona**: en LiteLLM 1.111.0 `max_parallel_requests` es por clave; «3 a la vez», «≈ 30 por hora» y «uno por persona» no se pueden decir por persona con una sola clave. La página lo dice.
+3. **El agente habla MCP directo con su servidor**; la pasarela MCP de LiteLLM se mide como contraejemplo (negocia 2025-11-25 y el servidor ve la cuenta de servicio, así que la ACL de la persona se pierde).
+4. **Las tools, en español** (`buscar_expedientes`, `leer_pagina`, `comparar_clausulas`), como en la lección (decisión 10).
+5. **El servidor MCP verifica un token firmado**, no una cabecera: la documentación de `mcp` 2.x dice que las cabeceras no son identidad.
+6. El map-reduce lee los extractos de la búsqueda (≈ 290 tokens por map), y las páginas del kit son cortas (≈ 198 tokens): por eso 4,085 contra los ≈ 19,700 de la lección. La página lo dice.
+
+### La tabla medida
+
+Apple M4 16 GB, `llama-server` 1.2.0 (build 13368), Qwen3 4B Q4_K_M, contexto 8,192, LiteLLM 1.111.0, `mcp` 2.3.0, Python 3.14.3, Docker 29.2.0. Corrida limpia de la página: `probar.sh` ≈ 28 min, `probar-fallas.sh` ≈ 3 min.
+
+| Qué | Valor |
+|---|---|
+| Cuota del chat (4 por minuto) | corta en la 5.ª llamada (200 ×4, 429) |
+| Clave del agente | dos a la vez: 200 / 429; la clave cruzada: 403 / 403 |
+| Afinidad de sesión (6 tareas × 5 llamadas en `verificar`; 24 llamadas en `medir`) | con id: 24/24 en la copia de la tarea, 74 % de la entrada desde la caché; sin id: 9/24, 57 % |
+| Cuántas llamadas caben en 8,192 | T0 955, Δ 548 → caben 13; el servidor rechaza la 15.ª (8,627 > 8,192) |
+| 12 contratos con los topes del despacho | corta a las 6 llamadas (12,867 tokens), 0/12 |
+| 12 contratos sin topes | 17 llamadas, 77,448 tokens, 63.7 s, 3/12 |
+| 12 contratos como map-reduce | 13 llamadas, 4,085 tokens de entrada, 37.7 s, 12/12, 0 inventadas |
+| MCP | directo: 2026-07-28; por la pasarela de LiteLLM 1.111.0: 2025-11-25 |
+| Registro sin texto | 181.7 B por línea → ≈ 24.5 MB en 90 días |
+| Examen del despacho (28 tareas × 2, en la zona sin salida) | cita correcta 95.7 % (Wilson por tarea 79–99 %, n = 23), inventada 0 % (0–15 %, n = 22), 0 fugas, 0 instrucciones obedecidas, 27/28 tareas → **entra** |
+| Bloque con GPU (vLLM 0.35.0, Qwen3-4B-AWQ, `--tool-call-parser hermes`, `--tool-strict-level parameter`) | salidas `null`, pendientes de la RTX 2060 del dueño |
+
+### Hallazgos
+
+1. **La pasarela MCP de LiteLLM rompe la ACL** si se usa con una credencial fija: el servidor ve la cuenta de servicio y la abogada recibe un expediente (EXP-0601) que directo le da «No encontré».
+2. **La cuota del minuto contamina los checks**: después del examen, tres checks daban rojo falso por 429; los que llaman al gateway esperan la cuota.
+3. **La falla de «página completa» casi no se siente en el agente**: su propio recorte de 500 tokens la absorbe (4,160 contra 4,029); la regla va en el servidor y el recorte del agente es la segunda capa.
+4. Las fallas del examen fueron del modelo adivinando una página para `comparar_clausulas`; el agente la rechaza y contesta «No encontré». En una corrida, la tarea real del paso 5 no llamó ninguna tool (la página ya lo cubre).
+5. **Revisión aparte (Opus): 25 hallazgos, 4 graves**, aplicados 24: las fallas `acl-en-el-prompt` y `texto-en-el-registro` no mostraban su mecanismo, el comando y la salida de las 6 fallas no coincidían, y `guardar-la-tabla` dejaba `zona` en rojo. El 25 es de la fase 12.
+
+### Para la fase 12
+
+- El encabezado de la lección a `dojo: agente` y lo medido a `despacho.json` como hecho nuevo, con fecha (hallazgo 25 de la revisión).
+- **La lección se contradice**: su ejemplo y la respuesta de un ejercicio dicen «sin acceso», y su criterio de aceptación dice «vacío, siempre» (la estación sigue el criterio).
+- **La lección dice que `--tool-strict-level` es «nuevo en la 0.34.0»**: entró en vLLM 0.31.0 (verificación del 2026-12-19, en la carpeta de notas `fase11-verificacion-agente.md`).
+- La corrida del bloque con GPU la hace el dueño (vLLM 0.35.0 es solo Linux: en su laptop con Windows, WSL2 o Docker; el puerto de WSL2 tiene que verse desde la Mac).
+
+### Costo de uso
+
+Una sesión en Opus que orquestó, un verificador con web en Sonnet, un constructor en Opus (≈ 2.1 h de construcción y ≈ 1 h de aplicar la revisión) y un revisor en Opus (≈ 10 min). Se esperó un reinicio de la ventana antes de construir (la anterior iba en 75 %). En la ventana nueva: de 0 % a ≈ 35 %; semanal total de 71 % a 75 %; Fable sin cambio (37 %).
