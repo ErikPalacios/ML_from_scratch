@@ -100,11 +100,11 @@
       "num": 9,
       "id": "agente",
       "titulo": "Tu agente, al despacho",
-      "sale": "el agente del entrenamiento Agentes detrás del gateway del despacho: 3 tools de solo lectura con la ACL de quien pregunta, su propia clave y cuota, sus topes y un registro sin texto",
+      "sale": "el agente del entrenamiento Agentes en el despacho: 3 tools de solo lectura con la ACL de quien pregunta, su clave y su cuota en el gateway, sus topes y un registro sin texto; los 12 contratos en 13 llamadas y 4,085 tokens (el agente solo: 77,448) y 96 % de citas correctas sin fugas",
       "etapa": "orquestacion",
       "donde": "mac-gpu",
-      "lista": false,
-      "url": null
+      "lista": true,
+      "url": "https://dojo.trueml.app/ia-privada/agente/"
     }
   ]
 }

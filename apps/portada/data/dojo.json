@@ -282,7 +282,8 @@
           "id": "agente",
           "titulo": "Tu agente, al despacho",
           "etapa": "orquestacion",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/ia-privada/agente/"
         }
       ]
     },
