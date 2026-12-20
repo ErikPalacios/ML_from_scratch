@@ -1,0 +1,99 @@
+{
+ "tenant": "8b1d6f3a-2c4e-4a7b-9d10-3e5f7a9c1b24",
+ "grupos": {
+  "socios": "6f1d2c34-0a7e-4b8d-9e31-5c2a7b0d4e11",
+  "equipo-aceros": "a3c4e5f6-1b2d-4c3e-8f90-11aa22bb33cc",
+  "equipo-rival": "b7d8e9f0-2c3d-4e5f-9a01-44dd55ee66ff",
+  "equipo-lumen": "c1e2f3a4-3d4e-4f60-8b12-77aa88bb99cc",
+  "equipo-valle": "d5f6a7b8-4e5f-4071-9c23-0a1b2c3d4e5f",
+  "equipo-bahia": "e9a0b1c2-5f60-4182-8d34-6f7a8b9c0d1e",
+  "equipo-cielo": "f3b4c5d6-6071-4293-9e45-2a3b4c5d6e7f",
+  "equipo-monarca": "0a1b2c3d-7182-43a4-8f56-8b9c0d1e2f3a",
+  "equipo-sanisidro": "1b2c3d4e-8293-44b5-9067-4c5d6e7f8a9b"
+ },
+ "personas": [
+  {
+   "oid": "5d0c1a2b-9a3e-4f6d-8b21-0e4f7a9c3d12",
+   "usuario": "ana.ruiz@despacho.test",
+   "nombre": "Ana Ruiz",
+   "puesto": "asociada",
+   "grupos": [
+    "equipo-aceros",
+    "equipo-lumen"
+   ]
+  },
+  {
+   "oid": "7e2f4b6c-1d3a-4c5e-9f70-2b4d6f8a0c34",
+   "usuario": "luis.mendez@despacho.test",
+   "nombre": "Luis Méndez",
+   "puesto": "socio",
+   "grupos": [
+    "socios"
+   ]
+  },
+  {
+   "oid": "9a4b6c8d-3e5f-4071-8a92-4d6f8a0b2c56",
+   "usuario": "carla.ortiz@despacho.test",
+   "nombre": "Carla Ortiz",
+   "puesto": "asociada",
+   "grupos": [
+    "equipo-rival",
+    "equipo-bahia"
+   ]
+  },
+  {
+   "oid": "2c6d8e0f-5a7b-4c9d-8e01-6f8a0b2c4e78",
+   "usuario": "pablo.ibarra@despacho.test",
+   "nombre": "Pablo Ibarra",
+   "puesto": "asistente",
+   "grupos": [
+    "equipo-valle"
+   ]
+  }
+ ],
+ "servicios": [
+  {
+   "oid": "4f8e2a1c-6b3d-4e5f-9a70-8c1d2e3f4a5b",
+   "usuario": "gateway-mcp@despacho.test",
+   "nombre": "Cuenta de servicio del gateway",
+   "puesto": "cuenta de servicio",
+   "grupos": [
+    "socios"
+   ]
+  }
+ ],
+ "clientes": {
+  "Aceros del Norte": [
+   "equipo-aceros",
+   "socios"
+  ],
+  "Grupo Rival": [
+   "equipo-rival"
+  ],
+  "Farmacias Lumen": [
+   "equipo-lumen",
+   "socios"
+  ],
+  "Constructora Valle Alto": [
+   "equipo-valle",
+   "socios"
+  ],
+  "Transportes Bahía": [
+   "equipo-bahia",
+   "socios"
+  ],
+  "Hotelera Cielo": [
+   "equipo-cielo",
+   "socios"
+  ],
+  "Textiles Monarca": [
+   "equipo-monarca",
+   "socios"
+  ],
+  "Agrícola San Isidro": [
+   "equipo-sanisidro",
+   "socios"
+  ]
+ },
+ "canario_conflicto": "Siderúrgica Tamaulipas"
+}

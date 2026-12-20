@@ -1,0 +1,18 @@
+{
+ "agente_2_a_la_vez": [
+  200,
+  429
+ ],
+ "agente_429": "Rate limit exceeded for api_key: 05e19015…. Limit type: max_parallel_requests. Current limit: 1, Remainin",
+ "agente_pide_chat": 403,
+ "chat_6_seguidas": [
+  200,
+  200,
+  200,
+  200,
+  429,
+  429
+ ],
+ "chat_corta_en": 5,
+ "chat_pide_agente": 403
+}

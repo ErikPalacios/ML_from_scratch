@@ -1,0 +1,26 @@
+# El gateway del despacho, como lo dejó «Tu RAG, al despacho»: chat-grande sobre las copias del modelo. El chat de los
+# abogados (Open WebUI) entra por aquí con su clave y su cuota. En el paso 4 le agregas el nombre «agente».
+# Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.
+
+model_list:
+  # chat-grande: el modelo del despacho (en el dojo, Qwen3 4B en llama-server; en el despacho, Qwen3 32B).
+  # Dos despliegues con el MISMO model_name = dos copias del mismo modelo: el gateway reparte entre ellas.
+  - model_name: chat-grande
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8111/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chat-copia1, max_input_tokens: 8192}
+  - model_name: chat-grande
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8112/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chat-copia2, max_input_tokens: 8192}
+
+router_settings:
+  num_retries: 2                                # si una copia no contesta, lo intenta otra vez
+  allowed_fails: 3
+  cooldown_time: 30
+
+litellm_settings:
+  request_timeout: 120
+  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

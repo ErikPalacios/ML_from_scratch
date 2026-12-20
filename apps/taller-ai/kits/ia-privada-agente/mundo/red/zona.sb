@@ -1,0 +1,8 @@
+(version 1)
+; La zona del despacho, en tu Mac: el perfil de sandbox-exec con el que corren los motores, el gateway, la API y lo
+; que mide. Todo está permitido menos abrir una conexión de red hacia afuera; hacia 127.0.0.1 (y ::1) sí: así se
+; hablan los motores, el gateway, Postgres y la API. Sin salida, tampoco hay DNS (el resolvedor de macOS es un
+; socket de sistema que también queda cerrado). En el despacho esto es una VLAN sin puerta de enlace y un firewall.
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))

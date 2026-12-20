@@ -1,0 +1,300 @@
+{
+ "con_sesion": {
+  "de": 24,
+  "misma_copia": 24,
+  "por_copia": {
+   "agente-copia1": 15,
+   "agente-copia2": 15
+  },
+  "reuso": 0.737,
+  "tareas": [
+   {
+    "cache": [
+     1,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   },
+   {
+    "cache": [
+     1,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   },
+   {
+    "cache": [
+     318,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   },
+   {
+    "cache": [
+     318,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   },
+   {
+    "cache": [
+     318,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   },
+   {
+    "cache": [
+     318,
+     1328,
+     2337,
+     3346,
+     4355
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia1"
+    ],
+    "prompts": [
+     1332,
+     2341,
+     3350,
+     4359,
+     5368
+    ]
+   }
+  ]
+ },
+ "sin_sesion": {
+  "de": 24,
+  "misma_copia": 9,
+  "por_copia": {
+   "agente-copia1": 10,
+   "agente-copia2": 20
+  },
+  "reuso": 0.574,
+  "tareas": [
+   {
+    "cache": [
+     318,
+     1329,
+     318,
+     3347,
+     2338
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   },
+   {
+    "cache": [
+     318,
+     318,
+     2338,
+     1329,
+     4356
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   },
+   {
+    "cache": [
+     318,
+     318,
+     2338,
+     3347,
+     4356
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   },
+   {
+    "cache": [
+     318,
+     318,
+     1329,
+     3347,
+     4356
+    ],
+    "copias": [
+     "agente-copia2",
+     "agente-copia1",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   },
+   {
+    "cache": [
+     318,
+     1329,
+     318,
+     2338,
+     3347
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia1",
+     "agente-copia2",
+     "agente-copia1",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   },
+   {
+    "cache": [
+     318,
+     318,
+     2338,
+     3347,
+     4356
+    ],
+    "copias": [
+     "agente-copia1",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2",
+     "agente-copia2"
+    ],
+    "prompts": [
+     1333,
+     2342,
+     3351,
+     4360,
+     5369
+    ]
+   }
+  ]
+ }
+}

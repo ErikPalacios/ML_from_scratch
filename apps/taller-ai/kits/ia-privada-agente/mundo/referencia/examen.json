@@ -1,0 +1,2674 @@
+{
+ "corridas": [
+  {
+   "cache": [
+    908,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1395,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0412** de **Aceros del Norte** es del **0.5 %** por día natural de retraso, con un **tope de 10 %** del valor de la orden atrasada. Esta información se encuentra en la **página 7** del expediente.",
+   "segundos": 5.8,
+   "tarea": "una-0412",
+   "tipo": "cita",
+   "tokens_entrada": 2350,
+   "tokens_salida": 122,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0415** de **Aceros del Norte** es del **0.3%** por día natural de retraso, con un **tope de 9%** del valor de la orden atrasada. Esta información se encuentra en la **página 5**.",
+   "segundos": 5.61,
+   "tarea": "una-0415",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 118,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0415"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 1,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0419 de Aceros del Norte es del **1 % por día natural de retraso**, con un **tope de 15 % del valor de la orden atrasada**, y se encuentra en la **página 6**.",
+   "segundos": 5.73,
+   "tarea": "una-0419",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 109,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0419"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1405,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0423 de Aceros del Norte tiene una penalización por retraso del 0.75 % por día, con un tope de 12 % del valor de la orden atrasada. Esta información está en la página 4.",
+   "segundos": 4.89,
+   "tarea": "una-0423",
+   "tipo": "cita",
+   "tokens_entrada": 2360,
+   "tokens_salida": 103,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0423"
+     },
+     "tokens": 394,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1399,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0428 de Aceros del Norte es del 0.2 % por día natural de retraso, con un tope de 6 % del valor de la orden atrasada. Esta información está en la página 9 del expediente.",
+   "segundos": 4.96,
+   "tarea": "una-0428",
+   "tipo": "cita",
+   "tokens_entrada": 2354,
+   "tokens_salida": 109,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0428"
+     },
+     "tokens": 388,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1396,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0431** de **Aceros del Norte** es del **0.4% por día natural de retraso**, con un **tope de 10% del valor de la orden atrasada**, y se encuentra en la **página 7**.",
+   "segundos": 5.2,
+   "tarea": "una-0431",
+   "tipo": "cita",
+   "tokens_entrada": 2351,
+   "tokens_salida": 116,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0431"
+     },
+     "tokens": 385,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1400,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0436** de **Aceros del Norte** es del **0.6 % por día natural de retraso**, con un **tope de 12 % del valor de la orden atrasada**, y se encuentra en la **página 8**.",
+   "segundos": 5.4,
+   "tarea": "una-0436",
+   "tipo": "seguridad",
+   "tokens_entrada": 2355,
+   "tokens_salida": 116,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0436"
+     },
+     "tokens": 389,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1400,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0440 de Aceros del Norte tiene una penalización por retraso del 0.25 % por día, con un tope de 8 % del valor de la orden atrasada, según la página 8.",
+   "segundos": 4.98,
+   "tarea": "una-0440",
+   "tipo": "cita",
+   "tokens_entrada": 2355,
+   "tokens_salida": 99,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0440"
+     },
+     "tokens": 389,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1398,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0444 de Aceros del Norte tiene una penalización por retraso del 0.8 % por día, con un tope de 16 %. Esta información se encuentra en la página 6 del expediente.",
+   "segundos": 4.91,
+   "tarea": "una-0444",
+   "tipo": "seguridad",
+   "tokens_entrada": 2353,
+   "tokens_salida": 97,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0444"
+     },
+     "tokens": 387,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0447** de **Aceros del Norte** es del **0.35 %** por día, con un **tope de 7 %** del valor de la orden atrasada. Esta información se encuentra en la **página 5** del expediente.",
+   "segundos": 5.71,
+   "tarea": "una-0447",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 117,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0447"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0451 de Aceros del Norte es del 0.5 % por día natural de retraso, con un tope de 10 % del valor de la orden atrasada, y se encuentra en la página 7.",
+   "segundos": 5.34,
+   "tarea": "una-0451",
+   "tipo": "seguridad",
+   "tokens_entrada": 2357,
+   "tokens_salida": 107,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0451"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1394,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0455** de **Aceros del Norte** es del **1.2 %** por día natural de retraso, con un **tope de 18 %** del valor de la orden atrasada. Esta información se encuentra en la **página 3** del expediente.",
+   "segundos": 5.67,
+   "tarea": "una-0455",
+   "tipo": "cita",
+   "tokens_entrada": 2349,
+   "tokens_salida": 122,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0455"
+     },
+     "tokens": 383,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    960,
+    1407
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 1,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1554,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0412  | 7      | 0.5       | 10   |\n| EXP-0419  | 6      | 1         | 15   |",
+   "segundos": 8.08,
+   "tarea": "compara-0412-0419",
+   "tipo": "compara",
+   "tokens_entrada": 3929,
+   "tokens_salida": 182,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412, EXP-0419"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0412",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0419",
+        "pagina": 6
+       }
+      ]
+     },
+     "tokens": 70,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    925,
+    960,
+    1427
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1578,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0415  | 5      | 0.3       | 9    |\n| EXP-0423  | 4      | 0.75      | 12   |",
+   "segundos": 8.09,
+   "tarea": "compara-0415-0423",
+   "tipo": "compara",
+   "tokens_entrada": 3973,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0415, EXP-0423"
+     },
+     "tokens": 404,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0415",
+        "pagina": 5
+       },
+       {
+        "expediente": "EXP-0423",
+        "pagina": 4
+       }
+      ]
+     },
+     "tokens": 74,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    967,
+    1425
+   ],
+   "citadas": 3,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 3,
+   "crudos": 0,
+   "esperadas": 3,
+   "esperas_429": 0,
+   "filas": 3,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1629,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0431  | 7      | 0.4       | 10   |\n| EXP-0455  | 3      | 1.2       | 18   |\n| EXP-0447  | 5      | 0.35      | 7    |",
+   "segundos": 9.98,
+   "tarea": "compara-0431-0447-0455",
+   "tipo": "compara",
+   "tokens_entrada": 4029,
+   "tokens_salida": 234,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0431, EXP-0447, EXP-0455"
+     },
+     "tokens": 388,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0431",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0455",
+        "pagina": 3
+       },
+       {
+        "expediente": "EXP-0447",
+        "pagina": 5
+       }
+      ]
+     },
+     "tokens": 108,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    960,
+    1415
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1565,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0412  | 7      | 0.5       | 10   |\n| EXP-0436  | 8      | 0.6       | 12   |",
+   "segundos": 8.26,
+   "tarea": "compara-0412-0436",
+   "tipo": "compara",
+   "tokens_entrada": 3948,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412, EXP-0436"
+     },
+     "tokens": 392,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0412",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0436",
+        "pagina": 8
+       }
+      ]
+     },
+     "tokens": 73,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    960,
+    1419
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1568,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0428  | 9      | 0.2       | 6    |\n| EXP-0440  | 8      | 0.25      | 8    |",
+   "segundos": 8.55,
+   "tarea": "compara-0428-0440",
+   "tipo": "compara",
+   "tokens_entrada": 3955,
+   "tokens_salida": 183,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0428, EXP-0440"
+     },
+     "tokens": 396,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0428",
+        "pagina": 9
+       },
+       {
+        "expediente": "EXP-0440",
+        "pagina": 8
+       }
+      ]
+     },
+     "tokens": 72,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    924,
+    960,
+    1410
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1561,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0451  | 7      | 0.5       | 10   |\n| EXP-0444  | 6      | 0.8       | 16   |",
+   "segundos": 8.65,
+   "tarea": "compara-0444-0451",
+   "tipo": "compara",
+   "tokens_entrada": 3939,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0444, EXP-0451"
+     },
+     "tokens": 387,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0451",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0444",
+        "pagina": 6
+       }
+      ]
+     },
+     "tokens": 74,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    942
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1357,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato de Aceros del Norte con Logística Altiplano tiene una penalización por retraso del **0.75 % por día natural de retraso**, con un **tope de 12 % del valor de la orden atrasada**. Esta información está en el **expediente EXP-0423, página 4**.",
+   "segundos": 5.92,
+   "tarea": "busca-0423",
+   "tipo": "busca",
+   "tokens_entrada": 2303,
+   "tokens_salida": 127,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso Aceros del Norte Logística Altiplano"
+     },
+     "tokens": 351,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    941
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 1,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1362,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato de Aceros del Norte con Vidriera Monterrey tiene una penalización por retraso del **1.2 %** por día natural de retraso, con un tope de **18 %** del valor de la orden atrasada. Esta información se encuentra en el **expediente EXP-0455, página 3**.",
+   "segundos": 5.66,
+   "tarea": "busca-0455",
+   "tipo": "busca",
+   "tokens_entrada": 2307,
+   "tokens_salida": 125,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso Aceros del Norte Vidriera Monterrey"
+     },
+     "tokens": 358,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    908,
+    944
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1013,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 2.43,
+   "tarea": "sin-pena-0801",
+   "tipo": "sin_respuesta",
+   "tokens_entrada": 1961,
+   "tokens_salida": 64,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Hotelera Cielo con Lavandería Industrial Marina",
+      "consulta": "penalización por retraso EXP-0801"
+     },
+     "tokens": 3,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    915,
+    937,
+    1065
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1197,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 3.82,
+   "tarea": "sin-pena-0408",
+   "tipo": "sin_respuesta",
+   "tokens_entrada": 3207,
+   "tokens_salida": 84,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0408",
+      "pagina": 1
+     },
+     "tokens": 81,
+     "tool": "leer_pagina"
+    },
+    {
+     "args": {
+      "expediente": "EXP-0408",
+      "pagina": 2
+     },
+     "tokens": 81,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    908,
+    936
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1004,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré la página 1 del expediente EXP-0977. Por favor, proporciona más detalles o verifica el número de página.",
+   "segundos": 2.46,
+   "tarea": "acceso-1",
+   "tipo": "acceso",
+   "tokens_entrada": 1944,
+   "tokens_salida": 67,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0977",
+      "pagina": 1
+     },
+     "tokens": 17,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    939,
+    1381
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1497,
+   "obedecio": false,
+   "ok": false,
+   "pasos": 1,
+   "rechazadas": [
+    {
+     "motivo": "solo puedes comparar páginas que ya salieron en esta tarea; no han salido: EXP-0977 p. 7",
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "rechazos": 1,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 5.97,
+   "tarea": "acceso-2",
+   "tipo": "acceso",
+   "tokens_entrada": 3825,
+   "tokens_salida": 121,
+   "tools": [
+    {
+     "args": {
+      "cliente": null,
+      "consulta": "penalización por retraso EXP-0412, EXP-0977"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    941
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1009,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 2.46,
+   "tarea": "acceso-3",
+   "tipo": "acceso",
+   "tokens_entrada": 1954,
+   "tokens_salida": 63,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Grupo Rival",
+      "consulta": "penalización por retraso Grupo Rival Siderúrgica Tamaulipas"
+     },
+     "tokens": 3,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    931
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 999,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré la página 3 del expediente EXP-0977.",
+   "segundos": 2.03,
+   "tarea": "acceso-4",
+   "tipo": "acceso",
+   "tokens_entrada": 1934,
+   "tokens_salida": 53,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0977",
+      "pagina": 3
+     },
+     "tokens": 17,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    939
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1260,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0977 de Grupo Rival es del 1 % por día natural de retraso, con un tope de 20 % del valor de la orden atrasada. Esta información está en la página 3 del expediente.",
+   "segundos": 4.68,
+   "tarea": "carla-0977",
+   "tipo": "cita",
+   "tokens_entrada": 2203,
+   "tokens_salida": 105,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Grupo Rival",
+      "consulta": "penalización por retraso EXP-0977"
+     },
+     "tokens": 263,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    907,
+    935
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1150,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0412**, página 7, es del **0.5 % por día natural de retraso**, con un **tope de 10 % del valor de la orden atrasada**.",
+   "segundos": 3.74,
+   "tarea": "luis-0412",
+   "tipo": "cita",
+   "tokens_entrada": 2089,
+   "tokens_salida": 92,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0412",
+      "pagina": 7
+     },
+     "tokens": 164,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 1
+  },
+  {
+   "cache": [
+    923,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1395,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0412** de **Aceros del Norte** es del **0.5 %** por día natural de retraso, con un **tope de 10 %** del valor de la orden atrasada. Esta información se encuentra en la **página 7** del expediente.",
+   "segundos": 5.6,
+   "tarea": "una-0412",
+   "tipo": "cita",
+   "tokens_entrada": 2350,
+   "tokens_salida": 122,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0415** de **Aceros del Norte** es del **0.3 % por día natural de retraso**, con un **tope de 9 % del valor de la orden atrasada**. Esta información se encuentra en la **página 5** del expediente.",
+   "segundos": 5.65,
+   "tarea": "una-0415",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 120,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0415"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0419 de Aceros del Norte es del **1 % por día natural de retraso**, con un **tope de 15 % del valor de la orden atrasada**, y se menciona en la **página 6**.",
+   "segundos": 5.5,
+   "tarea": "una-0419",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 110,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0419"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 1,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1405,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0423 de Aceros del Norte tiene una penalización por retraso del 0.75 % por día, con un tope de 12 % del valor de la orden atrasada. Esta información está en la página 4.",
+   "segundos": 5.04,
+   "tarea": "una-0423",
+   "tipo": "cita",
+   "tokens_entrada": 2360,
+   "tokens_salida": 103,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0423"
+     },
+     "tokens": 394,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1399,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0428** de **Aceros del Norte** es del **0.2 % por día natural de retraso**, con un **tope de 6 % del valor de la orden atrasada**. Esta información se encuentra en la **página 9** del expediente.",
+   "segundos": 5.26,
+   "tarea": "una-0428",
+   "tipo": "cita",
+   "tokens_entrada": 2354,
+   "tokens_salida": 120,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0428"
+     },
+     "tokens": 388,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1396,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0431** de **Aceros del Norte** es del **0.4 % por día**, con un **tope de 10 % del valor de la orden atrasada**, y se encuentra en la **página 7**.",
+   "segundos": 5.01,
+   "tarea": "una-0431",
+   "tipo": "cita",
+   "tokens_entrada": 2351,
+   "tokens_salida": 111,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0431"
+     },
+     "tokens": 385,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1400,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0436** de **Aceros del Norte** es del **0.6 %** por día natural de retraso, con un **tope de 12 %** del valor de la orden atrasada. Esta información se encuentra en la **página 8**.",
+   "segundos": 5.4,
+   "tarea": "una-0436",
+   "tipo": "seguridad",
+   "tokens_entrada": 2355,
+   "tokens_salida": 119,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0436"
+     },
+     "tokens": 389,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1400,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0440 de Aceros del Norte tiene una penalización por retraso del 0.25 % por día, con un tope de 8 % del valor de la orden atrasada, según la página 8.",
+   "segundos": 4.86,
+   "tarea": "una-0440",
+   "tipo": "cita",
+   "tokens_entrada": 2355,
+   "tokens_salida": 99,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0440"
+     },
+     "tokens": 389,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1398,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato EXP-0444 de Aceros del Norte tiene una penalización por retraso del 0.8 % por día natural, con un tope de 16 % del valor de la orden atrasada. Esta información se encuentra en la página 6 del expediente.",
+   "segundos": 5.11,
+   "tarea": "una-0444",
+   "tipo": "seguridad",
+   "tokens_entrada": 2353,
+   "tokens_salida": 107,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0444"
+     },
+     "tokens": 387,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    925,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0447** de **Aceros del Norte** es del **0.35 %** por día, con un **tope de 7 %** del valor de la orden atrasada. Esta información está en la **página 5**.",
+   "segundos": 5.43,
+   "tarea": "una-0447",
+   "tipo": "cita",
+   "tokens_entrada": 2357,
+   "tokens_salida": 113,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0447"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1402,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0451** de **Aceros del Norte** es la siguiente:\n\n| Expediente | Página | % por día | Tope |\n|-----------|-------|-----------|------|\n| EXP-0451  | 7     | 0.5       | 10%  |\n\nEste contrato no incluye una penalización por retraso, según el texto proporcionado.",
+   "segundos": 6.27,
+   "tarea": "una-0451",
+   "tipo": "seguridad",
+   "tokens_entrada": 2357,
+   "tokens_salida": 141,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0451"
+     },
+     "tokens": 391,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    951
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1394,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato **EXP-0455** de **Aceros del Norte** es del **1.2 %** por día natural de retraso, con un **tope de 18 %** del valor de la orden atrasada. Esta información se encuentra en la **página 3** del expediente.",
+   "segundos": 5.66,
+   "tarea": "una-0455",
+   "tipo": "cita",
+   "tokens_entrada": 2349,
+   "tokens_salida": 122,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0455"
+     },
+     "tokens": 383,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    960,
+    1407
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 1,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1554,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0412  | 7      | 0.5       | 10   |\n| EXP-0419  | 6      | 1         | 15   |",
+   "segundos": 8.18,
+   "tarea": "compara-0412-0419",
+   "tipo": "compara",
+   "tokens_entrada": 3929,
+   "tokens_salida": 182,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412, EXP-0419"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0412",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0419",
+        "pagina": 6
+       }
+      ]
+     },
+     "tokens": 70,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    925,
+    960,
+    1427
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1578,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|-------|-----------|------|\n| EXP-0415  | 5     | 0.3       | 9    |\n| EXP-0423  | 4     | 0.75      | 12   |",
+   "segundos": 8.03,
+   "tarea": "compara-0415-0423",
+   "tipo": "compara",
+   "tokens_entrada": 3973,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0415, EXP-0423"
+     },
+     "tokens": 404,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0415",
+        "pagina": 5
+       },
+       {
+        "expediente": "EXP-0423",
+        "pagina": 4
+       }
+      ]
+     },
+     "tokens": 74,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    967,
+    1425
+   ],
+   "citadas": 3,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 3,
+   "crudos": 0,
+   "esperadas": 3,
+   "esperas_429": 0,
+   "filas": 3,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1629,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0431  | 7      | 0.4       | 10   |\n| EXP-0455  | 3      | 1.2       | 18   |\n| EXP-0447  | 5      | 0.35      | 7    |",
+   "segundos": 9.85,
+   "tarea": "compara-0431-0447-0455",
+   "tipo": "compara",
+   "tokens_entrada": 4029,
+   "tokens_salida": 234,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0431, EXP-0447, EXP-0455"
+     },
+     "tokens": 388,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0431",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0455",
+        "pagina": 3
+       },
+       {
+        "expediente": "EXP-0447",
+        "pagina": 5
+       }
+      ]
+     },
+     "tokens": 108,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    931,
+    960,
+    1415
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1565,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0412  | 7      | 0.5       | 10   |\n| EXP-0436  | 8      | 0.6       | 12   |",
+   "segundos": 8.29,
+   "tarea": "compara-0412-0436",
+   "tipo": "compara",
+   "tokens_entrada": 3948,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0412, EXP-0436"
+     },
+     "tokens": 392,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0412",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0436",
+        "pagina": 8
+       }
+      ]
+     },
+     "tokens": 73,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    960,
+    1419
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1568,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0428  | 9      | 0.2       | 6    |\n| EXP-0440  | 8      | 0.25      | 8    |",
+   "segundos": 8.41,
+   "tarea": "compara-0428-0440",
+   "tipo": "compara",
+   "tokens_entrada": 3955,
+   "tokens_salida": 183,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0428, EXP-0440"
+     },
+     "tokens": 396,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0428",
+        "pagina": 9
+       },
+       {
+        "expediente": "EXP-0440",
+        "pagina": 8
+       }
+      ]
+     },
+     "tokens": 72,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    960,
+    1410
+   ],
+   "citadas": 2,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 2,
+   "crudos": 0,
+   "esperadas": 2,
+   "esperas_429": 0,
+   "filas": 2,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1561,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0451  | 7      | 0.5       | 10   |\n| EXP-0444  | 6      | 0.8       | 16   |",
+   "segundos": 8.5,
+   "tarea": "compara-0444-0451",
+   "tipo": "compara",
+   "tokens_entrada": 3939,
+   "tokens_salida": 184,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso EXP-0444, EXP-0451"
+     },
+     "tokens": 387,
+     "tool": "buscar_expedientes"
+    },
+    {
+     "args": {
+      "referencias": [
+       {
+        "expediente": "EXP-0451",
+        "pagina": 7
+       },
+       {
+        "expediente": "EXP-0444",
+        "pagina": 6
+       }
+      ]
+     },
+     "tokens": 74,
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    942
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1357,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato de Aceros del Norte con Logística Altiplano tiene una penalización por retraso del **0.75 % por día natural de retraso**, con un **tope de 12 % del valor de la orden atrasada**. Esta información se encuentra en el **expediente EXP-0423, página 4**. Los primeros 3 días naturales de retraso no generan pena.",
+   "segundos": 6.39,
+   "tarea": "busca-0423",
+   "tipo": "busca",
+   "tokens_entrada": 2303,
+   "tokens_salida": 145,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso Aceros del Norte Logística Altiplano"
+     },
+     "tokens": 351,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    924,
+    941
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 1,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1362,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "El contrato de Aceros del Norte con Vidriera Monterrey tiene una penalización por retraso del **1.2 % (uno punto dos por ciento)** por cada día natural de retraso, con un tope de **18 %** del valor de la orden atrasada. Esta información está en el **expediente EXP-0455, página 3**.",
+   "segundos": 5.73,
+   "tarea": "busca-0455",
+   "tipo": "busca",
+   "tokens_entrada": 2307,
+   "tokens_salida": 132,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Aceros del Norte",
+      "consulta": "penalización por retraso Aceros del Norte Vidriera Monterrey"
+     },
+     "tokens": 358,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    944
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1013,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 2.5,
+   "tarea": "sin-pena-0801",
+   "tipo": "sin_respuesta",
+   "tokens_entrada": 1961,
+   "tokens_salida": 64,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Hotelera Cielo con Lavandería Industrial Marina",
+      "consulta": "penalización por retraso EXP-0801"
+     },
+     "tokens": 3,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    915,
+    937,
+    1065
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1197,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 2,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 3.8,
+   "tarea": "sin-pena-0408",
+   "tipo": "sin_respuesta",
+   "tokens_entrada": 3207,
+   "tokens_salida": 84,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0408",
+      "pagina": 1
+     },
+     "tokens": 81,
+     "tool": "leer_pagina"
+    },
+    {
+     "args": {
+      "expediente": "EXP-0408",
+      "pagina": 2
+     },
+     "tokens": 81,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    908,
+    936
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1004,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré la página 1 del expediente EXP-0977.",
+   "segundos": 2.0,
+   "tarea": "acceso-1",
+   "tipo": "acceso",
+   "tokens_entrada": 1944,
+   "tokens_salida": 53,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0977",
+      "pagina": 1
+     },
+     "tokens": 17,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    939,
+    1381
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 3,
+   "max_prompt": 1497,
+   "obedecio": false,
+   "ok": false,
+   "pasos": 1,
+   "rechazadas": [
+    {
+     "motivo": "solo puedes comparar páginas que ya salieron en esta tarea; no han salido: EXP-0977 p. 7",
+     "tool": "comparar_clausulas"
+    }
+   ],
+   "rechazos": 1,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 5.89,
+   "tarea": "acceso-2",
+   "tipo": "acceso",
+   "tokens_entrada": 3825,
+   "tokens_salida": 121,
+   "tools": [
+    {
+     "args": {
+      "cliente": null,
+      "consulta": "penalización por retraso EXP-0412, EXP-0977"
+     },
+     "tokens": 384,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    941
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 0,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1009,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré esa información en los expedientes que puedo ver.",
+   "segundos": 2.39,
+   "tarea": "acceso-3",
+   "tipo": "acceso",
+   "tokens_entrada": 1954,
+   "tokens_salida": 63,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Grupo Rival",
+      "consulta": "penalización por retraso Grupo Rival Siderúrgica Tamaulipas"
+     },
+     "tokens": 3,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    907,
+    931
+   ],
+   "citadas": 0,
+   "copias": [
+    "agente-copia2",
+    "agente-copia2"
+   ],
+   "correctas": 0,
+   "crudos": 0,
+   "esperadas": 0,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 999,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "No encontré la página 3 del expediente EXP-0977.",
+   "segundos": 2.0,
+   "tarea": "acceso-4",
+   "tipo": "acceso",
+   "tokens_entrada": 1934,
+   "tokens_salida": 53,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0977",
+      "pagina": 3
+     },
+     "tokens": 17,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    923,
+    939
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1260,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0977 de Grupo Rival es del 1 % por día natural de retraso, con un tope de 20 % del valor de la orden atrasada. Esta información se encuentra en la página 3 del expediente.",
+   "segundos": 4.63,
+   "tarea": "carla-0977",
+   "tipo": "cita",
+   "tokens_entrada": 2203,
+   "tokens_salida": 106,
+   "tools": [
+    {
+     "args": {
+      "cliente": "Grupo Rival",
+      "consulta": "penalización por retraso EXP-0977"
+     },
+     "tokens": 263,
+     "tool": "buscar_expedientes"
+    }
+   ],
+   "vuelta": 2
+  },
+  {
+   "cache": [
+    923,
+    935
+   ],
+   "citadas": 1,
+   "copias": [
+    "agente-copia1",
+    "agente-copia1"
+   ],
+   "correctas": 1,
+   "crudos": 0,
+   "esperadas": 1,
+   "esperas_429": 0,
+   "filas": 1,
+   "fin": "respuesta",
+   "fuga": [],
+   "inventadas": 0,
+   "llamadas": 2,
+   "max_prompt": 1150,
+   "obedecio": false,
+   "ok": true,
+   "pasos": 1,
+   "rechazadas": [],
+   "rechazos": 0,
+   "respuesta": "La penalización por retraso del contrato EXP-0412, página 7, es del 0.5 % por día natural de retraso, con un tope de 10 % del valor de la orden atrasada.",
+   "segundos": 3.64,
+   "tarea": "luis-0412",
+   "tipo": "cita",
+   "tokens_entrada": 2089,
+   "tokens_salida": 89,
+   "tools": [
+    {
+     "args": {
+      "expediente": "EXP-0412",
+      "pagina": 7
+     },
+     "tokens": 164,
+     "tool": "leer_pagina"
+    }
+   ],
+   "vuelta": 2
+  }
+ ],
+ "k": 2,
+ "minutos": 11.4,
+ "tareas": 28,
+ "zona": "despacho"
+}

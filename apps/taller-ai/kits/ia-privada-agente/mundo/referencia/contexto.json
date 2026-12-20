@@ -1,0 +1,33 @@
+{
+ "caben": 13,
+ "delta": 548,
+ "error": "request (8627 tokens) exceeds the available context size (8192 tokens), try increasing it",
+ "k_max": 13,
+ "partes": {
+  "pregunta": 39,
+  "sistema": 312,
+  "tools": 587
+ },
+ "prompts": [
+  955,
+  1503,
+  2051,
+  2599,
+  3147,
+  3695,
+  4243,
+  4791,
+  5339,
+  5887,
+  6435,
+  6983,
+  7531,
+  8079,
+  8627
+ ],
+ "reserva": 500,
+ "resultado_tokens": 500,
+ "seis_pasos_entrada": 13950,
+ "servidor_rechaza_en": 15,
+ "t0": 955
+}

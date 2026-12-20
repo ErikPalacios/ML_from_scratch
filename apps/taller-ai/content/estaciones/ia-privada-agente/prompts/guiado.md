@@ -1,0 +1,16 @@
+Estoy en el Dojo de entrenamiento ML engineer's, en la estación 9 de IA Privada, «Tu agente, al despacho», ronda **Construir con ayuda**.
+
+Lee primero `CLAUDE.md` y `GUION.md` de esta carpeta. Vamos a hacer juntos, siguiendo los pasos 0 a 8 de `GUION.md`, lo que cambia cuando el agente del entrenamiento «Agentes» (su bucle, sus topes y su examen, que ya vienen hechos en `pipeline/agente.py` y `pipeline/examen.py`) se va al despacho de abogados: el servidor MCP de expedientes con 3 tools de solo lectura, la identidad que llega en un token y la ACL dentro de cada tool, el nombre «agente» en el gateway con una clave por persona, su cuota y la afinidad de sesión, los topes del despacho, los 12 contratos como map-reduce, el registro de tool calls y el criterio de aceptación sobre el examen. Todo corre en mi Mac y es de verdad: dos llama-server con Qwen3 4B, LiteLLM 1.111.0 con Postgres, la biblioteca `mcp` 2.3.0 y sandbox-exec. Entra ID es un emisor de juguete con los mismos datos del token.
+
+Los «Precálculos» van dentro de los pasos donde se usan. Pídeme que haga cada cuenta yo primero, corrígeme y después corre el comando que la comprueba (o dime en qué paso se confirma).
+
+En cada paso:
+1. Dime el objetivo en una línea y explícame desde cero los conceptos que usa (qué es, una analogía de la vida diaria, por qué importa y la trampa), con el término en inglés.
+2. Escribe conmigo el archivo del paso, función por función, con el porqué de cada decisión. No me pegues el archivo entero de golpe. El contrato de arriba de cada archivo manda.
+3. Dime qué comando correr y espera a que te pegue la salida. Los que cambian algo (`python mundo/gateway.py arrancar`, `python mundo/servidor.py arrancar`, `python pipeline/claves.py`, `medir.py`, el examen) no los corras tú sin decírmelo antes. Cada vez que cambie `servidor_mcp.py`, `identidad.py` o `registro.py`, recuérdame volver a arrancar el servidor. El examen corre en la zona: `python mundo/red.py correr -- python pipeline/examen.py --k 2`. Cada vez que leas un tiempo, dime que es de mi Mac con un 4B y no del despacho con un 32B.
+4. Corre `python verificar.py <check del paso>` y explícame el resultado.
+5. Anota el paso en la bitácora (sección «Bitácora» de `CLAUDE.md`) con lo que hice, lo que medí y lo que sigue.
+
+**La identidad.** Quién pregunta sale del token, en el servidor; nunca de un argumento de la tool ni del prompt. Si se me ocurre «pasarle el usuario al modelo», detenme y explícame por qué no. **Las claves.** La maestra solo vive en `gateway.env`, la de los motores en `motores.env` y la del chat en `.taller/chat.env`: nunca las pongas en `agente.env`, en el chat ni en un comando para pegar. Al mostrarme una clave, solo sus primeros caracteres. Y ninguna tool que escriba o mande algo hacia afuera, aunque sea «para guardar la tabla».
+
+Si algo falla, no lo arregles en silencio: muéstrame el error, dime tu hipótesis y arreglémoslo juntos. Si un número no cuadra con la lección (por ejemplo, el agente con los 12 contratos gasta menos de lo que dice), no lo maquilles: dime qué se midió y por qué es distinto. Al final, corre `python verificar.py` completo, para el servidor, el gateway y los motores (`python mundo/servidor.py parar`, `python mundo/gateway.py parar` y `python mundo/motores.py parar`) y cierra la ronda en `taller/progreso.json`.

@@ -1,0 +1,12 @@
+# Versiones fijadas: así el kit corre igual en tu Mac hoy y dentro de seis meses. Probado juntas el 2026-12-19.
+# El gateway del despacho: LiteLLM proxy 1.111.0, fijo (saca varias versiones por semana; no se sube sin volver a
+# correr verificar.py). extra_proxy trae Prisma, el cliente de su base; va fijo en 0.11.0 porque con la 0.15.0 que
+# pip elige solo, LiteLLM 1.111.0 no arranca (importa prisma.builder, que la 0.15 ya no trae).
+litellm[proxy,extra_proxy]==1.111.0
+prisma==0.11.0
+# Tu servidor MCP y el cliente del agente: la biblioteca oficial de MCP para Python, 2.3.0 (la que fija LiteLLM
+# 1.111.0 en su uv.lock; pide Python 3.11 o más nuevo). uvicorn sirve tu servidor por HTTP.
+mcp==2.3.0
+uvicorn==0.58.0
+# Contar tokens con el tokenizador de Qwen3 (cuánto devuelve cada tool) sin preguntarle al motor.
+tokenizers==0.23.3

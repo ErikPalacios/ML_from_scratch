@@ -1,0 +1,8 @@
+{
+ "copia1": 3600,
+ "copia2": 3553,
+ "gateway": 160,
+ "postgres_docker": "43.8MiB",
+ "servidor": 41,
+ "total_mb_sin_postgres": 7355
+}

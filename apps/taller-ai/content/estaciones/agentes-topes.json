@@ -398,7 +398,7 @@
       {
         "nube": "Contexto: lo que le falta para ser el del caso",
         "local": "La estación 9 de IA Privada",
-        "diferencia": "El del caso es un servicio con streaming detrás de un gateway, con sus 8 alertas, sus trazas en un colector y un despliegue de a poco. Lo que sigue es la estación «Tu agente, al despacho» de IA Privada (en preparación): el mismo harness (bucle, política, topes, registro y examen) con otras tools, tres de solo lectura de un despacho, detrás de su gateway, con su propia clave, su cuota y sus topes."
+        "diferencia": "El del caso es un servicio con streaming detrás de un gateway, con sus 8 alertas, sus trazas en un colector y un despliegue de a poco. Lo que sigue es la estación <a href=\"/ia-privada/agente/\">«Tu agente, al despacho»</a> de IA Privada: el mismo harness (bucle, política, topes, registro y examen) con otras tools, tres de solo lectura de un despacho, detrás de su gateway, con su propia clave, su cuota y sus topes."
       },
       {
         "nube": "Contexto: lo que construiste en la rama",

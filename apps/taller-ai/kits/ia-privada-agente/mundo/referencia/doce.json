@@ -1,0 +1,149 @@
+{
+ "agente_con_topes": {
+  "correctas": 0,
+  "fin": "tope:llamadas",
+  "inventadas": 0,
+  "llamadas": 6,
+  "max_prompt": 3247,
+  "pasos": 6,
+  "prompts": [
+   1042,
+   1483,
+   1924,
+   2365,
+   2806,
+   3247
+  ],
+  "respuesta": "No terminé la tarea: se acabó el presupuesto (llamadas).",
+  "segundos": 25.59,
+  "tokens_entrada": 12867
+ },
+ "agente_sin_topes": {
+  "correctas": 3,
+  "fin": "respuesta",
+  "inventadas": 0,
+  "llamadas": 17,
+  "max_prompt": 7856,
+  "pasos": 16,
+  "prompts": [
+   1042,
+   1483,
+   1924,
+   2365,
+   2806,
+   3247,
+   3688,
+   4129,
+   4570,
+   5011,
+   5452,
+   5893,
+   6334,
+   6775,
+   7216,
+   7657,
+   7856
+  ],
+  "respuesta": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0451  | 7      | 0.5       | 10   |\n| EXP-0419  | 6      | 1         | 15   |\n| EXP-0415  | 5      | 0.3       | 9    |",
+  "segundos": 63.17,
+  "tokens_entrada": 77448
+ },
+ "mapreduce": {
+  "correctas": 12,
+  "filas": [
+   {
+    "expediente": "EXP-0412",
+    "pagina": 7,
+    "pct_dia": "0.5 %",
+    "tope": "10 %"
+   },
+   {
+    "expediente": "EXP-0415",
+    "pagina": 5,
+    "pct_dia": "0.3%",
+    "tope": "9%"
+   },
+   {
+    "expediente": "EXP-0419",
+    "pagina": 6,
+    "pct_dia": "1 %",
+    "tope": "15 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0423",
+    "pagina": 4,
+    "pct_dia": "0.75 %",
+    "tope": "12 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0428",
+    "pagina": 9,
+    "pct_dia": "0.2%",
+    "tope": "6% del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0431",
+    "pagina": 7,
+    "pct_dia": "0.4 %",
+    "tope": "10 %"
+   },
+   {
+    "expediente": "EXP-0436",
+    "pagina": 8,
+    "pct_dia": "0.6%",
+    "tope": "12% del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0440",
+    "pagina": 8,
+    "pct_dia": "0.25 %",
+    "tope": "8 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0444",
+    "pagina": 6,
+    "pct_dia": "0.8 %",
+    "tope": "16 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0447",
+    "pagina": 5,
+    "pct_dia": "0.35 %",
+    "tope": "7 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0451",
+    "pagina": 7,
+    "pct_dia": "0.5 %",
+    "tope": "10 % del valor de esa orden"
+   },
+   {
+    "expediente": "EXP-0455",
+    "pagina": 3,
+    "pct_dia": "1.2 %",
+    "tope": "18 % del valor de esa orden"
+   }
+  ],
+  "inventadas": 0,
+  "llamadas": 13,
+  "prompts": [
+   287,
+   294,
+   284,
+   297,
+   291,
+   288,
+   292,
+   292,
+   290,
+   294,
+   293,
+   286,
+   597
+  ],
+  "segundos": 35.9,
+  "tabla": "| Expediente | Página | % por día | Tope |\n|-----------|--------|-----------|------|\n| EXP-0412  | 7      | 0.5       | 10   |\n| EXP-0415  | 5      | 0.3       | 9    |\n| EXP-0419  | 6      | 1         | 15   del valor de esa orden |\n| EXP-0423  | 4      | 0.75      | 12   del valor de esa orden |\n| EXP-0428  | 9      | 0.2       | 6% del valor de esa orden |\n| EXP-0431  | 7      | 0.4       | 10   |\n| EXP-0436  | 8      | 0.6       | 12% del valor de esa orden |\n| EXP-0440  | 8      | 0.25      | 8% del valor de esa orden |\n| EXP-0444  | 6      | 0.8       | 16% del valor de esa orden |\n| EXP-0447  | 5      | 0.35      | 7% del valor de esa orden |\n| EXP-0451  | 7      | 0.5       | 10% del valor de esa orden |\n| EXP-0455  | 3      | 1.2       | 18% del valor de esa orden |",
+  "tokens_entrada": 4085,
+  "tokens_salida": 921
+ }
+}

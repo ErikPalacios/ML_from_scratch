@@ -1,0 +1,42 @@
+# El gateway del despacho, como lo dejó «Tu RAG, al despacho»: chat-grande sobre las copias del modelo. El chat de los
+# abogados (Open WebUI) entra por aquí con su clave y su cuota. En el paso 4 le agregas el nombre «agente».
+# Ningún secreto aquí: os.environ/NOMBRE los lee de gateway.env.
+
+model_list:
+  # chat-grande: el modelo del despacho (en el dojo, Qwen3 4B en llama-server; en el despacho, Qwen3 32B).
+  # Dos despliegues con el MISMO model_name = dos copias del mismo modelo: el gateway reparte entre ellas.
+  - model_name: chat-grande
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8111/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chat-copia1, max_input_tokens: 8192}
+  - model_name: chat-grande
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8112/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: chat-copia2, max_input_tokens: 8192}
+  # --- paso 4: el nombre del agente
+  # agente: OTRO nombre sobre las MISMAS copias. No es otro modelo: es otra puerta, con su propia clave y su cuota,
+  # para que un agente que se atora no se coma la cuota del chat (ni al revés). La afinidad de sesión pide que las
+  # copias compartan model_name: por eso son dos despliegues llamados «agente».
+  - model_name: agente
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8111/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: agente-copia1, max_input_tokens: 8192}
+  - model_name: agente
+    litellm_params: {model: openai/qwen3-4b, api_base: http://127.0.0.1:8112/v1, api_key: os.environ/VLLM_CLAVE}
+    model_info: {id: agente-copia2, max_input_tokens: 8192}
+  # --- fin del nombre del agente
+
+router_settings:
+  num_retries: 2                                # si una copia no contesta, lo intenta otra vez
+  allowed_fails: 3
+  cooldown_time: 30
+  # --- paso 4: afinidad de sesión
+  # Las llamadas con la misma clave y el mismo x-litellm-session-id van a la misma copia mientras esté sana (el pin
+  # dura 1 hora): así cada llamada del agente reusa lo que la copia ya tiene en su caché de prefijos.
+  optional_pre_call_checks: ["session_affinity"]
+  # --- fin de la afinidad
+
+litellm_settings:
+  request_timeout: 120
+  turn_off_message_logging: true                # ni el texto de las preguntas ni el de las respuestas va a ningún registro
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

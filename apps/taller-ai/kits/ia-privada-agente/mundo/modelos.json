@@ -1,0 +1,33 @@
+{
+ "4b": {
+  "repo": "ggml-org/Qwen3-4B-GGUF",
+  "revision": "2f3b082b1356a6123f7ed71e65aea340da25d53c",
+  "licencia": "Apache-2.0",
+  "archivos": {
+   "Qwen3-4B-Q4_K_M.gguf": {
+    "ruta": "Qwen3-4B-Q4_K_M.gguf",
+    "bytes": 2497280640,
+    "sha256": "ab27b9bfa375a178d6cba48f3ad892b94b7739659dcc7aae8058ce0ffed6b328"
+   }
+  },
+  "tipo": "llm (GGUF para llama-server)",
+  "max_tokens": 40960,
+  "cuantizado": "Q4_K_M",
+  "nota": "El modelo de las dos copias (chat-grande y agente): Qwen3 4B en Q4_K_M, el mismo del entrenamiento «Agentes»."
+ },
+ "tokenizer": {
+  "repo": "Qwen/Qwen3-1.7B",
+  "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "licencia": "Apache-2.0",
+  "archivos": {
+   "tokenizer.json": {
+    "ruta": "tokenizer.json",
+    "bytes": 11422654,
+    "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+   }
+  },
+  "tipo": "tokenizer",
+  "max_tokens": 32768,
+  "nota": "El tokenizer de Qwen3 (el mismo para 0.6B, 1.7B, 4B y 32B): el servidor MCP cuenta con él cuánto devuelve cada tool."
+ }
+}

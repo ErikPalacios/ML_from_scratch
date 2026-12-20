@@ -1,0 +1,23 @@
+{
+ "bytes_max": 204,
+ "bytes_min": 138,
+ "bytes_promedio": 181.7,
+ "filas_90_dias": 135000,
+ "lineas": 77,
+ "mb_90_dias": 24.5,
+ "mb_90_dias_a_1kb": 138.2,
+ "por_tool": {
+  "buscar_expedientes": {
+   "bytes_promedio": 186.4,
+   "lineas": 52
+  },
+  "comparar_clausulas": {
+   "bytes_promedio": 188.5,
+   "lineas": 13
+  },
+  "leer_pagina": {
+   "bytes_promedio": 154.1,
+   "lineas": 12
+  }
+ }
+}

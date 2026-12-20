@@ -1,0 +1,10 @@
+# lo que crea el mundo, lo que baja y lo que producen tu gateway, tu servidor y tu agente
+modelo/
+resultados/
+.taller/
+.respaldo/
+.venv/
+__pycache__/
+*.pyc
+# secretos de práctica: las claves del agente (las escribe pipeline/claves.py)
+agente.env
