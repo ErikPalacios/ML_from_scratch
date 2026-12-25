@@ -1,0 +1,37 @@
+<svg viewBox="0 0 360 328" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">Los registros viven en el PLC</text>
+<text x="12" y="46" text-anchor="start" class="q">los escribe el PLC; tú los lees</text>
+<rect class="b l" x="12" y="52" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="70" text-anchor="start" class="n">0</text>
+<text x="84" y="70" text-anchor="start" class="f">PIDE</text>
+<text x="338" y="70" text-anchor="end" class="q">1 = mide</text>
+<rect class="b l" x="12" y="82" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="100" text-anchor="start" class="n">1</text>
+<text x="84" y="100" text-anchor="start" class="f">PIEZA</text>
+<text x="338" y="100" text-anchor="end" class="q">su número</text>
+<rect class="b l" x="12" y="112" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="130" text-anchor="start" class="n">2</text>
+<text x="84" y="130" text-anchor="start" class="f">ENTERADO</text>
+<text x="338" y="130" text-anchor="end" class="q">1 = ya leí</text>
+<text x="12" y="166" text-anchor="start" class="q">los escribes tú; el PLC los lee</text>
+<rect class="a l" x="12" y="172" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="190" text-anchor="start" class="n">10</text>
+<text x="84" y="190" text-anchor="start" class="f">LATIDO</text>
+<text x="338" y="190" text-anchor="end" class="q">cambia siempre</text>
+<rect class="a l" x="12" y="202" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="220" text-anchor="start" class="n">11</text>
+<text x="84" y="220" text-anchor="start" class="f">ESTADO</text>
+<text x="338" y="220" text-anchor="end" class="q">0 a 3</text>
+<rect class="a l" x="12" y="232" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="250" text-anchor="start" class="n">12</text>
+<text x="84" y="250" text-anchor="start" class="f">RES_PIEZA</text>
+<text x="338" y="250" text-anchor="end" class="q">de cuál hablo</text>
+<rect class="a l" x="12" y="262" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="280" text-anchor="start" class="n">13</text>
+<text x="84" y="280" text-anchor="start" class="f">RESULTADO</text>
+<text x="338" y="280" text-anchor="end" class="q">1, 2 o 3</text>
+<rect class="a l" x="12" y="292" width="336" height="26" rx="5" style="stroke-width:1.5"/>
+<text x="24" y="310" text-anchor="start" class="n">14–18</text>
+<text x="84" y="310" text-anchor="start" class="f">medidas</text>
+<text x="338" y="310" text-anchor="end" class="q">alto, ancho…</text>
+</svg>

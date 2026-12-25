@@ -1,0 +1,17 @@
+<svg viewBox="0 0 360 270" aria-hidden="true">
+<text x="70" y="20" text-anchor="middle" class="f">el PLC</text>
+<text x="290" y="20" text-anchor="middle" class="f">tu programa</text>
+<path class="guia" d="M70 30V262M290 30V262"/>
+<text x="180" y="56" text-anchor="middle">1. ENTERADO = 0, PIEZA = 7, PIDE = 1</text>
+<path class="b l" d="M74 66H286M279 61L286 66L279 71"/>
+<text x="180" y="83" text-anchor="middle" class="q">«mide la 7»</text>
+<text x="180" y="114" text-anchor="middle">2. los datos, y al final ESTADO = 3</text>
+<path class="a l" d="M286 124H74M81 119L74 124L81 129"/>
+<text x="180" y="141" text-anchor="middle" class="q">«ya hay resultado»</text>
+<text x="180" y="172" text-anchor="middle">3. PIDE = 0 y ENTERADO = 1</text>
+<path class="b l" d="M74 182H286M279 177L286 182L279 187"/>
+<text x="180" y="199" text-anchor="middle" class="q">«ya lo leí»</text>
+<text x="180" y="230" text-anchor="middle">4. borra, y al final ESTADO = 1</text>
+<path class="a l" d="M286 240H74M81 235L74 240L81 245"/>
+<text x="180" y="257" text-anchor="middle" class="q">«listo para otra»</text>
+</svg>

@@ -109,6 +109,7 @@ python3 herramientas/arma_kit.py                  # regenera los seis; no toca l
 python3 herramientas/arma_kit.py --revisar        # falla si algo ya no es igual a su fuente
 python3 herramientas/arma_kit.py laser-ver --carpeta /tmp/x --resuelto    # un kit listo para probar
 python3 herramientas/prueba_kit.py laser-ver      # la revisión completa (sección 10)
+python3 herramientas/prueba_kit.py laser-ver --solo 3    # una parte. A la vez, --solo 125, --solo 3 y --solo 4: base-2 pasó a unos 40 s
 ```
 
 **Regla de las fuentes.** Un archivo de `pipeline/`, `mundo/` o `taller/` que no dice «autor» se cambia en su fuente y se regenera. Si el cambio es en el kit de Arma, se corren también sus dos pruebas (`prueba.py` y `prueba_celda.py`) y se avisa: el código está citado en `es.json` y `en.json`.
@@ -324,13 +325,13 @@ Revisiones del programa completo:
 
 | Paso | Qué hace la persona | Conceptos que se explican ahí |
 |---|---|---|
-| 0 | Prende el PLC de mentiras y ve que detiene la banda porque nadie late | PLC, registro, Modbus TCP, cliente y servidor |
-| 1 | Late y lee la orden | latido, por qué un número y no un «aquí estoy» |
+| 0 | Prende el PLC de mentiras y ve que detiene la banda porque nadie late | |
+| 1 | Late y lee la orden | PLC, registro, Modbus TCP, cliente y servidor; latido, por qué un número y no un «aquí estoy» |
 | 2 | Entrega el resultado y espera el enterado | saludo de cuatro tiempos (handshake), por qué `ESTADO` va al final |
 | 3 | Pasa las fotos con un límite de tiempo | cola, plazo (timeout), generador |
 | 4 | Decide, con su «no pude medir» | tolerancia, guarda |
 | 5 | Mide una pieza sin que nada la tumbe | excepción, por qué aquí sí se atrapa todo |
-| 6 | Escribe el ciclo | estado, espera activa, orden repetida |
+| 6 | Escribe el ciclo | estado, sondeo (polling), orden repetida |
 | 7 | Vuelve solo cuando se corta la red | reintento, qué errores se reintentan y cuáles no |
 
 <!-- funciones:base-2 -->
@@ -339,10 +340,10 @@ Revisiones del programa completo:
 
 `Enlace.latir()`
 
-- Hace: Escribe un número que cambia siempre, para que el PLC sepa que sigues viva.
+- Hace: Escribe un número que cambia siempre, para que el PLC sepa que sigues ahí.
 - Entra: nada; usa `self.vueltas` y el registro `LATIDO`
-- Sale: nada
-- Prueba: cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0
+- Sale: nada. `self.escribir(registro, valor)` manda un número al PLC
+- Prueba: cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0; no toca otro registro
 - Error típico: mandar siempre un 1: el PLC no puede saber si es nuevo o el de hace una hora
 
 **`orden`** · paso 1 · `pipeline/enlace_plc.py`
@@ -350,7 +351,7 @@ Revisiones del programa completo:
 `Enlace.orden()`
 
 - Hace: El número de la pieza que toca medir, o None.
-- Entra: nada; lee `PIDE` y `PIEZA`, que están juntos
+- Entra: nada; lee `PIDE` y `PIEZA`, que están juntos, con `self.leer(registro, cuántos)`, que regresa una lista
 - Sale: número de pieza o `None`
 - Prueba: con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0; con un PLC que cambia de pieza justo después de cada lectura, da la pieza de la orden que leyó
 - Error típico: leer los dos registros en dos viajes: entre uno y otro el PLC pudo cambiar de pieza
@@ -361,15 +362,15 @@ Revisiones del programa completo:
 
 - Hace: Entrega el resultado: primero los datos, y al final el aviso.
 - Entra: `pieza`; `resultado`: "OK", "NG" o "SIN MEDIDA"; `m`: una Medida en mm
-- Sale: nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Al final, `ESTADO` = `HAY_RESULTADO`
-- Prueba: los valores en su registro y en su unidad; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene
+- Sale: nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Lo que es nan va como `NO_HAY`; un negativo, como 0; lo que no cabe, como `NO_HAY` − 1. Al final, `ESTADO` = `HAY_RESULTADO`
+- Prueba: los valores en su registro y en su unidad, redondeados; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene; que un negativo o uno muy grande no den la vuelta
 - Error típico: escribir el aviso primero: el PLC lee el resultado de la pieza anterior
 
 **`enterado`** · paso 2 · `pipeline/enlace_plc.py`
 
 `Enlace.enterado()`
 
-- Hace: Si el PLC ya confirmó, borra el resultado viejo y queda lista.
+- Hace: Si el PLC ya confirmó, borra el resultado viejo y avisa que ya puede con otra.
 - Entra: nada; lee `ENTERADO`
 - Sale: `True` o `False`
 - Prueba: sin confirmación no toca nada y da `False`; con ella deja `RES_PIEZA` y `RESULTADO` en 0, `ESTADO` en `LISTA` y da `True`; el PLC de papel (`mundo/espia.py`) revisa el orden: `ESTADO` se escribe al último
@@ -382,7 +383,7 @@ Revisiones del programa completo:
 - Hace: Entrega las fotos una por una y avisa si la cámara se queda callada.
 - Entra: `cam`, con `cam.siguiente()` que da una foto o `None`; `perfiles`: cuántas fotos; `silencio` en segundos
 - Sale: un generador de fotos. Truena con `TimeoutError` si pasa `silencio` sin una foto nueva
-- Prueba: entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto; si TÚ tardas 0.6 s en usar una foto, eso no es una cámara callada
+- Prueba: entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto; si tú tardas 0.6 s en usar una foto, eso no es una cámara callada
 - Error típico: medir el plazo desde la primera foto: una pieza larga siempre se pasa
 
 **`decidir_ancho`** · paso 4 · `pipeline/servicio.py`
@@ -390,9 +391,9 @@ Revisiones del programa completo:
 `decidir_ancho(m, cfg, perdidos=0)`
 
 - Hace: Decide OK, NG o SIN MEDIDA. Si el sistema duda de sí mismo, no aprueba nada.
-- Entra: `m.ancho` en mm; `cfg`; `perdidos`: fotos que faltaron
-- Sale: (resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre
-- Prueba: 50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; el NG dice cuánto y contra qué
+- Entra: `m.ancho` en mm; `cfg`, de donde salen `cfg["pieza"]["ancho"]`, `cfg["pieza"]["tolerancia_ancho"]` y `cfg["calidad"]["incertidumbre"]`; `perdidos`: fotos que faltaron
+- Sale: (resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre. Si pasa, la lista va vacía; si no, dice por qué
+- Prueba: 50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; la causa del NG trae la medida con dos decimales y contra qué se comparó; con otra pieza en cfg también acierta
 - Error típico: confiar en `nan > límite`: es falso, y la pieza que nadie midió sale buena
 
 **`una`** · paso 5 · `pipeline/servicio.py`
@@ -400,19 +401,19 @@ Revisiones del programa completo:
 `Medidor.una(pieza, cuadros, perdidos=lambda: 0)`
 
 - Hace: Una pieza de principio a fin. Pase lo que pase entrega un resultado, y si algo truena no es un OK.
-- Entra: `pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuenta total de fotos perdidas
-- Sale: (resultado, causas, Medida), y lo mismo entregado al PLC
-- Prueba: buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan
+- Entra: `pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuántas fotos se han perdido en todo el día. Tienes `self.cfg`, `self.mm_por_px` y `self.plc`
+- Sale: (resultado, causas, Medida), y lo mismo entregado al PLC. El ancho es la mediana de las fotos que sí sirven, o `nan` si ninguna sirvió. Mientras mide, `ESTADO` está en `MIDIENDO`
+- Prueba: buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan; solo cuentan las perdidas de esta pieza; Ctrl+C sí la detiene
 - Error típico: poner `resultado = "OK"` al principio: si algo truena antes de decidir, la pieza pasa
 
 **`ciclo`** · paso 6 · `pipeline/servicio.py`
 
 `ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True)`
 
-- Hace: Espera una orden, mide, entrega y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.
-- Entra: `ins`, con `.una()`; `plc`; `cuadros()`: da las fotos de la pieza; `perdidos()`; `seguir()`: mientras sea cierto
-- Sale: nada
-- Prueba: contra el PLC de mentiras: tres piezas, cada una medida una sola vez y con su número; sin órdenes, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada
+- Hace: Espera una orden, la mide con `ins.una` (que ya le entrega al PLC), la anota y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.
+- Entra: `ins`, con `.una(pieza, fotos, perdidos)`; `plc`, un `Enlace`; `cuadros()`: da las fotos de la pieza que está pasando; `perdidos`, que solo se pasa a `.una()`; `seguir()`: mientras sea cierto
+- Sale: nada. Por cada pieza deja un renglón con `logging.info`: su número, el resultado y las causas
+- Prueba: contra el PLC de mentiras: tres piezas, cada una medida una sola vez y anotada con su número y su resultado; sin órdenes, y mientras espera el enterado, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada; termina cuando `seguir()` dice que no
 - Error típico: no esperar el enterado: la misma orden sigue ahí y mides dos veces la pieza
 
 **`no_te_caigas`** · paso 7 · `pipeline/servicio.py`
@@ -421,8 +422,8 @@ Revisiones del programa completo:
 
 - Hace: Corre un trabajo una y otra vez. Si se corta la red o la cámara, lo anota, espera y vuelve a empezar.
 - Entra: `trabajo()`; `seguir()`; `espera` en segundos
-- Sale: nada
-- Prueba: un trabajo que truena dos veces con `ConnectionError` y a la tercera sale bien; un `TypeError` no se esconde: sí truena
+- Sale: nada. Anota cada corte con `logging.warning`
+- Prueba: un trabajo que truena con `ConnectionError`, luego con `TimeoutError`, y después sale bien; entre un intento y otro espera, y anota qué se cortó; un `TypeError` no se esconde: sí truena
 - Error típico: atrapar `Exception`: escondes tus propios errores y el servicio da vueltas para siempre
 
 Revisiones del programa completo:
@@ -448,10 +449,10 @@ Revisiones del programa completo:
 | `puerto-ajeno` | config | `conexion` | `plc.puerto=5021`: «no contesta el PLC en 127.0.0.1:5021» | `plc.puerto` a 5020 |
 | `tolerancia-abierta` | config | `turno` | `pieza.tolerancia_ancho=0.5`: la placa de 50.40 mm pasa. Nadie se queja: es la peor | `pieza.tolerancia_ancho` a 0.20 |
 
-- **Visor:** no lleva. Se usan dos terminales: `uv run correr.py plc_base` y `uv run correr.py servicio`.
+- **Visor:** no lleva. Se usan dos terminales: `uv run correr.py plc_base` y `uv run correr.py servicio`. `plc_base --segundos N` se apaga solo a los N segundos y `--piezas N` al terminar N piezas: sirve para grabar salidas.
 - **Para probar el orden:** `mundo/espia.py` trae un PLC de papel que anota cada viaje y puede cambiar de pieza entre dos lecturas. `orden` hace un solo viaje, `("lee", 0, 2)`; `enterado` escribe `ESTADO` al último. Las dos versiones malas dejan los mismos registros al final: solo se ven así.
 - **Reto (solo):** las 9 funciones, y luego apaga y prende el PLC tres veces mientras el servicio corre. En la bitácora: cuánto tardó en volver cada vez.
-- **Cuentas a mano:** guarda: 0.20 − 0.02 = 0.18 mm · latido: 65,536 números a 5 por segundo dan la vuelta en 3.6 horas, por eso se compara «distinto» y no «mayor» (el PLC de mentiras también da la vuelta: la banda no se detiene al pasar de 65,535 a 0) · 50.17 mm viaja como 50,170 en el registro, y lo más que cabe son 65.535 mm · con 1 s de tolerancia, ¿cada cuánto conviene latir?
+- **Cuentas a mano:** guarda: 0.20 − 0.02 = 0.18 mm · latido: 65,536 números a 5 por segundo dan la vuelta en 3.6 horas, por eso se compara «distinto» y no «mayor» (el PLC de mentiras también da la vuelta: la banda no se detiene al pasar de 65,535 a 0) · 50.17 mm viaja como 50,170 en el registro, y lo más que cabe son 65.534 mm (65,535 es «no hay») · con 1 s de tolerancia, ¿cada cuánto conviene latir?
 - **Números sanos:** el turno de tres placas tarda 1.0 s y sale pasa, se aparta, pasa. Tras apagar y prender el PLC, vuelve en 2 a 3 s, porque la espera es de 2 s (medido aquí). El segundo sin latido viene del kit de Arma (`celda.st`); el plazo de 2 s es un **supuesto**.
 
 ---
@@ -1043,6 +1044,7 @@ El mismo molde de siempre (`tools/schema.mjs`), con esto:
 - `rama: "vision-industrial"`, `id`, `num` y `etapa` iguales a los de `content/ramas.json`. `mundo.python: "uv run"`.
 - Cada paso del guiado dice **qué funciones van ahí**: `"funciones": ["cruces", "bordes"]`. La página pone sola el contrato, las tres pistas y la de referencia. **No los copies al JSON.**
 - `codigo` es para ejemplos y salidas. Nunca la función que se pide: el build falla si la encuentra.
+- Si un paso usa dos terminales, cada comando lleva `"titulo": "terminal 1 · el PLC"`: sale en la barra del bloque y en `GUION.md`.
 - `figuras` (opcional, de 1 a 3 por paso) pone dibujos debajo de la explicación: `{"svg": "content/estaciones/vision-industrial-<id>/figuras/x.svg", "alt": "qué se ve", "pie": "…"}`. El SVG se mete en la página: `viewBox="0 0 360 …"` para que se lea en el celular, y las clases de `.d-fig` en `site/dojo.css` (`a` y `b` para los dos colores, `eje`, `guia`, `n`, `q`, `f`) para que cambie con el tema. Si los datos son medidos, dilo en el pie; si son inventados, también.
 - Dentro de cada paso, la página pone los conceptos y las cuentas (cerrados) después de la explicación y los dibujos, y antes del código: son lo que hay que saber para escribirlo. Una palabra nueva que sale en la explicación o en el contrato de una función se explica ahí mismo, aunque también tenga su tarjeta.
 - Las salidas se copian de una corrida de verdad en una copia limpia, con el paso anterior ya hecho. Si cambia un mensaje del kit, se corren otra vez.

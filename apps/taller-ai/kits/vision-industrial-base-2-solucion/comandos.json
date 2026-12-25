@@ -1,0 +1,4 @@
+{
+ "vacio": [["correr.py"], ["correr.py", "plc_base", "--segundos", "2"], ["correr.py", "manos"], ["pista.py"], ["verificar.py", "mundo"]],
+ "resuelto": [["verificar.py", "--paso", "7"], ["romper.py", "--help"], ["$", "bash", "-c", "uv run --quiet correr.py servicio > servicio.txt 2>&1 & S=$!; uv run --quiet correr.py plc_base --piezas 3 --segundos 25 > plc.txt 2>&1; kill $S; wait $S; cat plc.txt servicio.txt; rm -f servicio.txt; [ \"$(grep -c 'pasa$' plc.txt)\" = 2 ] && grep -q 'pieza 2: se aparta' plc.txt && rm plc.txt"]]
+}

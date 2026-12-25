@@ -1,0 +1,232 @@
+{
+ "latir": [
+  [
+   "self.vueltas = (self.vueltas + 1) % 65536\n        self.escribir(LATIDO, self.vueltas)",
+   "self.escribir(LATIDO, 1)"
+  ],
+  [
+   "(self.vueltas + 1) % 65536",
+   "1 - self.vueltas"
+  ],
+  [
+   "self.vueltas = (self.vueltas + 1) % 65536",
+   "self.vueltas = min(self.vueltas + 1, 65535)"
+  ]
+ ],
+ "orden": [
+  [
+   "pide, pieza = self.leer(PIDE, 2)",
+   "pide, pieza = self.leer(PIDE)[0], self.leer(PIEZA)[0]"
+  ],
+  [
+   "return pieza if pide == 1 else None",
+   "return pieza if pide and pieza else None"
+  ],
+  [
+   "return pieza if pide == 1 else None",
+   "return pieza"
+  ]
+ ],
+ "entregar": [
+  [
+   "        self.escribir(RES_PIEZA, pieza, CODIGO[resultado]",
+   "        self.escribir(ESTADO, HAY_RESULTADO)\n        self.escribir(RES_PIEZA, pieza, CODIGO[resultado]"
+  ],
+  [
+   "round(x * por)",
+   "int(x * por)"
+  ],
+  [
+   " if math.isfinite(x) else NO_HAY",
+   ""
+  ],
+  [
+   "cabe(m.largo, 10)",
+   "cabe(m.largo, 1000)"
+  ],
+  [
+   "min(max(round(x * por), 0), NO_HAY - 1)",
+   "round(x * por)"
+  ],
+  [
+   "(m.alto, m.ancho, m.socavado, m.poro)",
+   "(m.ancho, m.alto, m.socavado, m.poro)"
+  ],
+  [
+   " if math.isfinite(x) else NO_HAY",
+   " if math.isfinite(x) else 0"
+  ]
+ ],
+ "enterado": [
+  [
+   "        self.escribir(RES_PIEZA, 0, 0)\n        self.escribir(ESTADO, LISTA)\n        return True",
+   "        self.escribir(ESTADO, LISTA)\n        self.escribir(RES_PIEZA, 0, 0)\n        return True"
+  ],
+  [
+   "        self.escribir(RES_PIEZA, 0, 0)\n        self.escribir(ESTADO, LISTA)\n        return True",
+   "        self.escribir(ESTADO, LISTA)\n        return True"
+  ],
+  [
+   "        self.escribir(ESTADO, LISTA)\n        return True",
+   "        self.escribir(ESTADO, LISTA)"
+  ]
+ ],
+ "pasar": [
+  [
+   "    for i in range(perfiles):\n        desde = time.monotonic()\n",
+   "    desde = time.monotonic()\n    for i in range(perfiles):\n"
+  ],
+  [
+   "    for i in range(perfiles):\n        desde = time.monotonic()\n        while (foto := cam.siguiente()) is None:\n            if time.monotonic() - desde > silencio:\n                raise TimeoutError(f\"llegaron {i} de {perfiles} fotos y la cámara se quedó callada\")\n            time.sleep(0.002)\n        yield foto\n",
+   "    desde = time.monotonic()\n    for i in range(perfiles):\n        while (foto := cam.siguiente()) is None:\n            if time.monotonic() - desde > silencio:\n                raise TimeoutError(f\"llegaron {i} de {perfiles} fotos y la cámara se quedó callada\")\n            time.sleep(0.002)\n        desde = time.monotonic()\n        yield foto\n"
+  ],
+  [
+   "                raise TimeoutError(f\"llegaron {i} de {perfiles} fotos y la cámara se quedó callada\")",
+   "                return"
+  ],
+  [
+   "    for i in range(perfiles):\n        desde = time.monotonic()\n        while (foto := cam.siguiente()) is None:",
+   "    desde = time.monotonic()\n    for i in range(perfiles):\n        while (foto := cam.siguiente()) is None:"
+  ]
+ ],
+ "decidir_ancho": [
+  [
+   "not math.isfinite(m.ancho) or m.ancho <= 0",
+   "m.ancho <= 0"
+  ],
+  [
+   "not math.isfinite(m.ancho) or m.ancho <= 0",
+   "not math.isfinite(m.ancho)"
+  ],
+  [
+   "p[\"tolerancia_ancho\"] - guarda",
+   "p[\"tolerancia_ancho\"]"
+  ],
+  [
+   "abs(m.ancho - p[\"ancho\"])",
+   "m.ancho - p[\"ancho\"]"
+  ],
+  [
+   "    if perdidos:\n",
+   "    if False:\n"
+  ],
+  [
+   "p[\"tolerancia_ancho\"] - guarda",
+   "0.18"
+  ]
+ ],
+ "una": [
+  [
+   "\"SIN MEDIDA\", [], perdidos()",
+   "\"OK\", [], perdidos()"
+  ],
+  [
+   "except Exception as e:",
+   "except ZeroDivisionError as e:"
+  ],
+  [
+   "except Exception as e:",
+   "except BaseException as e:"
+  ],
+  [
+   "if error <= self.cfg[\"calidad\"][\"error_max\"]:",
+   "if not error > self.cfg[\"calidad\"][\"error_max\"]:"
+  ],
+  [
+   "if error <= self.cfg[\"calidad\"][\"error_max\"]:",
+   "if math.isfinite(error):"
+  ],
+  [
+   "np.median(anchos)",
+   "np.mean(anchos)"
+  ],
+  [
+   "perdidos() - antes",
+   "perdidos()"
+  ],
+  [
+   "                self.plc.latir()\n",
+   "                pass\n"
+  ],
+  [
+   "causas = [f\"error: {type(e).__name__}: {e}\"]",
+   "causas = [\"algo falló\"]"
+  ],
+  [
+   "        self.plc.entregar(pieza, resultado, m)\n        return resultado, causas, m",
+   "        return resultado, causas, m"
+  ],
+  [
+   "        self.plc.escribir(ESTADO, MIDIENDO)\n",
+   "        pass\n"
+  ]
+ ],
+ "ciclo": [
+  [
+   "        while not plc.enterado() and plc.orden() in (None, pieza):     # otra orden también vale como enterado\n            plc.latir()\n            time.sleep(0.005)",
+   "        plc.enterado()"
+  ],
+  [
+   "while not plc.enterado() and plc.orden() in (None, pieza):",
+   "while not plc.enterado():"
+  ],
+  [
+   "            plc.latir()\n            time.sleep(0.005)\n# endregion",
+   "            time.sleep(0.005)\n# endregion"
+  ],
+  [
+   "        if time.monotonic() - ultimo > 0.2:",
+   "        if False:"
+  ],
+  [
+   "        if time.monotonic() - ultimo > 0.2:",
+   "        if time.monotonic() - ultimo > 0.9:"
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros, perdidos)"
+  ],
+  [
+   "    while seguir():\n        if time",
+   "    while True:\n        if time"
+  ],
+  [
+   "plc.orden() in (None, pieza):",
+   "plc.orden() == pieza:"
+  ],
+  [
+   "        logging.info(\"pieza %s: %s %s\", pieza, resultado, \"; \".join(causas))\n",
+   ""
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros(), perdidos())"
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros())"
+  ]
+ ],
+ "no_te_caigas": [
+  [
+   "except OSError as e:",
+   "except Exception as e:"
+  ],
+  [
+   "except OSError as e:",
+   "except ConnectionError as e:"
+  ],
+  [
+   "            time.sleep(espera)\n",
+   ""
+  ],
+  [
+   "            logging.warning(\"se cortó: %s. Intento otra vez en %.1f s\", e, espera)\n",
+   ""
+  ],
+  [
+   "            trabajo()\n",
+   "            trabajo()\n            return\n"
+  ]
+ ]
+}

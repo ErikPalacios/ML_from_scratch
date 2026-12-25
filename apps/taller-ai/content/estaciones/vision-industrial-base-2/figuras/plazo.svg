@@ -1,0 +1,28 @@
+<svg viewBox="0 0 360 184" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">El cable se suelta después de la segunda foto</text>
+<path class="eje" d="M30 96H340"/>
+<path class="eje" d="M30.0 92V100"/>
+<text x="30.0" y="116" text-anchor="middle" class="n q">0</text>
+<path class="eje" d="M77.7 92V100"/>
+<text x="77.7" y="116" text-anchor="middle" class="n q">0.10</text>
+<path class="eje" d="M125.4 92V100"/>
+<text x="125.4" y="116" text-anchor="middle" class="n q">0.20</text>
+<path class="eje" d="M173.1 92V100"/>
+<text x="173.1" y="116" text-anchor="middle" class="n q">0.30</text>
+<path class="eje" d="M220.8 92V100"/>
+<text x="220.8" y="116" text-anchor="middle" class="n q">0.40</text>
+<path class="eje" d="M268.5 92V100"/>
+<text x="268.5" y="116" text-anchor="middle" class="n q">0.50</text>
+<path class="eje" d="M316.2 92V100"/>
+<text x="316.2" y="116" text-anchor="middle" class="n q">0.60</text>
+<circle class="pa" cx="53.8" cy="96" r="6.5"/>
+<circle class="pa" cx="77.7" cy="96" r="6.5"/>
+<text x="46" y="58" text-anchor="start">llegan dos fotos</text>
+<path class="guia" d="M53.8 64V88M77.7 64V88"/>
+<path class="b l" d="M77.7 134H316.2M77.7 128V140M316.2 128V140"/>
+<text x="196.9" y="156" text-anchor="middle">0.5 s de silencio</text>
+<circle class="pb" cx="316.2" cy="96" r="6.5"/>
+<text x="330" y="58" text-anchor="end" class="f">TimeoutError</text>
+<path class="guia" d="M316.2 64V88"/>
+<text x="340" y="176" text-anchor="end" class="q">segundos</text>
+</svg>

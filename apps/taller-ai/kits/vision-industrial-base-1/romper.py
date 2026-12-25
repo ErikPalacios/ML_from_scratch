@@ -156,6 +156,7 @@ def romper(fallas, mostrar, cual):
         raise SystemExit("✗ ya hay una falla activa: uv run romper.py --verificar (o --restaurar)")
     if cual and cual not in fallas:
         raise SystemExit(f"✗ no existe la falla «{cual}». Hay: {', '.join(fallas)}")
+    print("reviso que todo esté sano antes de romper…", flush=True)
     malos = verificar()
     if malos:
         raise SystemExit(f"✗ antes de romper, todo tiene que pasar verificar.py (falla: {', '.join(malos)})")

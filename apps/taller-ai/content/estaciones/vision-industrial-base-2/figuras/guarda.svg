@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 180" aria-hidden="true">
+<text x="180" y="20" text-anchor="middle" class="f">Placa de 50.00 mm, tolerancia de ± 0.20</text>
+<rect class="" x="73.3" y="70" width="213.3" height="34" style="stroke:none;fill:var(--tm-acc);opacity:0.28"/>
+<rect class="" x="61.5" y="70" width="11.9" height="34" style="stroke:none;fill:var(--tm-warn);opacity:0.55"/>
+<rect class="" x="286.7" y="70" width="11.9" height="34" style="stroke:none;fill:var(--tm-warn);opacity:0.55"/>
+<path class="eje" d="M14 104H346"/>
+<text x="180" y="92" text-anchor="middle" class="f">OK</text>
+<text x="40" y="92" text-anchor="middle" class="f">NG</text>
+<text x="322" y="92" text-anchor="middle" class="f">NG</text>
+<path class="eje" d="M61.5 70V112"/>
+<text x="61.5" y="128" text-anchor="middle" class="n q">49.80</text>
+<path class="eje" d="M180.0 70V112"/>
+<text x="180.0" y="128" text-anchor="middle" class="n q">50.00</text>
+<path class="eje" d="M298.5 70V112"/>
+<text x="298.5" y="128" text-anchor="middle" class="n q">50.20</text>
+<text x="180" y="152" text-anchor="middle">La franja angosta de cada lado es la guarda: 0.02 mm.</text>
+<text x="180" y="170" text-anchor="middle">Ahí la medida ya no alcanza para jurar que pasa.</text>
+<circle class="pa" cx="280.7" cy="60" r="5"/>
+<circle class="pb" cx="292.6" cy="60" r="5"/>
+<text x="272" y="50" text-anchor="end">50.17 pasa</text>
+<text x="297" y="50" text-anchor="start">50.19 no</text>
+</svg>

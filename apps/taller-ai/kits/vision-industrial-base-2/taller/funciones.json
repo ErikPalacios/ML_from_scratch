@@ -6,12 +6,16 @@
    "archivo": "enlace_plc.py",
    "donde": "Enlace.latir",
    "firma": "Enlace.latir()",
-   "hace": "Escribe un número que cambia siempre, para que el PLC sepa que sigues viva.",
+   "hace": "Escribe un número que cambia siempre, para que el PLC sepa que sigues ahí.",
    "entra": "nada; usa `self.vueltas` y el registro `LATIDO`",
-   "sale": "nada",
-   "prueba": "cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0",
+   "sale": "nada. `self.escribir(registro, valor)` manda un número al PLC",
+   "prueba": "cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0; no toca otro registro",
    "error": "mandar siempre un 1: el PLC no puede saber si es nuevo o el de hace una hora",
-   "pistas": []
+   "pistas": [
+    "Piensa en el contador de una máquina: no importa cuánto marca, importa que se mueva. Si el número cambió desde la última vez que lo miró, el PLC sabe que sigues ahí.",
+    "1. `self.vueltas` ya existe y empieza en 0: súbele uno. 2. Si se pasa de 65,535, regrésalo a 0. 3. Escríbelo en el registro `LATIDO`.",
+    "El residuo de dividir hace la vuelta por ti: `59 + 1` minutos es `(59 + 1) % 60`, que da 0. Aquí no son 60, son 65,536. Para escribir: `self.escribir(…, …)`, primero el registro y luego el valor."
+   ]
   },
   {
    "id": "orden",
@@ -20,11 +24,15 @@
    "donde": "Enlace.orden",
    "firma": "Enlace.orden()",
    "hace": "El número de la pieza que toca medir, o None.",
-   "entra": "nada; lee `PIDE` y `PIEZA`, que están juntos",
+   "entra": "nada; lee `PIDE` y `PIEZA`, que están juntos, con `self.leer(registro, cuántos)`, que regresa una lista",
    "sale": "número de pieza o `None`",
    "prueba": "con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0; con un PLC que cambia de pieza justo después de cada lectura, da la pieza de la orden que leyó",
    "error": "leer los dos registros en dos viajes: entre uno y otro el PLC pudo cambiar de pieza",
-   "pistas": []
+   "pistas": [
+    "El PLC deja dos papelitos juntos: «mide» y «qué pieza». Si los lees en dos visitas, entre una y otra los puede cambiar.",
+    "1. Lee dos registros en un solo viaje, a partir de `PIDE`. 2. Si el primero vale 1, regresa el segundo. 3. Si no, regresa `None`.",
+    "`self.leer(4, 3)` regresa una lista con tres números: los registros 4, 5 y 6. Una lista de dos se reparte así: `a, b = lista`. Y pregunta por «pide», no por «pieza»: la pieza 0 también existe."
+   ]
   },
   {
    "id": "entregar",
@@ -34,10 +42,14 @@
    "firma": "Enlace.entregar(pieza, resultado, m)",
    "hace": "Entrega el resultado: primero los datos, y al final el aviso.",
    "entra": "`pieza`; `resultado`: \"OK\", \"NG\" o \"SIN MEDIDA\"; `m`: una Medida en mm",
-   "sale": "nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Al final, `ESTADO` = `HAY_RESULTADO`",
-   "prueba": "los valores en su registro y en su unidad; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene",
+   "sale": "nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Lo que es nan va como `NO_HAY`; un negativo, como 0; lo que no cabe, como `NO_HAY` − 1. Al final, `ESTADO` = `HAY_RESULTADO`",
+   "prueba": "los valores en su registro y en su unidad, redondeados; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene; que un negativo o uno muy grande no den la vuelta",
    "error": "escribir el aviso primero: el PLC lee el resultado de la pieza anterior",
-   "pistas": []
+   "pistas": [
+    "Primero llenas la charola y hasta el final tocas la campana. Si tocas antes, el PLC recoge lo que había de la pieza anterior.",
+    "1. Escribe una ayudita que pase de mm a un entero que quepa en el registro: si es nan, `NO_HAY`; si no, multiplica, redondea y ponle piso en 0 y tope en `NO_HAY - 1`. 2. Escribe los siete datos seguidos, desde `RES_PIEZA`. 3. En otro viaje, `ESTADO`.",
+    "`self.escribir(12, a, b, c)` deja `a` en el 12, `b` en el 13 y `c` en el 14, en un solo viaje. El orden es el de la lista de registros: pieza, código, alto, ancho, socavado, poro y largo. Para el tope: `min(max(numero, piso), techo)`. Para el nan: `math.isfinite(x)`. Las micras son × 1000 y las décimas, × 10."
+   ]
   },
   {
    "id": "enterado",
@@ -45,12 +57,16 @@
    "archivo": "enlace_plc.py",
    "donde": "Enlace.enterado",
    "firma": "Enlace.enterado()",
-   "hace": "Si el PLC ya confirmó, borra el resultado viejo y queda lista.",
+   "hace": "Si el PLC ya confirmó, borra el resultado viejo y avisa que ya puede con otra.",
    "entra": "nada; lee `ENTERADO`",
    "sale": "`True` o `False`",
    "prueba": "sin confirmación no toca nada y da `False`; con ella deja `RES_PIEZA` y `RESULTADO` en 0, `ESTADO` en `LISTA` y da `True`; el PLC de papel (`mundo/espia.py`) revisa el orden: `ESTADO` se escribe al último",
    "error": "quedar lista antes de borrar: por un instante el resultado viejo parece nuevo",
-   "pistas": []
+   "pistas": [
+    "Es el final del saludo: el PLC dice «ya lo leí» y tú limpias la mesa. Primero limpias y luego dices «lista».",
+    "1. Lee `ENTERADO`. 2. Si no vale 1, regresa `False` y no toques nada. 3. Pon en 0 `RES_PIEZA` y `RESULTADO`, que están juntos. 4. Pon `ESTADO` en `LISTA`. 5. Regresa `True`.",
+    "`self.leer(…)` regresa una lista aunque pidas un solo registro: toma el primero con `[0]`. Para los pasos 3 y 4 son dos `self.escribir`, en ese orden."
+   ]
   },
   {
    "id": "pasar",
@@ -61,9 +77,13 @@
    "hace": "Entrega las fotos una por una y avisa si la cámara se queda callada.",
    "entra": "`cam`, con `cam.siguiente()` que da una foto o `None`; `perfiles`: cuántas fotos; `silencio` en segundos",
    "sale": "un generador de fotos. Truena con `TimeoutError` si pasa `silencio` sin una foto nueva",
-   "prueba": "entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto; si TÚ tardas 0.6 s en usar una foto, eso no es una cámara callada",
+   "prueba": "entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto; si tú tardas 0.6 s en usar una foto, eso no es una cámara callada",
    "error": "medir el plazo desde la primera foto: una pieza larga siempre se pasa",
-   "pistas": []
+   "pistas": [
+    "Esperas a alguien en la puerta con un reloj en la mano. Cada vez que llega uno, el reloj vuelve a cero. Y solo cuenta mientras estás en la puerta.",
+    "1. Repite `perfiles` veces. 2. Al empezar a esperar, anota la hora. 3. Pide una foto; si es `None`, revisa si ya pasó `silencio`: si sí, truena; si no, duerme 2 milésimas y pide otra vez. 4. Cuando llegue, entrégala con `yield`.",
+    "La hora se anota adentro del `for`, con `time.monotonic()`. Para pedir y guardar en el mismo renglón: `while (cosa := buzon.revisa()) is None:`. Para avisar: `raise TimeoutError(\"llegaron 2 de 5 …\")`, con los números de verdad. El `yield` va después del `while`, no adentro."
+   ]
   },
   {
    "id": "decidir_ancho",
@@ -72,11 +92,15 @@
    "donde": "decidir_ancho",
    "firma": "decidir_ancho(m, cfg, perdidos=0)",
    "hace": "Decide OK, NG o SIN MEDIDA. Si el sistema duda de sí mismo, no aprueba nada.",
-   "entra": "`m.ancho` en mm; `cfg`; `perdidos`: fotos que faltaron",
-   "sale": "(resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre",
-   "prueba": "50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; el NG dice cuánto y contra qué",
+   "entra": "`m.ancho` en mm; `cfg`, de donde salen `cfg[\"pieza\"][\"ancho\"]`, `cfg[\"pieza\"][\"tolerancia_ancho\"]` y `cfg[\"calidad\"][\"incertidumbre\"]`; `perdidos`: fotos que faltaron",
+   "sale": "(resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre. Si pasa, la lista va vacía; si no, dice por qué",
+   "prueba": "50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; la causa del NG trae la medida con dos decimales y contra qué se comparó; con otra pieza en cfg también acierta",
    "error": "confiar en `nan > límite`: es falso, y la pieza que nadie midió sale buena",
-   "pistas": []
+   "pistas": [
+    "Antes de «¿está bien?» va otra pregunta: «¿de verdad la medí?». Solo si la respuesta es sí tiene sentido comparar.",
+    "1. Si el ancho no es un número de verdad, o no es mayor que 0: SIN MEDIDA. 2. Si faltaron fotos: SIN MEDIDA. 3. Saca cuánto se aleja del ancho del plano, sin signo. 4. Si se aleja más que tolerancia − incertidumbre: NG, y di los números. 5. Si llegaste hasta aquí: OK.",
+    "`math.isfinite(x)` es falso con nan y con infinito. `abs(…)` quita el signo. Cada caso termina en su `return`, por ejemplo `return \"SIN MEDIDA\", [\"no se pudo medir el ancho\"]`. En el NG usa un f-string con dos decimales: `f\"mide {x:.2f} y …\"`."
+   ]
   },
   {
    "id": "una",
@@ -85,11 +109,15 @@
    "donde": "Medidor.una",
    "firma": "Medidor.una(pieza, cuadros, perdidos=lambda: 0)",
    "hace": "Una pieza de principio a fin. Pase lo que pase entrega un resultado, y si algo truena no es un OK.",
-   "entra": "`pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuenta total de fotos perdidas",
-   "sale": "(resultado, causas, Medida), y lo mismo entregado al PLC",
-   "prueba": "buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan",
+   "entra": "`pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuántas fotos se han perdido en todo el día. Tienes `self.cfg`, `self.mm_por_px` y `self.plc`",
+   "sale": "(resultado, causas, Medida), y lo mismo entregado al PLC. El ancho es la mediana de las fotos que sí sirven, o `nan` si ninguna sirvió. Mientras mide, `ESTADO` está en `MIDIENDO`",
+   "prueba": "buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan; solo cuentan las perdidas de esta pieza; Ctrl+C sí la detiene",
    "error": "poner `resultado = \"OK\"` al principio: si algo truena antes de decidir, la pieza pasa",
-   "pistas": [],
+   "pistas": [
+    "Empieza por el peor caso: «no pude medir». Solo si todo sale bien lo cambias. Así, truene lo que truene, lo que ya tenías escrito es verdad.",
+    "1. `ESTADO` en `MIDIENDO`. 2. Una `Medida()` vacía, resultado «SIN MEDIDA», causas vacías, y anota cuánto da `perdidos()`. 3. Dentro de un `try`: por cada foto, mide, guarda el ancho si su error es aceptable, y late. 4. Mediana, y decide con las fotos perdidas de esta pieza. 5. En el `except`, guarda el error en las causas. 6. Ya afuera del `try`: entrega y regresa las tres cosas.",
+    "`ancho, error = medir_ancho(foto, self.mm_por_px)`. Pregunta `if error <= tope`, nunca `if error > tope: continue`: con nan las dos comparaciones dan falso. Si la lista quedó vacía, no llames a `np.median`. El `except Exception as e` guarda `f\"error: {type(e).__name__}: {e}\"`. Y `entregar` va después del `try`, sin sangría de más: así corre en los dos casos."
+   ],
    "usa": [
     "latir",
     "entregar",
@@ -102,12 +130,16 @@
    "archivo": "servicio.py",
    "donde": "ciclo",
    "firma": "ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True)",
-   "hace": "Espera una orden, mide, entrega y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.",
-   "entra": "`ins`, con `.una()`; `plc`; `cuadros()`: da las fotos de la pieza; `perdidos()`; `seguir()`: mientras sea cierto",
-   "sale": "nada",
-   "prueba": "contra el PLC de mentiras: tres piezas, cada una medida una sola vez y con su número; sin órdenes, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada",
+   "hace": "Espera una orden, la mide con `ins.una` (que ya le entrega al PLC), la anota y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.",
+   "entra": "`ins`, con `.una(pieza, fotos, perdidos)`; `plc`, un `Enlace`; `cuadros()`: da las fotos de la pieza que está pasando; `perdidos`, que solo se pasa a `.una()`; `seguir()`: mientras sea cierto",
+   "sale": "nada. Por cada pieza deja un renglón con `logging.info`: su número, el resultado y las causas",
+   "prueba": "contra el PLC de mentiras: tres piezas, cada una medida una sola vez y anotada con su número y su resultado; sin órdenes, y mientras espera el enterado, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada; termina cuando `seguir()` dice que no",
    "error": "no esperar el enterado: la misma orden sigue ahí y mides dos veces la pieza",
-   "pistas": [],
+   "pistas": [
+    "Es el turno de una persona en una ventanilla: si no hay nadie, espera despierta. Si llega alguien, lo atiende, le da su papel, y no llama al siguiente hasta que ése se va.",
+    "1. Mientras `seguir()`: late si ya pasaron 0.2 s del último latido. 2. Pregunta si hay orden; si no hay, duerme 5 milésimas y vuelve a empezar. 3. Si hay, `ins.una(…)`, y anota pieza, resultado y causas con `logging.info`. 4. Espera el enterado, latiendo. 5. Deja de esperar si el PLC ya pide otra pieza distinta.",
+    "Son dos `while`, uno dentro del otro. El de adentro sigue mientras no haya enterado **y** la orden sea la misma o ninguna: `… and plc.orden() in (None, pieza)`. Llama a `cuadros()` con paréntesis en cada pieza, y pasa `perdidos` sin paréntesis. `continue` brinca al principio del `while` de afuera."
+   ],
    "usa": [
     "latir",
     "orden",
@@ -123,10 +155,14 @@
    "firma": "no_te_caigas(trabajo, seguir=lambda: True, espera=2.0)",
    "hace": "Corre un trabajo una y otra vez. Si se corta la red o la cámara, lo anota, espera y vuelve a empezar.",
    "entra": "`trabajo()`; `seguir()`; `espera` en segundos",
-   "sale": "nada",
-   "prueba": "un trabajo que truena dos veces con `ConnectionError` y a la tercera sale bien; un `TypeError` no se esconde: sí truena",
+   "sale": "nada. Anota cada corte con `logging.warning`",
+   "prueba": "un trabajo que truena con `ConnectionError`, luego con `TimeoutError`, y después sale bien; entre un intento y otro espera, y anota qué se cortó; un `TypeError` no se esconde: sí truena",
    "error": "atrapar `Exception`: escondes tus propios errores y el servicio da vueltas para siempre",
-   "pistas": []
+   "pistas": [
+    "Si se corta la llamada, vuelves a marcar en un rato. Si el teléfono está mal armado, volver a marcar no lo arregla.",
+    "1. Mientras `seguir()`, corre `trabajo()` dentro de un `try`. 2. Atrapa solo los errores de la red y de la cámara. 3. Anótalo con su texto. 4. Duerme `espera` segundos.",
+    "`ConnectionError` y `TimeoutError` son hijos de `OSError`: con atrapar a ése atrapas a los dos, y un `TypeError` se sigue de largo. Para anotar: `logging.warning(\"se cortó: %s\", e)`. `trabajo()` va con paréntesis."
+   ]
   }
  ],
  "revisiones": [

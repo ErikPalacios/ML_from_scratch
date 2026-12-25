@@ -6,9 +6,12 @@
 
     uv run correr.py plc_base                    # pide una pieza cada 2 segundos, hasta que oprimas Ctrl+C
     uv run correr.py plc_base --piezas 3
+    uv run correr.py plc_base --segundos 5       # se apaga solo
 """
 import argparse
 import asyncio
+import logging
+import math
 import sys
 import threading
 import time
@@ -29,10 +32,11 @@ class PlcBase(PlcSim):
         self._en_lazo(self._abrir())
 
 
-def operar(plc, piezas=None, cada=2.0, avisa=print):
+def operar(plc, piezas=None, cada=2.0, avisa=print, segundos=None):
     """La rutina de la máquina: mientras haya latido y la visión diga «lista», pide; si no, detiene la banda."""
+    fin = math.inf if segundos is None else time.monotonic() + segundos
     n, latido, cambio, banda, proxima = 0, plc.leer(R.LATIDO), None, None, 0.0      # cambio: cuándo se movió el latido; None = nunca
-    while piezas is None or n < piezas:
+    while (piezas is None or n < piezas) and time.monotonic() < fin:
         ahora, nuevo = time.monotonic(), plc.leer(R.LATIDO)
         if nuevo != latido:
             latido, cambio = nuevo, ahora
@@ -42,6 +46,7 @@ def operar(plc, piezas=None, cada=2.0, avisa=print):
             avisa("banda andando" if viva else "banda DETENIDA: la visión no late o no está lista")
         if viva and ahora >= proxima:
             n += 1
+            avisa(f"pide la pieza {n}")
             plc.pedir(n)
             plc.recoger(n)
             avisa(f"pieza {n}: {plc.bitacora[-1][1]}")
@@ -54,14 +59,16 @@ if __name__ == "__main__":
     a.add_argument("--piezas", type=int)
     a.add_argument("--puerto", type=int, default=estado()["puerto_plc"])
     a.add_argument("--cada", type=float, default=2.0)
+    a.add_argument("--segundos", type=float)
     a = a.parse_args()
+    logging.getLogger("pymodbus").setLevel(logging.CRITICAL + 1)     # sus avisos salen en inglés y repiten lo de aquí
     try:
         plc = PlcBase(a.puerto, estado()["plazo"])
     except (RuntimeError, OSError):
         raise SystemExit(f"El puerto {a.puerto} ya está ocupado. ¿Dejaste otro PLC prendido en otra terminal? Ahí, Ctrl+C. Para ver quién es: lsof -i :{a.puerto}")
     print(f"el PLC contesta en 127.0.0.1, puerto {a.puerto}", flush=True)
     try:
-        operar(plc, a.piezas, a.cada, lambda x: print(f"{time.strftime('%H:%M:%S')}  {x}", flush=True))
+        operar(plc, a.piezas, a.cada, lambda x: print(f"{time.strftime('%H:%M:%S')}  {x}", flush=True), a.segundos)
     except KeyboardInterrupt:
         pass
     plc.apagar()

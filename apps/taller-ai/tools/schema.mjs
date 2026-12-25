@@ -55,6 +55,7 @@ const corto = str({ max: 220 });
 const nota = str({ empty: true });
 const comando = obj({
   code: txt,
+  'titulo?': txt,   // cuando se usan dos terminales a la vez: «terminal 1 · el PLC»
   nota,
   'salida?': nullable(str({ empty: true })),   // null = todavía no se corre; texto = salida real recortada
   'donde?': oneOf('mac', 'contenedor', 'navegador', 'gpu', 'propia', 'jetson', 'mac-jetson'),   // gpu (rentada), propia (tu GPU NVIDIA) y jetson: corren en ese equipo; mac-jetson: en la Mac, con la Jetson o su microSD (su salida puede faltar: null)

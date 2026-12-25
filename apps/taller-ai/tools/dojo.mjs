@@ -88,7 +88,7 @@ const EQUIPO = {
 const pendiente = (q) => `<p class="d-pendiente"><b>Salida pendiente.</b> ${q.txt}: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>`;
 const comando = (c, lbl = 'terminal') => {
   const q = EQUIPO[c.donde];
-  return (q ? codigo(c.code, q.lbl, 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (q && c.salida == null ? pendiente(q) : salida(c.salida));
+  return (q ? codigo(c.code, q.lbl, 'bash') : codigo(c.code, c.titulo || (c.donde && c.donde !== 'mac' ? c.donde : lbl))) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (q && c.salida == null ? pendiente(q) : salida(c.salida));
 };
 
 // El prompt para pegar en Claude Code: el botón del resumen lo copia entero sin abrir el bloque (mismo botón que el código).
@@ -397,7 +397,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       ${memo ? `<span class="d-memo-t">${memo[1]}</span><span class="d-memo-p">${memo[2]}</span>` : `<span class="d-memo-p">${e.repaso.memo}</span>`}
       <span class="d-memo-trampa"><b>Trampa: </b>${e.repaso.trampa}</span>
       <span class="d-lbl">Listo cuando</span>
-      <ul class="d-checks">${e.listo.map((l) => `<li>${l}</li>`).join('')}</ul>
+      <ul class="d-checks">${e.listo.map((l) => `<li><span>${l}</span></li>`).join('')}</ul>
     </div>
     <div class="d-qas">
       <h3>Así te lo pueden preguntar en una entrevista</h3>

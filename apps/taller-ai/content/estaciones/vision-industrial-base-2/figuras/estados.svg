@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 214" aria-hidden="true">
+<rect class="a l" x="12" y="34" width="136" height="54" rx="8" style="fill:none"/>
+<text x="80" y="57" text-anchor="middle" class="f">espera una orden</text>
+<text x="80" y="76" text-anchor="middle" class="q">ESTADO 1, lista</text>
+<rect class="a l" x="212" y="34" width="136" height="54" rx="8" style="fill:none"/>
+<text x="280" y="57" text-anchor="middle" class="f">mide</text>
+<text x="280" y="76" text-anchor="middle" class="q">ESTADO 2, midiendo</text>
+<rect class="a l" x="212" y="152" width="136" height="54" rx="8" style="fill:none"/>
+<text x="280" y="175" text-anchor="middle" class="f">entrega</text>
+<text x="280" y="194" text-anchor="middle" class="q">ESTADO 3, resultado</text>
+<rect class="a l" x="12" y="152" width="136" height="54" rx="8" style="fill:none"/>
+<text x="80" y="175" text-anchor="middle" class="f">espera enterado</text>
+<text x="80" y="194" text-anchor="middle" class="q">ESTADO 3</text>
+<path class="b l" d="M150 61H208M201 56L208 61L201 66"/>
+<text x="179" y="52" text-anchor="middle" class="n q">PIDE</text>
+<path class="b l" d="M280 90V148M275 141L280 148L285 141"/>
+<text x="272" y="116" text-anchor="end">pase lo que pase,</text>
+<text x="272" y="132" text-anchor="end">contesta</text>
+<path class="b l" d="M210 179H152M159 174L152 179L159 184"/>
+<path class="b l" d="M80 150V92M75 99L80 92L85 99"/>
+<text x="12" y="20" text-anchor="start" class="f">En los cuatro, sigue latiendo</text>
+<text x="70" y="125" text-anchor="end" class="n q">ENTERADO</text>
+</svg>

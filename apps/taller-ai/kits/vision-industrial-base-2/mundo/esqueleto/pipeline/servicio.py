@@ -68,10 +68,14 @@ if __name__ == "__main__":                                          # uv run cor
     from imagen import escala
     from mundo import camara_en_vivo, foto_del_bloque, leer_config
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    logging.getLogger("pymodbus").setLevel(logging.CRITICAL + 1)     # sus avisos repiten lo que ya decimos en español
+    for ajeno in ("pymodbus", "asyncio"):                           # sus avisos repiten lo que ya decimos en español
+        logging.getLogger(ajeno).setLevel(logging.CRITICAL + 1)
     cfg = leer_config()
     cam = camara_en_vivo(cfg)
-    mm_por_px = escala(medir_ancho(foto_del_bloque(cam), 1.0)[0], 40.0)
+    try:
+        mm_por_px = escala(medir_ancho(foto_del_bloque(cam), 1.0)[0], 40.0)
+    except ValueError as e:
+        raise SystemExit(f"no arranca: {e}")
     placas = iter([50.0, 50.4, 49.95] * 1000)                       # buena, ancha, buena… hasta que la detengas
 
     def cuadros():

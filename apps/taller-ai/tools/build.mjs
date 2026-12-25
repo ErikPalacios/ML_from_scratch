@@ -148,7 +148,7 @@ const sinHtml = (s) => s.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<code>(.*?
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 function guion(e) {
-  const out = [`# Guion · ${e.linea.corto} · ${e.titulo}`, '', `Ronda Guiado. ${sinHtml(e.pregunta)}`, ''];
+  const out = [`# Guion · ${e.linea.corto} · ${e.titulo}`, '', `Ronda Guiado. ${sinHtml(e.pregunta)}`, '', 'Las salidas de ejemplo, los dibujos y los conceptos están en la página de la estación.', ''];
   const precalculos = () => {
     out.push('## Precálculos', '', sinHtml(e.precalculos.intro), '');
     e.precalculos.cuentas.forEach((x, i) => {
@@ -166,7 +166,7 @@ function guion(e) {
     for (const f of p.funciones) out.push(`### Escribe \`${f.id}\``, '', `\`${f.firma}\` en \`pipeline/${f.archivo}\``, '', `- **Hace:** ${f.hace}`, `- **Entra:** ${f.entra}`, `- **Sale:** ${f.sale}`,
       `- **Su prueba:** ${f.prueba}`, `- **Error típico:** ${f.error}`, '', '```bash', `uv run verificar.py ${f.id}`, `uv run pista.py ${f.id}     # si te atoras`, '```', '');
     for (const c of p.codigo) out.push(`\`${c.path || c.lang}\``, '', '```' + c.lang, c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');
-    for (const c of p.comandos) out.push('```bash', c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');
+    for (const c of p.comandos) out.push(...(c.titulo ? [`En la ${c.titulo}:`, ''] : []), '```bash', c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');
     out.push(`**Listo cuando:** ${sinHtml(p.verifica)}`, '');
     if (p.ojo) out.push(`**Ojo:** ${sinHtml(p.ojo)}`, '');
   }
