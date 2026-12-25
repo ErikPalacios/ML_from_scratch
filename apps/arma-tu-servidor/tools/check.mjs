@@ -79,7 +79,7 @@ const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
 const PROYECTOS = ['/proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `/proyectos/${id}/`)];
 const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO, ...PROYECTOS];
 // «Visión industrial»: tiene su propio diseño (sin barra, sin tema claro y sin inglés); aquí solo se revisa que quepa y que no haya errores
-const VISION_I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), PAGES_VISION = ['/vision/', ...Object.keys(VISION_I.estaciones).map((k) => `/vision/${k}/`)];
+const VISION_I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), PAGES_VISION = ['/vision/', ...Object.keys(JSON.parse(readFileSync(new URL('../content/vision/mapas.json', import.meta.url), 'utf8'))).filter((k) => k !== 'nota').map((k) => `/vision/${k}/`), ...Object.keys(VISION_I.estaciones).map((k) => `/vision/${k}/`)];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };

@@ -2297,7 +2297,8 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
 // «Visión industrial» (/vision/): cada enlace, archivo y ancla existe, no se pide nada a otro sitio, y el código completo que se lee es el de la solución
 {
   const D = new URL('../dist/', import.meta.url), I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), est = Object.keys(I.estaciones), mal = []; let n = 0;
-  for (const r of ['', ...est.map((k) => `${k}/`)]) {
+  const mapas = Object.keys(JSON.parse(readFileSync(new URL('../content/vision/mapas.json', import.meta.url), 'utf8'))).filter((k) => k !== 'nota');
+  for (const r of ['', ...mapas.map((k) => `${k}/`), ...est.map((k) => `${k}/`)]) {
     const h = readFileSync(new URL(`vision/${r}index.html`, D), 'utf8'), ids = [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     for (const [, u] of h.matchAll(/(?:href|src|poster|data-src|data-marco-src)="\/([^"#?]*)/g)) { const f = u.replace(/^v\/[^/]+\//, ''); n++; if (!existsSync(new URL(f.endsWith('/') || !f ? `${f}index.html` : f, D))) mal.push(`/vision/${r} → /${u}`); }
     for (const [, a] of h.matchAll(/href="#([^"]+)"/g)) if (!ids.includes(a)) mal.push(`/vision/${r} → #${a}`);
@@ -2306,6 +2307,12 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
     for (const [, u] of h.matchAll(/<(?:link rel="(?:stylesheet|preload|icon)"|script|img|video|source|iframe)[^>]*(?:href|src)="(https?:[^"]+)/g)) mal.push(`/vision/${r}: pide ${u}`);
   }
   ok(est.length === 6 && n > 100 && !mal.length, `Visión industrial: los ${n} enlaces y archivos de las ${est.length} estaciones existen${mal.length ? `: ${mal.length} mal, ${mal.slice(0, 4).join(' · ')}` : ''}`);
+  // el mapa: los códigos van del 1 en adelante, sin saltos, y cada pestaña de una estación lleva el mismo número que en el mapa
+  for (const p of mapas) {
+    const h = readFileSync(new URL(`vision/${p}/index.html`, D), 'utf8'), en = [...h.matchAll(/<li class="([^"]*)"><a class="punto"[^>]*aria-label="Código (\d+): ([^"]+)"/g)], nuevos = en.filter((m) => !m[1].includes('vuelve')).map((m) => Number(m[2])), de = new Map(en.map((m) => [m[3], m[2]]));
+    const malas = I.programa[p].flatMap((e) => [...readFileSync(new URL(`vision/${p}/${e.id}/index.html`, D), 'utf8').matchAll(/class="tuyo"><b>(\d+)<\/b>([^<]+)</g)].filter((m) => de.get(m[2]) !== m[1]).map((m) => `${e.id}: ${m[2]}`));
+    ok(nuevos.length > 8 && nuevos.every((x, i) => x === i + 1) && !malas.length, `El mapa de ${p}: ${nuevos.length} códigos numerados en orden, con el mismo número en cada estación${malas.length ? `: ${malas.join(' · ')}` : ''}`);
+  }
   const { cargarEstacion } = await import('./estaciones.mjs'), limpio = (x) => x.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'), pega = [];
   for (const k of est) {
     const [p, s] = k.split('/'), e = cargarEstacion(I.programa[p].find((x) => x.id === s).estacion), h = readFileSync(new URL(`vision/${k}/index.html`, D), 'utf8');

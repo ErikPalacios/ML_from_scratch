@@ -46,7 +46,7 @@ const objetivos = (e) => [`# Objetivos · ${e.titulo}`, '', 'Ronda «Construir s
 // ---------------------------------------------------------------- el .zip
 // lo que deja una corrida de la persona (o la mía al probar) no viaja en el zip
 const FUERA = /(^|\/)(datos_generados|mis_fotos|instalacion|\.taller|\.venv|registros|\.respaldo|__pycache__|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|\.DS_Store$/;
-export function zipDe(e) {
+const juntar = (e) => {
   const archivos = new Map();
   const meter = (raiz, a = '', sin = null) => { const ir = (dir) => { for (const n of readdirSync(dir).sort()) {
     const p = join(dir, n), rel = relative(raiz, p); if (FUERA.test(rel) || (sin && rel.split('/').includes(sin))) continue;
@@ -59,5 +59,10 @@ export function zipDe(e) {
   const c = archivos.get('comparte.json'); if (c) { archivos.delete('comparte.json'); for (const x of JSON.parse(c)) meter(join(ROOT, 'kits', x.de), `${x.a}/`, 'herramientas'); }
   meter(join(e.kit, 'mundo', 'esqueleto'));   // los archivos por llenar, en su lugar: el kit abre listo para el paso 0
   archivos.set('GUION.md', Buffer.from(guion(e))); archivos.set('OBJETIVOS.md', Buffer.from(objetivos(e)));
-  return zip([...archivos].sort(([a], [b]) => a.localeCompare(b)).map(([rel, data]) => ({ name: `${e.slug}/${rel}`, data, mode: /\.(py|sh)$/.test(rel) && data.slice(0, 2).toString() === '#!' ? 0o755 : 0o644 })));
+  return [...archivos].sort(([a], [b]) => a.localeCompare(b));
+};
+/** Los nombres de lo que trae el .zip, sin armarlo. */
+export const zipNombres = (e) => juntar(e).map(([rel]) => `${e.slug}/${rel}`);
+export function zipDe(e) {
+  return zip(juntar(e).map(([rel, data]) => ({ name: `${e.slug}/${rel}`, data, mode: /\.(py|sh)$/.test(rel) && data.slice(0, 2).toString() === '#!' ? 0o755 : 0o644 })));
 }

@@ -1,0 +1,102 @@
+{
+ "nota": "El mapa de cada proyecto (/vision/<proyecto>/). El orden, el número de cada código y sus pasos salen solos de indice.json y de las estaciones; aquí va lo que dice cada uno. «ensayo» marca los que solo simulan o ensayan. En los textos, lo que va entre ` sale como código.",
+ "laser-soldadura": {
+  "titulo": "El mapa del láser",
+  "bajada": "Son dieciséis códigos en cuatro estaciones. Se escriben de uno en uno, en el orden de los números, y cada uno usa lo que dejaron los anteriores.",
+  "antes": "Si empiezas desde cero, primero van las dos estaciones base. De la segunda sale `enlace_plc.py`, que el láser vuelve a usar en Conectar.",
+  "entrega": {
+   "ver": "Sale la altura de la luz en cada columna de la foto",
+   "decidir": "Sale un OK, un NG o un «sin medida»",
+   "conectar": "Sale la celda completa, con su PLC simulado",
+   "a-la-planta": "Sale un servicio que arranca solo"
+  },
+  "codigos": {
+   "geometria.py": {"hace": "Las cuentas del triángulo entre el láser y la cámara."},
+   "pieza.py": {"hace": "Las placas soldadas de mentiras, con sus defectos.", "ensayo": true},
+   "sensor_sim.py": {"hace": "La cámara de mentiras: dibuja cada foto.", "ensayo": true, "otra": "Regresas a él: ahora dispara por avance de la banda."},
+   "pico.py": {"hace": "Encuentra la línea de luz en cada foto."},
+   "calibra.py": {"hace": "Pasa de píxeles a milímetros."},
+   "mide.py": {"hace": "Junta los perfiles y mide el cordón."},
+   "norma.py": {"hace": "Compara las medidas con los límites y decide."},
+   "disparo.py": {"hace": "Enseña por qué dispara el encoder y no un reloj.", "ensayo": true},
+   "metricas.py": {"hace": "Deja escrito un renglón por pieza."},
+   "inspecciona.py": {"hace": "Une lo anterior: una pieza, de la foto al PLC."},
+   "celda_sim.py": {"hace": "El PLC y la banda de mentiras, en Python.", "ensayo": true},
+   "plc/celda.st": {"hace": "El programa del PLC, en su propio lenguaje."},
+   "grr.py": {"hace": "Mide qué tanto se equivoca el medidor.", "ensayo": true},
+   "arranque.py": {"hace": "La revisión de cada mañana, antes de medir."},
+   "planta.py": {"hace": "El programa que corre todo el día en la línea."},
+   "despliegue/vision-soldadura.service": {"hace": "Le dice a Linux cómo prenderlo y cuidarlo."}
+  },
+  "vienen": {
+   "enlace_plc.py": "Habla con el PLC por la red. Lo escribes en la segunda estación base.",
+   "camara_real.py": "Ajusta la cámara de verdad y recibe sus fotos. No se ha probado con una.",
+   "config.toml": "Los números de tu línea: óptica, banda, límites y dirección del PLC."
+  },
+  "carpetas": {
+   "intro": "Sí vienen en el kit. Cada estación tiene el suyo, con lo de las estaciones anteriores ya escrito. Este es el de la última, el más completo. Tu editor acomoda los archivos por abecedario; aquí van en el orden en que se escriben.",
+   "otras": [
+    ["pruebas/", "Una prueba por cada función que escribes."],
+    ["mundo/", "La celda simulada, y los archivos con huecos por si quieres empezar otra vez."],
+    ["taller/", "Las pistas y tu avance."],
+    ["visor/", "La celda en 3D, para ver tus medidas."],
+    ["planta/", "El PLC y el Linux de la línea, dentro de Docker."],
+    ["correr.py", "Corre cualquiera de los programas."],
+    ["verificar.py", "Te dice qué ya quedó y qué falta."],
+    ["pista.py", "Te ayuda de menos a más."],
+    ["romper.py", "Descompone algo para que lo encuentres."],
+    ["GUION.md", "Los pasos, para seguirlos sin la página."],
+    ["OBJETIVOS.md", "Lo que debes lograr cuando lo haces sin ayuda."],
+    ["BITACORA.md", "Tus notas."],
+    ["CLAUDE.md", "Le dice a Claude Code cómo guiarte sin darte la respuesta."]
+   ],
+   "linea": {
+    "titulo": "Ya instalado en la línea",
+    "intro": "En la computadora de la planta no va el kit completo. Va tu carpeta `pipeline/`, y lo que cambia vive aparte.",
+    "arbol": [
+     [0, "/opt/vision-soldadura/", "Los programas."],
+     [1, "v1/", "Tu `pipeline/` completo. Una versión instalada ya no se toca."],
+     [1, "v2/", "La que sigue, en su propia carpeta."],
+     [1, "actual", "Un enlace a la que corre. Regresar es apuntarlo a la anterior."],
+     [0, "/var/lib/vision-soldadura/", "Los datos."],
+     [1, "config.toml", "Los números de esta línea."],
+     [1, "calibracion.json", "Lo que aprendió del peine patrón."],
+     [1, "arranque.json", "La revisión de la mañana."],
+     [1, "piezas.jsonl", "Un renglón por pieza."],
+     [1, "soldadura.prom", "Los contadores para el monitoreo."],
+     [0, "/etc/systemd/system/", "Lo que Linux prende solo."],
+     [1, "vision-soldadura.service", "El código 16."]
+    ]
+   }
+  },
+  "equipos": {
+   "titulo": "¿Qué más se programa?",
+   "intro": "El PLC también. En esta celda hay dos programas: el de visión mide, y el del PLC mueve la máquina. Lo demás se configura o se conecta.",
+   "lista": [
+    {"que": "Computadora de visión", "como": "Se programa en Python", "detalle": "Convierte las fotos en medidas y contesta si la pieza pasa. Casi todos los códigos del mapa viven aquí.", "archivo": "planta.py"},
+    {"que": "PLC", "como": "Se programa en texto estructurado", "detalle": "Pide la medida, sigue a cada pieza por la banda y acciona el empujador. Escribes dos partes: la que vigila que la visión siga viva y la que decide.", "archivo": "plc/celda.st"},
+    {"que": "Cámara", "como": "Se configura", "detalle": "Exposición fija, solo la franja que importa y una foto por cada pulso del encoder. Los ajustes se los pone el código al arrancar.", "archivo": "camara_real.py"},
+    {"que": "Encoder", "como": "Se le graba un número", "detalle": "Cuántos pulsos da por vuelta: aquí, 3,000. Con esa rueda, es un pulso cada 0.1 mm de banda."},
+    {"que": "Linux", "como": "Se configura", "detalle": "Prende el programa con la máquina y lo levanta si se cae.", "archivo": "despliegue/vision-soldadura.service"},
+    {"que": "Relé de seguridad", "como": "Se cablea aparte", "detalle": "Corta el láser, la banda y el aire. No pasa por ninguno de los dos programas, y lo firma alguien certificado."},
+    {"que": "Empujador y torreta", "como": "Solo se conectan", "detalle": "Obedecen al PLC."},
+    {"que": "Pantalla del operador", "como": "Falta su programa", "detalle": "La celda la lleva, pero este kit no trae el código que la dibuja."}
+   ],
+   "otros": "En otros proyectos se suma un equipo más: en el robot que saca piezas del cajón también se programa el brazo, y en la lámina de acero, la caja que dispara la cámara y las luces."
+  },
+  "vuelta": {
+   "titulo": "Lo que pasa con cada pieza",
+   "intro": "El mapa de arriba es el orden en que lo escribes. Este es el orden en que corre, y en qué equipo.",
+   "carriles": {"plc": "PLC", "camara": "Cámara y encoder", "compu": "Computadora de visión"},
+   "pasos": [
+    ["plc", "Llega una pieza", "La fotocelda avisa. El PLC le pone número y pide su medida.", ["plc/celda.st"]],
+    ["compu", "Ve el pedido", "El programa lo estaba esperando y se prepara para recibir fotos.", ["planta.py", "enlace_plc.py"]],
+    ["camara", "Toma las fotos", "Una por cada pulso del encoder, sin pasar por la computadora ni por el PLC.", ["camara_real.py"]],
+    ["compu", "Encuentra la luz", "De cada foto se queda con la altura de la línea en cada columna.", ["pico.py"]],
+    ["compu", "Mide", "Pasa todo a milímetros y mide el cordón.", ["calibra.py", "mide.py"]],
+    ["compu", "Decide y contesta", "OK, NG o «sin medida», con el número de la pieza. Y lo deja escrito.", ["norma.py", "metricas.py"]],
+    ["plc", "La deja pasar o la aparta", "Solo un OK con su número la salva. Sin respuesta a tiempo, también la aparta.", ["plc/celda.st"]]
+   ]
+  }
+ }
+}

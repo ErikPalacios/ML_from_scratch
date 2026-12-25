@@ -98,3 +98,14 @@ Abre http://localhost:4173/vision/.
 **Las pruebas:** `node tools/prueba.mjs` (enlaces, archivos, que el código que se lee sea el de la solución, los .zip), `node tools/check.mjs --solo industrial` (las siete páginas en tres anchos) y `kits/vision-mundo/herramientas/prueba_kit.py <id>`.
 
 **Sin probar:** nada corrió con una cámara, un PLC ni una línea de verdad, ni en Windows. Nadie ha escuchado el video de `calibra.py` completo.
+
+## El mapa del proyecto: lo que quedó
+
+El dueño sentía los códigos revueltos y pidió verlos como un flujo, con las carpetas abajo. Quedó `/vision/laser-soldadura/`:
+
+- **El mapa.** Los 16 códigos numerados en el orden en que se escriben, en cuatro tramos (uno por estación). Lleno: lo usa la celda de verdad. Hueco: solo simula o ensaya. `sensor_sim.py` sale dos veces porque se retoma en Conectar.
+- **Las carpetas** del kit y lo que queda instalado en la computadora de la línea.
+- **Los equipos**: qué se programa (computadora y PLC), qué se configura y qué solo se conecta. Y el recorrido de una pieza por los tres equipos.
+- **En cada estación**, el mismo número en las pestañas, en cada función y en la lista «Los códigos, en orden». Las bases llevan su propia cuenta, del 1 al 3.
+
+El orden, los números y los pasos salen solos de `indice.json` y de las estaciones. `content/vision/mapas.json` solo lleva los textos. La construcción falla si un código no tiene texto, si «escribes» no va en el orden de los pasos o si las carpetas no son las del .zip. Para otro proyecto: agregarlo a `mapas.json` cuando ya tenga estaciones.
