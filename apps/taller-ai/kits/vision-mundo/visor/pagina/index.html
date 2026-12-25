@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El visor · tu programa mueve la escena</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0f22'/%3E%3Cpath d='M7 9h18M16 9v16' stroke='%23ff5b4d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="visor.css">
+</head>
+<body>
+<header class="cab">
+  <span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  <h1>El visor</h1>
+  <p class="estado" id="estado" role="status"><i></i><span>Conectando…</span></p>
+  <p class="cuenta" id="cuenta"></p>
+</header>
+<main class="hoja">
+  <section class="escena" id="escena" aria-label="La celda en 3D, movida por tu programa">
+    <div class="rotulo" id="rotulo" hidden><b></b><span></span></div>
+    <div class="leyenda" id="leyenda" hidden><i></i></div>
+    <div class="fallo" id="fallo" hidden></div>
+    <div class="espera" id="espera">
+      <h2>La celda espera a tu programa</h2>
+      <p>Deja esta página abierta. En otra terminal, corre tu programa con estas líneas:</p>
+      <pre><code>from visor import Visor
+
+v = Visor(paso=0.1)       <em># mm de banda por perfil</em>
+v.imagen(img)             <em># la foto del sensor</em>
+v.linea(filas)            <em># dónde viste la línea</em>
+v.perfil(y_mm, z_mm)      <em># el perfil en milímetros</em>
+v.veredicto("OK")         <em># o "NG", o "SIN MEDIDA"</em></code></pre>
+    </div>
+    <div class="mandos">
+      <div class="grupo" role="group" aria-label="Desde dónde miras">
+        <button data-vista="nube" aria-pressed="true">Nube</button><button data-vista="linea" aria-pressed="false">De cerca</button><button data-vista="celda" aria-pressed="false">Toda la celda</button><button data-vista="salida" aria-pressed="false">Empujador</button>
+      </div>
+      <label class="grupo altura">Altura <output id="altura-n">× 4</output><input id="altura" type="range" min="1" max="12" step="1" value="4"></label>
+    </div>
+  </section>
+  <aside class="lado">
+    <section class="panel"><h2>1 · Lo que ve la cámara</h2><p>En rojo, la luz del láser. En verde, tu línea.</p><canvas id="foto" class="c-foto"></canvas></section>
+    <section class="panel"><h2>2 · La lupa</h2><p>El cuadro amarillo, píxel por píxel. Cada punto es tuyo.</p><canvas id="lupa" class="c-lupa"></canvas></section>
+    <section class="panel"><h2>3 · El perfil, en milímetros</h2><p><b class="v">Tuyo</b><span class="con-real"> contra <b class="r">la pieza real</b>. <span id="separa"></span></span></p><canvas id="perfil" class="c-perfil"></canvas></section>
+    <section class="panel resultado" id="resultado"><h2>4 · Lo que decidiste</h2><div id="dice"><p>Todavía nada.</p></div><ol id="historia" aria-label="Las piezas anteriores"></ol></section>
+  </aside>
+</main>
+<footer class="pie con-real">La pieza real se conoce porque esto es una simulación. En la planta nadie te da esa línea: por eso existen la calibración y la pieza maestra.</footer>
+<script type="module" src="visor.js"></script>
+</body>
+</html>

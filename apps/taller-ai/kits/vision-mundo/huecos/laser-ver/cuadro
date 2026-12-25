@@ -1,0 +1,21 @@
+    def cuadro(self, z, rho, tapado):
+        """Dibuja la línea láser como la ve el sensor: una campana por columna, con moteado, tope y sombra."""
+        c, o, cols, y = self.c, self.o, np.arange(self.c["columnas"]), self.y
+        for _ in range(2):                                                  # lo alto se ve más grande: cada columna mira otro y
+            y = self.y * (1 - np.interp(y, self.y, z) * o.cos / o.distancia)
+        j = np.rint(y / o.px + (len(cols) - 1) / 2).astype(int).clip(0, len(cols) - 1)
+        z, rho, tapado = np.interp(y, self.y, z), rho[j], tapado[j]
+        # HUECO 1: `fila`, dónde cae la línea en cada columna, con decimales, y `centro`, la fila entera más cercana (int)
+        raise NotImplementedError("falta el hueco 1 de cuadro(): fila y centro")
+        img = self.fondo[self.rng.integers(16)].copy()
+        r = centro[None, :] + np.arange(-6, 7)[:, None]                     # 13 filas alrededor de la línea
+        # HUECO 2: `campana`, el brillo de esas 13 filas: 1 justo en `fila`, y cae como una gaussiana de ancho o.sigma
+        raise NotImplementedError("falta el hueco 2 de cuadro(): la campana")
+        # HUECO 3: `senal`, qué parte del pozo se llena: senal_ref con 100 µs y reflectancia 0.3; el doble de luz, el doble
+        raise NotImplementedError("falta el hueco 3 de cuadro(): la señal")
+        grano = self.rng.gamma(1 / 0.36, 0.36, r.shape)                     # moteado: contraste 0.6 en cada píxel
+        # HUECO 4: `dn`, los niveles: 255 por la señal, la campana y el grano, más lo que ya había en img
+        raise NotImplementedError("falta el hueco 4 de cuadro(): los niveles, dn")
+        ok = (r >= 0) & (r < c["filas"]) & ~tapado
+        img[r[ok], np.broadcast_to(cols, r.shape)[ok]] = dn[ok].clip(0, 255)
+        return img

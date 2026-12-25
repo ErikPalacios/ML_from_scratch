@@ -110,6 +110,21 @@ const concepto = (c, conId = true) => `<details class="d-k"${conId ? ` id="k-${c
 // Un colapsable cerrado dentro de un paso (los conceptos o los precálculos que se usan ahí) o en el arranque.
 const sub = (t, body) => `<details class="d-arreglo d-sub"><summary>${esc(t)} <i aria-hidden="true">↓</i></summary><div>${body}</div></details>`;
 
+// Una función que escribe la persona: su contrato a la vista, y cerradas las tres pistas y la de referencia.
+// Los textos vienen del kit (taller/funciones.json, con `código` entre acentos graves) y no traen HTML.
+const PISTA = ['la idea', 'los pasos', 'casi el código'];
+const conCodigo = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+function funcion(f) {
+  const lang = f.archivo.endsWith('.py') ? 'python' : 'text';
+  return `<div class="d-card d-funcion" id="fn-${f.id}"><span class="d-lbl">Escribe tú · pipeline/${esc(f.archivo)}</span><h3><code>${esc(f.firma)}</code></h3>
+        <p class="d-txt">${conCodigo(f.hace)}</p>
+        <dl>${[['Entra', f.entra], ['Sale', f.sale], ['Su prueba', f.prueba], ['Error típico', f.error]].map(([t, d]) => `<div><dt>${t}</dt><dd>${conCodigo(d)}</dd></div>`).join('')}</dl>
+        ${codigo(`uv run verificar.py ${f.id}`, 'terminal')}
+        ${f.pistas.map((p, i) => sub(`Pista ${i + 1}: ${PISTA[i]}`, `<p class="d-txt">${conCodigo(p)}</p>`)).join('\n        ')}
+        ${sub('Compara con la de referencia (cuando tu prueba ya pase)', codigo(f.referencia, `pipeline/${f.archivo}`, lang))}
+      </div>`;
+}
+
 // extra: las tarjetas que la página mete en el paso (conceptos y precálculos, cerradas) y los comandos del paso 0
 // que no son de arranque (van antes de los del paso).
 function paso(p, idx, abierto, extra = {}) {
@@ -120,7 +135,7 @@ function paso(p, idx, abierto, extra = {}) {
       ${chips(p.conceptos, idx)}
       <p class="d-txt">${p.explica}</p>
       ${cmds0.map((c) => comando(c) + '\n      ').join('')}${p.codigo.map((c) => codigo(c.code, c.path || c.lang) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '')).join('\n      ')}
-      ${p.comandos.map((c) => comando(c)).join('\n      ')}
+      ${(p.funciones || []).map((f) => funcion(f) + '\n      ').join('')}${p.comandos.map((c) => comando(c)).join('\n      ')}
       ${[listo(p.verifica, p.ojo),
     conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
     precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : '',
@@ -331,7 +346,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   <div class="d-rondas">
     <span></span><span class="d-eje">Construir</span><span class="d-eje">Romper</span>
     <span class="d-eje d-eje-v">Con ayuda</span>
-    ${ronda(1, 'Construir con ayuda', `Con el Guiado de abajo: construyen juntos los pasos 1 a ${e.guiado.at(-1).n}. Empieza aquí.`, e.prompt.guiado, ['#guiado', 'Ir al Guiado'])}
+    ${ronda(1, 'Construir con ayuda', e.escribe ? `Con el Guiado de abajo, pasos 1 a ${e.guiado.at(-1).n}: tú escribes cada función; Claude pregunta, da pistas y revisa. Empieza aquí.` : `Con el Guiado de abajo: construyen juntos los pasos 1 a ${e.guiado.at(-1).n}. Empieza aquí.`, e.prompt.guiado, ['#guiado', 'Ir al Guiado'])}
     ${ronda(3, 'Romper con ayuda', 'Una falla real; Claude te guía con preguntas.', e.prompt.romper_ayuda, ['#romper', 'Ir a Romper'])}
     <span class="d-eje d-eje-v">Solo</span>
     ${ronda(2, 'Construir solo', 'Rehaces todo desde el esqueleto, solo con los objetivos de Solo.', e.prompt.solo, ['#solo', 'Ir a Solo'])}
@@ -342,7 +357,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     guiado: `<section class="d-sec" id="guiado">
   ${titulo('Guiado', 'paso a paso')}
   <p class="d-p">¿Aún no levantas el ambiente? <a href="#arranque">Ve al arranque</a>.</p>
-  <p class="d-p">El código que ves es el de la solución de referencia, y cada salida es la que salió al correr el kit en una carpeta limpia.</p>
+  <p class="d-p">${e.escribe ? 'Aquí el código lo escribes tú. Cada función trae su contrato, su prueba y tres pistas cerradas, de menos a más. La de referencia también está, cerrada: ábrela para comparar cuando la tuya ya pase. Cada salida es la que salió al correr el kit en una carpeta limpia.' : 'El código que ves es el de la solución de referencia, y cada salida es la que salió al correr el kit en una carpeta limpia.'}</p>
   <p class="d-nota"><b>Precálculos. </b>${e.precalculos.intro} Cada uno está dentro del paso donde se usa.</p>
   <div class="d-pasos">
     ${e.guiado.slice(1).map((p, i) => { const r = reparto.get(p.id); return paso(p, idx, i === 0, { conceptos: r.conceptos.map((c) => k.get(c)), precalculos: r.precalculos.map((x) => precalc.get(x)), cmds0: r.delPaso0.map((j) => p0.comandos[j]) }); }).join('\n    ')}
@@ -900,6 +915,8 @@ ${bloqueT(LB, `rama-${r.id}`)}
   ${r.cambia ? `<div class="d-card d-cambia"><h3>Lo que cambia contra clasificación de imágenes</h3><ul>${r.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
   ${r.sin_equipo ? `<div class="d-rama-sin"><span class="d-lbl">Sin este equipo</span><p class="d-txt">${esc(r.sin_equipo.texto)}</p></div>` : ''}
   ${r.sin_gpu ? `<div class="d-rama-sin"><span class="d-lbl">Sin rentar GPU</span><div class="d-rama-ruta">${r.sin_gpu.estaciones.map((n) => `<b>${n}</b>`).join('<i aria-hidden="true">→</i>')}</div><p class="d-txt">${esc(r.sin_gpu.texto)}</p></div>` : ''}
+  ${r.proyectos ? `<div class="d-sub-t"><h3>${esc(r.proyectos.titulo)}</h3><p class="d-txt">${esc(r.proyectos.texto)}</p></div>
+  <div class="d-grid2">${r.proyectos.lista.map((y) => `<a class="d-card d-viene" href="${esc(y.url)}" target="_blank" rel="noopener"><span class="d-lbl">${esc(y.estado)}</span><h3>${esc(y.nombre)}</h3><p class="d-txt">${esc(y.texto)}</p><span class="d-ir">Verlo en 3D ↗</span></a>`).join('')}</div>` : ''}
   <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>
 </section>
 </div>

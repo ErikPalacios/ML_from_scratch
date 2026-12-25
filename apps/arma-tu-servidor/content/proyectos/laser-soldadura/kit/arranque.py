@@ -31,10 +31,10 @@ def revisar(h, bloque, m):
         return ["no se ve completo el bloque de 3 mm"]
     sobre = z[arriba] - np.polyval(np.polyfit(y[base], z[base], 1), y[arriba])
     escalon, ladeo = float(sobre.mean()), float(16 * np.polyfit(y[arriba], sobre, 1)[0])
-    if abs(escalon - 3.0) > 0.03 or abs(ladeo) > 0.03:
+    if not (abs(escalon - 3.0) <= 0.03 and abs(ladeo) <= 0.03):
         fallas.append(f"el bloque de 3 mm mide {escalon:.3f} y está ladeado {abs(ladeo) * 1000:.0f} µm")
     for k, bien in MAESTRA.items():
-        if abs(getattr(m, k) - bien) > DERIVA[k]:
+        if not abs(getattr(m, k) - bien) <= DERIVA[k]:                # escrito así, un nan también es falla
             fallas.append(f"{k} de la maestra: {getattr(m, k):.2f}, debe ser {bien:.2f}")
     return fallas
 # endregion

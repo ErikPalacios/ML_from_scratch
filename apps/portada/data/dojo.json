@@ -526,6 +526,63 @@
           "url": "https://dojo.trueml.app/agentes/topes/"
         }
       ]
+    },
+    {
+      "id": "vision-industrial",
+      "nombre": "Visión industrial",
+      "patron": "Visión en la línea",
+      "url": "https://dojo.trueml.app/vision-industrial/",
+      "total": 6,
+      "estaciones": [
+        {
+          "num": 1,
+          "id": "base-1",
+          "titulo": "La imagen es una tabla de números",
+          "etapa": "datos",
+          "url": null,
+          "sensei": "imagenes"
+        },
+        {
+          "num": 2,
+          "id": "base-2",
+          "titulo": "Un programa que no se cae",
+          "etapa": "api",
+          "url": null,
+          "sensei": "fallas-red"
+        },
+        {
+          "num": 3,
+          "id": "laser-ver",
+          "titulo": "El láser: ver",
+          "etapa": "datos",
+          "url": null,
+          "sensei": "imagenes"
+        },
+        {
+          "num": 4,
+          "id": "laser-decidir",
+          "titulo": "El láser: decidir",
+          "etapa": "modelo",
+          "url": null,
+          "sensei": "ruido"
+        },
+        {
+          "num": 5,
+          "id": "laser-conectar",
+          "titulo": "El láser: conectar",
+          "etapa": "api",
+          "url": null,
+          "sensei": "red"
+        },
+        {
+          "num": 6,
+          "id": "laser-planta",
+          "titulo": "El láser: a la planta",
+          "etapa": "monitoreo",
+          "url": null,
+          "sensei": "e12-monitoreo"
+        }
+      ]
     }
   ]
 }

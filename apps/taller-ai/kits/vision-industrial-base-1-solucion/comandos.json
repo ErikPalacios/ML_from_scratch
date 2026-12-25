@@ -1,0 +1,4 @@
+{
+ "vacio": [["correr.py"], ["correr.py", "foto"], ["correr.py", "foto", "--bloque"], ["correr.py", "foto", "--fotos", "16"], ["correr.py", "manos"], ["pista.py"], ["verificar.py", "mundo"]],
+ "resuelto": [["correr.py", "medidor"], ["verificar.py", "--paso", "4"], ["romper.py", "--help"]]
+}

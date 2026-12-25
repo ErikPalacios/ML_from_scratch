@@ -219,6 +219,159 @@
         {"num": 8, "id": "examen", "titulo": "El examen del agente", "sale": "60 escenarios con su estado final esperado (dev y prueba, cuatro subexámenes, cada «no hacer» con su gemelo), un oráculo que mira la tienda y la política aunque la tarea salga bien, pass^k con Wilson, un manifiesto con su huella y un gate con cero violaciones y no inferioridad pareada; y la medición con el 4B en 40 escenarios × k = 4: éxito 85.6 % (IC 95 % 71.7–93.3 %), pass^4 0.80, 8 violaciones en 160 corridas; el 1.7B no pasó el gate, y el examen mató 6 de 6 mutantes de la política (0 uno que solo lee la respuesta)", "etapa": "modelo", "donde": "mac"},
         {"num": 9, "id": "topes", "titulo": "Topes, costo y trazas", "sale": "los cinco topes en código (también el ciclo A-B-A-B), una fecha límite que cancela de verdad y la salida a una persona con ticket; el costo por conversación, las trazas GenAI y un registro sin texto, y tres alertas probadas con promtool. Con el 4B en el examen: US$0.0057 por conversación a precio del caso, 93 % de la entrada desde la caché, p95 del turno 10.7 s, y las tools al azar multiplican 8.8 veces lo que tarda leer el prompt", "etapa": "monitoreo", "donde": "mac"}
       ]
+    },
+    {
+      "id": "vision-industrial",
+      "nombre": "Visión industrial",
+      "entrenamiento": "Visión industrial",
+      "patron": "edge",
+      "patron_txt": "Visión en la línea",
+      "resumen": "Una cámara que revisa piezas en una fábrica no termina en el modelo: mide en milímetros, habla con la máquina y tiene que decir «no pude medir» cuando no pudo. Aquí programas ese sistema completo, función por función y desde un archivo vacío, hasta dejarlo como un servicio que arranca solo. Todo corre en tu compu, con cámara y piezas simuladas.",
+      "frase": "Programas tú, desde un archivo vacío, un láser que mide soldaduras: la imagen, las medidas, la norma, el PLC y el servicio de Linux. Cada función tiene su prueba y sus pistas, y Claude Code revisa sin darte la solución.",
+      "caso": {
+        "nombre": "El láser que mide soldaduras",
+        "resumen": "Una línea une dos placas por el canto con un cordón de soldadura. Al salir, una línea de luz recorre cada cordón y una cámara ve cómo se dobla. De ahí salen las medidas: qué tan alto quedó, si mordió la placa, si tiene poros. El programa las compara con la norma y le contesta al PLC, la computadora que mueve la máquina: pasa, no pasa o no pude medir. Si el programa se calla, la pieza se aparta sola."
+      },
+      "escala": "En la línea",
+      "escala_dojo": "En tu compu",
+      "plan": "docs/plan-dojo-vision-industrial.md",
+      "cifras": [
+        [
+          "300 mm",
+          "mide cada cordón"
+        ],
+        [
+          "3,000",
+          "fotos por pieza, una cada 0.1 mm"
+        ],
+        [
+          "0.082 mm",
+          "de altura vale cada fila de la foto"
+        ],
+        [
+          "0.5 mm",
+          "de mordida es lo más que se acepta"
+        ],
+        [
+          "1 s",
+          "sin latido y el PLC detiene la banda"
+        ]
+      ],
+      "construyes": [
+        "un medidor en milímetros",
+        "un ciclo que no se cae",
+        "el pico de la línea",
+        "la calibración con un peine",
+        "las medidas contra la norma",
+        "el diálogo con el PLC",
+        "la revisión al arrancar",
+        "un servicio de Linux"
+      ],
+      "cambia": [
+        "El código lo escribes tú, desde una función vacía. Cada una trae su prueba y tres pistas; Claude Code pregunta y revisa.",
+        "Casi nada es aprendizaje: es óptica, geometría y una norma. Una red no hace falta para medir un cordón.",
+        "La respuesta no es una probabilidad. Es una medida en milímetros con su error, o un «no pude medir».",
+        "Quien manda es la máquina: si tu programa se tarda o se calla, el PLC aparta la pieza sin esperarlo."
+      ],
+      "compara": {
+        "construyes": "El programa completo de una estación de medición: de la foto a la orden que recibe la máquina.",
+        "entrena": "Nada en el primer proyecto: se calibra y se mide. Otros proyectos de la rama sí entrenan.",
+        "dificil": "Medir en milímetros, saber cuándo no pudiste y hablar con una máquina que no espera.",
+        "request": "Una pieza completa: 3,000 fotos en 3 s, y la respuesta antes de que el PLC se canse de esperar.",
+        "gate": "Las pruebas de cada función, la repetibilidad del medidor (R&R) y la revisión de cada arranque.",
+        "corre": "Tu compu, con sensor y PLC simulados. El PLC de software y el servicio de Linux piden Docker, y son opcionales."
+      },
+      "proyectos": {
+        "titulo": "Los otros cinco proyectos",
+        "texto": "El láser es el primero. Después de él siguen cinco sistemas más, con el mismo ritmo: ver, decidir, conectar y a la planta. Todavía no tienen estaciones, pero ya puedes verlos en 3D y leer su código en Arma tu servidor.",
+        "lista": [
+          {
+            "nombre": "Botellas a toda velocidad",
+            "estado": "En el plan",
+            "texto": "Un destello congela cada botella en movimiento y un golpe de aire saca solo a la que salió mal.",
+            "url": "https://armaservidor.trueml.app/proyectos/botellas/"
+          },
+          {
+            "nombre": "Lámina de acero, línea por línea",
+            "estado": "En el plan",
+            "texto": "Una cámara que ve un renglón a la vez arma la imagen de un rollo de acero y dice qué rodillo lo raya.",
+            "url": "https://armaservidor.trueml.app/proyectos/lamina-acero/"
+          },
+          {
+            "nombre": "La cámara que ve vibrar un motor",
+            "estado": "En el plan",
+            "texto": "Una cámara que solo avisa de los cambios mide una vibración sin tocar el motor.",
+            "url": "https://armaservidor.trueml.app/proyectos/motor-vibra/"
+          },
+          {
+            "nombre": "Cuatro cámaras, un patio en 3D",
+            "estado": "En el plan",
+            "texto": "Cuatro cámaras siguen a montacargas y personas, y avisan antes de que se encuentren.",
+            "url": "https://armaservidor.trueml.app/proyectos/patio-montacargas/"
+          },
+          {
+            "nombre": "El robot que saca piezas del cajón",
+            "estado": "En el plan",
+            "texto": "Una cámara 3D encuentra pernos revueltos y el brazo toma el que sí se deja agarrar.",
+            "url": "https://armaservidor.trueml.app/proyectos/bin-picking/"
+          }
+        ]
+      },
+      "teoria": {
+        "nombre": "Sensei",
+        "url": "https://sensei.trueml.app/imagenes/",
+        "texto": "La base de esta rama es la lección «imágenes» de Sensei, la app de teoría de TrueML. La óptica, la norma y el PLC se explican desde cero dentro de cada estación, en el paso donde se usan."
+      },
+      "estaciones": [
+        {
+          "num": 1,
+          "id": "base-1",
+          "titulo": "La imagen es una tabla de números",
+          "sale": "un medidor de anchos con numpy, sin OpenCV: lee la foto, revisa la luz y el borrón, encuentra las orillas entre dos píxeles y da el ancho en milímetros, con su error medido",
+          "etapa": "datos",
+          "donde": "mac"
+        },
+        {
+          "num": 2,
+          "id": "base-2",
+          "titulo": "Un programa que no se cae",
+          "sale": "un ciclo que mide, le contesta por red a un PLC simulado y le avisa que sigue vivo; cuando la cámara se calla o la red se corta dice «no pude medir», y vuelve solo",
+          "etapa": "api",
+          "donde": "mac"
+        },
+        {
+          "num": 3,
+          "id": "laser-ver",
+          "titulo": "El láser: ver",
+          "sale": "las cuentas de la óptica, un sensor simulado con sus sombras y su grano, y el pico de la línea de luz encontrado con fracciones de píxel",
+          "etapa": "datos",
+          "donde": "mac"
+        },
+        {
+          "num": 4,
+          "id": "laser-decidir",
+          "titulo": "El láser: decidir",
+          "sale": "la calibración con un peine de metal, las medidas del cordón en milímetros y el veredicto contra la norma: pasa, no pasa o no pude medir",
+          "etapa": "modelo",
+          "donde": "mac"
+        },
+        {
+          "num": 5,
+          "id": "laser-conectar",
+          "titulo": "El láser: conectar",
+          "sale": "el disparo por avance de la banda, el diálogo con el PLC y dos partes del programa del PLC, escritas por ti en su propio lenguaje",
+          "etapa": "api",
+          "donde": "mac"
+        },
+        {
+          "num": 6,
+          "id": "laser-planta",
+          "titulo": "El láser: a la planta",
+          "sale": "la revisión de cada arranque, la repetibilidad del medidor (R&R), la vigilancia del vidrio sucio y un servicio de Linux que arranca solo y regresa a la versión anterior",
+          "etapa": "monitoreo",
+          "donde": "mac"
+        }
+      ]
     }
   ]
 }

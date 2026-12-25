@@ -2,11 +2,12 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy>=2.0", "scipy>=1.14", "pymodbus==3.17.0", "harvesters"]
 # ///
-"""Lo que arranca el servicio en la computadora de la línea. El ciclo se probó con el sensor y el PLC simulados; la
-cámara de verdad, no."""
+"""Lo que arranca el servicio en la computadora de la línea. Corrió como servicio en un Linux de Docker, con el sensor
+simulado y un PLC de software; con la cámara de verdad, no."""
 import json
 import logging
 import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -69,6 +70,14 @@ def calibracion(cam, datos):
 # endregion
 
 
+# region detener
+def detener(*_):
+    """systemd pide que el programa termine (SIGTERM). Salir así pasa por el `finally`, y el PLC se entera al momento."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)                      # el aviso llega dos veces: de systemd y de uv
+    raise SystemExit(143)
+# endregion
+
+
 if __name__ == "__main__":
     from camara_real import CamaraReal
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -81,6 +90,7 @@ if __name__ == "__main__":
     h = np.array(json.loads((datos / "calibracion.json").read_text())["h"])
     if "--revisar" in sys.argv:
         raise SystemExit(revision(cam, h, paso, datos))
+    signal.signal(signal.SIGTERM, detener)
     plc = Enlace(cfg["plc"]["host"], cfg["plc"]["puerto"])
     perfiles = round((cfg["pieza"]["largo"] + 70) / paso)              # la pieza, más lo que hay de la fotocelda al láser
     try:

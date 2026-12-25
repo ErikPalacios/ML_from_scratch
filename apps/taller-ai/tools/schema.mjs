@@ -47,6 +47,8 @@ export const obj = (fields) => (v, p) => {
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const id = str({ re: ID });
+// el nombre de un check de verificar.py: un id, o el nombre de la función que escribe la persona (leer_pgm)
+const check = str({ re: /^[a-z0-9]+([-_][a-z0-9]+)*$/ });
 const txt = str();
 const corto = str({ max: 220 });
 
@@ -110,7 +112,7 @@ export const estacion = obj({
     requisitos: arr(txt, { min: 1 }),
     sustituciones: arr(obj({ nube: txt, local: txt, diferencia: txt }), { min: 1 }),
     'arranque?': txt,                              // los comandos para levantar el kit recién descomprimido
-    'python?': oneOf('python', 'python3', '.venv/bin/python'),   // cómo se llama Python en el kit: python con venv activado, python3 sin venv, .venv/bin/python con un venv del kit sin activar
+    'python?': oneOf('python', 'python3', '.venv/bin/python', 'uv run'),   // cómo se llama Python en el kit: python con venv activado, python3 sin venv, .venv/bin/python con un venv del kit sin activar, uv run si cada script dice sus librerías
   }),
   guiado: arr(obj({
     n: int(0, 30),
@@ -120,6 +122,7 @@ export const estacion = obj({
     conceptos: arr(id, { min: 1 }),
     explica: txt,                                   // la explicación rápida del paso, en el momento en que se usa
     codigo: arr(codigo),
+    'funciones?': arr(check, { min: 1 }),              // las que escribe la persona en este paso: su contrato, sus pistas y su referencia salen del kit (tools/funciones.mjs)
     comandos: arr(comando),
     verifica: txt,                                  // cómo sabes que el paso quedó (lo mismo que revisa verificar.py)
     'ojo?': txt,                                    // la trampa típica de este paso
@@ -132,7 +135,7 @@ export const estacion = obj({
   }), { min: 4 }),
   solo: obj({
     reglas: arr(txt, { min: 1 }),
-    objetivos: arr(obj({ n: int(1, 30), objetivo: txt, check: id, 'pista?': txt }), { min: 4 }),
+    objetivos: arr(obj({ n: int(1, 30), objetivo: txt, check, 'pista?': txt }), { min: 4 }),
   }),
   fallas: arr(obj({
     id,

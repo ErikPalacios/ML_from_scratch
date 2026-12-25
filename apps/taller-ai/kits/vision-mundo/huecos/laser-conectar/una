@@ -1,0 +1,28 @@
+    def una(self, pieza, cuadros, perdidos=lambda: 0):
+        """Una pieza de principio a fin. Pase lo que pase regresa un resultado, y si algo truena no es un OK."""
+        self.plc.escribir(ESTADO, MIDIENDO)
+        m, resultado, causas, brillos, antes = Medida(), "SIN MEDIDA", [], [], perdidos()
+        try:
+            # HUECO 1: recorre `cuadros`. De cada foto guarda en `filas` la fila de pico.extraer(); cada 200 fotos agrega a
+            #          `brillos` la mediana del brillo; y late si ya pasaron más de 0.2 s desde el último latido
+            raise NotImplementedError("falta el hueco 1 de Inspector.una(): las fotos")
+            fin = time.perf_counter()
+            # HUECO 2: mide con latiendo(…), para no callarte mientras calculas. medir(tabla de filas, self.h, self.paso)
+            #          regresa (Medida, sobre): quédate con la Medida en `m`. El tope es self.tope
+            raise NotImplementedError("falta el hueco 2 de Inspector.una(): medir sin callarse")
+            # HUECO 3: decide con decidir() y deja `resultado` y `causas`. Los disparos perdidos de ESTA pieza son perdidos() - antes
+            raise NotImplementedError("falta el hueco 3 de Inspector.una(): decidir")
+            self.demora = time.perf_counter() - fin
+            self.met.pon("calculo_segundos", self.demora)
+        except NotImplementedError:                     # deja este renglón: así verificar.py te dice qué hueco falta
+            raise
+        except Exception as e:                          # un error del programa también es «sin medida», y queda escrito
+            m, causas = Medida(), [f"error: {type(e).__name__}: {e}"]
+        entregada = False
+        try:
+            self.plc.latir()
+            self.plc.entregar(pieza, resultado, m)
+            entregada = True
+        finally:                                        # si la red se cayó aquí, la pieza queda escrita de todos modos
+            self.anotar(pieza, resultado, causas, m, perdidos() - antes, brillos, entregada)
+        return resultado, causas, m

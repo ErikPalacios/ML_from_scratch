@@ -46,8 +46,9 @@ class Optica:
 
 def perfiles_max(cfg, filas=None):
     """Perfiles por segundo: manda lo más lento entre leer las filas y exponer."""
-    lee = cfg["lectura"]["fijo_us"] + cfg["lectura"]["fila_us"] * (filas or cfg["optica"]["filas"])
-    return 1e6 / max(lee, cfg["optica"]["exposicion"] + 20)
+    t = cfg["lectura"]
+    lee = t["fijo_us"] + t["fila_us"] * (filas or cfg["optica"]["filas"])
+    return 1e6 / max(lee, cfg["optica"]["exposicion"] + t["muerto_us"])
 
 
 def ficha(cfg):

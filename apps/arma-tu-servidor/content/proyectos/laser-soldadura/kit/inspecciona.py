@@ -7,6 +7,9 @@
     uv run inspecciona.py
 """
 import json
+import math
+import queue
+import threading
 import time
 from pathlib import Path
 
@@ -22,13 +25,38 @@ from mide import Medida, medir
 from norma import decidir
 
 DATOS = AQUI / "datos_generados"
+QUEDAN = 180.0          # mm de banda entre la última foto (370) y el plazo del PLC (550)
+
+
+# region latido
+def latiendo(trabajo, latir, tope):
+    """Hace `trabajo()` en otro hilo y late mientras espera: la cuenta puede tardar más de lo que el PLC aguanta sin latido.
+    Si pasa de `tope` segundos ya no sirve la respuesta, y truena."""
+    sale, inicio = queue.SimpleQueue(), time.monotonic()
+
+    def corre():
+        try:
+            sale.put((trabajo(), None))
+        except BaseException as e:
+            sale.put((None, e))
+    threading.Thread(target=corre, daemon=True).start()     # daemon: si se traba, no impide que el programa termine
+    while sale.empty():
+        if time.monotonic() - inicio > tope:
+            raise TimeoutError(f"la cuenta pasó de {tope:.1f} s")
+        latir()
+        time.sleep(0.05)
+    listo, error = sale.get()
+    if error:
+        raise error
+    return listo
+# endregion
 
 
 # region inspeccionar
 class Inspector:
     def __init__(self, cfg, h, plc, datos: Path = DATOS):
         self.cfg, self.h, self.plc, self.met = cfg, np.asarray(h), plc, Metricas(datos)
-        self.paso = cfg["banda"]["pulso"]
+        self.paso, self.tope = cfg["banda"]["pulso"], QUEDAN / cfg["banda"]["velocidad"]
         plc.escribir(ESTADO, LISTA)
 
     def una(self, pieza, cuadros, perdidos=lambda: 0):
@@ -45,41 +73,48 @@ class Inspector:
                 if time.monotonic() - latido > 0.2:     # el latido sale del mismo ciclo que mide: si éste se traba, se nota
                     self.plc.latir()
                     latido = time.monotonic()
-            self.plc.latir()
             fin = time.perf_counter()
-            m, _ = medir(np.array(filas), self.h, self.paso)
+            m, _ = latiendo(lambda: medir(np.array(filas), self.h, self.paso), self.plc.latir, self.tope)
             resultado, causas = decidir(m, self.cfg, perdidos() - antes)
             self.demora = time.perf_counter() - fin
             self.met.pon("calculo_segundos", self.demora)
         except Exception as e:                          # un error del programa también es «sin medida», y queda escrito
-            causas = [f"error: {type(e).__name__}: {e}"]
-        self.plc.latir()
-        self.plc.entregar(pieza, resultado, m)
+            m, causas = Medida(), [f"error: {type(e).__name__}: {e}"]
+        entregada = False
+        try:
+            self.plc.latir()
+            self.plc.entregar(pieza, resultado, m)
+            entregada = True
+        finally:                                        # si la red se cayó aquí, la pieza queda escrita de todos modos
+            self.anotar(pieza, resultado, causas, m, perdidos() - antes, brillos, entregada)
+        return resultado, causas, m
+
+    def anotar(self, pieza, resultado, causas, m, faltaron, brillos, entregada):
         self.met.suma("piezas_total", resultado=resultado)
-        self.met.suma("disparos_perdidos_total", perdidos() - antes)
+        self.met.suma("disparos_perdidos_total", faltaron)
         self.met.pon("puntos_invalidos", m.invalidos)
         self.met.pon("largo_mm", m.largo)
         self.met.pon("brillo_mediano", float(np.median(brillos)) if brillos else 0)
-        self.met.guardar({"pieza": pieza, "resultado": resultado, "causas": causas, **{k: round(v, 3) for k, v in vars(m).items()}})
-        return resultado, causas, m
+        self.met.guardar({"pieza": pieza, "resultado": resultado, "causas": causas, "entregada": entregada,
+                          **{k: round(v, 3) if math.isfinite(v) else None for k, v in vars(m).items()}})      # en JSON no existe nan
 # endregion
 
 
 def demo():
-    import shutil
-
     from pieza import LOTE, Pieza
     from plc_sim import PlcSim
     from sensor_sim import CamaraSim
-    shutil.rmtree(DATOS, ignore_errors=True)
     cfg = leer_config()
     cam = CamaraSim(cfg, semilla=11)
     h = calibrar(cam)[0]
-    DATOS.mkdir()
+    DATOS.mkdir(exist_ok=True)
+    for viejo in ("piezas.jsonl", "soldadura.prom"):        # solo lo suyo: en esa carpeta puede haber otras cosas
+        (DATOS / viejo).unlink(missing_ok=True)
     CALIBRACION.write_text(json.dumps({"h": h.tolist()}))
     plc = PlcSim(espera_max=60)     # en la línea el plazo son 550 mm de banda; dibujar las fotos simuladas tarda más
     enlace = Enlace("127.0.0.1", plc.puerto)
     ins = Inspector(cfg, h, enlace)
+    ins.tope = plc.espera_max       # aquí no hay banda que se acabe
     demora = []
     lote = [(p, None) for p in LOTE] + [(Pieza("buena, banda a 150 mm/s", semilla=6), lambda s: 150.0)]
     print(f"{'':3}{'pieza':<26}{'alto':>6}{'ancho':>7}{'socav.':>8}{'poro':>6}{'falta':>7}{'largo':>8}   resultado")
