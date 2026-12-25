@@ -1,0 +1,19 @@
+<svg viewBox="0 0 360 182" aria-hidden="true">
+<rect x="24" y="70" width="156" height="44" style="fill:var(--tm-ok);fill-opacity:1"/>
+<rect x="180" y="70" width="52" height="44" style="fill:var(--tm-dojo);fill-opacity:0.35"/>
+<rect x="232" y="70" width="112" height="44" style="fill:var(--tm-warn);fill-opacity:0.3"/>
+<path class="eje"  d="M24 114L344 114"/>
+<path class="eje"  d="M180 60L180 122"/>
+<path class="eje"  d="M232 60L232 122"/>
+<text x="102" y="97" text-anchor="middle" class="f">pasa</text>
+<text x="284" y="97" text-anchor="middle" class="f">no pasa</text>
+<text x="180" y="138" text-anchor="middle" class="n">0.45</text>
+<text x="232" y="138" text-anchor="middle" class="n">0.50</text>
+<text x="234" y="50" class="q">la norma</text>
+<text x="178" y="50" text-anchor="end" class="q">menos la guarda</text>
+<circle class="pb" cx="200.8" cy="92.0" r="6"/>
+<path class="b l"  d="M148.8 166L252.8 166"/>
+<circle class="pb" cx="200.8" cy="166.0" r="5"/>
+<text x="262.8" y="170" class="n">0.42 a 0.52</text>
+<text x="140.8" y="170" text-anchor="end" class="q">midió 0.47: puede ser</text>
+</svg>

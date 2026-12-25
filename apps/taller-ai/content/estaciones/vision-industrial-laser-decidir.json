@@ -1,0 +1,1250 @@
+{
+ "id": "laser-decidir",
+ "patron": "edge",
+ "rama": "vision-industrial",
+ "etapa": "modelo",
+ "num": 4,
+ "titulo": "El láser: decidir",
+ "nav": "El láser: decidir",
+ "pregunta": "¿Cómo pasa una línea de luz a un «pasa», «no pasa» o «no pude medir»? Escribes diez funciones, desde una función vacía: la calibración con un peine, las medidas del cordón y la comparación con la norma.",
+ "version": "2026-12-25",
+ "mapa": {
+  "resumen": "En la estación anterior tu código encontró la línea del láser. Aquí la conviertes en una decisión. Primero le enseñas a la cámara cuánto es un milímetro, con un <b>peine</b> de medidas conocidas. Luego armas la pieza en 3D, la mides, y comparas contra la norma <b>ISO 5817</b>. Y escribes lo que a muchos sistemas les falta: el <b>«no pude medir»</b>. Al romper vas a ver una cámara golpeada que no cambia ningún veredicto; solo se nota si miras la escena en 3D o si mides algo conocido. <b>La cámara, el láser y las piezas son simulados</b>. Nada se ha probado con una cámara, un PLC ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
+  "entra": [
+   "la fila de la línea en cada columna, con sus <code>nan</code>: lo que hace tu <code>pico.py</code>",
+   "fotos de un peine con dientes de 8 mm de ancho y 4 de alto, a tres alturas",
+   "el plano de la pieza: 6 mm de placa, nivel C de ISO 5817"
+  ],
+  "sale": [
+   "una matriz de 3 × 3 que pasa de píxeles a milímetros, guardada en un archivo",
+   "largo, alto, ancho, socavado y poro del cordón, en mm",
+   "<code>OK</code>, <code>NG</code> o <code>SIN MEDIDA</code>, con sus causas escritas para que alguien las entienda"
+  ],
+  "escala": [
+   {
+    "que": "La pieza",
+    "ref": "300 mm: 3,000 perfiles",
+    "taller": "60 mm: 600 perfiles, para no tardar"
+   },
+   {
+    "que": "El bloque de 3 mm",
+    "ref": "con la pura fórmula: 3.02 hacia arriba y 2.98 hacia abajo",
+    "taller": "con tu calibración: 3.000 los dos"
+   },
+   {
+    "que": "El peine",
+    "ref": "uno de metal, rectificado (acabado con piedra para que mida exacto), que alguien tiene que mandar hacer",
+    "taller": "simulado y perfecto: 33 esquinas"
+   },
+   {
+    "que": "La norma",
+    "ref": "ISO 5817 completa, con muchos más defectos",
+    "taller": "tres límites: alto, socavado y poro. También se aparta donde falta soldadura"
+   },
+   {
+    "que": "El error del medidor",
+    "ref": "se mide con un estudio de repetibilidad",
+    "taller": "0.05 mm: supuesto. Se mide en la estación «a la planta»"
+   }
+  ]
+ },
+ "precalculos": {
+  "intro": "Diez cuentas cortas para hacer a mano antes de programar. Con ellas ya puedes discutir si una pieza pasa o no, y por qué.",
+  "cuentas": [
+   {
+    "id": "sin-calibrar",
+    "pregunta": "Tu fórmula dice que un bloque de 3 mm mide 3.02. ¿Se arregla multiplicando todo por un número?",
+    "formula": "lo que es ÷ lo que midió",
+    "ref": {
+     "cuenta": "hacia abajo midió 2.98: 3 ÷ 2.98",
+     "valor": "1.007: hay que subirlo"
+    },
+    "taller": {
+     "cuenta": "hacia arriba midió 3.02: 3 ÷ 3.02",
+     "valor": "0.993: hay que bajarlo"
+    },
+    "decide": "No existe un solo número que arregle los dos. Hace falta una cuenta que cambie según el lugar.",
+    "conceptos": [
+     "calibracion"
+    ],
+    "confirma": "El paso 0: son los renglones de <code>patron</code>."
+   },
+   {
+    "id": "matriz",
+    "pregunta": "La matriz es [2 0 1], [0 3 −2], [0.5 0 1]. ¿A dónde lleva la columna 2, fila 4?",
+    "formula": "cada renglón es a × columna + b × fila + c; luego se divide entre el tercero",
+    "ref": {
+     "cuenta": "sin dividir: (5, 10)",
+     "valor": "el doble de lo que es"
+    },
+    "taller": {
+     "cuenta": "2×2 + 0×4 + 1 = 5; 0×2 + 3×4 − 2 = 10; 0.5×2 + 0×4 + 1 = 2; se divide",
+     "valor": "(2.5, 5)"
+    },
+    "decide": "Si te salió (5, 10), te faltó dividir entre el tercer renglón.",
+    "conceptos": [
+     "homografia",
+     "homogeneas"
+    ],
+    "confirma": "El paso 1: la prueba usa esta misma matriz."
+   },
+   {
+    "id": "ecuaciones",
+    "pregunta": "En el paso que sigue vas a usar un peine: una regla con picos. Se ve tres veces y cada vez da 11 esquinas. ¿Cuántas ecuaciones tienes?",
+    "formula": "esquinas × 2, porque cada una da su y y su z",
+    "ref": {
+     "cuenta": "lo mínimo: 4 puntos × 2",
+     "valor": "8, justo las que hacen falta"
+    },
+    "taller": {
+     "cuenta": "11 × 3 = 33 esquinas; 33 × 2",
+     "valor": "66 ecuaciones para 8 incógnitas"
+    },
+    "decide": "Las que sobran no estorban: promedian el temblor de cada punto. Son 8 incógnitas y no 9 porque la matriz entera se puede multiplicar por lo que sea sin que cambie nada.",
+    "conceptos": [
+     "minimos",
+     "svd"
+    ],
+    "confirma": "El paso 3: <code>calibra</code> dice cuántas esquinas usó."
+   },
+   {
+    "id": "cruzan",
+    "pregunta": "Un costado va por la recta 2x + 1 y el otro por −x + 10. ¿Dónde está la esquina?",
+    "formula": "m1·x + b1 = m2·x + b2; despeja x",
+    "ref": {
+     "cuenta": "con −x + 7: 3x = 6",
+     "valor": "x = 2, altura 5"
+    },
+    "taller": {
+     "cuenta": "2x + 1 = −x + 10; 3x = 9; 2 × 3 + 1",
+     "valor": "x = 3, altura 7"
+    },
+    "decide": "Dos rectas dan la esquina aunque nadie haya visto la punta.",
+    "conceptos": [
+     "cruce"
+    ],
+    "confirma": "El paso 3: es el hueco 2 de <code>vertices</code>."
+   },
+   {
+    "id": "hoyo",
+    "pregunta": "Faltan 20 columnas seguidas. ¿Cuántos milímetros son, y cuántos lugares de la malla quedan vacíos?",
+    "formula": "columnas × lo que ve un píxel; luego ÷ 0.05",
+    "ref": {
+     "cuenta": "faltan 2 columnas: 0.09 mm",
+     "valor": "ninguno: todos tienen un punto a menos de 0.075"
+    },
+    "taller": {
+     "cuenta": "20 × 0.0472 = 0.94 mm; 0.94 ÷ 0.05 = 19, menos los de la orilla, que tienen un punto cerca",
+     "valor": "unos 17 lugares en nan"
+    },
+    "decide": "Se deja vacío lo que está a más de 0.075 mm del punto más cercano: un lugar y medio de la malla.",
+    "conceptos": [
+     "malla",
+     "hueco"
+    ],
+    "confirma": "El paso 4: la prueba tapa 20 columnas."
+   },
+   {
+    "id": "doblez",
+    "pregunta": "El calor dobló una placa 0.5°. ¿Cuánto sube a 10 mm del centro?",
+    "formula": "distancia × tangente del ángulo",
+    "ref": {
+     "cuenta": "a 27 mm: 27 × 0.00873",
+     "valor": "0.236 mm"
+    },
+    "taller": {
+     "cuenta": "10 × tan 0.5° = 10 × 0.0087",
+     "valor": "0.087 mm"
+    },
+    "decide": "Es casi el doble de los 0.05 mm de la guarda. Si no enderezas, le echas la culpa al cordón.",
+    "conceptos": [
+     "robusto"
+    ],
+    "confirma": "El paso 5: la prueba trae placas de 0.5° y de 0.2°."
+   },
+   {
+    "id": "prolonga",
+    "pregunta": "El cordón pasa por 0.30 mm de alto a los 4.47 mm del centro, y por 0.15 a los 4.74. ¿Dónde llega a 0?",
+    "formula": "de 0.30 a 0.15 hay un paso; da otro igual",
+    "ref": {
+     "cuenta": "con 4.40 y 4.70",
+     "valor": "5.00"
+    },
+    "taller": {
+     "cuenta": "el paso mide 0.27; 4.74 + 0.27",
+     "valor": "5.01 mm"
+    },
+    "decide": "El cordón de verdad acaba en 5.00: el error es de una centésima.",
+    "conceptos": [
+     "orilla"
+    ],
+    "confirma": "El paso 5: es la prueba de <code>orillas</code>."
+   },
+   {
+    "id": "uno-por-ciento",
+    "pregunta": "Una pieza de 60 mm da 590 perfiles útiles. ¿Cuántos ignora el percentil 99?",
+    "formula": "perfiles × 0.01",
+    "ref": {
+     "cuenta": "una de 300 mm: 2,990 × 0.01",
+     "valor": "30 perfiles"
+    },
+    "taller": {
+     "cuenta": "590 × 0.01",
+     "valor": "unos 6 perfiles"
+    },
+    "decide": "Un perfil falso no mueve el alto. Pero el margen es corto: antes del percentil se promedian cuadros de 5 × 5 puntos, así que cada perfil falso ensucia 5. Con dos separados ya son 10, y el alto sube. Y lo que ignora un punto falso también ignora un defecto corto: por eso los poros y el socavado se miden de otra manera.",
+    "conceptos": [
+     "percentil"
+    ],
+    "confirma": "El paso 7: la prueba mete un punto falso de 3 mm."
+   },
+   {
+    "id": "limites",
+    "pregunta": "Nivel C, placa de 6 mm, cordón de 10 mm de ancho. ¿Los tres límites?",
+    "formula": "alto: 1 + 0.15 × ancho, máximo 7 · socavado: 0.1 × espesor, máximo 0.5 · poro: 0.2 × espesor, máximo 2",
+    "ref": {
+     "cuenta": "placa de 20 mm: 0.1 × 20 = 2, y manda el tope",
+     "valor": "socavado 0.5, igual que con 6"
+    },
+    "taller": {
+     "cuenta": "1 + 1.5; 0.1 × 6 = 0.6 y manda el tope; 0.2 × 6",
+     "valor": "2.5, 0.5 y 1.2 mm"
+    },
+    "decide": "El socavado ya está en su tope desde los 5 mm de placa. Recuérdalo cuando algo se rompa.",
+    "conceptos": [
+     "norma",
+     "sobremonta",
+     "socavado"
+    ],
+    "confirma": "El paso 8: es la prueba de <code>limites</code>."
+   },
+   {
+    "id": "con-guarda",
+    "pregunta": "Un socavado mide 0.47 y el límite es 0.50. Tu medidor se puede equivocar 0.05. ¿Pasa?",
+    "formula": "límite − guarda",
+    "ref": {
+     "cuenta": "uno de 0.44 contra 0.45",
+     "valor": "pasa"
+    },
+    "taller": {
+     "cuenta": "0.50 − 0.05 = 0.45; 0.47 es más",
+     "valor": "no pasa"
+    },
+    "decide": "El de verdad puede estar en cualquier lugar entre 0.42 y 0.52, y no hay forma de saberlo con este medidor.",
+    "conceptos": [
+     "guarda"
+    ],
+    "confirma": "El paso 8 y la segunda pieza del lote."
+   }
+  ]
+ },
+ "conceptos": [
+  {
+   "id": "calibracion",
+   "termino": "Calibración",
+   "en": "Calibration",
+   "def": "Medir algo de tamaño conocido para saber cómo convertir lo que ve la cámara en milímetros. El resultado se guarda y se usa con todas las piezas.",
+   "analogia": "Poner una pesa de un kilo en la báscula de la tienda antes de empezar a vender.",
+   "importa": "Con ella ya no dependes de que el ángulo, el lente y el soporte estén justo como dice el dibujo.",
+   "trampa": "Creer que se hace una vez en la vida. Vale mientras nadie mueva la cámara."
+  },
+  {
+   "id": "homografia",
+   "termino": "Homografía",
+   "en": "Homography",
+   "def": "Una tabla de 3 × 3 que lleva cualquier punto de un plano a su lugar en la foto de ese plano, o al revés, con todo y perspectiva.",
+   "analogia": "La foto de un pizarrón tomada de lado: con cuatro esquinas puedes enderezarla completa.",
+   "importa": "El láser pinta en un plano. Por eso una sola tabla de nueve números basta para toda la medida.",
+   "trampa": "Usarla para puntos que no están en ese plano. Fuera de la hoja de luz no vale."
+  },
+  {
+   "id": "homogeneas",
+   "termino": "Coordenadas homogéneas",
+   "en": "Homogeneous coordinates",
+   "def": "Escribir un punto con un 1 al final, (columna, fila, 1), y al terminar dividir entre el tercer número que salga.",
+   "analogia": "El 1 es un lugar extra en la mesa: ahí se sienta la cuenta de la distancia.",
+   "importa": "Ese tercer número cambia con la distancia a la cámara. Dividir entre él es lo que quita la perspectiva.",
+   "trampa": "Olvidar la división. No truena: solo mide mal, y peor lejos del centro."
+  },
+  {
+   "id": "minimos",
+   "termino": "Mínimos cuadrados",
+   "en": "Least squares",
+   "def": "Cuando hay más datos que incógnitas y ninguno es perfecto, elevar cada error al cuadrado, sumarlos, y escoger los números que dan la suma más chica.",
+   "analogia": "Pasar una regla por una nube de puntos: no toca ninguno, pero le queda cerca a todos.",
+   "importa": "Con 33 puntos, el temblor de uno casi no se nota.",
+   "trampa": "Darle un dato muy malo. Lo eleva al cuadrado y le hace mucho caso."
+  },
+  {
+   "id": "svd",
+   "termino": "Descomposición en valores singulares",
+   "en": "Singular value decomposition (SVD)",
+   "def": "Una cuenta que ya trae numpy. Separa una tabla en direcciones, de la que más pesa a la que menos. La última es la que deja la tabla más cerca de cero.",
+   "analogia": "Buscar en qué dirección una hoja de papel es más delgada.",
+   "importa": "Tus ecuaciones dicen «esto, por los nueve números, da cero». Los nueve números son esa última dirección.",
+   "trampa": "Tomar la primera dirección en vez de la última."
+  },
+  {
+   "id": "peine",
+   "termino": "Peine de calibración",
+   "en": "Calibration comb",
+   "def": "Una pieza de metal con dientes de medida conocida. Aquí, uno cada 8 mm y de 4 mm de alto.",
+   "analogia": "Una regla que en vez de rayas tiene picos, para que el láser la vea.",
+   "importa": "Cada esquina es un punto del que sabes dos cosas: dónde cayó en la foto y cuántos milímetros son.",
+   "trampa": "Ponerlo chueco. La calibración sale con error chiquito y todo queda inclinado."
+  },
+  {
+   "id": "cruce",
+   "termino": "Esquina por cruce de rectas",
+   "en": "Line intersection",
+   "def": "Sacar una esquina de dónde se cruzan las rectas de sus lados, sin mirar la punta.",
+   "analogia": "Saber dónde se cruzan dos calles viendo el mapa, aunque el crucero esté tapado por un camión.",
+   "importa": "La punta cae entre dos columnas y casi no tiene puntos. Cada costado tiene decenas.",
+   "trampa": "Meter a la recta los puntos de la punta: la doblan."
+  },
+  {
+   "id": "malla",
+   "termino": "Malla pareja",
+   "en": "Regular grid",
+   "def": "Una lista fija de lugares donde quieres la altura. Aquí, uno cada 0.05 mm, de −32 a 32.",
+   "analogia": "Pasar apuntes sueltos a un cuaderno con renglones numerados.",
+   "importa": "En una tabla pareja puedes comparar un perfil con el de junto. Con puntos sueltos, no.",
+   "trampa": "Creer que más renglones dan más detalle. La cámara ve un punto cada 0.047 mm."
+  },
+  {
+   "id": "hueco",
+   "termino": "Hueco sin medida",
+   "en": "Missing data",
+   "def": "Un lugar donde la cámara no vio la línea. Se queda en nan, y nadie lo rellena.",
+   "analogia": "Un renglón vacío en la libreta del turno: se deja en blanco, no se inventa.",
+   "importa": "Los defectos se esconden justo ahí: el humo tapa la orilla, y el borde de un poro tapa su fondo.",
+   "trampa": "Rellenarlo con una recta. Se ve bonito y siempre dice que la placa está sana."
+  },
+  {
+   "id": "robusto",
+   "termino": "Ajuste robusto",
+   "en": "Robust fit",
+   "def": "Una cuenta que no se deja mover por unos cuantos datos muy malos. La mediana lo es; el promedio, no.",
+   "analogia": "En una fila de estaturas, la de en medio no cambia porque llegue un jugador de basquetbol.",
+   "importa": "Las chispas de soldadura quedan pegadas a la placa. Son pocas, pero altas.",
+   "trampa": "Confiarse. Si más de la mitad de la zona está sucia, la mediana también se va."
+  },
+  {
+   "id": "orilla",
+   "termino": "Orilla del cordón",
+   "en": "Weld toe",
+   "def": "Donde termina el cordón y empieza la placa. En el taller también le dicen pie.",
+   "analogia": "Donde la cera de una vela se junta con la mesa.",
+   "importa": "De ahí sale el ancho. Y junto a ella se busca el socavado: el kit mira de 4.6 a 7 mm del centro.",
+   "trampa": "Buscar dónde la altura es 0. La placa medida nunca está exactamente en 0."
+  },
+  {
+   "id": "region",
+   "termino": "Región conectada",
+   "en": "Connected component",
+   "def": "Un grupo de puntos marcados que se tocan. Cada grupo cuenta como una sola cosa.",
+   "analogia": "Las islas de un mapa: cada una es una, aunque tenga mil casas.",
+   "importa": "Así se separa un poro de otro y se mide cada quien por su lado.",
+   "trampa": "Contar puntos en total: dos poros chicos parecerían uno grande."
+  },
+  {
+   "id": "percentil",
+   "termino": "Percentil 99",
+   "en": "99th percentile",
+   "def": "El valor que deja abajo al 99 % de los datos. El 1 % más alto no cuenta.",
+   "analogia": "La altura de la gente en un estadio, sin contar a los que se subieron a la silla.",
+   "importa": "El alto del cordón no puede depender de un solo punto falso.",
+   "trampa": "Usarlo para un defecto chico: también tiraría el defecto."
+  },
+  {
+   "id": "socavado",
+   "termino": "Socavado",
+   "en": "Undercut",
+   "def": "Una zanjita en la placa, justo a la orilla del cordón. El metal se derritió y no se volvió a llenar.",
+   "analogia": "La zanja que hace el agua junto a una banqueta.",
+   "importa": "Adelgaza la placa donde más carga lleva. Muchas grietas empiezan ahí.",
+   "trampa": "Buscarlo en toda la placa. Una raya lejos del cordón no es un socavado."
+  },
+  {
+   "id": "sobremonta",
+   "termino": "Alto del cordón",
+   "en": "Excess weld metal",
+   "def": "Cuánto sobresale el cordón de la placa. En el taller le dicen sobremonta o refuerzo.",
+   "analogia": "El copete de una cucharada de azúcar.",
+   "importa": "Más metal no es más resistente. Un cordón muy alto hace una esquina, y ahí se junta la fuerza.",
+   "trampa": "Medirlo desde la banda y no desde la placa."
+  },
+  {
+   "id": "norma",
+   "termino": "ISO 5817 y sus niveles",
+   "en": "ISO 5817 quality levels",
+   "def": "La norma que dice qué tan grande puede ser cada defecto de una soldadura. Tiene tres niveles: B es el más exigente, C el de en medio y D el que más perdona.",
+   "analogia": "Los grados de una lija: el mismo papel, distinto trabajo.",
+   "importa": "Los límites no los inventas tú. El plano dice el nivel, y la norma, el número.",
+   "trampa": "Escoger el nivel por conveniencia. Lo piden el cliente y el diseño."
+  },
+  {
+   "id": "guarda",
+   "termino": "Banda de guarda",
+   "en": "Guard band",
+   "def": "Lo que se le resta al límite porque tu medidor también se equivoca.",
+   "analogia": "Si el camión pasa a las 8 y tu reloj falla hasta 5 minutos, llegas a las 7:55.",
+   "importa": "Sin ella, una pieza que mide 0.49 puede ser en realidad de 0.53, y ya la mandaste.",
+   "trampa": "Hacerla enorme para estar tranquilo. Cada centésima de más aparta piezas buenas."
+  },
+  {
+   "id": "sin-medida",
+   "termino": "SIN MEDIDA",
+   "en": "No measurement",
+   "def": "El tercer resultado: ni pasa ni no pasa. El sistema no pudo ver bien y lo dice.",
+   "analogia": "El doctor que pide repetir la radiografía porque salió movida.",
+   "importa": "Una pieza que no se vio no está sana. Se aparta y la revisa una persona.",
+   "trampa": "Contarla como buena para no detener la línea."
+  }
+ ],
+ "mundo": {
+  "resumen": "El kit trae lo de las estaciones anteriores resuelto: la óptica, la cámara simulada y la función que encuentra la línea. Trae el visor en 3D, y dos programas nuevos para ver y medir. Tú escribes diez funciones en tres archivos. Son supuestos: las medidas del peine, la guarda de 0.05 mm, el plano de la pieza, y todo lo que ya era supuesto en la cámara y el láser. Los límites de la norma sí tienen fuente, y está en el paso 8.",
+  "trae": [
+   {
+    "que": "El lote",
+    "detalle": "<code>uv run correr.py lote</code> pasa seis piezas y las mide con lo que ya escribiste. Con <code>--defecto</code> fabricas las tuyas, y con <code>--chueco</code> ves una mala calibración."
+   },
+   {
+    "que": "El patrón",
+    "detalle": "<code>uv run correr.py patron</code> mide un bloque, un escalón, un ancho conocido y una placa plana, con la fórmula y con tu calibración."
+   },
+   {
+    "que": "El plano",
+    "detalle": "<code>mundo/plano.toml</code>: lo que pidió el cliente. Si la configuración dice otra cosa, manda el plano. Es una pieza inventada."
+   },
+   {
+    "que": "El visor",
+    "detalle": "<code>python3 visor/servidor.py --abrir</code>, en su propia terminal. No necesita internet. En esta estación mira sobre todo la nube y el panel 3, donde tu perfil se encima con el real."
+   },
+   {
+    "que": "Las pruebas, las pistas y las manos",
+    "detalle": "<code>verificar.py</code> tiene 14 revisiones: 10 de tus funciones y 4 más. <code>pista.py</code> da tres pistas por función. <code>uv run correr.py manos</code> es lo que haría un técnico."
+   }
+  ],
+  "tu_pipeline": [
+   {
+    "archivo": "pipeline/calibra.py",
+    "hace": "<code>a_mm</code> (paso 1), <code>homografia</code> (2) y dos huecos en <code>vertices</code> (3). El recorrido del peine ya viene."
+   },
+   {
+    "archivo": "pipeline/mide.py",
+    "hace": "<code>nube</code> (paso 4), <code>enderezar</code> y <code>orillas</code> (5), <code>buscar_poros</code> (6) y cuatro huecos en <code>medir</code> (7)."
+   },
+   {
+    "archivo": "pipeline/norma.py",
+    "hace": "<code>limites</code> y <code>decidir</code> (paso 8)."
+   },
+   {
+    "archivo": "pipeline/config.toml",
+    "hace": "El nivel, el espesor, la guarda y cuánto se puede perder. No lo cambias al construir; al romper, a veces sí."
+   },
+   {
+    "archivo": "pipeline/datos_generados/calibracion.json",
+    "hace": "Tu matriz, cuando corras <code>calibra</code>."
+   }
+  ],
+  "requisitos": [
+   "la estación 3, <a href=\"/vision-industrial/laser-ver/\">El láser: ver</a>, o al menos haberla leído",
+   "saber qué es multiplicar una matriz por un vector. Lo demás se explica aquí",
+   "una Mac o un Linux (en Windows, con WSL2; ahí no se ha probado)",
+   "<code>uv</code>: <code>brew install uv</code>, o <a href=\"https://docs.astral.sh/uv/getting-started/installation/\">sus otras formas de instalarlo</a>",
+   "un navegador que dibuje 3D, dos terminales y el puerto 8137 libre"
+  ],
+  "sustituciones": [
+   {
+    "nube": "Un peine de metal rectificado, con su certificado de medidas",
+    "local": "<code>peine()</code>, una fórmula",
+    "diferencia": "El de verdad se ensucia, se golpea y sus dientes también tienen error. El simulado es perfecto."
+   },
+   {
+    "nube": "Ponerlo a tres alturas con bloques patrón, sin que quede chueco",
+    "local": "tres vueltas de un <code>for</code>",
+    "diferencia": "Aquí nunca queda torcido, a menos que lo pidas con <code>--chueco</code>. En un taller, una rebaba basta."
+   },
+   {
+    "nube": "Una cámara cuyo lente deforma las orillas",
+    "local": "una cámara perfecta",
+    "diferencia": "Una matriz de 3 × 3 no corrige esa deformación. Con un lente real se corrige antes, con otra calibración."
+   },
+   {
+    "nube": "Un inspector con la norma completa",
+    "local": "tres límites y un tramo sin soldadura",
+    "diferencia": "El programa no ve grietas, ni poros por dentro, ni si la soldadura penetró."
+   }
+  ],
+  "arranque": "unzip vision-industrial-laser-decidir.zip && cd vision-industrial-laser-decidir\npython3 visor/servidor.py --abrir",
+  "python": "uv run"
+ },
+ "guiado": [
+  {
+   "id": "mundo",
+   "titulo": "Lo que falla sin calibrar",
+   "objetivo": "Medir con la fórmula de la estación anterior algo de tamaño conocido, y ver que no alcanza.",
+   "conceptos": [
+    "calibracion"
+   ],
+   "explica": "En la estación anterior encontraste la línea en cada foto. Ahora hay que pasar de filas a milímetros, de milímetros a las medidas de la soldadura, y de ahí a una respuesta: pasa, no pasa o no pude medir.<br><br>\n\nYa tienes una fórmula: <code>filas × fila_mm</code>. Para saber si sirve, se mide algo que ya conoces. <code>patron</code> pone un bloque de 3 mm, y un escalón de 3 mm hacia abajo. También calcula cuánto mediría a lo ancho algo de 40 mm que está a la altura del bloque.<br><br>\n\nMira la salida de abajo. Hacia arriba mide <b>3.020</b> y hacia abajo <b>2.980</b>: el mismo tamaño, dos respuestas. Y los 40 mm salen de 40.27. Es la <b>perspectiva</b>: lo que se acerca a la cámara se ve más grande. No se arregla multiplicando por un número, porque uno pide subir y el otro bajar.<br><br>\n\nDos centésimas parecen poco. Pero la guarda de este proyecto es de 5 centésimas, y a la fórmula le falta algo peor: supone que la cámara está a 35.0 grados exactos. Prueba <code>patron --giro 1</code>: con un grado de más al atornillarla, el bloque mide 3.095. La <b>calibración</b> arregla las dos cosas de un jalón.<br><br>\n\nAquí escribes diez funciones en tres archivos. Dos vienen empezadas. Las piezas, la cámara y el láser son <b>simulados</b>; nada de esto se ha probado en una línea de verdad. Y el programa mide: <b>nunca protege a una persona</b>.",
+   "codigo": [],
+   "comandos": [
+    {
+     "code": "python3 visor/servidor.py --abrir",
+     "nota": "El visor de siempre. Déjalo prendido toda la estación, en su propia terminal.",
+     "donde": "mac",
+     "salida": "Visor listo: http://localhost:8137\nDéjalo abierto y corre tu programa en otra terminal. Para cerrarlo: Ctrl + C.",
+     "titulo": "terminal 1 · el visor"
+    },
+    {
+     "code": "uv run correr.py patron",
+     "nota": "Todavía no hay calibración: solo sale la columna de la fórmula. En «placa plana», el 0 quiere decir que los dos lados salen a la misma altura.",
+     "donde": "mac",
+     "salida": "                                    la fórmula\nbloque de 3 mm, hacia arriba             3.020 mm\nescalón de 3 mm, hacia abajo             2.980 mm\n40 mm a lo ancho, a 3 de altura         40.270 mm\nplaca plana, de lado a lado             +0.000 mm\n\nconfig.toml dice que la cámara está a 35.0°. Todavía no hay una calibración guardada.",
+     "titulo": "terminal 2"
+    },
+    {
+     "code": "uv run correr.py lote --pieza 1",
+     "nota": "Una placa buena de 60 mm. Mira el visor: la nube ya se dibuja, con la fórmula. Tarda 7 segundos.",
+     "donde": "mac",
+     "salida": "1  buena\n\nLa nube se dibuja con la fórmula de la estación anterior: falta tu calibración.\nPara llegar más lejos: falta la calibración: uv run correr.py calibra",
+     "titulo": "terminal 2 · mira el visor"
+    },
+    {
+     "code": "uv run verificar.py",
+     "nota": "Es lo esperado con el kit recién bajado.",
+     "donde": "mac",
+     "salida": "✗ a_mm todavía está vacía\n    escríbela en pipeline/calibra.py: Lleva columnas y filas a milímetros con la matriz de calibración.\n    pista: uv run pista.py a_mm\n✗ homografia espera a a_mm, que todavía no pasa: termina ésa primero\n✗ vertices falta el hueco 1 de vertices(): la recta de cada flanco\n✗ nube espera a a_mm, que todavía no pasa: termina ésa primero\n✗ enderezar todavía está vacía\n✗ orillas todavía está vacía\n✗ poros todavía está vacía\n✗ medir espera a a_mm, que todavía no pasa: termina ésa primero\n✗ limites todavía está vacía\n✗ decidir espera a limites, que todavía no pasa: termina ésa primero\n✓ mundo el kit está completo y pasa lo de la estación anterior\n✗ bloque espera a a_mm, que todavía no pasa: termina ésa primero\n✗ lote espera a a_mm, que todavía no pasa: termina ésa primero\n✗ plano espera a limites, que todavía no pasa: termina ésa primero\n\n1/14 en verde · 0.0 s\nSigue con: a_mm",
+     "titulo": "terminal 2"
+    }
+   ],
+   "verifica": "Sale <code>✓ mundo</code>, y puedes decir por qué el mismo bloque mide distinto hacia arriba y hacia abajo.",
+   "ojo": "si no hiciste la estación anterior, aquí sus funciones ya vienen resueltas. Pero dale una leída: se usan <code>nan</code>, la fila de la línea y el ángulo de la cámara.",
+   "n": 0
+  },
+  {
+   "id": "a-mm",
+   "titulo": "Una matriz que mide",
+   "objetivo": "Pasar de (columna, fila) a (y, z) en milímetros con una tabla de nueve números.",
+   "conceptos": [
+    "homografia",
+    "homogeneas"
+   ],
+   "explica": "El láser es una hoja de luz. Todo lo que pinta está en esa hoja, y la cámara la ve de lado. Un cuadrado de la hoja sale en la foto como un cuadro torcido: más grande donde está más cerca. Es el dibujo.<br><br>\n\nPara regresar de la foto a la hoja basta una tabla de 3 × 3. Se llama <b>homografía</b>. Se usa así: escribes tu punto como <code>(columna, fila, 1)</code>, y cada renglón de la tabla da un número: <code>a × columna + b × fila + c</code>.<br><br>\n\nSalen tres números, y tú quieres dos. El tercero cambia <b>con la distancia</b>: es más grande donde la pieza está más cerca de la cámara. Divides los otros dos entre él, y lo cercano, que se veía más grande, regresa a su tamaño. Eso quita la perspectiva. El 1 que agregaste se llama <b>coordenada homogénea</b>; está ahí para que la <code>c</code> se sume.<br><br>\n\nTodavía no tienes la matriz. La calculas en los dos pasos que siguen. Aquí solo la aplicas, y la prueba trae unas de juguete que puedes hacer a mano.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/perspectiva.svg",
+     "alt": "A la izquierda, una cuadrícula pareja en milímetros. A la derecha, la misma en la foto: la parte de arriba sale más grande que la de abajo. Una flecha indica que la matriz regresa de la foto a los milímetros.",
+     "pie": "La misma cuadrícula, en la pieza y en la foto. La deformación está exagerada nueve veces para que se note."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: lo mismo, con una sola medida",
+     "code": "import numpy as np\n\n# una regla vista de lado: tres números en vez de nueve\na, b, c = 0.10, -5.0, 0.002\ncol = np.array([50.0, 100.0, np.nan])\n\ndivisor = c * col + 1          # 1.1, 1.2, nan\n(a * col + b) / divisor        # 0.0, 4.17, nan\na * col + b                    # 0.0, 5.0, nan   ← sin dividir: se pasa",
+     "nota": "Con listas de numpy no hace falta un <code>for</code>, y un nan sigue siendo nan solo."
+    }
+   ],
+   "funciones": [
+    "a_mm"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 1",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ a_mm la matriz identidad no cambia nada; una matriz con perspectiva da los valores hechos a mano; un nan sigue siendo nan\n\n1/1 en verde · 0.0 s"
+    }
+   ],
+   "verifica": "La prueba pasa con números y con listas.",
+   "ojo": "si te sale el doble de lo que pide, te falta dividir. Y no supongas que <code>h[2, 2]</code> vale 1: la prueba trae una matriz en la que no.",
+   "en_pagina": {
+    "conceptos": [
+     "calibracion",
+     "homografia",
+     "homogeneas"
+    ],
+    "precalculos": [
+     "sin-calibrar",
+     "matriz"
+    ]
+   },
+   "n": 1
+  },
+  {
+   "id": "homografia",
+   "titulo": "De puntos conocidos a la matriz",
+   "objetivo": "Calcular los nueve números a partir de puntos de los que ya sabes las dos cosas: píxeles y milímetros.",
+   "conceptos": [
+    "minimos",
+    "svd"
+   ],
+   "explica": "Ahora al revés. Si tienes puntos de los que conoces su columna y su fila, y también sus milímetros, puedes despejar la matriz. Cada punto te dice algo de los nueve números.<br><br>\n\nToma un punto <code>(c, f)</code> que está en <code>y</code>. La cuenta del paso 1 dice: <code>y = (primer renglón) ÷ (tercer renglón)</code>. Pasa el divisor al otro lado y todo a la izquierda: <code>primer renglón − y × tercer renglón = 0</code>. Eso ya es una ecuación sin división. Con <code>z</code> sale otra igual, con el segundo renglón.<br><br>\n\nAsí que cada punto da <b>dos renglones</b> de una tabla grande. Tiene nueve columnas, una por incógnita. En los lugares del renglón que no participa va cero.<br><br>\n\nBuscas nueve números que, multiplicados por esa tabla, den puros ceros. Con puntos de verdad nunca dan cero exacto: cada uno tiembla un poco. Entonces buscas los que dejan el error más chico, y a eso se le llama <b>mínimos cuadrados</b>. Los nueve en cero también «funcionan», pero no sirven; por eso no se usa cualquier despeje.<br><br>\n\nnumpy trae la herramienta: <code>np.linalg.svd</code>. Regresa tres partes. La tercera tiene direcciones, ordenadas de la que más pesa a la que menos. <b>La tuya es la última</b>: el último renglón de esa tercera parte. Acomoda sus nueve números en 3 × 3 y divide todo entre el de la esquina, <code>h[2, 2]</code>, para que valga 1. El ejemplo hace lo mismo con una recta.<br><br>\n\nUn detalle de oficio. Cuando los puntos traen números de tamaños muy distintos, se acostumbra centrarlos y achicarlos antes, y deshacerlo al final. La solución de referencia lo hace. Aquí medimos con y sin eso, y da igual: no te lo pide la prueba.",
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: la recta que mejor le queda a unos puntos, con SVD",
+     "code": "import numpy as np\n\n# busco a, b, c para que a·x + b·y + c = 0 en todos los puntos\nx = np.array([0.0, 1, 2, 3])\ny = np.array([1.0, 3.1, 4.9, 7.0])            # casi y = 2x + 1\ntabla = np.c_[x, y, np.ones(4)]                # un renglón por punto, tres incógnitas\n\na, b, c = np.linalg.svd(tabla)[2][-1]          # la última dirección\n-a / b, -c / b                                 # 1.98, 1.03: pendiente y ordenada",
+     "nota": "Tres incógnitas y un renglón por punto. Tú tienes nueve y dos renglones por punto."
+    }
+   ],
+   "funciones": [
+    "homografia"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 2",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ homografia recupera una matriz conocida con 8 puntos y sin ruido; con 20 puntos y ruido de 0.05 píxeles se equivoca menos de 8 µm; `h[2, 2]` vale 1\n\n1/1 en verde · 0.0 s"
+    }
+   ],
+   "verifica": "Con 8 puntos perfectos recuperas la matriz, y con 20 puntos que tiemblan te equivocas menos de 8 milésimas de milímetro.",
+   "ojo": "un signo cambiado en un solo lugar da una matriz que se ve normal y mide cualquier cosa. Si falla, revisa los términos que llevan <code>y</code> y <code>z</code>: van con menos.",
+   "en_pagina": {
+    "conceptos": [
+     "minimos",
+     "svd"
+    ],
+    "precalculos": [
+     "ecuaciones"
+    ]
+   },
+   "n": 2
+  },
+  {
+   "id": "peine",
+   "titulo": "El peine y sus esquinas",
+   "objetivo": "Sacar puntos conocidos de una foto: las esquinas de un peine de metal.",
+   "conceptos": [
+    "peine",
+    "cruce"
+   ],
+   "explica": "¿De dónde salen los puntos conocidos? De un <b>peine</b>: una pieza con un diente cada 8 mm, de 4 mm de alto. Lo pones bajo el láser y la línea dibuja sus picos. Como sabes cuánto mide, sabes en qué milímetro está cada esquina.<br><br>\n\nUn peine en un solo lugar solo te enseña una franja de alturas. Por eso se pone tres veces: directo, y subido en un bloque de 2 mm y en uno de 4. El kit ya hace ese recorrido, promedia 60 fotos en cada altura para quitar el grano del láser, y sabe cuál diente es cuál. Te falta lo fino: <b>dónde cae cada esquina</b>.<br><br>\n\nLa punta no sirve. Casi nunca cae justo en una columna: cae entre dos, y lo más alto que ves queda hasta un tercio de fila abajo. Con un lente de verdad, además, sale redondeada. Los costados, en cambio, son rectos y tienen decenas de puntos cada uno (el kit les dice <b>flancos</b>). Se saca la recta de cada costado y se busca <b>dónde se cruzan</b>.<br><br>\n\nLa función viene empezada. Ya separa los costados y quita los 14 puntos de cada extremo. Hueco 1: la recta de cada costado, o <code>None</code> si quedaron 30 puntos o menos. Hueco 2: el cruce de dos vecinas, y si es cima o valle. Recuerda que la fila 0 está arriba: si la altura sube, la fila baja.<br><br>\n\nCuando pase la prueba, corre <code>calibra</code>. Lee dos cosas distintas. «Error en las esquinas» se saca de los mismos puntos con los que se hizo la cuenta: siempre sale bonito. Los tres <b>planos</b> no participaron: ésa es la prueba de verdad. Luego corre <code>patron</code>: el 3.020 y el 2.980 ya son 3.000 los dos.<br><br>\n\nCon un láser de verdad: no mires el haz ni su reflejo en el metal, y revisa la clase que dice la etiqueta del equipo. La clase manda qué protección lleva. Y calibrar es meter las manos: antes de meter las manos a una celda, la máquina se detiene y se bloquea, y lo hace el personal autorizado. Que la banda esté quieta no cuenta.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/peine.svg",
+     "alt": "Arriba, el peine de lado: siete dientes, uno cada 8 mm y de 4 mm de alto. Abajo, la línea que ve la cámara, con sus 11 esquinas marcadas.",
+     "pie": "El peine y la línea que deja en la foto. Las puntas marcadas son las que usa la calibración; las de los extremos se descartan."
+    },
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/esquina.svg",
+     "alt": "La punta de un diente, muy ampliada. Los dos puntos más altos quedan a los lados de la esquina, un poco abajo. Dos rectas, una por costado, se cruzan justo en ella.",
+     "pie": "Una punta de cerca. Ningún punto cayó en la esquina; el cruce de las dos rectas, sí."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: una recta y dónde se cruza con otra",
+     "code": "import numpy as np\n\nx = np.array([0, 1, 2, 3])\nr1 = np.polyfit(x, [1, 3, 5, 7], 1)       # [2, 1]: pendiente 2, ordenada 1\nr2 = [-1, 10]                              # la recta −x + 10\n\nnp.polyval(r1, 3)                          # 7.0: la recta 1 en x = 3\nnp.polyval(r2, 3)                          # 7:   la 2 también. Se cruzan ahí",
+     "nota": "El 3 está hecho a mano en las cuentas de este paso. A ti te toca despejarlo."
+    }
+   ],
+   "funciones": [
+    "vertices"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 3",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ vertices un peine dibujado, con una pizca de ruido: al menos 11 esquinas, cada una a menos de media columna de su lugar, y sin confundir cima con valle; con un flanco casi sin puntos, sus dos esquinas se pierden y las demás siguen bien\n\n1/1 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run correr.py calibra",
+     "nota": "La carpeta <code>datos_generados/</code> queda dentro de <code>pipeline/</code>. Un µm es una milésima de milímetro.",
+     "donde": "mac",
+     "salida": "esquinas usadas            33\nerror en las esquinas      0.7 µm a lo ancho, 0.8 µm en altura\nplano a -3 mm             mide -2.9997 mm, y de lado a lado varía 20 µm\nplano a +0 mm             mide +0.0000 mm, y de lado a lado varía 22 µm\nplano a +3 mm             mide +2.9999 mm, y de lado a lado varía 20 µm\nguardada en                datos_generados/calibracion.json"
+    },
+    {
+     "code": "uv run correr.py patron",
+     "nota": "Ahora hay dos columnas. Compáralas renglón por renglón.",
+     "donde": "mac",
+     "salida": "                                    la fórmula   tu calibración\nbloque de 3 mm, hacia arriba             3.020            3.000 mm\nescalón de 3 mm, hacia abajo             2.980            3.000 mm\n40 mm a lo ancho, a 3 de altura         40.270           40.000 mm\nplaca plana, de lado a lado             +0.000           +0.000 mm\n\nconfig.toml dice que la cámara está a 35.0°. Cuando se guardó la calibración, estaba a 35.0°."
+    }
+   ],
+   "verifica": "Con tu calibración, el bloque y el escalón miden 3.000 los dos, y los 40 mm, 40.000.",
+   "ojo": "si <code>calibra</code> dice menos de 33 esquinas, alguna recta te quedó en <code>None</code>. Si el error es de milímetros, revisa si confundes cimas con valles.",
+   "en_pagina": {
+    "conceptos": [
+     "peine",
+     "cruce"
+    ],
+    "precalculos": [
+     "cruzan"
+    ]
+   },
+   "n": 3
+  },
+  {
+   "id": "nube",
+   "titulo": "La nube, con sus huecos",
+   "objetivo": "Pasar todos los perfiles a una tabla de alturas, sin inventar lo que no se vio.",
+   "conceptos": [
+    "malla",
+    "hueco"
+   ],
+   "explica": "Una pieza son cientos de fotos. De cada una sale un <b>perfil</b>: la línea que cruza la soldadura de lado a lado. Si los pones uno tras otro tienes la <b>nube de puntos</b>, la pieza en 3D.<br><br>\n\nHay un problema. Los puntos de un perfil no caen parejos: lo alto se ve más grande, así que en el cordón quedan más juntos. Para comparar un perfil con el de junto, se lee la altura siempre en los mismos lugares: cada 0.05 mm, de −32 a 32. Esa lista ya existe y se llama <code>Y</code>.<br><br>\n\nPrimero pasas por tu <code>a_mm</code> las columnas que sí tienen línea. Luego, <code>np.interp</code> lee la altura entre dos puntos medidos. Es justo lo que hace falta, y trae una trampa: <b>si falta un pedazo, une los dos lados con una recta</b>. Donde había humo tapando una mordida, te entrega placa perfecta. Míralo en el dibujo.<br><br>\n\nPor eso el último paso es borrar. Si el punto medido más cercano queda a más de un lugar y medio de la malla, 0.075 mm, ahí va <code>nan</code>. Y si un perfil trae menos de 200 puntos, no se usa nada de él.<br><br>\n\nCorre <code>lote --pieza 6</code> y mira el visor: junto al cordón queda una ranura negra. No es un hoyo. Es donde tu programa dice «no vi».",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/hueco.svg",
+     "alt": "La altura a un lado del cordón. Entre 4.5 y 7.5 mm hay hollín y no hay línea. np.interp une los dos lados con una recta, pero ahí abajo hay una mordida de casi 0.9 mm.",
+     "pie": "Una mordida tapada por hollín. La raya cortada es lo que inventa np.interp; la gris, lo que de verdad hay."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: leer entre puntos, y qué tan lejos está el más cercano",
+     "code": "import numpy as np\n\ny = np.array([0.0, 1.0, 2.0, 6.0, 7.0])       # entre 2 y 6 no hay nada\nz = np.array([5.0, 5.0, 5.0, 9.0, 9.0])\ndonde = np.array([1.5, 4.0, 6.2])\n\nnp.interp(donde, y, z)                        # 5.0, 7.0, 9.0: el 7.0 es inventado\n\nd = np.searchsorted(y, donde)                 # 2, 3, 4: el lugar donde entraría cada uno\ny[d] - donde                                  # 0.5, 2.0, 0.8: lejanía al vecino de la derecha",
+     "nota": "Te falta el vecino de la izquierda y quedarte con el que esté más cerca."
+    }
+   ],
+   "funciones": [
+    "nube"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 4",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ nube una placa inclinada sale con su pendiente; un hueco de 20 columnas queda en nan y no se rellena; un perfil con menos de 200 puntos sale todo nan\n\n1/1 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run correr.py lote --pieza 6",
+     "nota": "La pieza del hollín. Si el visor está prendido, tarda 7 segundos.",
+     "donde": "mac",
+     "salida": "6  mordida bajo hollín\n\nLa nube se dibuja con tu nube().\nPara llegar más lejos: falta el hueco 1 de medir(): el largo",
+     "titulo": "terminal 2 · mira el visor"
+    }
+   ],
+   "verifica": "La prueba pasa y en el visor la pieza 6 tiene una ranura vacía junto al cordón.",
+   "ojo": "<code>np.interp</code> también repite el último valor más allá de los datos. Si no se vio la mitad del perfil, esa mitad queda en nan.",
+   "en_pagina": {
+    "conceptos": [
+     "malla",
+     "hueco"
+    ],
+    "precalculos": [
+     "hoyo"
+    ]
+   },
+   "n": 4
+  },
+  {
+   "id": "placa",
+   "titulo": "El cero y las orillas",
+   "objetivo": "Quitarle la inclinación a cada placa y encontrar dónde empieza y dónde acaba el cordón.",
+   "conceptos": [
+    "robusto",
+    "orilla"
+   ],
+   "explica": "La altura se mide <b>desde la placa</b>. Pero la placa nunca llega a nivel: al soldar, el calor la dobla. Y son dos placas, así que cada una se dobla por su lado. Una sola recta para las dos no sirve.<br><br>\n\n<code>enderezar</code> hace esto en cada perfil y en cada lado. Toma dos zonas lejos del cordón, de 13 a 19 mm y de 24 a 30. Saca la altura de cada una, pasa una recta por las dos, y la resta de todo ese lado. Cada altura vale para el centro de su zona: 16 y 27 mm. Lo que queda es altura sobre la placa.<br><br>\n\n¿Con qué se saca la altura de una zona? Con la <b>mediana</b>, el dato de en medio. Al soldar brincan gotas de metal que se quedan pegadas. Son pocas pero altas: jalan el promedio, y a la mediana no. A eso se le dice <b>ajuste robusto</b>. Como además hay huecos, usa la versión que ignora los nan.<br><br>\n\nFíjate en algo que vas a necesitar al romper: esta función quita la inclinación <b>venga de donde venga</b>. De una placa doblada, o de una cámara chueca.<br><br>\n\n<code>orillas</code> busca dónde termina el cordón. La tentación es buscar dónde la altura llega a 0. Pero si la placa quedó una centésima arriba, no llega nunca. Mejor camina del centro hacia afuera, mira dónde baja de 0.30 y dónde de 0.15, y sigue ese mismo paso hasta el piso.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/enderezar.svg",
+     "alt": "Arriba, un perfil con las dos placas dobladas hacia arriba, cada una distinto; dos zonas marcadas por lado, a 16 y 27 mm, y la recta de cada lado. Abajo, el mismo perfil con la placa en cero.",
+     "pie": "Una recta por lado, sacada de las zonas de color. El doblez está exagerado."
+    },
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/orilla.svg",
+     "alt": "La orilla del cordón de cerca. La altura pasa por 0.30 y por 0.15; con otro paso igual se llega a cero, en la orilla.",
+     "pie": "De 0.30 a 0.15 hay un paso; con otro igual llegas a la placa."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: la mediana, el lado y el primero que cumple",
+     "code": "import numpy as np\n\nzona = np.array([0.1, 0.1, 0.2, 5.0, np.nan])\nnp.nanmean(zona), np.nanmedian(zona)          # 1.35, 0.15: la gota de 5 mm solo engaña a una\n\npos = np.array([-3, -2, -1, 0, 1, 2, 3])\nnp.flatnonzero(pos * -1 > 0)[::-1]            # 2, 1, 0: el lado izquierdo, del centro hacia afuera\n\nbaja = np.array([9, 7, 4, 2, 1])\nnp.argmax(baja < 5)                           # 2: el primero que ya es menor que 5",
+     "nota": "Multiplicar por −1 voltea el lado izquierdo: así el mismo código sirve para los dos."
+    }
+   ],
+   "funciones": [
+    "enderezar",
+    "orillas"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 5",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ enderezar dos placas dobladas 0.5° y 0.2° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve\n✓ orillas un cordón parabólico de 10 mm de ancho: las orillas en ± 5.0 a ± 0.1; el mismo, con la placa 0.05 mm arriba y ruido de 0.01: ± 5.1 a ± 0.2\n\n2/2 en verde · 0.0 s"
+    }
+   ],
+   "verifica": "Las dos placas quedan en 0, con todo y gotas pegadas, y las orillas de un cordón de 10 mm salen en −5 y 5.",
+   "ojo": "<code>orillas</code> regresa milímetros, no lugares de la lista. Si te sale 99, te faltó pasar por <code>Y</code>.",
+   "en_pagina": {
+    "conceptos": [
+     "robusto",
+     "orilla"
+    ],
+    "precalculos": [
+     "doblez",
+     "prolonga"
+    ]
+   },
+   "n": 5
+  },
+  {
+   "id": "poros",
+   "titulo": "Los poros",
+   "objetivo": "Encontrar el hueco más grande del cordón y decir cuánto mide.",
+   "conceptos": [
+    "region"
+   ],
+   "explica": "Un <b>poro</b> es una burbuja de gas que reventó en la superficie y dejó un hoyo. ¿Cómo lo distingues del cordón, que también sube y baja? Porque el cordón baja suave y el poro cae de golpe.<br><br>\n\nAsí que cada punto se compara <b>con sus vecinos</b>, no contra una altura fija. El kit trae <code>promedio(h, 41)</code>: el promedio de un cuadro de 41 × 41 puntos alrededor. Lo que está más de 0.25 mm abajo de ese promedio es sospechoso.<br><br>\n\nLo que está en <code>nan</code> también cuenta. La cámara mira inclinada, y el borde del poro le tapa el fondo: lo viste en la estación anterior, es la sombra. Si solo buscas lo hondo que se ve, pierdes un pedazo del hoyo, justo el más hondo.<br><br>\n\nYa tienes una tabla de sí y no. Primero se borran los puntos sueltos: un hueco de verdad llena al menos un cuadro de 3 × 3. Luego se separan las <b>islas</b>, los grupos que se tocan, y se mide cada una. A lo largo, cada perfil vale <code>paso</code>; a lo ancho, cada columna vale <code>DY</code>. La norma pide la dimensión mayor, así que regresas la del hueco más grande. Y <code>lejos</code> dice qué perfiles cuentan: los demás se quitan, porque ya se van a reportar como soldadura que falta.<br><br>\n\nLas tres herramientas vienen en <code>scipy.ndimage</code>, que el archivo ya importa como <code>ndi</code>. Míralas en el ejemplo.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/poro.svg",
+     "alt": "Un perfil del cordón con un poro. La línea cae más de un milímetro; el promedio de los vecinos sigue suave. El ancho donde la línea queda abajo o falta está marcado como hueco.",
+     "pie": "Un poro de 1.8 mm. El hueco es donde tu medida cae de golpe, o donde no hay medida."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: islas en una tabla de sí y no",
+     "code": "import numpy as np\nfrom scipy import ndimage as ndi\n\nt = np.zeros((6, 9), bool)\nt[1:4, 1:4] = True                 # una isla de 3 × 3\nt[2:5, 5:9] = True                 # otra de 3 × 4\nt[0, 6] = True                     # un punto suelto\n\nt = ndi.binary_opening(t, np.ones((3, 3)))   # el punto suelto se va\nmarcas, cuantas = ndi.label(t)               # 2 islas, numeradas 1 y 2\nfor filas, cols in ndi.find_objects(marcas):\n    filas.stop - filas.start, cols.stop - cols.start    # (3, 3) y (3, 4)",
+     "nota": "Son lugares de la tabla, no milímetros. Para pasar a mm, cada dirección tiene su paso."
+    }
+   ],
+   "funciones": [
+    "poros"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 6",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ poros poros de 1.3, 1.8 y 2.5 mm salen a ± 0.25; un punto suelto no cuenta; un hueco sin luz del mismo tamaño cuenta igual\n\n1/1 en verde · 0.0 s"
+    }
+   ],
+   "verifica": "Los poros de 1.3, 1.8 y 2.5 mm salen con menos de 0.25 de error, y un cordón sano da 0.",
+   "ojo": "la función se llama <code>buscar_poros</code>; para la prueba y la pista el nombre corto es <code>poros</code>. Y tiene un límite que medimos: corre <code>lote --alto 2.3</code>, un cordón alto y sano, y sale un poro de 1.30 que no existe. Está en la orilla de <code>cordon</code>, donde la tabla se corta y solo quedan vecinos de un lado. Se equivoca hacia lo seguro: aparta una buena, no deja pasar una mala.",
+   "en_pagina": {
+    "conceptos": [
+     "region"
+    ],
+    "precalculos": []
+   },
+   "n": 6
+  },
+  {
+   "id": "medir",
+   "titulo": "Las medidas del cordón",
+   "objetivo": "Juntar todo y sacar largo, alto, ancho y socavado, sin que un punto malo mande.",
+   "conceptos": [
+    "sobremonta",
+    "socavado",
+    "percentil"
+   ],
+   "explica": "Ya tienes todas las piezas. <code>medir</code> las llama en orden, y casi toda viene escrita: endereza, encuentra el centro, separa los tramos donde falta soldadura. Te faltan cuatro huecos, uno por medida.<br><br>\n\n<b>Largo</b>: cuántos perfiles tocaron pieza, por lo que avanza la banda entre foto y foto. No es para la norma: si la pieza mide 296 en vez de 300, algo anda mal <b>en tu sistema</b>.<br><br>\n\n<b>Alto</b>: el punto más alto de cada perfil. Y de todos los perfiles, ¿el mayor? No. Un solo punto falso se volvería el alto del cordón. Se usa el <b>percentil 99</b>, que ignora al 1 % más alto.<br><br>\n\n<b>Ancho</b>: orilla derecha menos izquierda en cada perfil, y de ahí la mediana.<br><br>\n\n<b>Socavado</b>: la zanja en la placa, justo a la orilla. Aquí no sirve el percentil: una mordida corta es justo lo que buscas. Se saca lo más hondo de cada perfil, y se le pasa una <b>mediana móvil</b> de 11: cada perfil se cambia por el de en medio de sus 11 vecinos. Una zanja que solo sale en un perfil desaparece; una de 2 cm se queda.<br><br>\n\nEn el kit ya están <code>lejos</code>, los perfiles donde sí hay cordón, y dos grupos de columnas: <code>cordon</code> y <code>pie</code>. También <code>m.invalidos_pie</code>, qué parte de la orilla no se vio. Ése es para el paso que sigue.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/medidas.svg",
+     "alt": "Un cordón de lado. El alto va de la placa a la punta; el ancho, de orilla a orilla; el socavado es una zanja a la derecha. En color, las columnas del centro se llaman cordon, y las de los lados, pie.",
+     "pie": "Qué es cada medida y en qué columnas se busca."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: el máximo, el percentil y la mediana móvil",
+     "code": "import numpy as np\nfrom scipy import ndimage as ndi\n\nalturas = np.r_[np.full(300, 1.5), 4.0]        # 300 perfiles buenos y uno falso\nalturas.max(), np.percentile(alturas, 99)       # 4.0, 1.5\n\nzanja = np.zeros(60)\nzanja[10] = 0.8                                 # un punto falso\nzanja[30:50] = 0.4                              # una mordida de verdad\nzanja.max(), ndi.median_filter(zanja, 11).max() # 0.8, 0.4",
+     "nota": "El percentil sirve para algo que está en toda la pieza. La mediana móvil, para algo que está en un tramo."
+    }
+   ],
+   "funciones": [
+    "medir"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 7",
+     "nota": "Las piezas de esta prueba sí traen grano: tarda un segundo.",
+     "donde": "mac",
+     "salida": "✓ medir piezas simuladas de 30 mm: alto 1.56, ancho 10.05, socavado 0.74 donde hay 0.75; largo exacto a un perfil; sin pieza, largo 0\n\n1/1 en verde · 1.0 s"
+    },
+    {
+     "code": "uv run correr.py lote --pieza 3",
+     "nota": "La mordida es de 0.75 y mides 0.74. Falta decir si eso está bien o mal.",
+     "donde": "mac",
+     "salida": "3  mordida honda\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.74 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n\nLa nube se dibuja con tu nube().\nPara llegar más lejos: decidir() todavía está vacía",
+     "titulo": "terminal 2 · mira el visor"
+    }
+   ],
+   "verifica": "Una pieza buena da 1.56 de alto y 10.05 de ancho, y la mordida de 0.75 sale de 0.74.",
+   "ojo": "el alto es 1.56 y no 1.50 porque el cordón tiene escamas, las ondas que deja el metal al enfriarse, y suben 0.06.",
+   "en_pagina": {
+    "conceptos": [
+     "sobremonta",
+     "socavado",
+     "percentil"
+    ],
+    "precalculos": [
+     "uno-por-ciento"
+    ]
+   },
+   "n": 7
+  },
+  {
+   "id": "norma",
+   "titulo": "La norma y el «no sé»",
+   "objetivo": "Escribir los límites de ISO 5817 y la decisión de tres resultados.",
+   "conceptos": [
+    "norma",
+    "guarda",
+    "sin-medida"
+   ],
+   "explica": "¿0.74 mm de mordida es mucho? No lo decides tú. Lo dice una norma, <b>ISO 5817</b>. Tiene tres niveles: B es el más exigente y D el que más perdona. Cuál se usa lo dice el plano de la pieza. El nuestro, inventado para la práctica, pide C.<br><br>\n\nLos límites no son números fijos: dependen de la placa y del cordón. «Una décima del espesor, <b>pero nunca más de</b> 0.5 mm». Los tres del nivel C los hiciste a mano en las cuentas de este paso. Los factores ya vienen en <code>FACTORES</code>, y salen de la <a href=\"https://cdn.standards.iteh.ai/samples/80209/8c36b0ac8b8543bdbf704329da39262c/ISO-5817-2023.pdf\">muestra oficial de la norma</a> y de un <a href=\"https://indico.cern.ch/event/1326947/contributions/5989897/attachments/2871172/5026744/EN_ISO_5817_2023_en_Excerpt.pdf\">extracto publicado en el CERN</a>, vistos el 24 de diciembre de 2026. Son para placas de más de 3 mm unidas a tope: una junto a la otra, canto con canto. Para un trabajo de verdad se compra la norma completa.<br><br>\n\nTu medidor también se equivoca. A cada límite se le resta una <b>guarda</b>, 0.05 mm: se rechaza el socavado que pasa de 0.45. Así, lo que dejas pasar cumple aunque te hayas equivocado un poco. Ese 0.05 es un supuesto; en la última estación del láser aprendes a medirlo.<br><br>\n\nFalta lo más importante. Antes de preguntar «¿la pieza está bien?», pregunta «<b>¿le creo a esta medida?</b>». Si el largo no cuadra, si se perdieron muchos puntos, si la orilla no se vio, si algo es <code>nan</code> o si faltó una foto, la respuesta es <code>SIN MEDIDA</code>. No es buena ni mala: se aparta y la ve una persona.<br><br>\n\nEl orden importa. Si revisas los defectos primero y contestas ahí, juzgas la pieza por la mitad que viste. Puede salir OK porque el defecto estaba en la otra mitad, o NG por una medida que no vale. Y cuidado con <code>nan</code>: <code>nan &gt; 0.45</code> es falso. Si no lo preguntas aparte, pasa.<br><br>\n\nDos detalles al comparar. Si faltan más de 0.5 mm de soldadura (<code>m.sin_soldar</code>), tampoco pasa. Y un límite menos la guarda nunca baja de 0: en el nivel B el del poro es 0, y si quedara negativo no pasaría ninguna pieza. Los números para dudar, <code>invalidos_max</code> y <code>pie_max</code>, están en <code>cfg[\"calidad\"]</code> junto con <code>incertidumbre</code>; la tolerancia del largo, en <code>cfg[\"pieza\"]</code>.<br><br>\n\nEsto no revisa toda la norma. ISO 5817 trae más defectos, como grietas y falta de penetración, y muchos están <b>por dentro</b>: un láser no los ve.",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/guarda.svg",
+     "alt": "Una recta de medidas. Hasta 0.45 pasa; de ahí en adelante ya no, aunque la norma acepta hasta 0.50. Lo de en medio es la guarda. Una pieza que mide 0.47 puede ser en realidad de 0.42 a 0.52.",
+     "pie": "Midió 0.47. Con un error de 0.05, puede estar de cualquiera de los dos lados de la norma."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: dudar primero, con una báscula",
+     "code": "import math\n\nTOPE = {\"chica\": (0.02, 50), \"grande\": (0.05, 200)}   # (parte del peso, máximo en gramos)\n\ndef revisa(gramos, caja, pesa_ok):\n    if not pesa_ok or not math.isfinite(gramos):\n        return \"NO SÉ\", [\"la báscula no está lista\"]\n    parte, maximo = TOPE[caja]\n    limite = min(parte * 1000, maximo)                 # tanto, pero nunca más de\n    if gramos - 1000 > limite:\n        return \"MAL\", [f\"sobran {gramos - 1000:.0f} g\"]\n    return \"BIEN\", []\n\nrevisa(float(\"nan\"), \"chica\", True)                   # NO SÉ\nrevisa(1030, \"chica\", True)                           # MAL: sobran 30 g",
+     "nota": "La misma forma: primero lo que te hace dudar, luego el límite con tope. Aquí hay un solo defecto posible; tú tienes varios, y hay que decirlos todos."
+    }
+   ],
+   "funciones": [
+    "limites",
+    "decidir"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 8",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ limites nivel C, 6 mm de placa y 10 de cordón: 2.5, 0.5 y 1.2; con placa gruesa manda el tope\n✓ decidir largo de 304, 13 % de puntos perdidos, orilla sin ver, un nan o un disparo perdido: SIN MEDIDA; socavado de 0.47 con límite 0.50 y guarda 0.05: NG; una pieza con dos defectos dice los dos\n\n2/2 en verde · 0.0 s"
+    }
+   ],
+   "verifica": "Las pruebas pasan, y una pieza con dos defectos dice los dos.",
+   "ojo": "escribe las causas para quien las va a leer a las seis de la mañana: qué fue, cuánto midió y contra qué. «NG» solo no le sirve a nadie.",
+   "en_pagina": {
+    "conceptos": [
+     "norma",
+     "guarda",
+     "sin-medida"
+    ],
+    "precalculos": [
+     "limites",
+     "con-guarda"
+    ]
+   },
+   "n": 8
+  },
+  {
+   "id": "lote",
+   "titulo": "Seis piezas, y una calibración chueca",
+   "objetivo": "Correr el lote completo, y aprender qué problema <b>no</b> se ve en los números.",
+   "conceptos": [
+    "calibracion",
+    "sin-medida"
+   ],
+   "explica": "Ya no escribes funciones. Corre <code>lote</code> con el visor prendido: son seis piezas de 60 mm, y tarda unos 45 segundos. Una pasa, cuatro no (<code>NG</code>), y a la última le sale <code>SIN MEDIDA</code>.<br><br>\n\nDetente en esa última. Trae la mordida más honda de todas, 0.9 mm, tapada por hollín. Tu programa mide 0.01 de socavado. No mintió: ahí no había puntos. Lo que la salva es que preguntaste primero por la orilla.<br><br>\n\nAhora lo importante de esta estación. Corre la pieza 2 otra vez, con <code>--chueco</code>. Es como si, el día que calibraste, un lado del peine hubiera quedado 2 mm más arriba, sobre una rebaba, un pedacito de metal levantado. <b>Lee los números</b>: alto 1.57 en vez de 1.56, socavado 0.46 en vez de 0.47. El mismo veredicto. Con esos números nadie sospecha.<br><br>\n\n<b>Mira el visor.</b> La placa sale inclinada: de un lado amarilla y del otro morada, y en el panel 3, donde tu perfil se encima con el real, tu línea lo cruza. ¿Por qué no se notó en los números? Porque <code>enderezar</code> le quita la inclinación a cada placa, sin preguntar de dónde vino. Es una buena función, y te esconde un problema.<br><br>\n\nPor eso cada mañana se revisan dos cosas que no son piezas: <b>un bloque conocido</b> y <b>una placa plana</b>. <code>patron</code> mide las dos. Con la calibración sana, el bloque da 3.000 y la placa, 0.000 de lado a lado.<br><br>\n\n¿Y si no lo arreglas? Hoy los veredictos salen bien. Pero ya no sabes cuánto te equivocas, y el siguiente golpe puede ser el que sí cambie un veredicto. Una calibración chueca se vuelve a hacer; no se perdona porque «todavía mide».",
+   "figuras": [
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/visor-chueca.svg",
+     "alt": "Dos capturas del visor de la misma pieza. A la izquierda la nube es turquesa pareja, con el cordón naranja. A la derecha está inclinada: amarilla de un lado y morada del otro. Abajo, el perfil: a la izquierda se encima con el real; a la derecha lo cruza en diagonal.",
+     "pie": "La misma pieza y el mismo veredicto. Abajo, tu perfil en verde contra el real en rayitas."
+    },
+    {
+     "svg": "content/estaciones/vision-industrial-laser-decidir/figuras/visor-hollin.svg",
+     "alt": "El visor con la pieza del hollín: la nube tiene una ranura negra junto al cordón y el letrero dice SIN MEDIDA, la orilla del cordón no se ve.",
+     "pie": "La sexta pieza. La ranura negra es lo que tu programa no vio, y lo dice."
+    }
+   ],
+   "codigo": [],
+   "comandos": [
+    {
+     "code": "uv run correr.py lote",
+     "nota": "Con el visor cerrado sale lo mismo en 4 segundos.",
+     "donde": "mac",
+     "salida": "1  buena\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK\n2  mordida que casi pasa\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.47 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   NG: socavado 0.47 > 0.45 (límite 0.50 menos la guarda)\n3  mordida honda\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.74 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   NG: socavado 0.74 > 0.45 (límite 0.50 menos la guarda)\n4  con un poro\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 1.70 · sin soldar 0.0 · orilla sin ver 0%\n   NG: poro 1.70 > 1.15 (límite 1.20 menos la guarda)\n5  falta soldadura\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 0.00 · sin soldar 7.6 · orilla sin ver 0%\n   NG: faltan 7.6 mm de soldadura\n6  mordida bajo hollín\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.01 · poro 0.00 · sin soldar 0.0 · orilla sin ver 100%\n   SIN MEDIDA: la orilla del cordón no se ve: falta 100% en un tramo\n\nLa nube se dibuja con tu nube().",
+     "titulo": "terminal 2 · mira el visor"
+    },
+    {
+     "code": "uv run correr.py lote --pieza 2 --chueco",
+     "nota": "No toca la calibración que guardaste. Ponle <b>Altura × 1</b> al visor para ver la inclinación a su tamaño real.",
+     "donde": "mac",
+     "salida": "2  mordida que casi pasa\n   largo 60.0 · alto 1.57 · ancho 10.00 · socavado 0.46 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   NG: socavado 0.46 > 0.45 (límite 0.50 menos la guarda)\n\nLa nube se dibuja con tu nube().",
+     "titulo": "terminal 2 · mira el visor, no solo los números"
+    },
+    {
+     "code": "uv run correr.py patron",
+     "nota": "La revisión de cada mañana. Compara con esto cuando algo se rompa.",
+     "donde": "mac",
+     "salida": "                                    la fórmula   tu calibración\nbloque de 3 mm, hacia arriba             3.020            3.000 mm\nescalón de 3 mm, hacia abajo             2.980            3.000 mm\n40 mm a lo ancho, a 3 de altura         40.270           40.000 mm\nplaca plana, de lado a lado             +0.000           +0.000 mm\n\nconfig.toml dice que la cámara está a 35.0°. Cuando se guardó la calibración, estaba a 35.0°."
+    },
+    {
+     "code": "uv run verificar.py",
+     "nota": "Los últimos tres corren con tu calibración guardada y con <code>config.toml</code>.",
+     "donde": "mac",
+     "salida": "✓ a_mm la matriz identidad no cambia nada; una matriz con perspectiva da los valores hechos a mano; un nan sigue siendo nan\n✓ homografia recupera una matriz conocida con 8 puntos y sin ruido; con 20 puntos y ruido de 0.05 píxeles se equivoca menos de 8 µm; `h[2, 2]` vale 1\n✓ vertices un peine dibujado, con una pizca de ruido: al menos 11 esquinas, cada una a menos de media columna de su lugar, y sin confundir cima con valle; con un flanco casi sin puntos, sus dos esquinas se pierden y las demás siguen bien\n✓ nube una placa inclinada sale con su pendiente; un hueco de 20 columnas queda en nan y no se rellena; un perfil con menos de 200 puntos sale todo nan\n✓ enderezar dos placas dobladas 0.5° y 0.2° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve\n✓ orillas un cordón parabólico de 10 mm de ancho: las orillas en ± 5.0 a ± 0.1; el mismo, con la placa 0.05 mm arriba y ruido de 0.01: ± 5.1 a ± 0.2\n✓ poros poros de 1.3, 1.8 y 2.5 mm salen a ± 0.25; un punto suelto no cuenta; un hueco sin luz del mismo tamaño cuenta igual\n✓ medir piezas simuladas de 30 mm: alto 1.56, ancho 10.05, socavado 0.74 donde hay 0.75; largo exacto a un perfil; sin pieza, largo 0\n✓ limites nivel C, 6 mm de placa y 10 de cordón: 2.5, 0.5 y 1.2; con placa gruesa manda el tope\n✓ decidir largo de 304, 13 % de puntos perdidos, orilla sin ver, un nan o un disparo perdido: SIN MEDIDA; socavado de 0.47 con límite 0.50 y guarda 0.05: NG; una pieza con dos defectos dice los dos\n✓ mundo el kit está completo y pasa lo de la estación anterior\n✓ bloque con la calibración guardada, el bloque de 3 mm mide 3.00 ± 0.03\n✓ lote seis piezas de 60 mm: cada una sale con el resultado que le toca\n✓ plano lo que dice config.toml de la pieza, la norma y la cámara es lo del plano\n\n14/14 en verde · 4.4 s"
+    }
+   ],
+   "verifica": "<code>verificar.py</code> dice 14/14, y puedes explicar por qué la pieza 2 sale igual con una calibración chueca.",
+   "ojo": "que el visor conozca la pieza real es un lujo de la simulación. En una planta nadie te dibuja la línea blanca de rayitas: para eso son el bloque y la placa plana.",
+   "en_pagina": {
+    "conceptos": [],
+    "precalculos": []
+   },
+   "n": 9
+  }
+ ],
+ "solo": {
+  "reglas": [
+   "Empieza con <code>uv run mundo/reiniciar.py</code>: guarda lo tuyo en <code>.respaldo/</code> y deja las diez funciones vacías otra vez.",
+   "Solo con <code>OBJETIVOS.md</code>, las pruebas y el visor. Ni el Guiado, ni pistas, ni tu respaldo. Anota cuánto tardas. Todo es simulado, y este programa mide: nunca protege a una persona.",
+   "<b>Los últimos tres no se escriben.</b> Usan la calibración guardada, así que antes corre <code>uv run correr.py calibra</code> con tus funciones nuevas. <code>verificar.py</code> cuenta 14 porque suma <code>mundo</code>.",
+   "<b>El reto, al final: engaña a tu programa.</b> Fabrica una pieza con un defecto que una persona sí apartaría y que a tu programa le salga <code>OK</code>. Por ejemplo, empieza con <code>uv run correr.py lote --defecto \"socavado 20 40 0.6 1\"</code>, que sí lo ve, y ve cambiando los números. <code>lote --help</code> explica los cuatro tipos.",
+   "En <code>BITACORA.md</code> escribe tres cosas: el defecto más grande que se te escapó, <b>qué renglón de tu código lo dejó pasar</b>, y qué perderías si cambias ese renglón. Casi siempre es una decisión que tomaste para que un punto falso no mandara. No hay forma de no perder nada.",
+   "Dos preguntas más. ¿Qué le dirías al cliente sobre lo que tu sistema <b>no</b> detecta? Y si mañana solo puedes revisar una cosa antes de arrancar, ¿cuál sería: una pieza buena, el bloque o la placa plana?"
+  ],
+  "objetivos": [
+   {
+    "n": 1,
+    "objetivo": "De píxeles a milímetros con una matriz, con todo y perspectiva.",
+    "check": "a_mm"
+   },
+   {
+    "n": 2,
+    "objetivo": "La matriz, a partir de puntos conocidos.",
+    "check": "homografia"
+   },
+   {
+    "n": 3,
+    "objetivo": "Las esquinas del peine, por cruce de rectas.",
+    "check": "vertices"
+   },
+   {
+    "n": 4,
+    "objetivo": "La nube en una malla pareja. Lo que no se vio se queda en nan.",
+    "check": "nube"
+   },
+   {
+    "n": 5,
+    "objetivo": "La placa en cero, un lado a la vez, sin que las gotas pegadas la muevan.",
+    "check": "enderezar"
+   },
+   {
+    "n": 6,
+    "objetivo": "Dónde empieza y dónde acaba el cordón.",
+    "check": "orillas"
+   },
+   {
+    "n": 7,
+    "objetivo": "El hueco más grande, contando lo que la cámara no alcanza a ver.",
+    "check": "poros"
+   },
+   {
+    "n": 8,
+    "objetivo": "Largo, alto, ancho y socavado, sin que un punto falso mande.",
+    "check": "medir"
+   },
+   {
+    "n": 9,
+    "objetivo": "Los tres límites de la norma, con su tope.",
+    "check": "limites"
+   },
+   {
+    "n": 10,
+    "objetivo": "La decisión: primero se duda del sistema, luego de la pieza.",
+    "check": "decidir"
+   },
+   {
+    "n": 11,
+    "objetivo": "Con tu calibración, un bloque de 3 mm mide 3.00 ± 0.03.",
+    "check": "bloque"
+   },
+   {
+    "n": 12,
+    "objetivo": "Seis piezas, cada una con el resultado que le toca.",
+    "check": "lote"
+   },
+   {
+    "n": 13,
+    "objetivo": "La configuración dice lo mismo que el plano.",
+    "check": "plano"
+   }
+  ]
+ },
+ "fallas": [
+  {
+   "id": "camara-golpeada",
+   "titulo": "Un golpe movió la cámara",
+   "tipo": "mundo",
+   "historia": "En el cambio de rollo de la banda alguien se apoyó en la celda. Nadie anotó nada. Las piezas siguen saliendo igual que ayer: las buenas pasan y las malas se apartan. Lo único raro es que el bloque de la mañana no dio lo de siempre.",
+   "sintoma": "<code>bloque</code>: «con la calibración guardada, el bloque de 3 mm… te dio 3.03667». El <code>lote</code> y el <code>plano</code>, en verde.",
+   "hipotesis": [
+    "alguien cambió la configuración",
+    "la calibración guardada es de otra cámara",
+    "la cámara ya no está donde estaba cuando se calibró"
+   ],
+   "confirma": {
+    "code": "uv run correr.py patron\nuv run correr.py lote --pieza 1",
+    "nota": "El bloque está mal, pero mira el último renglón: una placa <b>plana</b> sale 1.83 mm más baja de un lado. La calibración es de 35.0°, igual que la configuración: el archivo es el bueno, y lo que cambió es la cámara. Ahora abre el visor y pon Altura × 1: la nube está inclinada. La pieza sale OK y con números casi iguales. <code>enderezar</code> te lo escondió, como en el paso 9.",
+    "donde": "mac",
+    "salida": "                                    la fórmula   tu calibración\nbloque de 3 mm, hacia arriba             3.058            3.037 mm\nescalón de 3 mm, hacia abajo             3.017            3.038 mm\n40 mm a lo ancho, a 3 de altura         40.268           39.995 mm\nplaca plana, de lado a lado             -1.826           -1.826 mm\n\nconfig.toml dice que la cámara está a 35.0°. Cuando se guardó la calibración, estaba a 35.0°.\n1  buena\n   largo 60.0 · alto 1.58 · ancho 10.05 · socavado 0.02 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK\n\nLa nube se dibuja con tu nube()."
+   },
+   "arreglo": "Regresa la cámara: <code>uv run correr.py manos camara</code>. También sirve calibrar otra vez, <code>uv run correr.py calibra</code>, porque usa la cámara como está hoy. En una celda real se hacen <b>las dos</b>, en ese orden: se detiene y se bloquea la máquina, personal autorizado aprieta el soporte, y después se calibra, porque nadie regresa una cámara a la centésima de grado.",
+   "concepto": "calibracion",
+   "check": "bloque"
+  },
+  {
+   "id": "calibracion-ajena",
+   "titulo": "La calibración es de otra cámara",
+   "tipo": "infra",
+   "historia": "Se cambió la computadora de la celda. Copiaron los archivos y arrancó a la primera, sin un solo error. Los cordones de hoy salen un poco más altos que los de ayer. Nadie tocó la cámara.",
+   "sintoma": "<code>bloque</code>: «te dio 3.15749 mm y debe dar 3 mm». Los veredictos, en verde.",
+   "hipotesis": [
+    "un golpe movió la cámara",
+    "el archivo de calibración no es de esta cámara",
+    "el bloque de prueba está gastado"
+   ],
+   "confirma": {
+    "code": "uv run correr.py patron",
+    "nota": "Lee el último renglón: el ángulo sale de la propia matriz. Quien la hizo tenía la cámara a 33.0°. La columna de la fórmula sigue en 3.020, como siempre, y la placa plana sale en 0: la cámara no se movió. Lo que cambió es el archivo.",
+    "donde": "mac",
+    "salida": "                                    la fórmula   tu calibración\nbloque de 3 mm, hacia arriba             3.020            3.157 mm\nescalón de 3 mm, hacia abajo             2.980            3.161 mm\n40 mm a lo ancho, a 3 de altura         40.270           39.979 mm\nplaca plana, de lado a lado             +0.000           +0.000 mm\n\nconfig.toml dice que la cámara está a 35.0°. Cuando se guardó la calibración, estaba a 33.0°."
+   },
+   "arreglo": "Calibra aquí: <code>uv run correr.py calibra</code>. El cordón de 1.56 estaba saliendo de 1.64, y nadie lo habría notado. Para que no se repita, el archivo debería llevar el número de serie de su cámara y la fecha, y el programa negarse a usar el de otra.",
+   "concepto": "homografia",
+   "check": "bloque"
+  },
+  {
+   "id": "nivel-d",
+   "titulo": "La norma quedó en nivel D",
+   "tipo": "config",
+   "historia": "El viernes había que sacar un pedido y se estaban apartando muchas piezas. Desde entonces casi no se aparta ninguna, y todos están contentos. El lunes llamó el cliente: recibió tres cordones mordidos.",
+   "sintoma": "<code>plano</code>: «hay un dato distinto». Y en <code>lote</code> tres piezas malas salen OK.",
+   "hipotesis": [
+    "las piezas de verdad salieron mejor",
+    "el programa mide menos de lo que es",
+    "cambió el límite contra el que se compara"
+   ],
+   "confirma": {
+    "code": "uv run correr.py lote\ngrep -n nivel pipeline/config.toml mundo/plano.toml",
+    "nota": "Las medidas son las de siempre: 0.47, 0.74 y 1.70. Mides bien. Entonces cambió contra qué comparas. Pasan los socavados y también el poro: el que se movió es el <b>nivel</b>, que cambia todos los límites a la vez.",
+    "donde": "mac",
+    "salida": "1  buena\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK\n2  mordida que casi pasa\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.47 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK   ← le tocaba NG\n3  mordida honda\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.74 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK   ← le tocaba NG\n4  con un poro\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 1.70 · sin soldar 0.0 · orilla sin ver 0%\n   OK   ← le tocaba NG\n5  falta soldadura\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 0.00 · sin soldar 7.6 · orilla sin ver 0%\n   NG: faltan 7.6 mm de soldadura\n6  mordida bajo hollín\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.01 · poro 0.00 · sin soldar 0.0 · orilla sin ver 100%\n   SIN MEDIDA: la orilla del cordón no se ve: falta 100% en un tramo\n\nLa nube se dibuja con tu nube().\npipeline/config.toml:31:nivel = \"D\"            # B, C o D de ISO 5817\nmundo/plano.toml:11:nivel = \"C\"              # B es el más exigente; D, el que más perdona"
+   },
+   "arreglo": "Regresa <code>nivel</code> a <code>\"C\"</code> en <code>pipeline/config.toml</code>. Y falta lo más caro: buscar y revisar otra vez las piezas de esos días. Para que no se repita, el nivel debería venir del plano, y cada resultado guardarse con el nivel que se usó.",
+   "concepto": "norma",
+   "check": "plano"
+  },
+  {
+   "id": "sin-guarda",
+   "titulo": "Se quitó la guarda",
+   "tipo": "config",
+   "historia": "En producción se quejaron de que la máquina apartaba piezas que cumplen la norma. Al otro día ya no las apartaba. Con el cliente, una de ellas midió 0.51.",
+   "sintoma": "<code>lote</code>: «la 2, «mordida que casi pasa», salió OK y le toca NG». Las demás salen bien. También cae <code>plano</code>.",
+   "hipotesis": [
+    "el nivel de la norma cambió",
+    "el medidor está midiendo menos",
+    "ya no se le resta nada al límite"
+   ],
+   "confirma": {
+    "code": "uv run correr.py lote --pieza 2\ngrep -n incertidumbre pipeline/config.toml mundo/plano.toml",
+    "nota": "Solo cambió la que estaba en la rayita. Si fuera el nivel, también habría pasado la de 0.74. La medida sigue en 0.47. Entre 0.45 y 0.50 está la guarda, y ya no hay.",
+    "donde": "mac",
+    "salida": "2  mordida que casi pasa\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.47 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   OK   ← le tocaba NG\n\nLa nube se dibuja con tu nube().\npipeline/config.toml:32:incertidumbre = 0   # mm: banda de guarda que se le resta al límite\nmundo/plano.toml:12:incertidumbre = 0.05     # mm que se le restan a cada límite, porque el medidor también se equivoca"
+   },
+   "arreglo": "Regresa <code>incertidumbre</code> a <code>0.05</code>. A quien se quejó se le contesta con el dibujo del paso 8: «medí 0.47, y puede ser 0.52». Si la guarda aparta demasiadas piezas buenas, lo que se mejora es el medidor. No se borra la guarda.",
+   "concepto": "guarda",
+   "check": "lote"
+  },
+  {
+   "id": "placa-gruesa",
+   "titulo": "El espesor es el del producto de ayer",
+   "tipo": "config",
+   "historia": "Ayer se corrió otro producto y hoy regresó el de siempre. Las mordidas se siguen apartando. Pero en la revisión a mano alguien encontró un poro que se ve a simple vista, en una pieza que pasó.",
+   "sintoma": "<code>plano</code>: «hay un dato distinto». Y en <code>lote</code> solo la 4, «con un poro», sale OK.",
+   "hipotesis": [
+    "la función de los poros se rompió",
+    "el nivel de la norma cambió",
+    "cambió un dato que mueve el límite del poro y no el del socavado"
+   ],
+   "confirma": {
+    "code": "uv run correr.py lote --pieza 4\nuv run correr.py lote --pieza 3\ngrep -n espesor pipeline/config.toml mundo/plano.toml",
+    "nota": "El poro se mide bien, 1.70, y aun así pasa. La mordida se sigue apartando con el límite de siempre. ¿Qué mueve un límite y el otro no? El espesor. Con 10 mm, el del poro es 0.2 × 10 = 2.0. El del socavado ya estaba en su tope de 0.5 desde los 5 mm de placa.",
+    "donde": "mac",
+    "salida": "4  con un poro\n   largo 60.0 · alto 1.56 · ancho 10.05 · socavado 0.02 · poro 1.70 · sin soldar 0.0 · orilla sin ver 0%\n   OK   ← le tocaba NG\n\nLa nube se dibuja con tu nube().\n3  mordida honda\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.74 · poro 0.00 · sin soldar 0.0 · orilla sin ver 0%\n   NG: socavado 0.74 > 0.45 (límite 0.50 menos la guarda)\n\nLa nube se dibuja con tu nube().\npipeline/config.toml:27:espesor = 10.0          # mm\nmundo/plano.toml:7:espesor = 6.0            # mm, cada placa"
+   },
+   "arreglo": "Regresa <code>espesor</code> a <code>6.0</code>. Este error vuelve cada vez que cambia el producto, porque depende de que alguien se acuerde. Lo que cambia con cada producto debería llegar con la orden de trabajo, no teclearse.",
+   "concepto": "norma",
+   "check": "plano"
+  },
+  {
+   "id": "ojos-cerrados",
+   "titulo": "Se apagó el «no pude ver la orilla»",
+   "tipo": "config",
+   "historia": "Había piezas con humo pegado junto al cordón, y la máquina las mandaba a revisión a cada rato. Alguien encontró cómo hacer que dejara de molestar. Hoy no hubo una sola «sin medida».",
+   "sintoma": "<code>lote</code>: «la 6, «mordida bajo hollín», salió OK y le toca SIN MEDIDA». El <code>plano</code>, en verde.",
+   "hipotesis": [
+    "ya no hay hollín en la pieza",
+    "la función decidir ya no pregunta por la orilla",
+    "el límite de lo que puede no verse está en todo"
+   ],
+   "confirma": {
+    "code": "uv run correr.py lote --pieza 6\ngrep -n pie_max pipeline/config.toml",
+    "nota": "Mira la salida: la orilla sin ver es <b>100 %</b>, y dice OK. El socavado de 0.01 no es una medida, es la falta de una. Y en el visor la ranura negra sigue ahí. El límite quedó en 1.0: acepta no ver nada.",
+    "donde": "mac",
+    "salida": "6  mordida bajo hollín\n   largo 60.0 · alto 1.56 · ancho 10.00 · socavado 0.01 · poro 0.00 · sin soldar 0.0 · orilla sin ver 100%\n   OK   ← le tocaba SIN MEDIDA\n\nLa nube se dibuja con tu nube().\n34:pie_max = 1.0         # lo mismo, pero solo junto al cordón y en tramos de 11 perfiles: ahí se esconde el socavado"
+   },
+   "arreglo": "Regresa <code>pie_max</code> a <code>0.15</code>. Molestaba porque había un problema de verdad: el humo pegado. Eso se arregla cepillando la pieza antes de medir. Y ponle un contador: cuántas <code>SIN MEDIDA</code> salen por día. Si suben, avisa; si de pronto son cero, también.",
+   "concepto": "sin-medida",
+   "check": "lote"
+  }
+ ],
+ "listo": [
+  "<code>uv run verificar.py</code> dice 14/14 y las diez funciones las escribiste tú.",
+  "Puedes explicar con un dibujo por qué el mismo bloque medía 3.02 hacia arriba y 2.98 hacia abajo.",
+  "Viste en el visor una nube inclinada con el mismo veredicto de siempre, y sabes qué función te lo escondió.",
+  "Puedes decir cuándo contestas <code>SIN MEDIDA</code> y por qué eso se pregunta antes que los defectos.",
+  "Encontraste un defecto que tu programa no ve, y sabes en qué renglón se pierde."
+ ],
+ "repaso": {
+  "memo": "<b>Se mide algo conocido, se duda primero y se decide después.</b> El láser pinta en un plano, así que una matriz de 3 × 3 pasa de píxeles a milímetros, y se calcula con las esquinas de un peine. La nube se arma sin rellenar huecos. La placa es el cero: una recta por lado, con medianas. Cada medida se resume de modo que un punto falso no mande. La norma pone el límite, y tu error, la guarda. Si no se vio bien, no pasa ni se rechaza: <code>SIN MEDIDA</code>. Y un buen programa puede esconder una cámara chueca: por eso se revisan un bloque y una placa plana.",
+  "trampa": "Lo que parece cierto y no lo es: que un error de calibración chiquito quiere decir que quedó derecha, que si los veredictos no cambian la cámara está bien, que un hueco se puede rellenar porque «es poquito», que un socavado de 0.01 es una medida aunque nadie haya visto la orilla, y que restarle una guarda al límite es ser exagerado.",
+  "entrevista": [
+   {
+    "q": "¿Cómo calibras un láser de línea con una cámara?",
+    "a": "Como el láser pinta en un plano, me basta una homografía entre la foto y ese plano. Uso un peine de medidas conocidas a varias alturas, saco sus esquinas cruzando rectas y resuelvo por mínimos cuadrados. En mi simulación fueron 33 esquinas y menos de una micra de error. Pero no me quedo con ese número: compruebo con planos y un bloque que no usé para calibrar. Con un lente real corrijo antes su distorsión."
+   },
+   {
+    "q": "La cámara se movió y los veredictos siguen iguales. ¿Está bien?",
+    "a": "No. En mi proyecto un golpe de medio grado y otro de lado dejaron la nube inclinada casi 2 milímetros, y ningún veredicto cambió, porque el programa le quita la inclinación a cada placa. Las piezas no lo delatan. Lo delatan un bloque conocido y una placa plana, y por eso se miden en cada arranque. Se aprieta la cámara y se vuelve a calibrar."
+   },
+   {
+    "q": "¿Qué haces con los puntos que faltan?",
+    "a": "No los relleno. Interpolar une los dos lados con una recta, y siempre dice que la placa está sana. Los dejo en nan y los cuento aparte, sobre todo a la orilla del cordón, que es donde se esconde el socavado. Si falta más del 15 % de un tramo, la pieza sale sin medida y la revisa una persona."
+   },
+   {
+    "q": "Una pieza mide 0.47 y la norma acepta 0.50. ¿La apruebas?",
+    "a": "Depende de cuánto se equivoca mi medidor. Si es 0.05, el valor real puede ser de 0.52. Le resto ese error al límite, así que rechazo lo que pasa de 0.45. Eso aparta algunas piezas buenas, y es a propósito. Si son demasiadas, mejoro el medidor antes que tocar la guarda."
+   },
+   {
+    "q": "¿Por qué tres resultados y no dos?",
+    "a": "Porque «no la vi» no es «está bien» ni «está mal». Si solo tengo dos, alguien va a escoger en cuál cae, y con prisa cae en «bien». El tercero también me avisa: si suben los sin medida, la ventana está sucia o llegó material distinto. Y si de pronto son cero, reviso que nadie haya apagado la pregunta."
+   }
+  ]
+ },
+ "prompts": {
+  "claude_md": "kits/vision-industrial-laser-decidir/CLAUDE.md",
+  "guiado": "content/estaciones/vision-industrial-laser-decidir/prompts/guiado.md",
+  "solo": "content/estaciones/vision-industrial-laser-decidir/prompts/solo.md",
+  "romper_ayuda": "content/estaciones/vision-industrial-laser-decidir/prompts/romper-ayuda.md",
+  "romper_solo": "content/estaciones/vision-industrial-laser-decidir/prompts/romper-solo.md"
+ }
+}

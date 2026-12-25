@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const A = process.argv.slice(2), op = (k, d) => (A.includes(`--${k}`) ? A[A.indexOf(`--${k}`) + 1] : d), si = (k) => A.includes(`--${k}`), AQUI = dirname(dirname(fileURLToPath(import.meta.url)));
 const puerto = Number(op('puerto', 8137)), url = `http://localhost:${puerto}/`, DIR = op('dir', join(tmpdir(), 'visor-fotos')), nombre = op('nombre', 'visor'), pieza = Number(op('pieza', 0));
-const MOMENTO = { mitad: 'x > 15', fin: 'x > 212', veredicto: '(p.veredicto || p.muda) && x > 230', plazo: 'x > 352', empuja: 'p.tEmpuje && performance.now() / 1000 - p.tEmpuje > 0.28', pasa: 'x > 470' };
+const MOMENTO = { mitad: 'x > 15', corta: '(p.veredicto || p.muda) && x > 95', fin: 'x > 212', veredicto: '(p.veredicto || p.muda) && x > 230', plazo: 'x > 352', empuja: 'p.tEmpuje && performance.now() / 1000 - p.tEmpuje > 0.28', pasa: 'x > 470' };
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms)), vive = () => fetch(url).then((r) => r.ok, () => false); mkdirSync(DIR, { recursive: true });
 let srv = null; if (!(await vive())) { srv = spawn('python3', [join(AQUI, 'servidor.py'), '--puerto', String(puerto)], { stdio: 'ignore' }); for (let i = 0; i < 40 && !(await vive()); i++) await pausa(100); }
 const tmp = mkdtempSync(join(tmpdir(), 'visor-')), chrome = spawn(process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--no-first-run', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${tmp}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });

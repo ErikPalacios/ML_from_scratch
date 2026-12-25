@@ -566,7 +566,8 @@
           "id": "laser-decidir",
           "titulo": "El láser: decidir",
           "etapa": "modelo",
-          "url": null,
+          "lista": true,
+          "url": "https://dojo.trueml.app/vision-industrial/laser-decidir/",
           "sensei": "ruido"
         },
         {

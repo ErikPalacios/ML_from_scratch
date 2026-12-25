@@ -631,7 +631,7 @@ Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa 
 - Entra: `px` (n, 2) columna y fila; `mm` (n, 2) y, z; cuatro pares o más
 - Sale: matriz de 3 × 3 con `h[2, 2]` = 1
 - Prueba: recupera una matriz conocida con 8 puntos y sin ruido; con 20 puntos y ruido de 0.05 píxeles se equivoca menos de 8 µm; `h[2, 2]` vale 1
-- Error típico: regresar la matriz de los puntos ya centrados, sin deshacer el centrado con `inv(tb) @ h @ ta`
+- Error típico: equivocarse en un signo al armar los renglones; o, si centras los puntos, no deshacerlo al final con `inv(tb) @ h @ ta`
 
 **`vertices`** · paso 3 · `pipeline/calibra.py` · a medias
 
@@ -640,8 +640,8 @@ Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa 
 - Hace: Las esquinas del peine, donde se cruzan sus flancos. Solo escribes los dos huecos.
 - Entra: `fila`: la línea sobre el peine, una por columna
 - Sale: lista de (columna, fila, ¿es cima?)
-- Prueba: un peine dibujado sin ruido: al menos 11 esquinas, cada una a menos de 0.05 mm de su diente, cimas y valles alternados
-- Error típico: tomar el punto más alto: el lente y la línea gruesa redondean la punta
+- Prueba: un peine dibujado, con una pizca de ruido: al menos 11 esquinas, cada una a menos de media columna de su lugar, y sin confundir cima con valle; con un flanco casi sin puntos, sus dos esquinas se pierden y las demás siguen bien
+- Error típico: tomar el punto más alto: la punta casi nunca cae justo en una columna, y un lente de verdad además la redondea
 
 **`nube`** · paso 4 · `pipeline/mide.py`
 
@@ -660,7 +660,7 @@ Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa 
 - Hace: Quita la inclinación de cada placa: lo que queda es la altura sobre ella.
 - Entra: `z` (perfiles, `Y`) en mm
 - Sale: tabla igual, en mm sobre la placa
-- Prueba: dos placas dobladas 0.5° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve
+- Prueba: dos placas dobladas 0.5° y 0.2° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve
 - Error típico: ajustar una sola recta a las dos placas: cada una se dobló por su lado
 
 **`orillas`** · paso 5 · `pipeline/mide.py`
@@ -711,7 +711,7 @@ Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa 
 - Entra: `m`: Medida; `cfg`; `perdidos`: disparos sin foto
 - Sale: (resultado, lista de causas)
 - Prueba: largo de 304, 13 % de puntos perdidos, orilla sin ver, un nan o un disparo perdido: SIN MEDIDA; socavado de 0.47 con límite 0.50 y guarda 0.05: NG; una pieza con dos defectos dice los dos
-- Error típico: revisar los defectos antes que el largo: una pieza a medio ver sale OK
+- Error típico: contestar por los defectos antes de dudar: juzgas la pieza por la mitad que viste
 
 Revisiones del programa completo:
 
@@ -720,11 +720,11 @@ Revisiones del programa completo:
 | `mundo` | 0 | el kit está completo y pasa lo de la estación anterior |
 | `bloque` | 9 | con la calibración guardada, el bloque de 3 mm mide 3.00 ± 0.03 |
 | `lote` | 9 | seis piezas de 60 mm: cada una sale con el resultado que le toca |
-| `plano` | 9 | el nivel, el espesor y la guarda de config.toml son los del plano de la pieza |
+| `plano` | 9 | lo que dice config.toml de la pieza, la norma y la cámara es lo del plano |
 
 <!-- fin -->
 
-**Fallas.** El `lote` son seis piezas de **60 mm**, para que quepa en el tiempo: en la prueba se pone `cfg["pieza"]["largo"] = 60`. Con la solución salen así, y dibujarlas y medirlas tarda 15 s (`tope=40`):
+**Fallas.** El `lote` son seis piezas de **60 mm**, para que quepa en el tiempo: en la prueba se pone `cfg["pieza"]["largo"] = 60`. Con la solución salen así, y dibujarlas y medirlas tarda unos 4 s en esta Mac, y 42 s con el visor prendido (`tope=90`, para una compu lenta):
 
 | Pieza (`largo=60`) | Sale |
 |---|---|
@@ -739,14 +739,25 @@ La calibración es la de ayer: se guarda con `uv run correr.py calibra` y va en 
 
 | Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
 |---|---|---|---|---|
-| `camara-golpeada` | mundo | `bloque` | `angulo_extra=0.5`: el bloque de 3 mm mide 3.037. Ningún veredicto cambia todavía | `manos camara`, o volver a calibrar: `correr.py calibra` usa la cámara de hoy, y el bloque regresa a 3.000 |
+| `camara-golpeada` | mundo | `bloque` | `angulo_extra=0.5` y `ladeo=1.0` (un grado de lado): el bloque de 3 mm mide 3.037, una placa plana sale 1.83 mm más baja de un lado y la nube se ve chueca en el visor. Ningún veredicto cambia | `manos camara`, o volver a calibrar: `correr.py calibra` usa la cámara de hoy, y el bloque regresa a 3.000 |
 | `calibracion-ajena` | infra | `bloque` | la calibración es de otra cámara (33°): el bloque mide 3.157 | `uv run correr.py calibra` |
-| `nivel-d` | config | `plano` | `calidad.nivel="D"`: pasan el 0.47, el 0.74 y el poro de 1.70 | `calidad.nivel` a C |
-| `sin-guarda` | config | `lote` | `calidad.incertidumbre=0`: pasa el socavado de 0.47, a 0.03 del límite | `calidad.incertidumbre` a 0.05 |
-| `placa-gruesa` | config | `plano` | `pieza.espesor=10`: el límite del poro sube a 2.0 y pasa el de 1.70 | `pieza.espesor` a 6 |
+| `nivel-d` | config | `plano` (y `lote`) | `calidad.nivel="D"`: pasan el 0.47, el 0.74 y el poro de 1.70 | `calidad.nivel` a C |
+| `sin-guarda` | config | `lote` (y `plano`) | `calidad.incertidumbre=0`: pasa el socavado de 0.47, a 0.03 del límite | `calidad.incertidumbre` a 0.05 |
+| `placa-gruesa` | config | `plano` (y `lote`) | `pieza.espesor=10`: el límite del poro sube a 2.0 y pasa el de 1.70 | `pieza.espesor` a 6 |
 | `ojos-cerrados` | config | `lote` | `calidad.pie_max=1.0`: pasa la del hollín, aunque la orilla no se vio. Con 0.15 da SIN MEDIDA. Con 0.9 **no** sirve como falla: todavía la atrapa | `calidad.pie_max` a 0.15 |
 
 No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un poro de 3.8.
+
+**Lo que agregó la construcción** (piloto 4):
+
+- `mundo/lote.py` (`uv run correr.py lote`): las seis piezas, con `--pieza N`, `--defecto "socavado 20 40 0.6 1"` y `--chueco`, que inclina la calibración sin tocar la guardada. Usa lo que ya esté escrito y dice qué falta. Trae `LOTE`, `filas_de()` y `tu_config()`.
+- `mundo/patron.py` (`uv run correr.py patron`): mide un bloque de 3 mm, un escalón de 3 mm, 40 mm a lo ancho y una placa plana, con la fórmula y con la calibración guardada, y dice con qué ángulo se calibró. La primera vez es el paso 0: la fórmula da 3.020 hacia arriba y 2.980 hacia abajo.
+- `mundo/plano.toml`: el plano de la pieza, inventado. Contra él compara el check `plano`, que solo dice cuántos datos no coinciden. Trae también `optica.angulo`: la cámara simulada toma su ángulo de `config.toml`, así que con `calibracion-ajena` bastaba poner 33 en la configuración para que el bloque midiera 3.000 sin calibrar nada. Ahora ese arreglo deja `plano` en rojo. Una estación que cambie el ángulo a propósito cambia los dos archivos.
+- `buscar_poros` tiene un límite heredado de `mide.py`: con un cordón sano de 2.3 mm de alto inventa un poro de 1.30 en la orilla de `cordon`, porque ahí `promedio` ya no tiene vecinos de afuera. Con 2.0 mm o menos no cambia ningún veredicto. La página lo dice.
+- Un `socavado` empieza y acaba en rampa de 2 mm: con menos de 4 de largo no llega a lo hondo que se pide.
+- `mundo.py`: clave nueva `ladeo` (grados que la cámara quedó de lado) y `camara(cfg, semilla, giro)`.
+- La calibración se guarda en `pipeline/datos_generados/calibracion.json`; el programa la imprime relativa a `pipeline/`. `mundo/otra_celda.json` es la de 33°.
+- Las tres estaciones que siguen heredan `lote`, `patron` y `plano.toml`.
 
 - **Visor:** `v.perfil(y, z)` desde el paso 4. La nube es la prueba visual. Si olvidas el ángulo, el alto sale 0.90 en vez de 1.56. Con la calibración inclinada, la nube sale chueca pero el alto y el socavado casi no cambian, porque `enderezar` lo quita: esa es la lección.
 - **Reto (solo):** las 10 funciones, y una pieza nueva: con `Pieza("mía", [...], largo=60)` fabrica un defecto que tu programa no vea, y explica por qué no lo ve.

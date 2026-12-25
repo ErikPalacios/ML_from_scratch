@@ -1,0 +1,25 @@
+<svg viewBox="0 0 360 222" aria-hidden="true">
+<path class="a l"  d="M36.8 186.7L58.8 161.7L80.8 142.7L102.8 122.8L124.8 102.9L146.8 77.6L168.8 55.8L190.8 56.1L212.8 81.8L234.8 102.9L256.8 114.6L278.8 142.4L300.8 168.9L322.8 180.0"/>
+<circle class="pa" cx="36.8" cy="186.7" r="3.5"/>
+<circle class="pa" cx="58.8" cy="161.7" r="3.5"/>
+<circle class="pa" cx="80.8" cy="142.7" r="3.5"/>
+<circle class="pa" cx="102.8" cy="122.8" r="3.5"/>
+<circle class="pa" cx="124.8" cy="102.9" r="3.5"/>
+<circle class="pa" cx="146.8" cy="77.6" r="3.5"/>
+<circle class="pa" cx="168.8" cy="55.8" r="3.5"/>
+<circle class="pa" cx="190.8" cy="56.1" r="3.5"/>
+<circle class="pa" cx="212.8" cy="81.8" r="3.5"/>
+<circle class="pa" cx="234.8" cy="102.9" r="3.5"/>
+<circle class="pa" cx="256.8" cy="114.6" r="3.5"/>
+<circle class="pa" cx="278.8" cy="142.4" r="3.5"/>
+<circle class="pa" cx="300.8" cy="168.9" r="3.5"/>
+<circle class="pa" cx="322.8" cy="180.0" r="3.5"/>
+<path class="b l" stroke-dasharray="7 4" d="M36.8 183.8L197.4 27.4"/>
+<path class="b l" stroke-dasharray="7 4" d="M157.8 22.3L322.8 183.3"/>
+<circle class="pb" cx="180.0" cy="44.0" r="6"/>
+<text x="196" y="47" class="f">la esquina, deducida</text>
+<text x="180" y="147.842" text-anchor="middle" class="q">la punta cae</text>
+<text x="180" y="163.842" text-anchor="middle" class="q">entre dos columnas</text>
+<text x="8" y="214" class="q">puntos: lo que se midió</text>
+<text x="352" y="214" text-anchor="end" class="q">rayas: las dos rectas</text>
+</svg>

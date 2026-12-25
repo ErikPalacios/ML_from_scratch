@@ -1,0 +1,294 @@
+{
+ "a_mm": [
+  [
+   "h[2, 0] * col + h[2, 1] * fila + h[2, 2]",
+   "1.0"
+  ],
+  [
+   "h[2, 0] * col + h[2, 1] * fila + h[2, 2]",
+   "h[2, 0] * col + h[2, 1] * fila + 1"
+  ],
+  [
+   "h[2, 0] * col + h[2, 1] * fila + h[2, 2]",
+   "h[2, 1] * fila + h[2, 2]"
+  ],
+  [
+   "(h[0, 0] * col + h[0, 1] * fila + h[0, 2]) / d, (h[1, 0] * col + h[1, 1] * fila + h[1, 2]) / d",
+   "(h[0, 0] * col + h[1, 0] * fila + h[2, 0]) / d, (h[0, 1] * col + h[1, 1] * fila + h[2, 1]) / d"
+  ],
+  [
+   "(h[1, 0] * col + h[1, 1] * fila + h[1, 2]) / d",
+   "h[1, 0] * col + h[1, 1] * fila + h[1, 2]"
+  ]
+ ],
+ "homografia": [
+  [
+   "h = np.linalg.inv(tb) @ h @ ta",
+   "h = h"
+  ],
+  [
+   "np.linalg.inv(tb) @ h @ ta",
+   "tb @ h @ ta"
+  ],
+  [
+   "return h / h[2, 2]",
+   "return h"
+  ],
+  [
+   "-b[:, 1:2] * a",
+   "b[:, 1:2] * a"
+  ],
+  [
+   "m = np.r_[",
+   "px, mm = px[:4], mm[:4]; a, b, ceros = a[:4], b[:4], ceros[:4]\n    m = np.r_["
+  ],
+  [
+   "[2][-1]",
+   "[2][0]"
+  ]
+ ],
+ "vertices": [
+  [
+   "if len(u) > 30 else None",
+   "if len(u) > 1 else None"
+  ],
+  [
+   "(r2[1] - r1[1]) / (r1[0] - r2[0])",
+   "(r1[1] - r2[1]) / (r1[0] - r2[0])"
+  ],
+  [
+   "r1[0] < 0))",
+   "r1[0] > 0))"
+  ],
+  [
+   "np.polyval(r1, x)",
+   "fila[int(x)]"
+  ],
+  [
+   "x = (r2[1] - r1[1]) / (r1[0] - r2[0])",
+   "x = round((r2[1] - r1[1]) / (r1[0] - r2[0])) + 1"
+  ]
+ ],
+ "nube": [
+  [
+   "        cerca = np.searchsorted(y, Y).clip(1, len(y) - 1)\n        z[i, np.minimum(np.abs(Y - y[cerca - 1]), np.abs(Y - y[cerca])) > 1.5 * DY] = np.nan   # no se inventa lo que no se vio\n",
+   ""
+  ],
+  [
+   "ok.sum() < 200",
+   "ok.sum() < 2"
+  ],
+  [
+   "a_mm(h, col[ok], f[ok])",
+   "a_mm(h, col[:ok.sum()], f[ok])"
+  ],
+  [
+   "> 1.5 * DY",
+   "> 15 * DY"
+  ],
+  [
+   "> 1.5 * DY",
+   "> 0.2 * DY"
+  ]
+ ],
+ "enderezar": [
+  [
+   "np.nanmedian(z[:, a], 1), np.nanmedian(z[:, b], 1)",
+   "np.nanmean(z[:, a], 1), np.nanmean(z[:, b], 1)"
+  ],
+  [
+   "m = (zb - za) / 11.0",
+   "m = 0 * za"
+  ],
+  [
+   "np.nanmedian(z[:, a], 1), np.nanmedian(z[:, b], 1)",
+   "np.median(z[:, a], 1), np.median(z[:, b], 1)"
+  ],
+  [
+   "m = (zb - za) / 11.0",
+   "m = (zb - za) / 11.0 * 0 + np.nanmedian((zb - za) / 11.0) * (1 if lado > 0 else 0)"
+  ],
+  [
+   "np.abs(Y[mio]) - 16.0",
+   "np.abs(Y[mio])"
+  ],
+  [
+   "sobre = np.empty_like(z)",
+   "sobre = z"
+  ]
+ ],
+ "orillas": [
+  [
+   "2 * y15 - y30",
+   "y15"
+  ],
+  [
+   "(0.30, 0.15)",
+   "(0.02, 0.01)"
+  ],
+  [
+   "[::lado]",
+   ""
+  ],
+  [
+   "(Y - c) * lado > 0",
+   "Y * lado > 0"
+  ],
+  [
+   "y30, y15 = Y[zona][cruces[0]], Y[zona][cruces[1]]",
+   "y30, y15 = cruces"
+  ]
+ ],
+ "poros": [
+  [
+   "~np.isfinite(h) | (h - vecinos < -0.25)",
+   "(h - vecinos < -0.25)"
+  ],
+  [
+   "(~np.isfinite(h) | (h - vecinos < -0.25))",
+   "~np.isfinite(h)"
+  ],
+  [
+   " & lejos[:, None]",
+   ""
+  ],
+  [
+   "    hueco = ndi.binary_opening(hueco, np.ones((3, 3)))                       # fuera los puntos sueltos\n",
+   ""
+  ],
+  [
+   "(s.stop - s.start) * paso",
+   "(s.stop - s.start) * 0.1"
+  ],
+  [
+   "(s.stop - s.start) * paso, ",
+   "0, "
+  ],
+  [
+   "h - vecinos < -0.25",
+   "h < 1.0"
+  ],
+  [
+   "max(tam, default=0.0)",
+   "sum(tam)"
+  ],
+  [
+   "max(tam, default=0.0)",
+   "max(tam)"
+  ],
+  [
+   "h - vecinos < -0.25",
+   "h < 0.4"
+  ]
+ ],
+ "medir": [
+  [
+   "hay.sum() * paso))",
+   "hay.sum() * 0.1))"
+  ],
+  [
+   "float(np.nanpercentile(np.nanmax(sobre[lejos][:, cordon], 1), 99))",
+   "float(np.nanmax(sobre[lejos][:, cordon]))"
+  ],
+  [
+   "float(np.nanpercentile(np.nanmax(sobre[lejos][:, cordon], 1), 99))",
+   "float(np.nanmedian(np.nanmax(sobre[lejos][:, cordon], 1)))"
+  ],
+  [
+   "(der - izq)[lejos]",
+   "(der - izq)"
+  ],
+  [
+   "(der - izq)[lejos]",
+   "(izq - der)[lejos]"
+  ],
+  [
+   "float(max(ndi.median_filter(zanja, 11).max(), 0))",
+   "float(max(zanja.max(), 0))"
+  ],
+  [
+   "float(max(ndi.median_filter(zanja, 11).max(), 0))",
+   "float(ndi.median_filter(zanja, 11).max())"
+  ],
+  [
+   "[lejos][:, pie], 1)",
+   "[lejos], 1)"
+  ],
+  [
+   "zanja = -np.nanmin",
+   "zanja = np.nanmin"
+  ],
+  [
+   "ndi.median_filter(zanja, 11).max()",
+   "np.percentile(zanja, 99)"
+  ]
+ ],
+ "limites": [
+  [
+   "min(1 + kb * ancho, tb)",
+   "1 + kb * ancho"
+  ],
+  [
+   "min(1 + kb * ancho, tb)",
+   "min(kb * ancho, tb)"
+  ],
+  [
+   "min(1 + kb * ancho, tb)",
+   "min(1 + kb * espesor, tb)"
+  ],
+  [
+   "min(kt * espesor, tt)",
+   "max(kt * espesor, tt)"
+  ],
+  [
+   "min(kp * espesor, tp)",
+   "kp * espesor"
+  ],
+  [
+   "FACTORES[nivel]",
+   "FACTORES[\"C\"]"
+  ]
+ ],
+ "decidir": [
+  [
+   "abs(m.largo - p[\"largo\"])",
+   "(m.largo - p[\"largo\"])"
+  ],
+  [
+   "    if not all(math.isfinite(v) for v in vars(m).values()):\n        return \"SIN MEDIDA\", [\"una de las medidas no es un número\"]       # nan > límite es falso: sin esto, pasaría\n",
+   ""
+  ],
+  [
+   "    if perdidos:\n        return \"SIN MEDIDA\", [f\"la cámara perdió {perdidos} disparos\"]\n",
+   ""
+  ],
+  [
+   "q[\"incertidumbre\"]",
+   "0"
+  ],
+  [
+   "if getattr(m, k) > max(v - u, 0)]",
+   "if getattr(m, k) > v - u]"
+  ],
+  [
+   "m.sin_soldar > 0.5",
+   "m.sin_soldar > 50"
+  ],
+  [
+   "m.invalidos_pie > q[\"pie_max\"]",
+   "m.invalidos_pie > 1"
+  ],
+  [
+   "return (\"NG\", causas)",
+   "return (\"NG\", causas[:1])"
+  ],
+  [
+   "p[\"espesor\"]",
+   "6.0 if q[\"nivel\"] == \"C\" else 60.0"
+  ],
+  [
+   "q[\"nivel\"], p",
+   "\"C\", p"
+  ]
+ ]
+}

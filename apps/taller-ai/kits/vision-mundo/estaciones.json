@@ -67,6 +67,11 @@
         "arma/calibra.py",
         "arma/mide.py",
         "arma/norma.py"
+      ],
+      "mundo": [
+        "laser/patron.py",
+        "laser/lote.py",
+        "laser/plano.toml"
       ]
     },
     "laser-conectar": {

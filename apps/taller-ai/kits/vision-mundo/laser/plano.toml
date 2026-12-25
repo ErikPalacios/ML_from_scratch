@@ -1,0 +1,15 @@
+# El plano de la pieza: lo que firmaron el cliente y calidad. No es tuyo ni mío: si la configuración dice otra cosa, manda éste.
+# Es una pieza inventada para la práctica.
+
+[pieza]
+nombre = "placa unida a tope, un cordón"
+largo = 300.0            # mm
+espesor = 6.0            # mm, cada placa
+
+[calidad]
+norma = "ISO 5817"
+nivel = "C"              # B es el más exigente; D, el que más perdona
+incertidumbre = 0.05     # mm que se le restan a cada límite, porque el medidor también se equivoca
+
+[optica]
+angulo = 35.0            # grados, como quedó montada la cámara. Si se movió, se vuelve a calibrar; este número no se cambia para que cuadre
