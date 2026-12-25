@@ -267,3 +267,40 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 3. Que una persona haga la estación y tome el tiempo.
 4. El botón «Prográmalo tú» en la escena del láser de Arma (sección 7). La página ya enlaza a la escena; la escena todavía no enlaza al Dojo.
+
+## Piloto 2: lo que quedó (2026-12-25)
+
+`base-2`, «Un programa que no se cae», está publicada en [dojo.trueml.app/vision-industrial/base-2/](https://dojo.trueml.app/vision-industrial/base-2/): página completa (8 pasos, del 0 al 7; 18 conceptos, 7 cuentas a mano, 5 dibujos, 6 fallas) y kit. **La cámara, las placas y el PLC son simulados**; la red entre los dos programas es Modbus TCP de verdad, dentro de la misma compu. Nada se probó con una cámara, un PLC ni una línea de verdad.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia | 14 de 14 en verde, en unos 10 s. Un subagente, como alumno, escribió las 9 funciones con la página y las pruebas. Eso fue antes de los últimos arreglos; después el kit pasó otra vez `prueba_kit.py`, pero nadie lo volvió a resolver desde cero |
+| Soluciones equivocadas | 53, todas reprobadas por su prueba |
+| Las 6 fallas | Cada una pone en rojo su check y no acusa a ninguna función. El arreglo de la página cierra las seis |
+| El reto: apagar y prender el PLC tres veces | El servicio volvió solo las tres, entre 1 y 2 s después de prenderlo |
+| Las salidas de la página | Todas salen de corridas en copias limpias, ya con el kit corregido |
+| La página | A 375, 768 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `0a42744e76a6`, commit `e71c7391`), y el kit se bajó de ahí y prendió el PLC |
+
+### Lo que falló en la revisión y se arregló
+
+- Con todo en verde, un `ciclo` podía no anotar ninguna pieza, y dos fallas se diagnostican con esos renglones. Ahora la bitácora se pide y se prueba.
+- El PLC quita la orden un instante antes de poner el enterado. Un `ciclo` que se salía con `orden() == None` pasaba a veces sí y a veces no. La prueba alarga ese instante, y la página lo explica.
+- `pymodbus` 3.17.0 pide Python 3.11 o más. Los bloques de la página ya lo piden con `--python ">=3.11"`.
+- Hechos corregidos: qué significa NG cuando hay guarda, sondeo no es «espera activa», y por qué el aviso va en otro viaje.
+- «Listo cuando» se rompía cuando un punto llevaba código. Estaba así en todas las estaciones con código en esa lista; se arregló en `tools/dojo.mjs`.
+
+### Lo que sirve para las que siguen
+
+- `plc_base.py` ahora dice «pide la pieza N», y tiene `--segundos N` para grabar salidas.
+- Un comando puede llevar `titulo` («terminal 1 · el PLC») cuando un paso usa dos terminales.
+- `prueba_kit.py` corre varios a la vez y acepta `--solo 125`, `--solo 3` y `--solo 4`: las tres juntas tardan unos 40 s.
+- Un alumno de prueba encuentra lo que los errores típicos no: conviene pedirle también intentos naturales que estén mal.
+- `laser-conectar` y `laser-planta` heredaron los cambios de `servicio.py` y `plc_base.py`. Sus pruebas todavía no existen, así que ahí no se probaron.
+
+### Lo que falta
+
+1. Una cámara y un PLC de verdad.
+2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
+3. Que una persona haga la estación y tome el tiempo.
