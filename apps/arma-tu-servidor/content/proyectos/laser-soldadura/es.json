@@ -744,13 +744,17 @@
    "titulo": "Ponte de acuerdo con el PLC",
    "que": [
     "El PLC pide, la visión contesta y el PLC dice «enterado». Ese ir y venir se llama *handshake*. Va por Modbus TCP, un protocolo sencillo que casi cualquier PLC habla. Tres detalles lo hacen confiable.",
-    "Uno: cada resultado lleva el **número de la pieza**, así nunca se le aplica a la siguiente. Dos: primero se escriben los datos y al final el aviso, para que el PLC no lea la mitad. Tres: la visión manda un *latido*, un número que cambia todo el tiempo. Si se queda quieto {latido}, el PLC da a la visión por muerta y detiene la banda.",
+    "Uno: cada resultado lleva el **número de la pieza**, así nunca se le aplica a la siguiente. Dos: primero se escriben los datos y al final el aviso, para que el PLC no lea la mitad. Tres: la visión manda un *latido*, un número que cambia todo el tiempo. Si se queda quieto {latido}, el PLC da a la visión por muerta y detiene la banda. Por eso la cuenta final va en otro hilo: mientras calcula, el programa sigue latiendo.",
     "Mira cómo está escrito el PLC: toda pieza entra a la lista **como mala**, y solo un «pasa» con su número la vuelve buena. Al llegar al empujador, la que no sea buena sale. Si algo falla, la falla aparta."
    ],
    "codigo": [
     {
      "archivo": "enlace_plc.py",
      "region": "saludo"
+    },
+    {
+     "archivo": "inspecciona.py",
+     "region": "latido"
     },
     {
      "archivo": "inspecciona.py",
@@ -890,7 +894,7 @@
      "archivo": "despliegue/vision-soldadura.service"
     }
    ],
-   "comando": "# la primera vez de cada versión, con internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# actualizar\nln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# regresar\nln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
+   "comando": "# la primera vez de cada versión, con internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# actualizar\nsudo ln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# regresar\nsudo ln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
    "comprueba": "La versión nueva pasa las pruebas y las piezas maestras antes de cada cambio, y ya ensayaste el regreso, también cuando todo salió bien.",
    "escena": {
     "vista": "gabinete",
@@ -1203,7 +1207,7 @@
   }
  ],
  "honesto": [
-  "**No lo corrimos en hardware.** El sensor es simulado, con la misma geometría, sombra, moteado y saturación. El PLC también, aunque habla Modbus TCP de verdad. La lógica de `celda.st` se probó con una copia en Python, no en un PLC. `camara_real.py`, `planta.py` con la cámara y el servicio de Linux no se han probado en un equipo real.",
+  "**No lo corrimos en hardware.** El sensor es simulado, con la misma geometría, sombra, moteado y saturación. `celda.st` compiló y corrió en un PLC de software (OpenPLC, dentro de Docker), que habla Modbus TCP de verdad; en un PLC físico, no. El servicio de Linux también corrió en un contenedor, con la cámara simulada. `camara_real.py` no se ha probado con una cámara.",
   "El simulador es más limpio que tu nave: no tiene distorsión del lente, vibración, calor, salpicaduras ni varios rebotes de luz. El R&R de {m_rr} es un piso. El tuyo será peor, y solo cuenta el que midas tú.",
   "La cámara solo ve la **cara de arriba**. ISO 5817 también limita grietas, falta de fusión, poros internos y la raíz. Eso pide otras pruebas, como líquidos penetrantes, ultrasonido o radiografía. Este sistema no certifica una soldadura.",
   "Se usan tres límites de la norma, resumidos. El texto completo distingue defectos cortos y largos, pide transiciones suaves y trae más casos. Además, solo en el {iso_sist} acepta defectos que se repiten a lo largo del cordón, y este programa juzga el peor de cada pieza sin contar cuántos hay. Compra la norma y acuerda los criterios con tu inspector.",

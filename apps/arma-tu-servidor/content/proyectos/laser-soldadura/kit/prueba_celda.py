@@ -5,6 +5,8 @@
 """Provoca las fallas en la simulación: en ninguna debe pasar una pieza sin medir.  uv run prueba_celda.py"""
 import copy
 import json
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -13,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 import arranque
+import inspecciona
 from celda_sim import CASOS, correr
 from inspecciona import Inspector
 from pieza import Pieza
@@ -72,6 +75,74 @@ def test_plc_sin_respuesta():
     assert plc.recoger(1) is False                           # nadie contestó: la pieza se aparta…
     assert plc.leer(2) == 1                                  # …y la visión no se queda esperando un enterado
     plc.apagar()
+
+
+def test_una_medida_que_no_es_numero_tambien_se_entrega():
+    from enlace_plc import ALTO, ANCHO, LARGO, NO_HAY, PORO, SOCAVADO, Enlace
+    from mide import Medida
+    from plc_sim import PlcSim
+    plc = PlcSim()
+    e = Enlace("127.0.0.1", plc.puerto)
+    e.entregar(5, "SIN MEDIDA", Medida(alto=1.5, ancho=-0.03, poro=90.0))      # lo demás nadie lo midió: nace en nan
+    assert [plc.leer(r) for r in (13, ALTO, ANCHO, SOCAVADO, PORO, LARGO)] == [3, 1500, 0, NO_HAY, NO_HAY - 1, NO_HAY]
+    e.cerrar(); plc.apagar()
+
+
+def test_si_se_cae_la_red_se_entera_y_cierra():
+    from enlace_plc import Enlace
+    from plc_sim import PlcSim
+    plc = PlcSim()
+    e = Enlace("127.0.0.1", plc.puerto)
+    e.latir()
+    plc.apagar()
+    try:
+        e.latir()
+        raise AssertionError("siguió como si nada")
+    except ConnectionError:
+        pass
+    e.cerrar()                                               # y al cerrar no truena: lo que sigue, soltar la cámara, sí se hace
+
+
+def test_si_la_red_se_cae_al_entregar_la_pieza_queda_escrita():
+    plc = PlcMudo()
+    def sin_red(*a): raise ConnectionError("el PLC no contesta")
+    plc.entregar = sin_red
+    with tempfile.TemporaryDirectory() as t:
+        try:
+            Inspector(CFG, H, plc, Path(t)).una(3, iter([]))
+            raise AssertionError("nadie se enteró de que no se entregó")
+        except ConnectionError:
+            pass
+        r = json.loads((Path(t) / "piezas.jsonl").read_text())
+        assert r["pieza"] == 3 and r["entregada"] is False and r["alto"] is None, r
+
+
+def test_una_cuenta_trabada_no_detiene_la_salida():
+    """Si la cuenta se traba, el tope avisa y el programa puede terminar: el hilo no lo retiene."""
+    inicio = time.monotonic()
+    codigo = "import time; from inspecciona import latiendo; latiendo(lambda: time.sleep(20), lambda: None, 0.2)"
+    r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, cwd=Path(__file__).parent)
+    assert "TimeoutError" in r.stderr and time.monotonic() - inicio < 10, r.stderr
+
+
+def test_late_mientras_calcula():
+    """La cuenta puede tardar más que el segundo que el PLC espera un latido: no por eso debe parar la banda."""
+    plc, golpes, de_verdad = PlcMudo(), [], inspecciona.medir
+    plc.latir = lambda: golpes.append(time.monotonic())
+    def lenta(*a):
+        time.sleep(1.3)
+        return de_verdad(*a)
+    inspecciona.medir = lenta
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            ins = Inspector(CFG, H, plc, Path(t))
+            fotos = list(CAM.pasar(Pieza("corta", largo=30)))
+            ins.una(1, fotos)
+            assert max(np.diff(golpes)) < 0.6, f"{max(np.diff(golpes)):.2f} s sin latir"
+            ins.tope = 0.5                                   # y si se pasa del plazo del PLC, no se queda esperando: sin medida
+            assert ins.una(2, fotos)[0] == "SIN MEDIDA"
+    finally:
+        inspecciona.medir = de_verdad
 
 
 def test_si_algo_truena_no_es_ok():

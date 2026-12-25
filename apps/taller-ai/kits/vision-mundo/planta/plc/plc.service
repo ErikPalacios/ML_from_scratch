@@ -1,0 +1,16 @@
+[Unit]
+Description=PLC de software (OpenPLC Runtime)
+After=network.target
+
+[Service]
+Environment=RUNTIME_VERSION=v4.4.1
+WorkingDirectory=/workdir
+ExecStart=/bin/bash /workdir/start_openplc.sh
+Restart=always
+RestartSec=1
+# Un PLC no comparte su turno: prioridad de tiempo real y memoria que no se manda a disco
+LimitRTPRIO=infinity
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

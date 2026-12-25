@@ -1,0 +1,168 @@
+{
+ "funciones": [
+  {
+   "id": "optica",
+   "paso": 1,
+   "archivo": "geometria.py",
+   "donde": "Optica.__init__",
+   "firma": "Optica.__init__(c)",
+   "hace": "Las cuentas de la triangulación, desde la configuración. Solo escribes los cuatro huecos.",
+   "entra": "`c`: la sección `[optica]` de config.toml. El ángulo viene en grados; `focal`, `campo` y `pixel`, en mm",
+   "sale": "deja en el objeto `sen`, `cos`, `aumento`, `distancia` (mm), `px` (mm) y `fila_mm` (mm). Ya vienen escritas `f_px` (la focal en píxeles: 7,776), `cuna` (5.96°) y `sigma` (1.18 filas)",
+   "prueba": "con la configuración del proyecto, cada una por su nombre: aumento 0.0731, distancia 367 mm, `px` 47.2 µm y `fila_mm` 82.3 µm",
+   "error": "pasar los grados directo a `math.sin`, que espera radianes",
+   "pistas": []
+  },
+  {
+   "id": "a_pixel",
+   "paso": 2,
+   "archivo": "geometria.py",
+   "donde": "Optica.a_pixel",
+   "firma": "Optica.a_pixel(y, z)",
+   "hace": "Un punto (y, z) del plano del láser cae en esta (columna, fila).",
+   "entra": "`y`, `z` en mm; números o listas. Usa `self.distancia`, `self.f_px`, `self.sen` y `self.cos`",
+   "sale": "(columna, fila) en píxeles, con decimales",
+   "prueba": "(0, 0) cae en el centro (719.5, 79.5); subir la pieza baja el número de fila; 3 mm arriba son 36.7 filas; lo más cerca de la cámara se ve más grande",
+   "error": "poner el signo al revés: en una imagen la fila 0 está arriba",
+   "pistas": []
+  },
+  {
+   "id": "sombra",
+   "paso": 3,
+   "archivo": "pieza.py",
+   "donde": "sombra",
+   "firma": "sombra(z, paso, angulo)",
+   "hace": "Dónde la cámara no ve la línea porque algo más alto le tapa el punto.",
+   "entra": "`z` (perfil, columna) en mm; `paso` en mm entre perfiles; `angulo` en grados",
+   "sale": "tabla de verdadero o falso, del tamaño de `z`; verdadero = tapado",
+   "prueba": "una zanja de 2 mm de hondo tapa 1.4 mm (2 × tan 35°); a más ángulo, más sombra; una placa plana no tapa nada",
+   "error": "mirar para el lado contrario: tapa lo que ya pasó, el índice menor",
+   "pistas": []
+  },
+  {
+   "id": "cuadro",
+   "paso": 4,
+   "archivo": "sensor_sim.py",
+   "donde": "CamaraSim.cuadro",
+   "firma": "CamaraSim.cuadro(z, rho, tapado)",
+   "hace": "Dibuja la línea del láser como la ve el sensor. Solo escribes los cuatro huecos.",
+   "entra": "`z` en mm, `rho` (reflectancia) y `tapado`, uno por columna",
+   "sale": "foto de 160 × 1440, `uint8`",
+   "prueba": "la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %",
+   "error": "tratar `senal_ref` como niveles: es la parte del pozo que se llena, de 0 a 1",
+   "pistas": [],
+   "usa": [
+    "optica",
+    "a_pixel"
+   ]
+  },
+  {
+   "id": "moteado",
+   "paso": 5,
+   "archivo": "geometria.py",
+   "donde": "Optica.moteado",
+   "firma": "Optica.moteado()",
+   "hace": "El piso de error que pone la luz del láser, aunque la cámara sea perfecta.",
+   "entra": "nada; usa `focal`, `numero_f`, `distancia`, `longitud_onda` y `sen`",
+   "sale": "mm por punto",
+   "prueba": "21.5 µm con la configuración; al abrir el lente (número f menor) baja",
+   "error": "confundir el ángulo de la cámara con el ángulo que abre el lente: son dos senos distintos",
+   "pistas": []
+  },
+  {
+   "id": "perfiles_max",
+   "paso": 5,
+   "archivo": "geometria.py",
+   "donde": "perfiles_max",
+   "firma": "perfiles_max(cfg, filas=None)",
+   "hace": "Cuántos perfiles por segundo da la cámara: manda lo más lento entre leer y exponer.",
+   "entra": "`cfg`; `filas`, o las de la configuración. De `cfg[\"lectura\"]`: `fijo_us`, `fila_us` y `muerto_us`, los µs que pasan entre cerrar una exposición y abrir la siguiente",
+   "sale": "perfiles por segundo",
+   "prueba": "1,227 con 160 filas; con 400 filas, 569; con exposición de 2,000 µs manda la exposición: 495",
+   "error": "sumar leer y exponer: esta cámara expone mientras lee",
+   "pistas": []
+  },
+  {
+   "id": "parabola",
+   "paso": 6,
+   "archivo": "pico.py",
+   "donde": "parabola",
+   "firma": "parabola(img)",
+   "hace": "Pasa una parábola por el píxel más brillante y sus dos vecinos.",
+   "entra": "`img` (filas, columnas)",
+   "sale": "fila con decimales, una por columna",
+   "prueba": "sin grano, el error baja de 24 µm a 2 µm; con grano se queda en 52 µm; una columna plana no divide entre cero",
+   "error": "restar en `uint8`: el resultado da la vuelta en 256",
+   "pistas": []
+  },
+  {
+   "id": "extraer",
+   "paso": 7,
+   "archivo": "pico.py",
+   "donde": "extraer",
+   "firma": "extraer(img)",
+   "hace": "La fila exacta de la línea en cada columna, y nan donde no se sabe. Primero con un `for`; en la revisión `rapido`, sin él.",
+   "entra": "`img` (160, 1440) `uint8`",
+   "sale": "(`fila` con decimales o nan, `brillo` de 0 a 255, `dudoso` verdadero o falso), uno por columna",
+   "prueba": "25 µm o menos con grano; sin línea, nan; en la primera y la última fila, nan. Con otra línea a más de `LEJOS` = 7 filas del pico, que llegue a `PARTE` = 0.25 de su brillo y pase de `UMBRAL`: dudoso y nan",
+   "error": "quedarte con el pico más alto cuando hay dos: el reflejo puede brillar más que la línea",
+   "pistas": []
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y el visor trae su página"
+  },
+  {
+   "id": "rapido",
+   "paso": 7,
+   "prueba": "`extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas: la banda pide 1,000 fotos por segundo",
+   "usa": [
+    "extraer"
+   ]
+  },
+  {
+   "id": "luz",
+   "paso": 8,
+   "prueba": "una placa de prueba: brillo entre 40 y 250, menos de 5 % de columnas llenas y un fondo de menos de 8 niveles",
+   "usa": [
+    "optica",
+    "a_pixel",
+    "cuadro",
+    "extraer"
+   ]
+  },
+  {
+   "id": "huecos",
+   "paso": 8,
+   "prueba": "en esa placa se pierde menos de 2 % de las columnas",
+   "usa": [
+    "optica",
+    "a_pixel",
+    "cuadro",
+    "extraer"
+   ]
+  },
+  {
+   "id": "altura",
+   "paso": 8,
+   "prueba": "un escalón de 3 mm mide 3.0 ± 0.1 con tu geometría (la perspectiva deja 0.02; la estación que sigue la quita)",
+   "usa": [
+    "optica",
+    "a_pixel",
+    "cuadro",
+    "extraer"
+   ]
+  },
+  {
+   "id": "ritmo",
+   "paso": 8,
+   "prueba": "la cámara da al menos los perfiles que pide la banda: velocidad ÷ pulso",
+   "usa": [
+    "perfiles_max"
+   ]
+  }
+ ]
+}

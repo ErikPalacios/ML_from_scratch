@@ -16,6 +16,7 @@ senal_ref = 0.34       # parte del pozo que llena un acero de reflectancia 0.3 e
 [lectura]              # ajuste a la tabla de la ficha de la cámara: 187 µs fijos + 3.924 µs por fila
 fijo_us = 187.0
 fila_us = 3.924
+muerto_us = 20.0       # entre cerrar una exposición y abrir la siguiente [supuesto: mídelo en tu cámara]
 
 [banda]
 velocidad = 100.0      # mm/s

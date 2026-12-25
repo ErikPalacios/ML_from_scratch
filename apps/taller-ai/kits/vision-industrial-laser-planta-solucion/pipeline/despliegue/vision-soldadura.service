@@ -1,0 +1,29 @@
+[Unit]
+Description=Inspeccion de soldadura con laser
+After=network-online.target
+Wants=network-online.target
+# Sin tope de intentos: si alguien tarda una hora en reconectar la camara, el servicio sigue probando
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=vision
+WorkingDirectory=/opt/vision-soldadura/actual
+# Python y las librerias viven junto a los datos, que es lo unico que el servicio puede escribir
+Environment=UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python
+ExecStart=/usr/local/bin/uv run --offline --frozen --script planta.py
+# Si el programa muere, vuelve solo. Mientras, el PLC ya vio el latido quieto y paro la banda.
+Restart=always
+# Detenerlo a proposito sale con 143 (SIGTERM): eso no es una falla
+SuccessExitStatus=143
+RestartSec=2
+# Nucleos apartados y prioridad sobre lo demas, para que no se pierdan disparos
+Nice=-10
+CPUAffinity=2 3
+# /opt/vision-soldadura/actual es un enlace: actualizar es apuntarlo a otra version y regresar es apuntarlo a la anterior
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/vision-soldadura
+
+[Install]
+WantedBy=multi-user.target

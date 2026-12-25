@@ -1,0 +1,243 @@
+{
+ "funciones": [
+  {
+   "id": "leer_pgm",
+   "paso": 1,
+   "archivo": "imagen.py",
+   "donde": "leer_pgm",
+   "firma": "leer_pgm(ruta)",
+   "hace": "Lee un archivo .pgm y regresa la foto como tabla de filas × columnas.",
+   "entra": "`ruta`: el archivo. Empieza con un texto (P5, columnas, filas, 255, con comentarios que empiezan con #) y sigue con un byte por píxel",
+   "sale": "tabla `uint8` de (filas, columnas), de 0 a 255",
+   "prueba": "abre un PGM de 3 × 5 con un comentario y uno que mandó la cámara; avisa con `ValueError` si el archivo no es P5 de 8 bits",
+   "error": "voltear filas y columnas: el archivo dice primero las columnas",
+   "pistas": [
+    "Un archivo es una fila de bytes. Los primeros son un texto que dice de qué tamaño es la foto; los demás son la foto, renglón tras renglón.",
+    "1. Lee todos los bytes. 2. Junta cuatro palabras del principio, brincando espacios y renglones que empiezan con #. 3. Revisa que sean P5 y 255. 4. Después de la última palabra hay UN espacio, y ahí empieza la foto. 5. Conviértela en tabla.",
+    "Con `i` avanzas byte por byte. Mientras `datos[i:i+1].isspace()`, súbele uno. Si es b\"#\", brinca a `datos.index(b\"\\n\", i)`. Si no, junta letras hasta el próximo espacio. Al final: `np.frombuffer(datos, np.uint8, filas * columnas, i + 1)`, y luego `.reshape(…)` y `.copy()`."
+   ]
+  },
+  {
+   "id": "recortar",
+   "paso": 1,
+   "archivo": "imagen.py",
+   "donde": "recortar",
+   "firma": "recortar(foto, fila0, fila1, col0, col1)",
+   "hace": "Regresa la parte de la foto entre esas filas y columnas; la última no entra.",
+   "entra": "`foto` (filas, columnas); `fila0, fila1, col0, col1` en píxeles",
+   "sale": "otra tabla, copia de esa parte",
+   "prueba": "recorta y compara número por número; cambia el recorte y revisa que la foto original no cambie; con índices fuera de la foto avisa con `ValueError`",
+   "error": "regresar una vista: al tocar el recorte cambias la foto. Y numpy no avisa si te sales, regresa menos",
+   "pistas": [
+    "En numpy, un pedazo de tabla se pide con dos rangos: el de filas y el de columnas.",
+    "1. Saca filas y columnas de `foto.shape`. 2. Revisa que los cuatro números quepan y estén en orden; si no, avisa. 3. Pide el pedazo. 4. Cópialo.",
+    "`if not (0 <= fila0 < fila1 <= filas and …): raise ValueError(…)`. Después, `foto[a:b, c:d]` con `.copy()` al final."
+   ]
+  },
+  {
+   "id": "revisar_luz",
+   "paso": 2,
+   "archivo": "imagen.py",
+   "donde": "revisar_luz",
+   "firma": "revisar_luz(foto)",
+   "hace": "Dice qué parte de los píxeles está llena y cuántos niveles hay entre lo claro y lo oscuro.",
+   "entra": "`foto` de 0 a 255. Lleno es `LLENO` = 250 o más",
+   "sale": "(quemados de 0 a 1, contraste en niveles). Contraste = percentil 95 menos percentil 5",
+   "prueba": "una foto hecha a mano: mitad en 20, mitad en 220, con 10 % en 255",
+   "error": "usar el máximo y el mínimo: un solo píxel malo decide por todos",
+   "pistas": [
+    "Un píxel lleno ya no dice cuánta luz llegó. Y si lo claro y lo oscuro casi valen lo mismo, no hay orilla que buscar.",
+    "1. Cuenta qué parte de los píxeles llega a `LLENO`. 2. Saca el percentil 5 (lo oscuro) y el 95 (lo claro). 3. Regresa la parte y la resta.",
+    "`foto >= LLENO` es una tabla de verdadero y falso; su promedio es la parte. `np.percentile(foto, [5, 95])` te da los dos de una vez."
+   ]
+  },
+  {
+   "id": "ruido",
+   "paso": 2,
+   "archivo": "imagen.py",
+   "donde": "ruido",
+   "firma": "ruido(fotos)",
+   "hace": "Cuántos niveles cambia un píxel de una foto a otra sin que nada se mueva.",
+   "entra": "`fotos`: varias × filas × columnas, de la misma escena",
+   "sale": "niveles (desviación típica, con n − 1)",
+   "prueba": "dos fotos de dos píxeles, [10, 50] y [10, 54], dan 2.0; 30 fotos con ruido conocido de 3 niveles sobre una escena con claros y oscuros",
+   "error": "sacar la desviación de toda la foto: eso mide el dibujo, no el ruido",
+   "pistas": [
+    "Toma la misma foto muchas veces. Lo que cambia en un mismo píxel, sin que nada se mueva, es ruido.",
+    "1. Pon las fotos en una sola tabla de tres ejes, con decimales. 2. Saca la varianza de cada píxel entre fotos. 3. Promedia esas varianzas. 4. Raíz cuadrada.",
+    "`np.var(…, axis=0, ddof=1)` compara foto contra foto, píxel por píxel. Con eso ya solo faltan el promedio y la raíz."
+   ]
+  },
+  {
+   "id": "promediar",
+   "paso": 2,
+   "archivo": "imagen.py",
+   "donde": "promediar",
+   "firma": "promediar(fotos)",
+   "hace": "La foto promedio de varias, con decimales.",
+   "entra": "`fotos`: varias × filas × columnas",
+   "sale": "tabla de (filas, columnas) con decimales",
+   "prueba": "dos fotos de 200 y 100 dan 150; 16 fotos bajan el ruido a la cuarta parte",
+   "error": "sumar en `uint8`: 200 + 100 da 44, porque el número da la vuelta en 256",
+   "pistas": [
+    "El ruido a veces suma y a veces resta. Al promediar varias fotos se cancela, y la escena se queda.",
+    "1. Convierte las fotos a números con decimales. 2. Promedia sobre el eje de las fotos.",
+    "`np.asarray(fotos, np.float64)` primero. Luego `np.mean` con `axis=0`."
+   ]
+  },
+  {
+   "id": "borron",
+   "paso": 3,
+   "archivo": "imagen.py",
+   "donde": "borron",
+   "firma": "borron(velocidad, exposicion, mm_por_px)",
+   "hace": "Cuántos píxeles se corre la pieza mientras el obturador está abierto.",
+   "entra": "`velocidad` en mm/s, `exposicion` en µs, `mm_por_px` en mm",
+   "sale": "píxeles",
+   "prueba": "100 mm/s y 100 µs a 0.0472 mm por píxel son 0.21 píxeles; con 2,000 µs, 4.24",
+   "error": "olvidar que la exposición viene en microsegundos: sale un millón de veces más",
+   "pistas": [
+    "Es distancia entre tamaño de píxel. La distancia es velocidad por tiempo.",
+    "1. Pasa la exposición a segundos. 2. Multiplica por la velocidad: son mm. 3. Divide entre lo que mide un píxel.",
+    "Un microsegundo es 1 entre 1,000,000 de segundo: `exposicion / 1e6`."
+   ]
+  },
+  {
+   "id": "cruces",
+   "paso": 4,
+   "archivo": "imagen.py",
+   "donde": "cruces",
+   "firma": "cruces(linea, nivel)",
+   "hace": "En qué columnas, con fracciones, una línea de números pasa por un nivel.",
+   "entra": "`linea`: los niveles de un renglón; `nivel`",
+   "sale": "columnas con decimales, de izquierda a derecha",
+   "prueba": "[0, 0, 100, 100] cruza 50 en 1.5 y cruza 25 en 1.25; una línea pareja no cruza; una línea `uint8` da lo mismo",
+   "error": "restar en `uint8`: 12 − 200 da 68, y la fracción sale mal",
+   "pistas": [
+    "Entre dos píxeles vecinos, uno abajo del nivel y otro arriba, imagina una recta. El cruce está donde esa recta toca el nivel.",
+    "1. Pasa la línea a decimales. 2. Marca qué píxeles están en el nivel o arriba. 3. Busca dónde un vecino está y el otro no. 4. En cada uno, calcula qué fracción del brinco falta para llegar al nivel. 5. Suma esa fracción a la columna.",
+    "`arriba[:-1] != arriba[1:]` marca los cambios y `np.flatnonzero` te da sus lugares `i`. La fracción es (nivel − valor en i) ÷ (valor en i + 1 − valor en i)."
+   ]
+  },
+  {
+   "id": "bordes",
+   "paso": 4,
+   "archivo": "imagen.py",
+   "donde": "bordes",
+   "firma": "bordes(linea)",
+   "hace": "La orilla izquierda y la derecha de una placa oscura sobre fondo claro, o (nan, nan).",
+   "entra": "`linea`: un renglón de la foto",
+   "sale": "(columna izquierda, columna derecha) con decimales",
+   "prueba": "una placa de orillas conocidas a ± 0.1 píxeles; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)",
+   "error": "regresar las dos primeras orillas aunque haya cuatro: la mancha se vuelve medida",
+   "pistas": [
+    "El nivel justo para partir es la mitad entre lo claro y lo oscuro. Una placa sola tiene dos orillas: ni una, ni cuatro.",
+    "1. Lo oscuro y lo claro salen de los percentiles 5 y 95. 2. Pide los cruces a la mitad. 3. Si hay poco contraste, o no son dos cruces, o la línea empieza oscura, regresa dos nan. 4. Si no, regresa los dos.",
+    "`c = cruces(linea, (oscuro + claro) / 2)`. Junta las tres dudas en un solo `if` con `or`, y regresa `float(\"nan\"), float(\"nan\")`."
+   ],
+   "usa": [
+    "cruces"
+   ]
+  },
+  {
+   "id": "escala",
+   "paso": 5,
+   "archivo": "imagen.py",
+   "donde": "escala",
+   "firma": "escala(ancho_px, ancho_mm)",
+   "hace": "Cuántos milímetros vale un píxel, a partir de un bloque de medida conocida.",
+   "entra": "`ancho_px` en píxeles, `ancho_mm` en mm",
+   "sale": "mm por píxel",
+   "prueba": "800 píxeles y 40 mm dan 0.05; con 0, negativo o nan avisa con `ValueError`",
+   "error": "dividir al revés. O revisar `ancho_px <= 0`: con un nan eso es falso y pasa",
+   "pistas": [
+    "Si algo que mide 40 mm ocupa 800 píxeles, ¿cuánto le toca a cada píxel?",
+    "1. Revisa que el ancho en píxeles sea un número mayor que cero. 2. Divide mm entre píxeles.",
+    "Pregunta `if not ancho_px > 0`, no `if ancho_px <= 0`: con un nan, cualquier comparación es falsa."
+   ]
+  },
+  {
+   "id": "medir_ancho",
+   "paso": 5,
+   "archivo": "imagen.py",
+   "donde": "medir_ancho",
+   "firma": "medir_ancho(foto, mm_por_px)",
+   "hace": "Mide el ancho renglón por renglón: el promedio, y cuánto duda ese promedio.",
+   "entra": "`foto`; `mm_por_px`",
+   "sale": "(ancho en mm, error en mm). Error = desviación ÷ raíz del número de renglones",
+   "prueba": "placas de 49.7, 50.0 y 50.3 mm a ± 0.02; si más de la mitad de los renglones no se deja medir, (nan, nan)",
+   "error": "regresar la desviación de los renglones como si fuera la duda del promedio",
+   "pistas": [
+    "Cada renglón de la foto es una medida. Tienes 160 por el precio de una: el promedio es mejor que cualquiera, y lo que difieren te dice cuánto dudar.",
+    "1. Saca las orillas de cada renglón. 2. Resta: anchos en píxeles. 3. Quita los nan. 4. Si quedó menos de la mitad, regresa dos nan. 5. Promedio por la escala. 6. Desviación entre raíz de cuántos son, por la escala.",
+    "`np.array([bordes(r) for r in foto])` es una tabla de 160 × 2. `np.isfinite` separa los buenos. La duda del promedio usa `.std(ddof=1) / np.sqrt(len(anchos))`."
+   ],
+   "usa": [
+    "bordes"
+   ]
+  },
+  {
+   "id": "juzgar",
+   "paso": 6,
+   "archivo": "imagen.py",
+   "donde": "juzgar",
+   "firma": "juzgar(medidas, verdadero)",
+   "hace": "Cuánto se corre el medidor en promedio y cuánto brinca, contra una medida conocida.",
+   "entra": "`medidas` en mm; `verdadero` en mm",
+   "sale": "(sesgo en mm, con su signo; dispersión en mm). La dispersión divide entre n − 1, no entre n (`ddof=1`): el promedio salió de esas mismas medidas",
+   "prueba": "[10.1, 10.2, 10.3] contra 10 da 0.2 y 0.1",
+   "error": "juntar los dos en un solo «error»: el sesgo se corrige calibrando; la dispersión, no",
+   "pistas": [
+    "Dos preguntas distintas: ¿se corre siempre para el mismo lado? ¿Y cuánto brinca de una vez a otra?",
+    "1. Promedio de las medidas menos lo verdadero: el sesgo, con su signo. 2. Desviación típica de las medidas: la dispersión.",
+    "Son dos renglones: uno con `.mean()` y otro con `.std(ddof=1)`. `ddof=1` es el n − 1."
+   ]
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y la cámara simulada entrega una foto de 160 × 1440"
+  },
+  {
+   "id": "luz",
+   "paso": 6,
+   "prueba": "en la foto del bloque, menos de 1 % de píxeles llenos y más de 100 niveles de contraste",
+   "usa": [
+    "revisar_luz"
+   ]
+  },
+  {
+   "id": "nitidez",
+   "paso": 6,
+   "prueba": "con la velocidad y la exposición de config.toml, el borrón no pasa de medio píxel",
+   "usa": [
+    "borron"
+   ]
+  },
+  {
+   "id": "camara",
+   "paso": 6,
+   "prueba": "la escala medida con el bloque se parece a la de diseño (campo ÷ columnas) a ± 0.5 %",
+   "usa": [
+    "cruces",
+    "bordes",
+    "escala",
+    "medir_ancho"
+   ]
+  },
+  {
+   "id": "placas",
+   "paso": 6,
+   "prueba": "tres placas conocidas, 8 fotos de cada una: el sesgo no pasa de 0.02 mm ni la dispersión de 0.01 mm",
+   "usa": [
+    "cruces",
+    "bordes",
+    "escala",
+    "medir_ancho",
+    "juzgar"
+   ]
+  }
+ ]
+}

@@ -666,5 +666,6 @@ export function construir(K) {
       luces.sol.intensity = 1.9 * est.sol; luces.contra.intensity = 1.05 * (0.3 + 0.7 * est.sol); luces.hemi.intensity = 0.42 * est.sol; scene.environmentIntensity = 0.42 * (0.3 + 0.7 * est.sol); if (fuerza > 0) fuerza--;
     },
     estado: () => ({ angulo: Math.round(est.ang), T: Number(est.T.toFixed(1)), malo: est.malo }),
+    taller: { ACC, YS, XE, Y, geoPlaca, hmi, cables, colorDe, caida, golpe, ray, pun, lam, let3 },      // lo que usa el visor del Dojo; esta página no lo toca
   };
 }

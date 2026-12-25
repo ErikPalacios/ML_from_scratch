@@ -36,6 +36,12 @@ export function revisarRamas(ramas = RAMAS, tronco = TRONCO) {
     if (r.sin_equipo && (typeof r.sin_equipo.texto !== 'string' || !r.sin_equipo.texto.trim())) errs.push(`${p}.sin_equipo.texto: falta`);
     if (r.sin_equipo && (!r.sin_equipo.para || ['si', 'porque'].some((k) => typeof r.sin_equipo.para[k] !== 'string' || !r.sin_equipo.para[k].trim()))) errs.push(`${p}.sin_equipo.para: falta «si» o «porque» (la frase de «¿No sabes por cuál empezar?»)`);
     if (r.sin_equipo && 'corto' in r.sin_equipo && (typeof r.sin_equipo.corto !== 'string' || !r.sin_equipo.corto.trim())) errs.push(`${p}.sin_equipo.corto: vacío`);
+    // proyectos: lo que la rama va a construir y todavía no tiene estaciones, anunciado con texto y su enlace
+    if (r.proyectos) {
+      for (const c of ['titulo', 'texto']) if (typeof r.proyectos[c] !== 'string' || !r.proyectos[c].trim()) errs.push(`${p}.proyectos.${c}: falta`);
+      if (!Array.isArray(r.proyectos.lista) || r.proyectos.lista.length < 2) errs.push(`${p}.proyectos.lista: van dos o más`);
+      else r.proyectos.lista.forEach((y, i) => { for (const c of ['nombre', 'texto', 'estado']) if (typeof y[c] !== 'string' || !y[c].trim()) errs.push(`${p}.proyectos.lista[${i}].${c}: falta`); if (!/^https:\/\//.test(y.url || '')) errs.push(`${p}.proyectos.lista[${i}].url: tiene que ser https`); });
+    }
     if (!Array.isArray(r.estaciones) || !r.estaciones.length) { errs.push(`${p}.estaciones: falta la lista`); return; }
     r.estaciones.forEach((s, i) => {
       const q = `${p}.estaciones[${i}]`;

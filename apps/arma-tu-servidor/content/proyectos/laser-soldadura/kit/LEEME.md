@@ -13,5 +13,6 @@ Con `uv` instalado, en esta carpeta y sin ningún equipo conectado:
     uv run prueba.py        # las pruebas
 
 Lo que imprimió cada uno está en `salida/`. Para la línea de verdad: `camara_real.py`, `planta.py`, `plc/celda.st` y
-`despliegue/`. Nada de eso se corrió en hardware. El ciclo de `planta.py` se probó con el sensor y el PLC simulados, y la
-lógica de `celda.st`, con su gemela de Python, `celda_sim.py`.
+`despliegue/`. Nada de eso se corrió en hardware. `celda.st` compiló y corrió en un PLC de software (OpenPLC Runtime 4.4.1,
+dentro de Docker) y ahí hizo lo mismo que su gemela de Python, `celda_sim.py`. `planta.py` corrió como servicio de Linux en
+un contenedor, con la cámara simulada.

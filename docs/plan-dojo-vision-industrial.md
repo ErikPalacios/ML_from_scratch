@@ -177,3 +177,47 @@ Son 28 sesiones, una estación en cada una.
 - Comprar o rentar hardware industrial.
 - Certificar seguridad (ISO 10218, IEC 60825-1): se explica quién lo hace y por qué no es el programador.
 - La versión en inglés: el Dojo hoy está en español.
+
+## Fase 0: lo que quedó (2026-12-25)
+
+La rama está declarada (`content/ramas.json`, 6 estaciones «próximamente»), con el molde, los seis kits, el visor 3D y la planta en Docker. **Ninguna página está escrita.** El contrato para escribirlas es `docs/contrato-dojo-vision.md`; las piezas compartidas viven en `apps/taller-ai/kits/vision-mundo/`. Nada está en main ni publicado.
+
+### Lo que se midió (en una Mac M4, con otras sesiones corriendo)
+
+| Qué | Resultado |
+|---|---|
+| Tu código mueve la escena 3D | Sí. 60 cuadros por segundo en Chrome; la foto tarda unos 80 a 100 ms en verse |
+| El PLC de software (OpenPLC en Docker) | Compila `celda.st` en 2.4 s y lo corre. Las 4 pruebas de la lógica pasan |
+| El servicio en Linux (systemd en Docker) | Pasaron las cinco: entra, vuelve 7.6 s después de encender, revive tras `kill -9`, truena con la versión mala y regresa sin internet. 60 s en total |
+| Kit de Arma | `prueba.py` 8 de 8 y `prueba_celda.py` 10 de 10 |
+| `base-1` completo | Listo: 16 de 16 en verde, 24 errores típicos atrapados, 6 fallas y el reinicio |
+| Texto estructurado sin Docker | 12,000 vueltas grabadas; 21 versiones malas, las 21 fallan |
+| Instalación y versiones en la Mac | Versión sana, versión que truena y servicio sin reinicio: las tres salen como deben |
+| Recalibrar con la cámara golpeada 0.5° | El bloque pasa de 3.037 a 3.000 mm |
+| Librerías | 93 MB en el disco. El visor y sus grabaciones suman unos 2.8 MB a cada kit que los lleva |
+
+### Lo que falló en la revisión y se arregló
+
+- La demostración del paso 0 necesitaba la solución. Ahora es una grabación y corre solo con Python.
+- Una función correcta salía en rojo por culpa de otra que faltaba. Ahora dice a cuál espera.
+- Las pruebas del PLC dejaban pasar versiones malas, y una región vacía bloqueaba a la otra. Ahora se comparan con una grabación, por separado.
+- El kit de `laser-conectar` traía el `celda.st` resuelto. Ya no viaja.
+- En el kit de Arma: un valor sin medir viajaba como 0; una cuenta trabada no dejaba cerrar el programa; si la red se caía al entregar, la pieza no quedaba escrita. Las tres tienen arreglo; las dos últimas, además, prueba nueva.
+- `calibra` e `inspecciona` usaban siempre la cámara sana. Con `correr.py` usan la de hoy.
+- Tres historias de fallas decían la causa.
+
+### Decisiones
+
+- En `laser-ver`, la sombra y la foto van antes que los límites de la cámara: así se ve algo en el visor desde el paso 2. En `laser-decidir`, los poros van antes que medir, porque `medir` los usa.
+- `optica` llega a medias: la cuña, la focal en píxeles y el ancho de la línea ya vienen escritos.
+- `extraer` se escribe primero con un `for`; la rapidez es una revisión aparte (`rapido`).
+- El reto de `base-1` mide algo de orillas rectas. La moneda queda como pregunta: sale más chica.
+- `instalacion/` la crea un comando; un kit no puede traer enlaces.
+
+### Lo que falta
+
+1. Las seis páginas. En cinco kits (todos menos `base-1`) faltan las pruebas, las pistas, las fallas, las acciones, los mutantes y `comandos.json`. Mientras no existan, `prueba_kit.py` no se puede correr en ellos.
+2. Que alguien haga una estación de principio a fin, sin ayuda, y tome el tiempo.
+3. El reto con un celular de verdad: solo se probó con imágenes dibujadas.
+4. URSim: no se tocó. Es del robot, y bajar la imagen pide permiso.
+5. Una cámara, un láser, un encoder y un PLC físicos; Windows; Linux en x86; Safari y Firefox. `muerto_us` = 20 µs es un supuesto.

@@ -1,0 +1,12 @@
+    def __init__(self, c):
+        self.c = c                                                          # la sección [optica] de config.toml: c["angulo"], c["focal"]…
+        # HUECO 1: `a`, el ángulo en radianes; self.sen y self.cos, su seno y su coseno
+        # HUECO 2: self.aumento, tamaño del sensor (columnas × lo que mide un píxel) entre lo que se ve de la pieza (campo)
+        # HUECO 3: self.distancia, del lente a la línea láser, en mm: focal × (1 + 1/aumento)
+        raise NotImplementedError("faltan los huecos 1, 2 y 3 de Optica: ángulo, aumento y distancia")
+        self.f_px = c["focal"] * (1 + self.aumento) / c["pixel"]            # la focal, medida en píxeles y con el lente ya enfocado
+        # HUECO 4: self.px, mm de pieza que ve un píxel a lo ancho; y self.fila_mm, mm de altura que ve una fila: px entre el seno
+        raise NotImplementedError("falta el hueco 4 de Optica: cuánto ve un píxel a lo ancho y cuánto una fila a lo alto")
+        self.cuna = math.degrees(math.atan(self.aumento / math.tan(a)))     # grados que se inclina el sensor para enfocar toda la línea
+        blanco = c["grueso_linea"] * self.cos / self.px                     # la línea, vista de lado, en filas
+        self.sigma = math.hypot(blanco, 1.0) / 2.355                        # qué tan ancha se dibuja, en filas: más 1 píxel de borrón del lente

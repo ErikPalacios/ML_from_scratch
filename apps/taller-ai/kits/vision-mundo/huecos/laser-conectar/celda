@@ -1,0 +1,39 @@
+    def ciclo(s, fotocelda, pulsos, latido, estado, res_pieza, resultado, reponer=False, seguridad=True, avance=False):
+        s.quieto = s.quieto + DT if latido == s.latido else 0
+        s.latido, sin_latido = latido, s.quieto >= 1.0
+        if sin_latido or estado == 0 or s.Ng >= 3:
+            s.Muerta = True
+        if not seguridad or (avance and s.Muerta):
+            s.Muerta = s.Vaciar = True
+        flanco, s.boton = reponer and not s.boton, reponer
+        if flanco and not sin_latido and estado != 0 and seguridad and not (s.Vaciar and fotocelda):
+            if s.Vaciar:
+                s.Saca, s.Pide, s.Enterado = s.Mete, 0, 1
+            s.Muerta, s.Vaciar, s.Ng = False, False, 0
+
+        flanco, s.foto = fotocelda and not s.foto, fotocelda
+        if flanco:
+            s.Entro = pulsos
+        if flanco and not s.Vaciar:
+            s.Cola[s.Mete], s.Buena[s.Mete] = (pulsos + AL_EMPUJE * PULSOS_MM) % TOPE, False
+            # HUECO 1: si la visión todavía debe una respuesta (Pide == 1), esta pieza viene muy pegada: para la banda (Muerta).
+            #          Si no, pídela: anota su lugar en Turno, dale el número que sigue, borra Enterado y levanta Pide
+            raise NotImplementedError("falta el hueco 1 de Celda.ciclo(): pedir la medida")
+            s.Mete = (s.Mete + 1) % 8
+        if fotocelda and not s.Vaciar and (pulsos - s.Entro) % TOPE > TAPADA * PULSOS_MM:
+            s.Muerta = s.Vaciar = True
+
+        if s.Pide == 1:
+            # HUECO 2: si ya hay resultado (estado 3) y trae el número de ESTA pieza, anota en Buena[Turno] si pasa, lleva la
+            #          cuenta de malas seguidas en Ng y cierra el trato: Pide 0, Enterado 1.
+            #          Si no, y ya pasaron más de PLAZO mm de banda desde que entró, cuenta como mala y cierra el trato igual
+            raise NotImplementedError("falta el hueco 2 de Celda.ciclo(): leer la respuesta")
+
+        llego = s.Saca != s.Mete and (pulsos - s.Cola[s.Saca]) % TOPE < 2**31
+        if llego and s.Buena[s.Saca]:
+            s.Saca, llego = (s.Saca + 1) % 8, False
+        s.golpe = s.golpe + DT if llego and not s.Muerta else 0
+        s.Empuja = 0 < s.golpe < 0.4
+        if s.golpe >= 0.4:
+            s.Saca = (s.Saca + 1) % 8
+        s.MarchaBanda = seguridad and (not s.Muerta or avance)

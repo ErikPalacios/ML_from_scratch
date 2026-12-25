@@ -10,6 +10,8 @@ import numpy as np
 
 VENTANA = 3            # 3 a cada lado del máximo: 7 píxeles
 UMBRAL = 14            # menos que esto no es línea, es ruido
+LEJOS = 7              # a más de estas filas del máximo ya no es la orilla de la misma línea: es otra
+PARTE = 0.25           # y cuenta si llega a esta parte del brillo del máximo
 _K = np.arange(-VENTANA, VENTANA + 1)
 
 
@@ -25,9 +27,9 @@ def extraer(img):
     w = col[i[:, None], kk].astype(np.float32) - 5          # se quita el fondo para que no jale el promedio
     np.maximum(w, 0, out=w)
     fila = (w * kk).sum(1) / np.maximum(w.sum(1), 1)        # centro de gravedad
-    # ¿hay otra línea lejos de ésta, aunque brille la cuarta parte? Alguna es un reflejo: esa columna no se usa
-    col[i[:, None], (k[:, None] + np.arange(-7, 8)).clip(0, filas - 1)] = 0
-    dudoso = col.max(1) > np.maximum(0.25 * brillo, UMBRAL)
+    # ¿hay otra línea lejos de ésta, aunque brille menos? Alguna es un reflejo: esa columna no se usa
+    col[i[:, None], (k[:, None] + np.arange(-LEJOS, LEJOS + 1)).clip(0, filas - 1)] = 0
+    dudoso = col.max(1) > np.maximum(PARTE * brillo, UMBRAL)
     malo = (brillo < UMBRAL) | dudoso | (k < VENTANA) | (k > filas - 1 - VENTANA)
     fila[malo] = np.nan
     return fila, brillo, dudoso

@@ -2,5 +2,10 @@ bien test_celda
 bien test_sin_revision_no_mide
 bien test_ciclo_con_plc
 bien test_plc_sin_respuesta
+bien test_una_medida_que_no_es_numero_tambien_se_entrega
+bien test_si_se_cae_la_red_se_entera_y_cierra
+bien test_si_la_red_se_cae_al_entregar_la_pieza_queda_escrita
+bien test_una_cuenta_trabada_no_detiene_la_salida
+bien test_late_mientras_calcula
 bien test_si_algo_truena_no_es_ok
-5 de 5 pruebas pasaron
+10 de 10 pruebas pasaron

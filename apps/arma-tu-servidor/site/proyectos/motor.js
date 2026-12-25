@@ -15,7 +15,7 @@ const facil = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const llega = (u) => 1 - (1 - u) ** 4;                       // entra rápido y se asienta despacio
 const tope = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
-export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nombres = {}, quieto = false, alTocar = () => {} } = {}) {
+export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nombres = {}, quieto = false, alTocar = () => {}, alConstruir = null } = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'proy3d__lienzo';
   const dedo = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -139,6 +139,7 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
 
   const K = { THREE, V3, MT, std, brilla, haz, lienzoTex, azar, tope, facil, llega, raiz, scene, escala, caja, cajaGeo, cil, esfera, torno, copias, tubo, tornillos, perfil, camaraInd, particulas, lineas, pantalla, pieza, piezas, cable, cables, piso, luces: { sol, contra, hemi }, dedo, quieto };
   const cfg = construir(K);
+  if (alConstruir) alConstruir(K, cfg);      // el visor del Dojo (kits/vision-mundo/visor) agrega aquí la acción que mueve tu programa
 
   // ------------------------------------------------------------------ el resplandor
   let composer = null, bloom = null;

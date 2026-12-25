@@ -1,4 +1,5 @@
 """De la nube de puntos a lo que le importa al inspector: alto, ancho, socavado, poros y tramos sin soldar."""
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -12,14 +13,15 @@ Y = np.arange(-32, 32 + DY / 2, DY)
 
 @dataclass
 class Medida:
-    largo: float = 0.0
-    alto: float = 0.0                              # el punto más alto del cordón
-    ancho: float = 0.0                             # el ancho medio
-    socavado: float = 0.0                          # la zanja más honda junto al cordón
-    poro: float = 0.0                              # la dimensión mayor del hueco más grande
-    sin_soldar: float = 0.0                        # mm de cordón que faltan
-    invalidos: float = 0.0                         # parte de los puntos que no se pudieron medir
-    invalidos_pie: float = 0.0                     # lo mismo, en el peor tramo de la orilla del cordón
+    """En mm. Todo nace en nan: lo que nadie midió no vale 0, porque un 0 parece una medida."""
+    largo: float = math.nan
+    alto: float = math.nan                         # el punto más alto del cordón
+    ancho: float = math.nan                        # el ancho medio
+    socavado: float = math.nan                     # la zanja más honda junto al cordón
+    poro: float = math.nan                         # la dimensión mayor del hueco más grande
+    sin_soldar: float = math.nan                   # mm de cordón que faltan
+    invalidos: float = math.nan                    # parte de los puntos que no se pudieron medir
+    invalidos_pie: float = math.nan                # lo mismo, en el peor tramo de la orilla del cordón
 
 
 # region nube
@@ -90,7 +92,8 @@ def medir(filas, h, paso):
     m.sin_soldar = float(falta.sum() * paso)
     lejos = ~ndi.binary_dilation(falta, iterations=int(3 / paso))            # lo demás se mide fuera de ese tramo
     if lejos.sum() < 20:
-        return m, sobre                                                      # no hay cordón que medir: con eso basta para apartarla
+        m.alto = m.ancho = m.socavado = m.poro = m.invalidos_pie = 0.0       # no hay cordón: con lo que falta basta para apartarla
+        return m, sobre
     cordon = np.abs(Y - centro) < 4
     m.alto = float(np.nanpercentile(np.nanmax(sobre[lejos][:, cordon], 1), 99))
     m.ancho = float(np.median((der - izq)[lejos]))

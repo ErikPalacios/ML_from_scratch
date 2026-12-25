@@ -744,13 +744,17 @@
    "titulo": "Agree on a handshake with the PLC",
    "que": [
     "The PLC asks, vision answers, and the PLC says “got it”. That back and forth is called a *handshake*. It runs over Modbus TCP, a simple protocol that nearly every PLC speaks. Three details make it reliable.",
-    "One: every result carries the **part number**, so it is never applied to the next one. Two: the data is written first and the flag last, so the PLC does not read half of it. Three: vision sends a *heartbeat*, a number that changes all the time. If it stays still for {latido}, the PLC gives vision up for dead and stops the belt.",
+    "One: every result carries the **part number**, so it is never applied to the next one. Two: the data is written first and the flag last, so the PLC does not read half of it. Three: vision sends a *heartbeat*, a number that changes all the time. If it stays still for {latido}, the PLC gives vision up for dead and stops the belt. That is why the final calculation runs in another thread: while it computes, the program keeps beating.",
     "Look at how the PLC is written: every part enters the list **as bad**, and only a “pass” with its number makes it good. At the pusher, any part that is not good goes out. If something fails, the failure rejects."
    ],
    "codigo": [
     {
      "archivo": "enlace_plc.py",
      "region": "saludo"
+    },
+    {
+     "archivo": "inspecciona.py",
+     "region": "latido"
     },
     {
      "archivo": "inspecciona.py",
@@ -890,7 +894,7 @@
      "archivo": "despliegue/vision-soldadura.service"
     }
    ],
-   "comando": "# the first time for each version, with internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# update\nln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# roll back\nln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
+   "comando": "# the first time for each version, with internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# update\nsudo ln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# roll back\nsudo ln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
    "comprueba": "The new version passes the tests and the master parts before every change, and you have already rehearsed the rollback, even when everything went well.",
    "escena": {
     "vista": "gabinete",
@@ -1203,7 +1207,7 @@
   }
  ],
  "honesto": [
-  "**We have not run it on hardware.** The sensor is simulated, with the same geometry, shadow, speckle, and saturation. So is the PLC, although it speaks real Modbus TCP. The logic in `celda.st` was tested with a Python copy, not on a PLC. `camara_real.py`, `planta.py` with the camera, and the Linux service have not been tested on real equipment.",
+  "**We have not run it on hardware.** The sensor is simulated, with the same geometry, shadow, speckle, and saturation. `celda.st` compiled and ran on a software PLC (OpenPLC, inside Docker) that speaks real Modbus TCP, but not on a physical PLC. The Linux service also ran in a container, with the simulated camera. `camara_real.py` has not been tested with a camera.",
   "The simulator is cleaner than your shop: it has no lens distortion, vibration, heat, spatter, or multiple light bounces. The {m_rr} R&R is a floor. Yours will be worse, and the only one that counts is the one you measure.",
   "The camera only sees the **top face**. ISO 5817 also limits cracks, lack of fusion, internal pores, and the root. Those need other tests, such as dye penetrant, ultrasound, or X-ray. This system does not certify a weld.",
   "Three limits from the standard are used, in summary. The full text separates short and long defects, asks for smooth transitions, and covers more cases. Also, only at {iso_sist} does it accept defects that repeat along the bead, and this program judges the worst one on each part without counting how many there are. Buy the standard and agree on the criteria with your inspector.",
