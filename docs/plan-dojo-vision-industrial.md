@@ -388,3 +388,43 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 2. `buscar_poros` inventa un poro de 1.30 mm en un cordón sano de 2.3 mm de alto. Viene de `mide.py`, el kit de Arma tu servidor, que no se tocó. La página lo dice. Se arregla comparando con vecinos antes de recortar la tabla.
 3. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 4. Que una persona haga la estación y tome el tiempo.
+
+## Piloto 5: lo que quedó (2026-12-25)
+
+`laser-conectar`, «El láser: conectar», está publicada en [dojo.trueml.app/vision-industrial/laser-conectar/](https://dojo.trueml.app/vision-industrial/laser-conectar/): página completa (9 pasos, del 0 al 8; 18 conceptos, 9 cuentas a mano, 6 figuras, 6 fallas) y kit con 8 partes por escribir, dos de ellas en texto estructurado. **La cámara, la banda y las piezas son simuladas, y el PLC es de software.** Nada se probó con un PLC físico, una cámara ni una línea de verdad; la página lo dice.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia, con el gemelo en Python | 12 de 12 en verde y 1 opcional sin revisar. Lo hizo un subagente, como alumno, con el `GUION.md`. Leyó también las pruebas. Diagnosticó y cerró 3 fallas al azar al primer intento |
+| Eso mismo contra el PLC de Docker | 13 de 13. Es el código del alumno, puesto en el kit ya corregido. `linea` da «pasó, apartada, apartada, pasó», igual que con el gemelo (28.3 s) |
+| La solución de referencia contra el PLC de Docker | `prueba_st.sh`: 4 de 4. `prueba_plc.py`, los ocho casos en tiempo real: 8 de 8 |
+| La vuelta del PLC, a la que se le piden 20 ms | En `linea`, de 15.0 a 24.9 ms, sin vueltas perdidas. Al final de los ocho casos, de 10.3 a 30.0 |
+| El PLC mudo (`--tarda 1.2 --callada`) | Igual con el gemelo y con Docker: luz roja a los 6.3 s, y a los 6.9 la visión contesta OK. Sin `--callada`, la pieza pasa |
+| Soluciones equivocadas | 92, todas reprobadas por su prueba |
+| Las 6 fallas | Cada una pone en rojo su check y no acusa a ninguna función. El arreglo de la página cierra las seis |
+| La página | A 375, 768 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `feb2ed566321`, commit `da5296f2`), y el kit bajado de ahí, con la solución, da 12 de 12 más el opcional |
+
+### Lo que falló en la revisión y se arregló
+
+- **Un arreglo de la página era peligroso.** Decía que, para correr a 150 mm/s, bastaba programar el encoder a 0.15 mm y avisarle al programa. El PLC usa ese mismo encoder para saber cuándo empujar: sin cambiarle sus cuentas, una pieza mala pasa. Ya lo dice.
+- **Nueve errores típicos pasaban su prueba**, entre ellos borrar el `.prom` y volverlo a escribir, latir desde otro hilo, contar vueltas en vez de medir el tiempo y escribir a mano lo que tarda la cámara. Ya reprueban.
+- **Datos de la página:** quien lee el `.prom` es node_exporter, no Prometheus; una cuenta a mano daba una foto de más; `os.replace` entre discos truena, no copia.
+- **El lector de texto estructurado** se comparó con el compilador de la planta. Lo que cambió está en el contrato, §5.5.
+
+### Lo que sirve para `laser-planta`
+
+- Hereda `casos`, `banda`, `silencio`, `gemelo` y `linea`. La tabla con lo que hace cada uno está en el contrato, §5.5.
+- El gemelo y el PLC de Docker usan el puerto 5502: uno a la vez. `prueba_kit.py --solo 4` también lo usa.
+- **Docker:** los cuidados están arriba, en «Al publicar». Si `docker build` se traba en `docker-credential-desktop get`, sirvió una configuración aparte sin `credsStore`: una carpeta con su `config.json` en `DOCKER_CONFIG`, y `DOCKER_HOST=unix://$HOME/.docker/run/docker.sock`.
+- **No consultes el sitio cada pocos segundos para ver si ya publicó.** Tras varios minutos así, Vercel me contestó 403 con su comprobación contra bots. Mira el estado con `gh api …/commits/<sha>/status`, cada minuto, y abre el sitio cuando diga `success`. Esta vez la construcción tardó 11 minutos porque Vercel se trabó clonando.
+- El BUILD de `sw.js` cuenta las páginas, no los kits: un cambio que solo toca un kit no lo mueve. Compara el zip en vivo con el de `dist/`.
+- `dojo-planta:1` ya está construida. El contenedor se borró al terminar.
+
+### Lo que falta
+
+1. Un PLC físico, un encoder y una cámara con disparo por cable.
+2. En `laser-decidir`, los mensajes para Claude Code están publicados con `@@TITULO@@`, `@@QUE_CONSTRUYO@@` y `@@RETO@@` sin llenar. Se encontró aquí y no se tocó.
+3. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
+4. Que una persona haga la estación y tome el tiempo. Después de los últimos arreglos nadie la volvió a resolver desde cero.
