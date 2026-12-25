@@ -229,6 +229,12 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 - **Vercel solo construye una app si el último commit la cambia** (compara con su primer padre). Si el último commit solo trae documentos, o es una integración de `main` que solo trajo documentos, el Dojo sale como «Canceled by Ignored Build Step» y no se publica. Integra `main` antes de tu commit con los archivos del Dojo, o usa como primer padre el `main` anterior. Se revisa con `gh api repos/ErikPalacios/ML_from_scratch/commits/<sha>/status`.
 - El apartado «Piloto N: lo que quedó» va en un commit aparte, después de ver la página en vivo.
 - Al cerrar la fase 0 había 21 GB libres en la Mac.
+- **Cuidados con Docker.** El 2026-12-25 a las 07:03 el motor se apagó y con él `visionparos-pg` y `registry`, dos contenedores del dueño. Lo reinició otra sesión, con su permiso, a las 07:46.
+  - Usa la imagen `dojo-planta:1` que ya existe. `arranca.sh` la construye solo si falta o si cambió algo de lo que lleva adentro.
+  - No corras `docker buildx history` ni otras consultas del constructor con una construcción abierta: es la causa más probable de la caída.
+  - Si una construcción pasa de 2 minutos sin avanzar, cancela solo la tuya y avisa a la sesión que te lanzó. No insistas.
+  - Si Docker se cae, no lo abras ni lo reinicies: avisa, y ella le pregunta al dueño. Aquel permiso fue para un solo reinicio.
+  - Nada de `prune`, ni de borrar imágenes, volúmenes o caché. Al terminar, borra solo tu contenedor (`limpia.sh`) y confirma con `docker ps` que `visionparos-pg` y `registry` sigan corriendo.
 
 ## Piloto 1: lo que quedó (2026-12-25)
 

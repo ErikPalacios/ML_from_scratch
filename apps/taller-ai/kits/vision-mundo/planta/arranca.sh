@@ -7,7 +7,12 @@ celda=${1:-../pipeline/plc/celda.st}
 [ -f "$celda" ] || { echo "no encuentro $celda. Dime cuál: bash arranca.sh ruta/a/celda.st"; exit 1; }
 ! grep -q "^Falta;" "$celda" || { echo "a $celda todavía le falta lo tuyo: tiene un «Falta;»"; exit 1; }
 echo "Se carga $celda"
-docker build --quiet --tag dojo-planta:1 . >/dev/null
+# La imagen se construye solo si falta o si cambió algo de lo que lleva adentro: la huella es un resumen de esos archivos
+huella=$(cat Dockerfile $(find plc linea -type f ! -name '.*' ! -name '*.pyc' | LC_ALL=C sort) | cksum | tr ' ' -)
+if [ "$(docker image inspect --format '{{index .Config.Labels "huella"}}' dojo-planta:1 2>/dev/null)" != "$huella" ]; then
+    echo "Se construye la imagen"
+    docker build --quiet --label "huella=$huella" --tag dojo-planta:1 . >/dev/null
+fi
 if [ -z "$(docker ps -aq --filter name='^dojo-planta$')" ]; then
     # SYS_ADMIN y writable-cgroups: systemd los pide para encerrar cada servicio. SYS_NICE y SYS_RESOURCE: el turno del PLC.
     # El puerto queda en 127.0.0.1: Modbus no tiene contraseña, así que nadie más de tu red debe poder llegar.
