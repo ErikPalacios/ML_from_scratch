@@ -304,3 +304,42 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 1. Una cámara y un PLC de verdad.
 2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 3. Que una persona haga la estación y tome el tiempo.
+
+## Piloto 3: lo que quedó (2026-12-25)
+
+`laser-ver`, «El láser: ver», está publicada en [dojo.trueml.app/vision-industrial/laser-ver/](https://dojo.trueml.app/vision-industrial/laser-ver/): página completa (9 pasos, del 0 al 8; 18 conceptos, 10 cuentas a mano, 10 figuras, 6 fallas) y kit con 8 funciones por escribir. El visor 3D se mueve con el código del alumno desde el paso 2. **La cámara, el láser y las piezas son simulados.** Nada se probó con una cámara, un láser ni una línea de verdad; la página lo dice.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia, con el visor abierto | 14 de 14 en verde y las 6 fallas resueltas. Lo hizo un subagente, como alumno, con el `GUION.md` y las pruebas; no abrió la página. Fue antes de los últimos arreglos; después el kit pasó otra vez `prueba_kit.py`, pero nadie lo volvió a resolver desde cero |
+| Soluciones equivocadas | 64, todas reprobadas por su prueba |
+| Las 6 fallas | Cada una pone en rojo su check y no acusa a ninguna función. El arreglo de la página cierra las seis |
+| Las tres recetas, con moteado | Píxel entero 60 µm, parábola 52, centro de gravedad 23. Sin moteado: 24, 2 y 0.3 |
+| `extraer` | Con un `for` por columna, de 4.6 a 7 ms por foto; sin él, unos 0.3 (Mac con chip M4). La prueba pide menos de 1.5 |
+| La página | A 375, 768 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `f40d8ce3c073`, commit `d5f6f186`), y el kit bajado de ahí dio 14 de 14 con el visor abierto |
+
+### Lo que falló en la revisión y se arregló
+
+- **Cámara girada:** «la foto se ve perfecta» solo vale si la cámara cambia de ángulo y sigue apuntando a la línea. Si se tuerce en su soporte, la línea brinca unas 68 filas con medio grado. La página lo aclara y pide vigilar dos cosas: la fila de la placa plana y el bloque.
+- **Moteado:** a la fórmula le faltaba C, el contraste. Los 21.5 µm son con C = 1, el peor caso; el simulador pinta 0.6. Que el error medido salga en 23 es casualidad, y así se dice.
+- **Reflejo:** `extraer` a veces sí le cree: en 7 de cada 100 columnas de acero común y en unas 6 de cada 10 de la franja oscura, donde la línea no llega a la cuarta parte del reflejo. Se explica como límite de la regla.
+- **El poro no se alcanzaba a ver** en el paso 3. Ahora hay `ver --poro`: 5 mm, muy despacio.
+- **El reto no obligaba a escoger:** con la placa a la mitad de luz bastaban los 100 µs. Ahora regresa un tercio (`--refleja 0.35`) y la ventana es angosta: con 100 µs brilla 37 y se piden 40; con 130, la placa normal ya tiene 5.8 % de columnas llenas y se acepta 5.
+- **Mensajes de las pruebas** de `cuadro`, `parabola` y `extraer` que culpaban a otra cosa: `uint8` que da la vuelta, índice negativo, orilla de la foto.
+
+### Lo que sirve para las que siguen
+
+- `uv run correr.py placa` (`mundo/placa.py`) va en las cuatro estaciones del láser: brillo, columnas llenas, huecos con su lugar, bloque de 3 mm y ritmo. `ver` acepta `--receta`, `--sin-grano` y `--poro`.
+- El píxel entero con moteado se ve como línea nerviosa; la escalera limpia solo sale con `--sin-grano`.
+- `romper.py` ahora saca primero las fallas que faltan y dice «llevas 3 de 6». Cambió en los seis kits, también en los dos ya publicados, que volvieron a pasar sus pruebas.
+- `sensor_sim.py` ya no dice «la misma física que el de verdad», sino «una versión simplificada». Es un ajuste en `estaciones.json`; el kit de Arma tu servidor no se tocó.
+- El bloque de 3 mm mide 3.02 porque aquí se ignora la perspectiva. `laser-decidir` la quita con la calibración, y la página ya lo prometió.
+- El panel 3 del visor dice «95 % a menos de 0.06 mm» aun con la cámara girada, porque casi toda la placa es plana. No se cambió; si estorba en `laser-decidir`, conviene medir solo el cordón.
+
+### Lo que falta
+
+1. Una cámara y un láser de verdad: el grano, la reflectancia, la potencia y el grueso de la línea son supuestos.
+2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
+3. Que una persona haga la estación y tome el tiempo.
