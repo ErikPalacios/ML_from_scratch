@@ -1,0 +1,92 @@
+"""De la nube de puntos a lo que le importa al inspector: alto, ancho, socavado, poros y tramos sin soldar."""
+from dataclasses import dataclass
+
+import numpy as np
+from scipy import ndimage as ndi
+
+from calibra import a_mm
+
+DY = 0.05                                          # mm, la malla a lo ancho
+Y = np.arange(-32, 32 + DY / 2, DY)
+
+
+@dataclass
+class Medida:
+    largo: float = 0.0
+    alto: float = 0.0                              # el punto más alto del cordón
+    ancho: float = 0.0                             # el ancho medio
+    socavado: float = 0.0                          # la zanja más honda junto al cordón
+    poro: float = 0.0                              # la dimensión mayor del hueco más grande
+    sin_soldar: float = 0.0                        # mm de cordón que faltan
+    invalidos: float = 0.0                         # parte de los puntos que no se pudieron medir
+    invalidos_pie: float = 0.0                     # lo mismo, en el peor tramo de la orilla del cordón
+
+
+# region nube
+def nube(filas, h):
+    """Perfiles en píxeles → alturas en una malla pareja (perfil, y). Donde no hubo línea queda NaN."""
+    raise NotImplementedError("todavía está vacía")
+# endregion
+
+
+def promedio(z, n):
+    """Promedio de n × n que no se contagia con los huecos."""
+    ok = np.isfinite(z)
+    peso = ndi.uniform_filter(ok.astype(np.float32), n)
+    return np.where(peso > 0.3, ndi.uniform_filter(np.where(ok, z, 0), n) / np.maximum(peso, 1e-6), np.nan)
+
+
+# region placa
+def enderezar(z):
+    """Quita las placas: una recta por lado, lejos del cordón. Lo que queda es altura sobre la placa, venga chueca o no."""
+    raise NotImplementedError("todavía está vacía")
+# endregion
+
+
+def orillas(h, c):
+    """Dónde empieza y dónde acaba el cordón: se cruzan las alturas de 0.15 y 0.30 y se prolonga hasta la placa."""
+    raise NotImplementedError("todavía está vacía")
+
+
+# region medir
+def medir(filas, h, paso):
+    z = nube(filas, h)
+    hay = np.nanmedian(np.where(np.isfinite(z), z, -99), axis=1) > -3        # -99 = nada; la banda vacía está 6 mm abajo
+    # HUECO 1: crea `m`, una Medida con su `largo`: cuántos perfiles tocaron pieza, por el paso, en mm
+    raise NotImplementedError("falta el hueco 1 de medir(): el largo")
+    if hay.sum() < 50:
+        return m, None
+    z = z[hay][5:-5]                                                         # sin las orillas de la placa
+    m.invalidos = float(np.mean(~np.isfinite(z[:, np.abs(Y) < 25])))
+    crudo = enderezar(z)
+    sobre = promedio(crudo, 5)
+    cerca = np.abs(Y) < 9
+    centro = float(np.nanmedian(np.nansum(np.where(sobre[:, cerca] > 0.5, Y[cerca], 0), 1) / np.maximum((sobre[:, cerca] > 0.5).sum(1), 1)))
+    izq, der = orillas(np.nan_to_num(sobre, nan=0.0), centro)
+    nucleo = np.nan_to_num(crudo[:, np.abs(Y - centro) < 1.5], nan=-1.0)     # si el hoyo tapa la vista, cuenta como hoyo
+    falta = np.median(nucleo, 1) < 0.0                                       # el cordón quedó abajo de la placa…
+    falta = ndi.binary_opening(falta, np.ones(int(3 / paso)))                # …por 3 mm o más; si es más corto, es un poro
+    m.sin_soldar = float(falta.sum() * paso)
+    lejos = ~ndi.binary_dilation(falta, iterations=int(3 / paso))            # lo demás se mide fuera de ese tramo
+    if lejos.sum() < 20:
+        return m, sobre                                                      # no hay cordón que medir: con eso basta para apartarla
+    cordon = np.abs(Y - centro) < 4
+    # HUECO 2: m.alto, el percentil 99 del punto más alto de cada perfil (de sobre[lejos], solo en las columnas `cordon`)
+    # HUECO 3: m.ancho, la mediana de la distancia entre orillas, solo en `lejos`
+    raise NotImplementedError("faltan los huecos 2 y 3 de medir(): el alto y el ancho")
+    pie = (np.abs(Y - centro) > 4.6) & (np.abs(Y - centro) < 7)
+    ciego = ~np.isfinite(crudo[lejos])                                       # lo que no se vio no está sano: se cuenta aparte
+    m.invalidos_pie = float(max(ndi.uniform_filter1d(ciego[:, pie & (lado * (Y - centro) > 0)].mean(1), 11).max() for lado in (-1, 1)))
+    # HUECO 4: m.socavado, lo más hondo junto al cordón (columnas `pie`), en mm hacia abajo y nunca negativo. Un perfil solo
+    #          no cuenta: pasa la zanja de cada perfil por ndi.median_filter(…, 11) antes de quedarte con la mayor
+    raise NotImplementedError("falta el hueco 4 de medir(): el socavado")
+    m.poro = buscar_poros(np.where(lejos[:, None], crudo, np.nan)[:, cordon], lejos, paso)
+    return m, sobre
+# endregion
+
+
+# region poros
+def buscar_poros(h, lejos, paso):
+    """Un poro es un lugar que cae de golpe, o que la cámara no alcanza a ver porque su borde lo tapa."""
+    raise NotImplementedError("todavía está vacía")
+# endregion

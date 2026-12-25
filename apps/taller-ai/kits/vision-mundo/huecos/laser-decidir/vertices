@@ -1,0 +1,21 @@
+def vertices(fila):
+    """Las esquinas del peine en píxeles. Cada flanco es una recta de cientos de puntos: cruzar dos rectas da la
+    esquina con mucha más finura que buscar el punto más alto."""
+    col = np.arange(len(fila))
+    ok = np.isfinite(fila)
+    suave = np.convolve(np.interp(col, col[ok], fila[ok]), np.ones(15) / 15, "same")
+    sube = np.sign(np.gradient(np.convolve(suave, np.ones(25) / 25, "same")))
+    cortes = np.flatnonzero(np.diff(sube) != 0)
+    cortes = cortes[np.r_[True, np.diff(cortes) > 40]]
+    rectas = []
+    for a, b in zip(cortes[:-1], cortes[1:]):
+        u = np.arange(a + 14, b - 14)                       # lejos de las puntas, que vienen redondeadas
+        u = u[np.isfinite(fila[u])]
+        # HUECO 1: agrega a `rectas` la recta (pendiente, ordenada) que pasa por esos puntos, o None si son 30 o menos
+        raise NotImplementedError("falta el hueco 1 de vertices(): la recta de cada flanco")
+    salen = []
+    for r1, r2 in zip(rectas[:-1], rectas[1:]):
+        if r1 is not None and r2 is not None and r1[0] * r2[0] < 0:
+            # HUECO 2: agrega a `salen` (columna, fila, ¿es cima?) de donde se cruzan r1 y r2. Ojo: la fila 0 está arriba
+            raise NotImplementedError("falta el hueco 2 de vertices(): el cruce de dos rectas")
+    return salen[1:-1]                                      # las dos de la orilla tocan el borde del peine

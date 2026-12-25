@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { estacion as molde, cruzadas, practica as moldePractica, cruzadasPractica, normalizar, normalizarPractica } from './schema.mjs';
 import { TRONCO, RAMAS, LINEAS, revisarRamas, cruzadasLinea, enLinea } from './lineas.mjs';
+import { leerFunciones, revisarFunciones } from './funciones.mjs';
 import { zip } from './zip.mjs';
 import { cuerpoEstacion, cuerpoPractica, cuerpoPortada, cuerpoProyecto, cuerpoTronco, cuerpoRama } from './dojo.mjs';
 import { plantillaTablero, cuerpoTablero } from './tablero.mjs';
@@ -45,8 +46,12 @@ const ESTACIONES = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) =
   const errs = molde(e, f);
   if (!errs.length) errs.push(...cruzadas(e));
   if (!errs.length) errs.push(...cruzadasLinea(e));
+  const F = leerFunciones(ROOT, `${e.rama || e.caso}-${e.id}`);
+  if (!errs.length) errs.push(...revisarFunciones(e, F));
   if (errs.length) fail(`${f} no cumple el molde (corre node tools/validate.mjs):\n  ${errs.join('\n  ')}`);
   enLinea(normalizar(e));   // slug, url, línea y etapa de la T; c01 → ref
+  e.escribe = !!F;           // la persona escribe cada función: la página da contrato, pistas y, al final, la referencia
+  e.guiado.forEach((g) => { g.funciones = (g.funciones || []).map((x) => F.funciones.get(x)); });
   e.prompt = Object.fromEntries(Object.entries(e.prompts).map(([k, p]) => [k, readFileSync(join(ROOT, p), 'utf8').trim()]));
   e.sensei = SENSEI_POR_EST.get(`${e.linea.id}:${e.num}`) || null;
   e.arma = (TEORIA_RAMAS[e.linea.id] && TEORIA_RAMAS[e.linea.id][e.id] && TEORIA_RAMAS[e.linea.id][e.id].arma) || null;
@@ -156,6 +161,8 @@ function guion(e) {
   for (const p of e.guiado) {
     if (p.n === 1) precalculos();
     out.push(`## Paso ${p.n} · ${p.titulo}`, '', `**Objetivo:** ${sinHtml(p.objetivo)}`, '', sinHtml(p.explica), '');
+    for (const f of p.funciones) out.push(`### Escribe \`${f.id}\``, '', `\`${f.firma}\` en \`pipeline/${f.archivo}\``, '', `- **Hace:** ${f.hace}`, `- **Entra:** ${f.entra}`, `- **Sale:** ${f.sale}`,
+      `- **Su prueba:** ${f.prueba}`, `- **Error típico:** ${f.error}`, '', '```bash', `uv run verificar.py ${f.id}`, `uv run pista.py ${f.id}     # si te atoras`, '```', '');
     for (const c of p.codigo) out.push(`\`${c.path || c.lang}\``, '', '```' + c.lang, c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');
     for (const c of p.comandos) out.push('```bash', c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');
     out.push(`**Listo cuando:** ${sinHtml(p.verifica)}`, '');
@@ -172,7 +179,7 @@ function objetivos(e) {
 
 function archivosKit(e) {
   const base = join(ROOT, 'kits', e.slug);
-  const fuera = /(^|\/)(data|fuentes|almacen|chunks|indice|indices|cache|corridas|golden|modelo|\.taller|\.venv|registros|\.respaldo|__pycache__|\.forja|\.nube|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|\.DS_Store$/;
+  const fuera = /(^|\/)(data|fuentes|almacen|chunks|indice|indices|cache|corridas|golden|modelo|datos_generados|\.taller|\.venv|registros|\.respaldo|__pycache__|\.forja|\.nube|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|\.DS_Store$/;
   // modelos/ y secretos/ en la raíz del kit son de la corrida de la persona (un GGUF de 2.5 GB, las llaves): están en el
   // .gitignore del kit y Vercel arma desde git, pero en local romperían el zip. mundo/modelos/ sí viaja (c01-rollout).
   const deLaCorrida = /^(modelos|secretos)(\/|$)/;
@@ -186,6 +193,24 @@ function archivosKit(e) {
     }
   };
   recorrer(base);
+  // comparte.json: carpetas que varios kits llevan iguales (el visor 3D, la planta en Docker) y que en el repo están una vez.
+  const comparte = archivos.findIndex((a) => a.rel === 'comparte.json');
+  if (comparte !== -1) {
+    const [lista] = archivos.splice(comparte, 1);
+    for (const c of JSON.parse(lista.data)) {
+      const raiz = join(ROOT, 'kits', c.de);
+      if (!existsSync(raiz)) fail(`${e.slug}/comparte.json: no existe kits/${c.de}`);
+      const copiar = (dir) => {
+        for (const n of readdirSync(dir).sort()) {
+          const p = join(dir, n), rel = relative(raiz, p);
+          if (fuera.test(rel) || rel.split('/').includes('herramientas')) continue;   // herramientas/: lo que solo usa quien mantiene el kit
+          if (statSync(p).isDirectory()) copiar(p);
+          else archivos.push({ rel: `${c.a}/${rel}`, data: readFileSync(p) });
+        }
+      };
+      copiar(raiz);
+    }
+  }
   // el esqueleto en su lugar (lo que escribe la persona, con su contrato): el kit abre listo para el paso 0
   const esq = join(base, 'mundo', 'esqueleto');
   const enEsq = (dir) => readdirSync(dir).sort().flatMap((n) => statSync(join(dir, n)).isDirectory() ? enEsq(join(dir, n)) : [join(dir, n)]);

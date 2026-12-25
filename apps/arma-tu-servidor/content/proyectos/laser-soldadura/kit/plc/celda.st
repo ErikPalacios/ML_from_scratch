@@ -1,6 +1,6 @@
 (* La celda en el PLC: pide la medida, sigue a cada pieza con el encoder y aparta la que no traiga un OK.
-   Texto estructurado de IEC 61131-3. No lo corrimos en un PLC: celda_sim.py repite esta misma lógica, renglón por
-   renglón, contra una banda simulada. *)
+   Texto estructurado de IEC 61131-3. Compila y corre en un PLC de software (OpenPLC Runtime 4.4.1); en un PLC físico no
+   lo corrimos. celda_sim.py repite esta misma lógica, renglón por renglón, contra una banda simulada. *)
 PROGRAM Celda
 VAR_INPUT
     Fotocelda    : BOOL;           (* hay pieza antes del láser *)

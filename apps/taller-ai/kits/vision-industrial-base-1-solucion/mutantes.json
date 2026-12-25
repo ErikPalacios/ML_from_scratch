@@ -1,0 +1,13 @@
+{
+ "leer_pgm": [["reshape(filas, columnas)", "reshape(columnas, filas)"], ["i + 1).reshape", "i + 2).reshape"]],
+ "recortar": [["col0:col1].copy()", "col0:col1]"], ["if not (0 <= fila0 < fila1 <= filas and 0 <= col0 < col1 <= columnas)", "if False"]],
+ "revisar_luz": [["np.percentile(foto, [5, 95])", "(int(foto.min()), int(foto.max()))"]],
+ "ruido": [["np.sqrt(np.mean(np.var(np.asarray(fotos, np.float64), axis=0, ddof=1)))", "np.std(np.asarray(fotos, np.float64))"]],
+ "promediar": [["np.mean(np.asarray(fotos, np.float64), axis=0)", "sum(np.asarray(f) for f in fotos) / len(fotos)"]],
+ "borron": [["/ 1e6 ", ""]],
+ "cruces": [["    linea = np.asarray(linea, np.float64)\n    arriba", "    linea = np.asarray(linea)\n    arriba"]],
+ "bordes": [["len(c) != 2", "len(c) < 2"], ["claro - oscuro < 30 or ", ""]],
+ "escala": [["not ancho_px > 0", "ancho_px <= 0"], ["ancho_mm / ancho_px", "ancho_px / ancho_mm"]],
+ "medir_ancho": [[" / np.sqrt(len(anchos))", ""], ["if len(anchos) < len(foto) / 2", "if len(anchos) < 2"]],
+ "juzgar": [["medidas.mean() - verdadero", "abs(medidas.mean() - verdadero)"]]
+}

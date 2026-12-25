@@ -1,0 +1,1066 @@
+# Contrato del piloto «Visión industrial» del Dojo
+
+Fecha: 2026-12-25. Para las seis personas (o sesiones) que escriben las estaciones del piloto **al mismo tiempo**. El plan está en `docs/plan-dojo-vision-industrial.md`; esto dice cómo se hace para que nadie contradiga a nadie.
+
+Cuando este documento y el código no digan lo mismo, manda el código: `taller/funciones.json` de cada kit. Las tablas de funciones de la sección 5 salen de ahí con `arma_kit.py --contrato`; no se editan a mano.
+
+## 1. Lo que tiene de distinto esta rama
+
+1. **La persona escribe el código**, desde una función vacía. Claude Code pregunta, da pistas y revisa. Nunca escribe la solución.
+2. **Cada función tiene su prueba**, y el mensaje dice qué falta con palabras: qué dio, qué debe dar y por dónde buscar.
+3. **Hay tres pistas por función**: la idea, los pasos y casi el código. Se piden de una en una.
+4. **La solución está a la vista, pero cerrada**, en «Compara con la de referencia». Es para después de que tu prueba pase.
+5. **Quien aprende** es una persona de mecatrónica. Sabe Python y PyTorch. Nunca ha puesto nada en una planta: PLC, encoder, servicio, norma y latido se explican la primera vez que salen.
+
+El orden de la página no cambia: hero, arranque, rondas, guiado (conceptos y cuentas a mano dentro de cada paso, cerrados), solo, romper, repaso y contexto opcional (cerrado).
+
+## 2. Decisiones que ya están tomadas
+
+| Tema | Decisión |
+|---|---|
+| De dónde sale la solución | Láser: del kit publicado en Arma tu servidor. Base: de `kits/vision-mundo/base/`. `arma_kit.py` la copia, vacía las funciones y arma los seis kits |
+| Kits acumulables | Cada estación trae resuelto lo de las anteriores. `laser-ver` **no** hereda de la base: es otra cámara. `laser-conectar` sí trae el ciclo y el medidor de la base, en `mundo/` |
+| Quién toca qué | `pipeline/` es de la persona. `mundo/`, `pruebas/` y `taller/`, no |
+| Una falla | Cambia el mundo, la configuración o la instalación. **Nunca** lo que escribió la persona |
+| El mundo físico | `mundo/estado.json`. Sin archivo, todo está sano. Los valores posibles, en `SANO` de `mundo/mundo.py` |
+| Arreglar algo físico | `uv run correr.py manos <acción>`. Lo que está en la configuración se arregla editando `pipeline/config.toml` |
+| Las pruebas de una función | Usan la configuración de fábrica: `from taller.probar import CFG`. **No** leen `config.toml` ni `estado.json`: una falla nunca debe acusar a lo que escribió la persona |
+| Las revisiones | Usan `config.toml` y `estado.json` tal como están. Por eso ven las fallas |
+| Lo opcional | Lo que pide Docker avisa con `raise SinEquipo("…")`. Sale con «–» y no cuenta como error |
+| Python | `uv run`, siempre. No hay venv que activar. En el JSON: `mundo.python: "uv run"` |
+| Puertos | PLC de mentiras de la base: 5020. PLC del láser, simulado o en Docker: 5502. Visor: 8137. Solo `127.0.0.1` |
+
+## 3. Los nombres, las unidades y los números
+
+### Unidades
+
+Milímetros en todo, y micras solo al escribir para personas. La exposición va en µs, la velocidad en mm/s, los ángulos en grados en la configuración y en radianes dentro del código. Una foto es `uint8`, `[fila, columna]`, y la fila 0 está arriba. «Lo que no se pudo medir» es `nan`, nunca 0.
+
+### Las claves de `config.toml`
+
+- **Base:** `optica.campo` 68.0 mm, `optica.columnas` 1440, `optica.filas` 160, `optica.exposicion` 100 µs, `banda.velocidad` 100 mm/s, `pieza.ancho` 50.0, `pieza.tolerancia_ancho` 0.20, `calidad.incertidumbre` 0.02, `calidad.error_max` 0.01, `plc.host` y `plc.puerto` 5020.
+- **Láser:** las del kit de Arma, sin cambios, menos dos: `plc.host` es `127.0.0.1` y `plc.puerto` es 5502. En la planta de verdad son `192.168.10.20` y 502; la página lo dice.
+
+### Los registros del PLC (base, conectar y planta)
+
+| Registro | Nombre | Quién escribe | Qué lleva |
+|---|---|---|---|
+| 0, 1, 2 | `PIDE`, `PIEZA`, `ENTERADO` | PLC | 1 = mide; el número de pieza; 1 = ya leí tu resultado |
+| 10 | `LATIDO` | visión | un número que cambia siempre |
+| 11 | `ESTADO` | visión | 0 no estoy lista, 1 lista, 2 midiendo, 3 hay resultado |
+| 12, 13 | `RES_PIEZA`, `RESULTADO` | visión | de qué pieza hablo; 1 OK, 2 NG, 3 SIN MEDIDA |
+| 14 a 17 | `ALTO`, `ANCHO`, `SOCAVADO`, `PORO` | visión | micras; 65535 = no se pudo medir |
+| 18 | `LARGO` | visión | décimas de milímetro |
+
+El orden importa: primero los datos y al final `ESTADO`.
+
+### Palabras
+
+Se dice igual en las seis: **cordón** (no «weld»), **socavado** (la mordida junto al cordón), **poro**, **guarda** (lo que se le resta al límite por el error de medida), **latido**, **borrón** (motion blur), **moteado** (speckle: el grano del láser), **perfil** (una foto convertida en alturas), **nube de puntos**, **bloque patrón**, **pieza maestra**. El término en inglés va una vez, entre paréntesis.
+
+Los tres veredictos se escriben siempre `OK`, `NG` y `SIN MEDIDA`. En el texto: pasa, no pasa, no pude medir.
+
+Nada debe parecerse a un sistema de paros de máquina: nada de turnos con indicadores, conteo de ciclos, grabadores de video ni cámaras congeladas.
+
+## 4. Anatomía de un kit
+
+```
+vision-industrial-<id>/
+  pipeline/          lo que escribe la persona, y lo ya resuelto; config.toml
+  pruebas/           prueba_<id con guion bajo>.py            ← autor
+  mundo/             la celda: cámara, PLC, piezas
+    acciones.py      lo que se arregla con las manos          ← autor
+    fallas.py        las seis fallas                          ← autor
+    esqueleto/       las funciones vacías (generado)
+  taller/            funciones.json, config.toml de fábrica, probar.py, registro.py
+  verificar.py  pista.py  romper.py  correr.py  CLAUDE.md  BITACORA.md
+  visor/             desde laser-ver     planta/   desde laser-conectar
+vision-industrial-<id>-solucion/
+  pipeline/  referencia.json   (generados)
+  mutantes.json      el error típico de cada función          ← autor
+  prepara.json       lo que se corre una vez antes de verificar, si hace falta: [["correr.py", "calibra"]]   ← autor
+```
+
+`GUION.md` y `OBJETIVOS.md` los escribe `tools/build.mjs`. El visor y la planta viven una sola vez en `kits/vision-mundo/` y el zip los copia por `comparte.json`.
+
+### Los comandos de la persona, iguales en las seis
+
+```bash
+uv run verificar.py                 # todo
+uv run verificar.py bordes          # una función
+uv run verificar.py --paso 4        # lo de un paso
+uv run pista.py bordes              # la siguiente pista (1, 2, 3)
+uv run correr.py                    # qué programas hay
+uv run correr.py manos              # qué se puede arreglar con las manos
+uv run romper.py [--mostrar]        # mete una falla
+uv run romper.py --verificar        # ¿ya quedó?     --revelar · --restaurar
+uv run mundo/reiniciar.py           # respalda lo tuyo y vacía las funciones
+```
+
+### Los comandos del autor (desde `apps/taller-ai/kits/vision-mundo/`)
+
+```bash
+python3 herramientas/arma_kit.py                  # regenera los seis; no toca lo que dice «autor»
+python3 herramientas/arma_kit.py --revisar        # falla si algo ya no es igual a su fuente
+python3 herramientas/arma_kit.py laser-ver --carpeta /tmp/x --resuelto    # un kit listo para probar
+python3 herramientas/prueba_kit.py laser-ver      # la revisión completa (sección 10)
+```
+
+**Regla de las fuentes.** Un archivo de `pipeline/`, `mundo/` o `taller/` que no dice «autor» se cambia en su fuente y se regenera. Si el cambio es en el kit de Arma, se corren también sus dos pruebas (`prueba.py` y `prueba_celda.py`) y se avisa: el código está citado en `es.json` y `en.json`.
+
+**Regla de los contratos.** El autor sí edita su `taller/funciones.json`: escribe las tres pistas de cada función y puede afinar un texto. No cambia ids, firmas ni pasos sin avisar a los demás.
+
+### Cómo se escribe una prueba
+
+```python
+from taller.probar import CFG, casi, igual, prueba, truena
+
+@prueba("escala")
+def _():
+    from imagen import escala                      # adentro: así un error de sintaxis no tumba las demás
+    casi(escala(800, 40.0), 0.05, 1e-9, "un bloque de 40 mm que ocupa 800 píxeles", "mm por píxel",
+         "divide mm entre píxeles, no al revés")
+    truena(ValueError, lambda: escala(0, 40.0), "un bloque de 0 píxeles", "así nadie mide con una escala infinita")
+```
+
+- Las piezas son `igual`, `casi`, `cierto`, `algo`, `truena` y `rms`. El mensaje completo sale así: «un bloque de 40 mm…: te dio 20 mm por píxel y debe dar 0.05».
+- Primero el caso más fácil, con números que se hacen a mano. Al final el caso difícil.
+- Cada prueba atrapa el error típico de su función. Se demuestra en `mutantes.json`.
+- Una prueba tarda menos de 3 s, y todo `verificar.py`, menos de 60 s. Si necesita más, `@prueba("lote", tope=40)`.
+- Si una función depende de otra que la persona todavía no escribe, la prueba usa datos hechos a mano, no la otra función.
+
+### Cómo se escribe una falla
+
+```python
+"lampara-vieja": dict(
+    tipo="mundo", check="luz", toca=["mundo/estado.json"], titulo="…",
+    aplicar=lambda t: t.mundo(luz=0.1),
+    historia="lo que contaría alguien de la planta, sin la causa",
+    explica="qué era, por qué se veía así, cómo se arregla y qué lo habría evitado"),
+```
+
+`t` sabe hacer cinco cosas: `mundo(**cambios)`, `config("optica.exposicion", 600)`, `copia(destino, origen)`, `enlaza(enlace, destino)` y `cambia(archivo, viejo, nuevo)`. `tipo` es `mundo`, `config`, `infra` o `entorno`. `check` es siempre una **revisión**, no una función.
+
+## 5. Las seis estaciones
+
+Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor, reto, cuentas a mano y de dónde sale cada número. El paso 0 siempre es el arranque: bajar el kit, `uv run verificar.py mundo` y ver algo funcionando.
+
+**En las fallas**, el síntoma está medido con el kit resuelto. «Medido aquí» quiere decir en esta Mac, con el simulador, el 2026-12-25.
+
+---
+
+### 5.1 `base-1` · La imagen es una tabla de números
+
+- **Ruta:** `/vision-industrial/base-1/` · etapa Datos · **ya trae** pruebas, pistas, fallas, acciones y mutantes: es el **ejemplo a seguir**. Le falta su página.
+- **Meta:** un medidor que da el ancho de una placa en milímetros, con su error, sin OpenCV.
+- **Necesita:** Python y numpy básicos. `uv` instalado. Unos 100 MB de librerías la primera vez **[medir]**.
+- **Llega resuelto:** la cámara simulada a contraluz (`mundo/camara_base.py`) y `medidor.py`, que junta todo.
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Baja el kit y ve la primera foto | píxel, nivel de 0 a 255, contraluz |
+| 1 | Lee un archivo de imagen y lo recorta | bytes, encabezado, `[fila, columna]`, `uint8`, vista contra copia |
+| 2 | Revisa la luz y el ruido | píxel lleno (saturación), contraste, desviación típica, promediar |
+| 3 | Calcula el borrón | exposición, borrón |
+| 4 | Encuentra las orillas entre dos píxeles | interpolar, orilla a media altura, por qué `uint8` da la vuelta |
+| 5 | Pasa de píxeles a milímetros | bloque patrón, escala, mediana |
+| 6 | Dice qué tan bueno es el medidor | sesgo y dispersión |
+
+<!-- funciones:base-1 -->
+
+**`leer_pgm`** · paso 1 · `pipeline/imagen.py`
+
+`leer_pgm(ruta)`
+
+- Hace: Lee un archivo .pgm y regresa la foto como tabla de filas × columnas.
+- Entra: `ruta`: el archivo. Empieza con un texto (P5, columnas, filas, 255, con comentarios que empiezan con #) y sigue con un byte por píxel
+- Sale: tabla `uint8` de (filas, columnas), de 0 a 255
+- Prueba: abre un PGM de 3 × 5 con un comentario y uno que mandó la cámara; avisa con `ValueError` si el archivo no es P5 de 8 bits
+- Error típico: voltear filas y columnas: el archivo dice primero las columnas
+
+**`recortar`** · paso 1 · `pipeline/imagen.py`
+
+`recortar(foto, fila0, fila1, col0, col1)`
+
+- Hace: Regresa la parte de la foto entre esas filas y columnas; la última no entra.
+- Entra: `foto` (filas, columnas); `fila0, fila1, col0, col1` en píxeles
+- Sale: otra tabla, copia de esa parte
+- Prueba: recorta y compara número por número; cambia el recorte y revisa que la foto original no cambie; con índices fuera de la foto avisa con `ValueError`
+- Error típico: regresar una vista: al tocar el recorte cambias la foto. Y numpy no avisa si te sales, regresa menos
+
+**`revisar_luz`** · paso 2 · `pipeline/imagen.py`
+
+`revisar_luz(foto)`
+
+- Hace: Dice qué parte de los píxeles está llena y cuántos niveles hay entre lo claro y lo oscuro.
+- Entra: `foto` de 0 a 255. Lleno es `LLENO` = 250 o más
+- Sale: (quemados de 0 a 1, contraste en niveles). Contraste = percentil 95 menos percentil 5
+- Prueba: una foto hecha a mano: mitad en 20, mitad en 220, con 10 % en 255
+- Error típico: usar el máximo y el mínimo: un solo píxel malo decide por todos
+
+**`ruido`** · paso 2 · `pipeline/imagen.py`
+
+`ruido(fotos)`
+
+- Hace: Cuántos niveles cambia un píxel de una foto a otra sin que nada se mueva.
+- Entra: `fotos`: varias × filas × columnas, de la misma escena
+- Sale: niveles (desviación típica)
+- Prueba: fotos con ruido conocido de 3 niveles sobre una escena con claros y oscuros
+- Error típico: sacar la desviación de toda la foto: eso mide el dibujo, no el ruido
+
+**`promediar`** · paso 2 · `pipeline/imagen.py`
+
+`promediar(fotos)`
+
+- Hace: La foto promedio de varias, con decimales.
+- Entra: `fotos`: varias × filas × columnas
+- Sale: tabla de (filas, columnas) con decimales
+- Prueba: dos fotos de 200 y 100 dan 150; 16 fotos bajan el ruido a la cuarta parte
+- Error típico: sumar en `uint8`: 200 + 100 da 44, porque el número da la vuelta en 256
+
+**`borron`** · paso 3 · `pipeline/imagen.py`
+
+`borron(velocidad, exposicion, mm_por_px)`
+
+- Hace: Cuántos píxeles se corre la pieza mientras el obturador está abierto.
+- Entra: `velocidad` en mm/s, `exposicion` en µs, `mm_por_px` en mm
+- Sale: píxeles
+- Prueba: 100 mm/s y 100 µs a 0.0472 mm por píxel son 0.21 píxeles; con 2,000 µs, 4.24
+- Error típico: olvidar que la exposición viene en microsegundos: sale un millón de veces más
+
+**`cruces`** · paso 4 · `pipeline/imagen.py`
+
+`cruces(linea, nivel)`
+
+- Hace: En qué columnas, con fracciones, una línea de números pasa por un nivel.
+- Entra: `linea`: los niveles de un renglón; `nivel`
+- Sale: columnas con decimales, de izquierda a derecha
+- Prueba: [0, 0, 100, 100] cruza 50 en 1.5 y cruza 25 en 1.25; una línea pareja no cruza; una línea `uint8` da lo mismo
+- Error típico: restar en `uint8`: 12 − 200 da 68, y la fracción sale mal
+
+**`bordes`** · paso 4 · `pipeline/imagen.py`
+
+`bordes(linea)`
+
+- Hace: La orilla izquierda y la derecha de una placa oscura sobre fondo claro, o (nan, nan).
+- Entra: `linea`: un renglón de la foto
+- Sale: (columna izquierda, columna derecha) con decimales
+- Prueba: una placa de orillas conocidas a ± 0.1 píxeles; sin placa, con una mancha de más o con menos de 30 niveles de contraste regresa (nan, nan)
+- Error típico: regresar las dos primeras orillas aunque haya cuatro: la mancha se vuelve medida
+
+**`escala`** · paso 5 · `pipeline/imagen.py`
+
+`escala(ancho_px, ancho_mm)`
+
+- Hace: Cuántos milímetros vale un píxel, a partir de un bloque de medida conocida.
+- Entra: `ancho_px` en píxeles, `ancho_mm` en mm
+- Sale: mm por píxel
+- Prueba: 800 píxeles y 40 mm dan 0.05; con 0, negativo o nan avisa con `ValueError`
+- Error típico: dividir al revés. O revisar `ancho_px <= 0`: con un nan eso es falso y pasa
+
+**`medir_ancho`** · paso 5 · `pipeline/imagen.py`
+
+`medir_ancho(foto, mm_por_px)`
+
+- Hace: Mide el ancho renglón por renglón: el promedio, y cuánto duda ese promedio.
+- Entra: `foto`; `mm_por_px`
+- Sale: (ancho en mm, error en mm). Error = desviación ÷ raíz del número de renglones
+- Prueba: placas de 49.7, 50.0 y 50.3 mm a ± 0.02; si más de la mitad de los renglones no se deja medir, (nan, nan)
+- Error típico: regresar la desviación de los renglones como si fuera la duda del promedio
+
+**`juzgar`** · paso 6 · `pipeline/imagen.py`
+
+`juzgar(medidas, verdadero)`
+
+- Hace: Cuánto se corre el medidor en promedio y cuánto brinca, contra una medida conocida.
+- Entra: `medidas` en mm; `verdadero` en mm
+- Sale: (sesgo en mm, con su signo; dispersión en mm)
+- Prueba: [10.1, 10.2, 10.3] contra 10 da 0.2 y 0.1
+- Error típico: juntar los dos en un solo «error»: el sesgo se corrige calibrando; la dispersión, no
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y la cámara simulada entrega una foto de 160 × 1440 |
+| `luz` | 6 | en la foto del bloque, menos de 1 % de píxeles llenos y más de 100 niveles de contraste |
+| `nitidez` | 6 | con la velocidad y la exposición de config.toml, el borrón no pasa de medio píxel |
+| `camara` | 6 | la escala medida con el bloque se parece a la de diseño (campo ÷ columnas) a ± 0.5 % |
+| `placas` | 6 | tres placas conocidas, 20 fotos de cada una: el sesgo no pasa de 0.02 mm ni la dispersión de 0.01 mm |
+
+<!-- fin -->
+
+**Fallas**
+
+| Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
+|---|---|---|---|---|
+| `lampara-vieja` | mundo | `luz` | `luz=0.1`: menos de 30 niveles de contraste; no hay medidas | `manos lampara` |
+| `vidrio-sucio` | mundo | `placas` | `mugre=[[60, 30]]`: la luz se ve bien y ninguna foto se deja medir | `manos limpiar` |
+| `foto-quemada` | config | `luz` | exposición de 1,000 µs: 41 % de píxeles llenos, 2.11 px de borrón, la medida se corre 53 µm | `optica.exposicion` a 100 |
+| `exposicion-larga` | config | `nitidez` | lámpara a 5 % y 2,000 µs: contraste normal, 4.24 px de borrón y el ancho casi igual (−1.6 µm) | `manos lampara` y 100 µs |
+| `camara-movida` | mundo | `camara` | caben 70 mm en vez de 68: las placas salen bien, la escala no es la de diseño | `manos camara` |
+| `otro-bloque` | mundo | `placas` | bloque de 38 mm: la escala sale 49.71 µm por píxel y todo mide 5.3 % de más | `manos bloque` |
+
+- **Visor:** no lleva. Las fotos se guardan con `guardar_pgm` y se abren con cualquier programa.
+- **Reto (solo):** las 11 funciones desde el esqueleto, y una medida propia: con una foto de tu celular de una moneda y una tarjeta, di cuánto mide la moneda y cuánto le crees. No se califica; se anota.
+- **Cuentas a mano:** 68 ÷ 1440 = 0.0472 mm por píxel · 160 × 1440 = 230,400 bytes por foto · borrón: 100 mm/s × 100 µs = 0.01 mm = 0.21 px · 16 fotos bajan el ruido a la cuarta parte · `[12, 200]` cruza 106 a la mitad del brinco, y en `uint8` 12 − 200 da 68.
+- **Números sanos:** contraste 193, borrón 0.21 px, escala 47.219 µm, sesgo ≈ −3 µm, dispersión de 2 a 4 µm (medido aquí). El campo y las columnas son los del láser de Arma, cuya cámara está en `hechos.json`. La lámpara, el ruido y las placas son **supuestos** del simulador.
+
+---
+
+### 5.2 `base-2` · Un programa que no se cae
+
+- **Ruta:** `/vision-industrial/base-2/` · etapa API.
+- **Meta:** un ciclo que mide, contesta y sigue vivo aunque se suelte la cámara o se corte la red.
+- **Necesita:** `base-1`. **Llega resuelto:** `imagen.py`, el PLC de mentiras (`mundo/plc_sim.py` y `mundo/plc_base.py`), la cámara en vivo y todo `enlace_plc.py` menos el saludo.
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Prende el PLC de mentiras y ve que detiene la banda porque nadie late | PLC, registro, Modbus TCP, cliente y servidor |
+| 1 | Late y lee la orden | latido, por qué un número y no un «aquí estoy» |
+| 2 | Entrega el resultado y espera el enterado | saludo de cuatro tiempos (handshake), por qué `ESTADO` va al final |
+| 3 | Pasa las fotos con un límite de tiempo | cola, plazo (timeout), generador |
+| 4 | Decide, con su «no pude medir» | tolerancia, guarda |
+| 5 | Mide una pieza sin que nada la tumbe | excepción, por qué aquí sí se atrapa todo |
+| 6 | Escribe el ciclo | estado, espera activa, orden repetida |
+| 7 | Vuelve solo cuando se corta la red | reintento, qué errores se reintentan y cuáles no |
+
+<!-- funciones:base-2 -->
+
+**`latir`** · paso 1 · `pipeline/enlace_plc.py`
+
+`Enlace.latir()`
+
+- Hace: Escribe un número que cambia siempre, para que el PLC sepa que sigues viva.
+- Entra: nada; usa `self.vueltas` y el registro `LATIDO`
+- Sale: nada
+- Prueba: cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0
+- Error típico: mandar siempre un 1: el PLC no puede saber si es nuevo o el de hace una hora
+
+**`orden`** · paso 1 · `pipeline/enlace_plc.py`
+
+`Enlace.orden()`
+
+- Hace: El número de la pieza que toca medir, o None.
+- Entra: nada; lee `PIDE` y `PIEZA`, que están juntos
+- Sale: número de pieza o `None`
+- Prueba: con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0
+- Error típico: leer los dos registros en dos viajes: entre uno y otro el PLC pudo cambiar de pieza
+
+**`entregar`** · paso 2 · `pipeline/enlace_plc.py`
+
+`Enlace.entregar(pieza, resultado, m)`
+
+- Hace: Entrega el resultado: primero los datos, y al final el aviso.
+- Entra: `pieza`; `resultado`: "OK", "NG" o "SIN MEDIDA"; `m`: una Medida en mm
+- Sale: nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Al final, `ESTADO` = `HAY_RESULTADO`
+- Prueba: los valores en su registro y en su unidad; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene
+- Error típico: escribir el aviso primero: el PLC lee el resultado de la pieza anterior
+
+**`enterado`** · paso 2 · `pipeline/enlace_plc.py`
+
+`Enlace.enterado()`
+
+- Hace: Si el PLC ya confirmó, borra el resultado viejo y queda lista.
+- Entra: nada; lee `ENTERADO`
+- Sale: `True` o `False`
+- Prueba: sin confirmación no toca nada y da `False`; con ella deja `RES_PIEZA` y `RESULTADO` en 0, `ESTADO` en `LISTA` y da `True`
+- Error típico: quedar lista antes de borrar: por un instante el resultado viejo parece nuevo
+
+**`pasar`** · paso 3 · `pipeline/servicio.py`
+
+`pasar(cam, perfiles, silencio=0.5)`
+
+- Hace: Entrega las fotos una por una y avisa si la cámara se queda callada.
+- Entra: `cam`, con `cam.siguiente()` que da una foto o `None`; `perfiles`: cuántas fotos; `silencio` en segundos
+- Sale: un generador de fotos. Truena con `TimeoutError` si pasa `silencio` sin una foto nueva
+- Prueba: entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto
+- Error típico: medir el plazo desde la primera foto: una pieza larga siempre se pasa
+
+**`decidir_ancho`** · paso 4 · `pipeline/servicio.py`
+
+`decidir_ancho(m, cfg, perdidos=0)`
+
+- Hace: Decide OK, NG o SIN MEDIDA. Si el sistema duda de sí mismo, no aprueba nada.
+- Entra: `m.ancho` en mm; `cfg`; `perdidos`: fotos que faltaron
+- Sale: (resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre
+- Prueba: 50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; el NG dice cuánto y contra qué
+- Error típico: confiar en `nan > límite`: es falso, y la pieza que nadie midió sale buena
+
+**`una`** · paso 5 · `pipeline/servicio.py`
+
+`Medidor.una(pieza, cuadros, perdidos=lambda: 0)`
+
+- Hace: Una pieza de principio a fin. Pase lo que pase entrega un resultado, y si algo truena no es un OK.
+- Entra: `pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuenta total de fotos perdidas
+- Sale: (resultado, causas, Medida), y lo mismo entregado al PLC
+- Prueba: buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan
+- Error típico: poner `resultado = "OK"` al principio: si algo truena antes de decidir, la pieza pasa
+
+**`ciclo`** · paso 6 · `pipeline/servicio.py`
+
+`ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True)`
+
+- Hace: Espera una orden, mide, entrega y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.
+- Entra: `ins`, con `.una()`; `plc`; `cuadros()`: da las fotos de la pieza; `perdidos()`; `seguir()`: mientras sea cierto
+- Sale: nada
+- Prueba: contra el PLC de mentiras: tres piezas, cada una medida una sola vez y con su número; sin órdenes, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada
+- Error típico: no esperar el enterado: la misma orden sigue ahí y mides dos veces la pieza
+
+**`no_te_caigas`** · paso 7 · `pipeline/servicio.py`
+
+`no_te_caigas(trabajo, seguir=lambda: True, espera=2.0)`
+
+- Hace: Corre un trabajo una y otra vez. Si se corta la red o la cámara, lo anota, espera y vuelve a empezar.
+- Entra: `trabajo()`; `seguir()`; `espera` en segundos
+- Sale: nada
+- Prueba: un trabajo que truena dos veces con `ConnectionError` y a la tercera sale bien; un `TypeError` no se esconde: sí truena
+- Error típico: atrapar `Exception`: escondes tus propios errores y el servicio da vueltas para siempre
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y el PLC de mentiras contesta por Modbus TCP |
+| `conexion` | 7 | el host y el puerto de config.toml llevan al PLC de mentiras |
+| `turno` | 7 | tres placas (50.00, 50.40 y 49.95 mm) por el ciclo completo: pasa, se aparta, pasa |
+| `sin-camara` | 7 | el cable de la cámara se suelta a media pieza: sale SIN MEDIDA, se aparta y la siguiente sí se mide |
+| `sin-red` | 7 | el PLC se apaga y vuelve: el servicio reconecta solo y sigue midiendo |
+
+<!-- fin -->
+
+**Fallas**
+
+| Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
+|---|---|---|---|---|
+| `cable-suelto` | mundo | `turno` | `se_corta_en=2`: tres SIN MEDIDA, «llegaron 2 de 5 fotos y la cámara se quedó callada», y las tres se apartan | `manos cable` |
+| `lampara` | mundo | `turno` | `luz=0.1`: ni siquiera arranca: «no hay bloque: no se puede sacar la escala» | `manos lampara` |
+| `otro-bloque` | mundo | `turno` | `bloque_real=38`: las buenas salen NG con 52.64 mm; todas igual de corridas | `manos bloque` |
+| `plazo-corto` | mundo | `turno` | `plazo=0.2`: tu bitácora dice OK y el PLC las aparta con «no hubo respuesta» | `manos plazo` |
+| `puerto-ajeno` | config | `conexion` | `plc.puerto=5021`: «no contesta el PLC en 127.0.0.1:5021» | `plc.puerto` a 5020 |
+| `tolerancia-abierta` | config | `turno` | `pieza.tolerancia_ancho=0.5`: la placa de 50.40 mm pasa. Nadie se queja: es la peor | `pieza.tolerancia_ancho` a 0.20 |
+
+- **Visor:** no lleva. Se usan dos terminales: `uv run mundo/plc_base.py` y `uv run correr.py servicio`.
+- **Reto (solo):** las 9 funciones, y luego apaga y prende el PLC tres veces mientras el servicio corre. En la bitácora: cuánto tardó en volver cada vez.
+- **Cuentas a mano:** guarda: 0.20 − 0.02 = 0.18 mm · latido: 65,536 números a 5 por segundo dan la vuelta en 3.6 horas, por eso se compara «distinto» y no «mayor» · 50.17 mm viaja como 50,170 en el registro, y lo más que cabe son 65.535 mm · con 1 s de tolerancia, ¿cada cuánto conviene latir?
+- **Números sanos:** el turno de tres placas tarda 1.0 s y sale pasa, se aparta, pasa. Tras apagar y prender el PLC, vuelve en 2 a 3 s, porque la espera es de 2 s (medido aquí). El segundo sin latido viene del kit de Arma (`celda.st`); el plazo de 2 s es un **supuesto**.
+
+---
+
+### 5.3 `laser-ver` · El láser: ver
+
+- **Ruta:** `/vision-industrial/laser-ver/` · etapa Datos.
+- **Meta:** de una placa y una línea de luz, a una foto simulada; y de la foto, a la fila exacta de la línea en cada columna.
+- **Necesita:** `base-1` (la foto como tabla y las fracciones de píxel). **Llega resuelto:** `Pieza`, el disparo (`CamaraSim.posiciones`), `config.toml` y el visor.
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Prende el visor y ve la celda con el kit publicado | triangulación: por qué una línea se dobla con la altura |
+| 1 | Las cuentas del lente | aumento, distancia de trabajo, cuña (Scheimpflug) |
+| 2 | Del punto real al píxel, y el límite del láser | perspectiva, moteado |
+| 3 | ¿Alcanza la cámara? | perfiles por segundo, por qué menos filas es más rápido |
+| 4 | Lo que la cámara no alcanza a ver | sombra (oclusión) |
+| 5 | Dibuja la foto | reflectancia, saturación, ruido de disparo |
+| 6 | El pico con una parábola | subpíxel |
+| 7 | El pico con centro de gravedad, y cuándo decir «no sé» | centro de gravedad, ventana, dudoso |
+| 8 | Lo revisa todo junto y lo ve en el visor | — |
+
+<!-- funciones:laser-ver -->
+
+**`optica`** · paso 1 · `pipeline/geometria.py`
+
+`Optica.__init__(c)`
+
+- Hace: Las nueve cuentas de la triangulación, desde la configuración.
+- Entra: `c`: la sección `[optica]` de config.toml (ángulo en grados, focal, campo y píxel en mm)
+- Sale: deja en el objeto `sen, cos, aumento, distancia` (mm)`, f_px` (píxeles)`, px` (mm)`, fila_mm` (mm)`, cuna` (grados) y `sigma` (filas)
+- Prueba: con la configuración del proyecto: aumento 0.0731, distancia 367 mm, 47.2 µm por píxel, 82.3 µm por fila, cuña 5.96°
+- Error típico: pasar los grados directo a `math.sin`, que espera radianes
+
+**`a_pixel`** · paso 2 · `pipeline/geometria.py`
+
+`Optica.a_pixel(y, z)`
+
+- Hace: Un punto (y, z) del plano del láser cae en esta (columna, fila).
+- Entra: `y`, `z` en mm; números o listas
+- Sale: (columna, fila) en píxeles, con decimales
+- Prueba: (0, 0) cae en el centro (719.5, 79.5); subir la pieza baja el número de fila; 3 mm arriba son 36.7 filas; lo más cerca de la cámara se ve más grande
+- Error típico: poner el signo al revés: en una imagen la fila 0 está arriba
+
+**`moteado`** · paso 2 · `pipeline/geometria.py`
+
+`Optica.moteado()`
+
+- Hace: El piso de error que pone la luz del láser, aunque la cámara sea perfecta.
+- Entra: nada; usa `focal`, `numero_f`, `distancia`, `longitud_onda` y `sen`
+- Sale: mm por punto
+- Prueba: 21.5 µm con la configuración; al abrir el lente (número f menor) baja
+- Error típico: confundir el ángulo de la cámara con el ángulo que abre el lente: son dos senos distintos
+
+**`perfiles_max`** · paso 3 · `pipeline/geometria.py`
+
+`perfiles_max(cfg, filas=None)`
+
+- Hace: Cuántos perfiles por segundo da la cámara: manda lo más lento entre leer y exponer.
+- Entra: `cfg`; `filas`, o las de la configuración
+- Sale: perfiles por segundo
+- Prueba: 1,227 con 160 filas; con 400 filas, 569; con exposición de 2,000 µs manda la exposición
+- Error típico: sumar leer y exponer: esta cámara expone mientras lee
+
+**`sombra`** · paso 4 · `pipeline/pieza.py`
+
+`sombra(z, paso, angulo)`
+
+- Hace: Dónde la cámara no ve la línea porque algo más alto le tapa el punto.
+- Entra: `z` (perfil, columna) en mm; `paso` en mm entre perfiles; `angulo` en grados
+- Sale: tabla de verdadero o falso, del tamaño de `z`; verdadero = tapado
+- Prueba: una zanja de 2 mm de hondo tapa 1.4 mm (2 × tan 35°); a más ángulo, más sombra; una placa plana no tapa nada
+- Error típico: mirar para el lado contrario: tapa lo que ya pasó, el índice menor
+
+**`cuadro`** · paso 5 · `pipeline/sensor_sim.py` · a medias
+
+`CamaraSim.cuadro(z, rho, tapado)`
+
+- Hace: Dibuja la línea del láser como la ve el sensor. Solo escribes los cuatro huecos.
+- Entra: `z` en mm, `rho` (reflectancia) y `tapado`, uno por columna
+- Sale: foto de 160 × 1440, `uint8`
+- Prueba: la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %
+- Error típico: tratar `senal_ref` como niveles: es la parte del pozo que se llena, de 0 a 1
+
+**`parabola`** · paso 6 · `pipeline/pico.py`
+
+`parabola(img)`
+
+- Hace: Pasa una parábola por el píxel más brillante y sus dos vecinos.
+- Entra: `img` (filas, columnas)
+- Sale: fila con decimales, una por columna
+- Prueba: sin grano, el error baja de 24 µm a 2 µm; con grano se queda en 52 µm; una columna plana no divide entre cero
+- Error típico: restar en `uint8`: el resultado da la vuelta en 256
+
+**`extraer`** · paso 7 · `pipeline/pico.py`
+
+`extraer(img)`
+
+- Hace: La fila exacta de la línea en cada columna, y nan donde no se sabe.
+- Entra: `img` (160, 1440) `uint8`
+- Sale: (`fila` con decimales o nan, `brillo` de 0 a 255, `dudoso` verdadero o falso), uno por columna
+- Prueba: 25 µm o menos con grano; sin línea, nan; con un reflejo lejos de la línea, dudoso y nan; en la primera y la última fila, nan; menos de 3 ms por foto
+- Error típico: quedarte con el pico más alto cuando hay dos: el reflejo puede brillar más que la línea
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y el visor trae su página |
+| `luz` | 8 | una placa de prueba: brillo entre 40 y 250, menos de 5 % de columnas llenas y un fondo de menos de 8 niveles |
+| `huecos` | 8 | en esa placa se pierde menos de 2 % de las columnas |
+| `altura` | 8 | un escalón de 3 mm mide 3.0 ± 0.1 con tu geometría (la perspectiva deja 0.02; la estación que sigue la quita) |
+| `ritmo` | 8 | la cámara da al menos los perfiles que pide la banda: velocidad ÷ pulso |
+
+<!-- fin -->
+
+**Fallas** (placa plana; sana: brillo 102, 1.2 % de columnas llenas, 0 % de huecos, 1,227 perfiles por segundo)
+
+| Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
+|---|---|---|---|---|
+| `laser-cansado` | mundo | `luz` | `luz=0.1`: brillo 12 y 62 % de huecos | `manos laser` |
+| `linea-llena` | config | `luz` | exposición de 600 µs: 98 % de columnas llenas. El pico aguanta (22 µm): el daño es que ya no sabes cuánta luz hay | `optica.exposicion` a 100 |
+| `reflejo` | mundo | `huecos` | `reflejo=[30, 600, 760]`: 10.3 % de huecos en un solo lugar, lejos de la línea | `manos reflejo` |
+| `salpicadura` | mundo | `huecos` | `tapadas=[620, 740]`: 8.3 % de huecos, siempre en las mismas columnas y sin luz | `manos ventana` |
+| `camara-girada` | mundo | `altura` | `angulo_extra=-5`: el escalón de 3 mm mide 2.63 | `manos camara` |
+| `franja-ancha` | config | `ritmo` | 400 filas: la cámara da 569 perfiles por segundo y la banda pide 1,000 | `optica.filas` a 160 |
+
+Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa el mismo número y todo cuadra. Tiene que ser `angulo_extra`, en el mundo. Falla de repuesto: `fondo=20` (luz de afuera) deja 62.7 % de huecos y un fondo de 22 niveles.
+
+- **Visor:** los paneles 1 y 2. En el paso 5, `v.imagen(foto)`; en el 6 y el 7, `v.linea(filas)`. Con el píxel más brillante, la línea de «La lupa» brinca de fila en fila; con `extraer`, no.
+- **Reto (solo):** las 8 funciones, y elegir una exposición para una placa que refleja la mitad. Se defiende con el brillo y las columnas llenas, no con la vista.
+- **Cuentas a mano:** 68 ÷ 1440 = 47.2 µm por píxel · 47.2 ÷ sen 35° = 82.3 µm por fila · 3 mm ≈ 36 filas (con la perspectiva, 36.7) · 100 mm/s ÷ 0.1 mm = 1,000 perfiles por segundo contra 1,227 · zanja de 2 mm: 2 × tan 35° = 1.4 mm de sombra.
+- **Números:** aumento, distancia, moteado y cuña, en `kit/salida/geometria.txt`. Errores del pico (24, 2 y 0.3 µm sin grano; 60, 52 y 23 con grano), en `kit/salida/pico.txt`. La cámara y su velocidad, en `hechos.json` con su ficha. Reflectancia, grano y piezas son **supuestos** del simulador.
+
+---
+
+### 5.4 `laser-decidir` · El láser: decidir
+
+- **Ruta:** `/vision-industrial/laser-decidir/` · etapa Modelo.
+- **Meta:** de filas a milímetros, de milímetros a medidas del cordón, y de ahí a un veredicto con la norma.
+- **Necesita:** `laser-ver`. **Llega resuelto:** la óptica, el sensor y el pico; de `calibra.py`, el dibujo del peine y las barridas; `perfil_de_pie`.
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Mide con la fórmula del paso anterior y ve que no alcanza | por qué se calibra |
+| 1 | Aplica una matriz | homografía, coordenadas homogéneas |
+| 2 | La calcula con puntos conocidos | mínimos cuadrados, normalizar, valores singulares |
+| 3 | Encuentra las esquinas del peine | ajustar rectas y cruzarlas |
+| 4 | Arma la nube | por qué un hueco no se rellena |
+| 5 | Endereza la placa y encuentra las orillas del cordón | ajuste robusto, qué hace una salpicadura |
+| 6 | Mide el cordón | alto, ancho, socavado |
+| 7 | Busca poros | región conectada, tamaño mínimo |
+| 8 | Decide con la norma | ISO 5817, niveles B, C y D, guarda |
+| 9 | Corre el lote | — |
+
+<!-- funciones:laser-decidir -->
+
+**`a_mm`** · paso 1 · `pipeline/calibra.py`
+
+`a_mm(h, col, fila)`
+
+- Hace: Lleva columnas y filas a milímetros con la matriz de calibración.
+- Entra: `h` de 3 × 3; `col`, `fila` en píxeles, números o listas
+- Sale: (y, z) en mm
+- Prueba: la matriz identidad no cambia nada; una matriz con perspectiva da los valores hechos a mano; un nan sigue siendo nan
+- Error típico: olvidar dividir entre el tercer renglón: sin eso no hay perspectiva
+
+**`homografia`** · paso 2 · `pipeline/calibra.py`
+
+`homografia(px, mm)`
+
+- Hace: La matriz de 3 × 3 que lleva píxeles a milímetros, desde pares de puntos conocidos.
+- Entra: `px` (n, 2) columna y fila; `mm` (n, 2) y, z; cuatro pares o más
+- Sale: matriz de 3 × 3 con `h[2, 2]` = 1
+- Prueba: recupera una matriz conocida con 8 puntos; con ruido de 0.05 píxeles se equivoca menos de 5 µm; no truena con puntos lejos del cero
+- Error típico: no centrar ni escalar los puntos antes: las columnas llegan a 1,440 y la cuenta pierde decimales
+
+**`vertices`** · paso 3 · `pipeline/calibra.py` · a medias
+
+`vertices(fila)`
+
+- Hace: Las esquinas del peine, donde se cruzan sus flancos. Solo escribes los dos huecos.
+- Entra: `fila`: la línea sobre el peine, una por columna
+- Sale: lista de (columna, fila, ¿es cima?)
+- Prueba: un peine dibujado sin ruido: al menos 11 esquinas, cada una a menos de 0.05 mm de su diente, cimas y valles alternados
+- Error típico: tomar el punto más alto: el lente y la línea gruesa redondean la punta
+
+**`nube`** · paso 4 · `pipeline/mide.py`
+
+`nube(filas, h)`
+
+- Hace: Pasa los perfiles de píxeles a alturas en una malla pareja, sin inventar lo que no se vio.
+- Entra: `filas` (perfiles, columnas); `h`
+- Sale: tabla (perfiles, `Y`) en mm; nan donde no hubo línea
+- Prueba: una placa inclinada sale con su pendiente; un hueco de 20 columnas queda en nan y no se rellena; un perfil con menos de 200 puntos sale todo nan
+- Error típico: dejar que `np.interp` rellene los huecos: te inventa una placa sana
+
+**`enderezar`** · paso 5 · `pipeline/mide.py`
+
+`enderezar(z)`
+
+- Hace: Quita la inclinación de cada placa: lo que queda es la altura sobre ella.
+- Entra: `z` (perfiles, `Y`) en mm
+- Sale: tabla igual, en mm sobre la placa
+- Prueba: dos placas dobladas 0.5° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve
+- Error típico: ajustar una sola recta a las dos placas: cada una se dobló por su lado
+
+**`orillas`** · paso 5 · `pipeline/mide.py`
+
+`orillas(h, c)`
+
+- Hace: Dónde empieza y dónde acaba el cordón en cada perfil.
+- Entra: `h` (perfiles, `Y`) altura en mm, sin nan; `c`: el centro del cordón en mm
+- Sale: [izquierda, derecha], cada una una lista en mm
+- Prueba: un cordón parabólico de 10 mm de ancho: las orillas en ± 5.0 a ± 0.1
+- Error típico: buscar donde la altura llega a 0: el ruido llega antes
+
+**`medir`** · paso 6 · `pipeline/mide.py` · a medias
+
+`medir(filas, h, paso)`
+
+- Hace: Junta todo y saca largo, alto, ancho y socavado. Solo escribes los cuatro huecos.
+- Entra: `filas` (perfiles, columnas); `h`; `paso` en mm entre perfiles
+- Sale: (`Medida`, `sobre`)
+- Prueba: piezas simuladas de 30 mm: alto 1.56, ancho 10.05, socavado 0.74 donde hay 0.75; largo exacto a un perfil; sin pieza, largo 0
+- Error típico: tomar el máximo de todo: un solo punto malo se vuelve el alto del cordón
+
+**`poros`** · paso 7 · `pipeline/mide.py`
+
+`buscar_poros(h, lejos, paso)`
+
+- Hace: El hueco más grande: un lugar que cae de golpe o que la cámara no alcanza a ver.
+- Entra: `h` (perfiles, columnas del cordón) en mm; `lejos`: perfiles que sí cuentan; `paso` en mm
+- Sale: dimensión mayor en mm, o 0
+- Prueba: poros de 1.3, 1.8 y 2.5 mm salen a ± 0.25; un punto suelto no cuenta; un hueco sin luz del mismo tamaño cuenta igual
+- Error típico: medir solo lo que se ve hondo: el borde del poro tapa el fondo y llega como nan
+
+**`limites`** · paso 8 · `pipeline/norma.py`
+
+`limites(nivel, espesor, ancho)`
+
+- Hace: Los tres límites de ISO 5817 para esta pieza.
+- Entra: `nivel` "B", "C" o "D"; `espesor` y `ancho` en mm
+- Sale: diccionario con `alto`, `socavado` y `poro` en mm
+- Prueba: nivel C, 6 mm de placa y 10 de cordón: 2.5, 0.5 y 1.2; con placa gruesa manda el tope
+- Error típico: olvidar el tope: la norma dice «esto, pero nunca más de»
+
+**`decidir`** · paso 8 · `pipeline/norma.py`
+
+`decidir(m, cfg, perdidos=0)`
+
+- Hace: OK, NG o SIN MEDIDA, con sus causas. Primero se duda del sistema y luego de la pieza.
+- Entra: `m`: Medida; `cfg`; `perdidos`: disparos sin foto
+- Sale: (resultado, lista de causas)
+- Prueba: largo de 304, 13 % de puntos perdidos, orilla sin ver, un nan o un disparo perdido: SIN MEDIDA; socavado de 0.47 con límite 0.50 y guarda 0.05: NG; una pieza con dos defectos dice los dos
+- Error típico: revisar los defectos antes que el largo: una pieza a medio ver sale OK
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y pasa lo de la estación anterior |
+| `bloque` | 9 | con la calibración guardada, el bloque de 3 mm mide 3.00 ± 0.03 |
+| `lote` | 9 | seis piezas de 60 mm: cada una sale con el resultado que le toca |
+| `plano` | 9 | el nivel, el espesor y la guarda de config.toml son los del plano de la pieza |
+
+<!-- fin -->
+
+**Fallas.** El `lote` son seis piezas de **60 mm**, para que quepa en el tiempo: en la prueba se pone `cfg["pieza"]["largo"] = 60`. Con la solución salen así, y dibujarlas y medirlas tarda 15 s (`tope=40`):
+
+| Pieza (`largo=60`) | Sale |
+|---|---|
+| `Pieza("buena")` | OK |
+| `[("socavado", 20, 40, .47, 1)]` | NG: 0.47 contra 0.45 |
+| `[("socavado", 20, 40, .75, 1)]` | NG: mide 0.74 |
+| `[("poro", 30, .5, 1.8, 1.4)]` | NG: mide 1.70 contra 1.15 |
+| `[("falta", 25, 33)]` | NG: faltan 7.6 mm |
+| `[("socavado", 20, 40, .9, 1), ("hollín", 18, 42, 4.5, 7.5)]` | SIN MEDIDA: la orilla no se ve |
+
+La calibración es la de ayer: se guarda con `uv run correr.py calibra` y va en `prepara.json`.
+
+| Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
+|---|---|---|---|---|
+| `camara-golpeada` | mundo | `bloque` | `angulo_extra=0.5`: el bloque de 3 mm mide 3.037. Ningún veredicto cambia todavía | `manos camara` |
+| `calibracion-ajena` | infra | `bloque` | la calibración es de otra cámara (33°): el bloque mide 3.157 | `uv run correr.py calibra` |
+| `nivel-d` | config | `plano` | `calidad.nivel="D"`: pasan el 0.47, el 0.74 y el poro de 1.70 | `calidad.nivel` a C |
+| `sin-guarda` | config | `lote` | `calidad.incertidumbre=0`: pasa el socavado de 0.47, a 0.03 del límite | `calidad.incertidumbre` a 0.05 |
+| `placa-gruesa` | config | `plano` | `pieza.espesor=10`: el límite del poro sube a 2.0 y pasa el de 1.70 | `pieza.espesor` a 6 |
+| `ojos-cerrados` | config | `lote` | `calidad.pie_max=1.0`: pasa la del hollín, aunque la orilla no se vio. Con 0.15 da SIN MEDIDA. Con 0.9 **no** sirve como falla: todavía la atrapa | `calidad.pie_max` a 0.15 |
+
+No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un poro de 3.8.
+
+- **Visor:** `v.perfil(y, z)` desde el paso 4. La nube es la prueba visual. Si olvidas el ángulo, el alto sale 0.90 en vez de 1.56. Con la calibración inclinada, la nube sale chueca pero el alto y el socavado casi no cambian, porque `enderezar` lo quita: esa es la lección.
+- **Reto (solo):** las 10 funciones, y una pieza nueva: con `Pieza("mía", [...], largo=60)` fabrica un defecto que tu programa no vea, y explica por qué no lo ve.
+- **Cuentas a mano:** nivel C, placa de 6 mm, cordón de 10: alto 1 + 0.15 × 10 = 2.5; socavado 0.5; poro 0.2 × 6 = 1.2 · con guarda, el socavado se rechaza desde 0.45 · placa doblada 0.5°: a 10 mm sube 0.087 mm, casi dos guardas.
+- **Números:** límites en `hechos.json`, con su fuente (ISO 5817). Calibración: 33 esquinas, 0.7 y 0.8 µm de error, en `kit/salida/calibra.txt`. Pieza buena de 30 mm: alto 1.56, ancho 10.05. Poros de 1.3, 1.8 y 2.5 mm: salen 1.3, 1.7 y 2.4 (medido aquí).
+
+---
+
+### 5.5 `laser-conectar` · El láser: conectar
+
+- **Ruta:** `/vision-industrial/laser-conectar/` · etapa API.
+- **Meta:** que la foto se tome por avance y no por reloj, que el PLC reciba cada resultado a tiempo, y escribir dos partes del PLC.
+- **Necesita:** `base-2` y `laser-decidir`. **Llega resuelto:** `enlace_plc.py` completo, `calibra.py`, `mide.py`, `norma.py`; el `ciclo` y `no_te_caigas` de la base (`mundo/servicio.py`). `CamaraSim.posiciones`, que en las dos anteriores venía hecha, **aquí se vacía**.
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Corre la celda simulada y ve ocho casos | celda, fotocelda, empujador |
+| 1 | Dispara por encoder o por reloj | encoder, pulso, disparo perdido |
+| 2 | Ve cuánto mide la pieza con cada uno | — |
+| 3 | Deja números y bitácora | métrica, renglón JSON, escribir y luego renombrar |
+| 4 | Late mientras calcula | hilo, tope |
+| 5 | Junta todo en una pieza | — |
+| 6 | Escribe la lógica de la celda en Python | ciclo de scan, flanco, fila de piezas |
+| 7 | Escribe el latido y la decisión en el lenguaje del PLC | texto estructurado (IEC 61131-3), temporizador, contador que da la vuelta |
+| 8 | Lo corre junto; opcional, en el PLC de software | — |
+
+<!-- funciones:laser-conectar -->
+
+**`posiciones`** · paso 1 · `pipeline/sensor_sim.py`
+
+`CamaraSim.posiciones(largo, velocidad=None, reloj=False)`
+
+- Hace: En qué milímetro de la pieza cae cada disparo, por encoder o por reloj.
+- Entra: `largo` en mm; `velocidad(s)`: mm/s según el lugar de la banda; `reloj`: disparar por tiempo
+- Sale: lista de mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía
+- Prueba: por encoder, 3,001 disparos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde uno de cada dos
+- Error típico: suponer que la cámara guarda el pulso que llegó antes de tiempo: lo ignora
+
+**`largo_medido`** · paso 2 · `pipeline/disparo.py`
+
+`largo_medido(cfg, velocidad, reloj)`
+
+- Hace: Los milímetros que tu programa CREE que mide la pieza: fotos por paso.
+- Entra: `cfg`; `velocidad(s)` o None; `reloj`
+- Sale: (mm, disparos perdidos)
+- Prueba: reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300.1 en los dos
+- Error típico: contar también los perdidos: el programa no sabe que existieron
+
+**`guardar`** · paso 3 · `pipeline/metricas.py`
+
+`Metricas.guardar(renglon)`
+
+- Hace: Un renglón por pieza, y las métricas de golpe, nunca a medias.
+- Entra: `renglon`: diccionario de la pieza
+- Sale: nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`
+- Prueba: dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo
+- Error típico: escribir directo sobre el .prom: Prometheus lo lee a la mitad
+
+**`latiendo`** · paso 4 · `pipeline/inspecciona.py`
+
+`latiendo(trabajo, latir, tope)`
+
+- Hace: Hace la cuenta en otro hilo y late mientras espera, con un tope.
+- Entra: `trabajo()`; `latir()`; `tope` en segundos
+- Sale: lo que regrese `trabajo()`. Truena con `TimeoutError` si pasa de `tope`
+- Prueba: una cuenta de 1.2 s: nunca pasan más de 0.3 s sin latir; si la cuenta truena, su error llega completo; si pasa del tope, avisa sin esperar a que acabe
+- Error típico: usar `with ThreadPoolExecutor()`: al salir del `with` espera al hilo, y el tope no sirve
+
+**`una`** · paso 5 · `pipeline/inspecciona.py` · a medias
+
+`Inspector.una(pieza, cuadros, perdidos=lambda: 0)`
+
+- Hace: Una pieza completa del láser. Ya escribiste su hermana en la base; aquí son tres huecos.
+- Entra: `pieza`; `cuadros`; `perdidos()`
+- Sale: (resultado, causas, Medida), entregado y guardado
+- Prueba: pieza buena, con defecto, cámara que truena y cuenta que truena: las cuatro se entregan y dejan su renglón; late al menos cada 0.5 s
+- Error típico: contar los perdidos desde que arrancó el programa: una falla de ayer aparta todas las de hoy
+
+**`celda`** · paso 6 · `pipeline/celda_sim.py` · a medias
+
+`Celda.ciclo(fotocelda, pulsos, latido, estado, res_pieza, resultado, reponer=False, seguridad=True, avance=False)`
+
+- Hace: Una vuelta del PLC: pide, escucha y empuja. Solo escribes los dos huecos.
+- Entra: las señales de este ciclo: fotocelda, pulsos del encoder, latido, estado, número de pieza, resultado y botones
+- Sale: nada; deja `Pide`, `Pieza`, `Enterado`, `Empuja` y `MarchaBanda`
+- Prueba: los ocho casos de la celda: el resultado de cada pieza y los segundos de banda parada
+- Error típico: aceptar una respuesta sin mirar su número: una pieza mala hereda el OK de la anterior
+
+**`st-latido`** · paso 7 · `pipeline/plc/celda.st`
+
+`region latido`
+
+- Hace: Lo mismo que el PLC hace con el latido y el botón, ahora en texto estructurado.
+- Entra: `Latido`, `Estado`, `SeguridadOk`, `Avance`, `Reponer`, `Fotocelda`
+- Sale: `Muerta`, `Vaciar`, `NgSeguidas`
+- Prueba: 20,000 vueltas al azar contra tu Celda de Python: ni una diferencia
+- Error típico: escribir `=` para asignar: en ST se asigna con `:=` y se compara con `=`
+
+**`st-decidir`** · paso 7 · `pipeline/plc/celda.st`
+
+`region decidir`
+
+- Hace: El hueco 2 de tu Celda, en texto estructurado.
+- Entra: `Pide`, `Estado`, `ResPieza`, `Resultado`, `PulsosBanda`, `Entro`
+- Sale: `Buena[Turno]`, `NgSeguidas`, `Pide`, `Enterado`
+- Prueba: las mismas 20,000 vueltas, con el contador del encoder dando la vuelta
+- Error típico: comparar `PulsosBanda > Entro + plazo`: falla cuando el contador regresa a 0; la resta sí aguanta
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y pasa lo de las estaciones anteriores |
+| `disparo` | 8 | una pieza de 300 mm sale de 300 ± 2 y sin disparos perdidos |
+| `conexion` | 8 | el host y el puerto de config.toml llevan al PLC |
+| `turno` | 8 | cuatro piezas por tu ciclo de la base y tu Inspector: cada una con su resultado y dentro del plazo |
+| `plc` | 8 | opcional, con Docker: tu celda.st compila y pasa las cuatro pruebas en el PLC de software |
+
+<!-- fin -->
+
+**Texto estructurado sin Docker.** `mundo/leest.py` lee el `celda.st` de la persona y lo corre vuelta por vuelta contra su propia `Celda` de Python. Con la solución: 120,000 vueltas al azar, 0 diferencias, 1.1 s. Mientras diga `Falta;`, avisa «vacía»; si hay un error, dice el renglón. Es un intérprete chico, solo para lo que usa este archivo. **No es un compilador**: eso lo hace el paso opcional.
+
+**Fallas** (pieza de 300 mm; sana: 300.1 y 0 perdidos)
+
+| Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
+|---|---|---|---|---|
+| `por-reloj` | mundo | `disparo` | `reloj=True` y banda a 120 mm/s: mide 250.0 y no se perdió nada | `manos disparo` |
+| `banda-rapida` | mundo | `disparo` | `velocidad=150`: mide 150.1 y faltan 1,500 | `manos banda` |
+| `rueda-gastada` | mundo | `disparo` | `rueda=0.985`: mide 304.6 y no se perdió nada | `manos rueda` |
+| `cable-de-red` | mundo | `disparo` | `se_pierden=0.02`: mide 294.3 y faltan 60, salteados | `manos cable` |
+| `puerto-ajeno` | config | `conexion` | `plc.puerto=5503`: «no contesta el PLC» | `plc.puerto` a 5502 |
+| `plazo-corto` | mundo | `turno` | `plazo=0.3`: las cuatro se apartan con «no hubo respuesta», aunque dos eran buenas | `manos plazo` |
+
+Las cuatro primeras dan el mismo check a propósito: se distinguen por el largo **y** por los disparos perdidos. Eso es lo que se practica.
+
+**El `turno` usa piezas de 60 mm con las fotos ya dibujadas** (`fotos = list(cam.pasar(p))` antes de pedir la pieza). Dibujarlas tarda más que medirlas: con la Mac ocupada, cuatro piezas de 60 mm sin dibujar antes tardaron hasta 2.8 s cada una, y las de 300 mm se pasaron del plazo de 5.5 s.
+
+- **Visor:** todo, con `v.pieza` y `v.veredicto`. Con disparos perdidos, la nube mide 150 y la pieza real 300. Si no mandas veredicto, el visor dice «Nadie contestó» y la aparta.
+- **Docker (opcional):** `bash planta/arranca.sh ../pipeline/plc/celda.st`, `bash planta/prueba_st.sh ../pipeline/plc/celda.st` (4 de 4, medido aquí) y `cd planta && uv run prueba_plc.py`. Imagen: 959 MB. Al final, `bash planta/limpia.sh`. El check `plc` da `SinEquipo` si no hay contenedor.
+- **Reto (solo):** las 8 funciones, y un caso nuevo para la celda: dos piezas con 100 mm de hueco. Antes de correrlo, escribe qué debe pasar.
+- **Cuentas a mano:** 300 ÷ 0.1 = 3,000 fotos · por reloj a 120 mm/s: cada foto vale 0.12 mm, salen 2,500 y el programa cree 250 mm · si la banda baja a 60 a los 100 mm: 100 + 200 ÷ 0.6 = 433.3 · plazo: 550 mm ÷ 100 mm/s = 5.5 s · contador de 32 bits: por qué se resta y no se compara.
+- **Números:** `kit/salida/disparo.txt`, `celda_sim.txt` y `prueba_celda.txt`. Calcular una pieza de 300 mm tomó entre 0.3 y 0.7 s aquí: depende de la compu, y se dice.
+
+---
+
+### 5.6 `laser-planta` · El láser: a la planta
+
+- **Ruta:** `/vision-industrial/laser-planta/` · etapa Monitoreo.
+- **Meta:** que el sistema sepa si hoy puede medir, qué tan repetible es, y que viva como servicio.
+- **Necesita:** `laser-conectar`. **Llega resuelto:** todo lo anterior y, de esta estación, la pieza maestra, los programas principales y `camara_real.py` (el hueco donde va la cámara de verdad).
+
+| Paso | Qué hace la persona | Conceptos que se explican ahí |
+|---|---|---|
+| 0 | Corre el turno y lo ve en el visor | puesta en marcha |
+| 1 | Mide al medidor | repetibilidad y reproducibilidad (R&R), análisis de varianza |
+| 2 | Escribe la revisión diaria | pieza maestra, certificado |
+| 3 | La vuelve obligatoria | caducidad, archivo a medias |
+| 4 | Sin revisión no hay medida | estado «no lista» |
+| 5 | Se detiene bien | señal, `SIGTERM`, salida 143 |
+| 6 | Llena el archivo del servicio | servicio, systemd, usuario sin permisos, reinicio |
+| 7 | Cambia de versión y regresa; opcional, en Linux | versión, enlace, regreso (rollback) |
+
+<!-- funciones:laser-planta -->
+
+**`rr`** · paso 1 · `pipeline/grr.py`
+
+`rr(x)`
+
+- Hace: Separa cuánto cambia la medida por el medidor y cuánto por la pieza.
+- Entra: `x` (piezas, montajes, pasadas) en mm
+- Sale: (repetibilidad, reproducibilidad, pieza), desviaciones en mm
+- Prueba: una tabla de 3 × 2 × 2 hecha a mano; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo
+- Error típico: sacar la desviación de todo junto: ahí la pieza se come al medidor
+
+**`revisar`** · paso 2 · `pipeline/arranque.py`
+
+`revisar(h, bloque, m)`
+
+- Hace: Compara el bloque de 3 mm y la pieza maestra con lo que deben medir.
+- Entra: `h`; `bloque`: la línea sobre el bloque, en píxeles; `m`: la Medida de la maestra
+- Sale: lista de fallas en español; vacía si todo está bien
+- Prueba: ayer calibrada: vacía; cámara movida 0.5°: el bloque mide 3.037; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena
+- Error típico: medir el bloque sin restarle su base: si la banda está alta, parece que el bloque creció
+
+**`pendiente`** · paso 3 · `pipeline/arranque.py`
+
+`pendiente(datos, vale_horas=26)`
+
+- Hace: Por qué no se puede medir todavía, o None.
+- Entra: `datos`: la carpeta; `vale_horas`
+- Sale: texto con el motivo, o `None`
+- Prueba: sin archivo, con el archivo a medias, con fallas y con 27 horas: dice el motivo; recién hecha: `None`
+- Error típico: tronar cuando no hay archivo: el primer día siempre falta
+
+**`ciclo`** · paso 4 · `pipeline/planta.py`
+
+`ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True, pendiente=lambda: None)`
+
+- Hace: El ciclo de la base, y además: sin revisión vigente no está lista.
+- Entra: lo mismo que en la base, y `pendiente()`: el motivo o None
+- Sale: nada
+- Prueba: todo lo de la base; sin revisión, `ESTADO` queda en 0 y no mide aunque le pidan; al hacer la revisión, queda lista sola en menos de 1 s; no reescribe `ESTADO` si nada cambió
+- Error típico: revisar solo al arrancar: la revisión caduca con el servicio prendido
+
+**`detener`** · paso 5 · `pipeline/planta.py`
+
+`detener(*_)`
+
+- Hace: Cuando Linux pide que el programa termine, sale limpio y el PLC se entera.
+- Entra: la señal y el cuadro que manda Python; no se usan
+- Sale: nunca regresa: sale con el código 143
+- Prueba: un programa que espera, con tu `detener`: al recibir SIGTERM pasa por el `finally` y sale con 143; un segundo aviso no lo corta a la mitad
+- Error típico: no hacer nada especial: con SIGTERM Python muere sin pasar por el `finally`
+
+**`servicio`** · paso 6 · `pipeline/despliegue/vision-soldadura.service` · a medias
+
+`archivo`
+
+- Hace: El archivo con el que Linux arranca tu programa solo. Solo escribes los cinco huecos.
+- Entra: nada
+- Sale: un archivo de systemd
+- Prueba: usuario, programa, reinicio, salida limpia, espera, disco de solo lectura y la carpeta de datos; que no corra como root ni pida internet
+- Error típico: `Restart=on-failure`: si el programa sale «bien», nadie lo levanta
+
+Revisiones del programa completo:
+
+| id | paso | qué revisa |
+|---|---|---|
+| `mundo` | 0 | el kit está completo y pasa lo de las estaciones anteriores |
+| `revision` | 7 | la revisión de hoy, con la cámara de hoy: el bloque y la maestra miden lo que deben |
+| `lista` | 7 | la revisión guardada está vigente y el servicio se declara listo |
+| `deriva` | 7 | el brillo de hoy no bajó más de una quinta parte contra el día de la entrega |
+| `version` | 7 | la versión a la que apunta `actual` arranca, late y mide una pieza |
+| `linux` | 7 | opcional, con Docker: instala, revive, y regresa de una versión mala sin internet |
+
+<!-- fin -->
+
+**Fallas**
+
+| Id | Tipo | Check | Qué se ve | Se arregla |
+|---|---|---|---|---|
+| `ventana-sucia` | mundo | `revision` | `luz=0.1`: brillo 12 y el socavado de la maestra da 0.27 en vez de 0.40 (medido aquí) | `manos ventana` |
+| `camara-movida` | mundo | `revision` | `angulo_extra=0.5`: el bloque mide 3.037 (medido aquí) | `manos camara` y volver a calibrar |
+| `laser-viejo` | mundo | `deriva` | `luz=0.75`: el brillo baja de 97 a 73, un 25 %. La revisión **pasa**: solo lo ve la tendencia (medido aquí) | `manos laser` |
+| `revision-vencida` | infra | `lista` | `arranque.json` de hace 27 horas: `ESTADO` en 0, el PLC no manda piezas **[por medir]** | hacer la revisión |
+| `version-mala` | infra | `version` | `actual` apunta a una versión que truena al arrancar **[por medir en el kit; en Linux sí se midió]** | regresar el enlace |
+| `servicio-a-medias` | infra | `version` | en la versión instalada, el servicio dice `Restart=no`: arranca, muere una vez y nadie lo levanta **[por medir]** | regresar a la versión anterior |
+
+`instalacion/` es de esta estación y la crea su autor: `instalacion/v1/`, `instalacion/v2/` y el enlace `instalacion/actual`. Es una **copia** de lo que escribió la persona, así que romperla no toca su código. `t.enlaza("instalacion/actual", "v2")` cambia de versión, y `romper.py` ya sabe respaldar y devolver un enlace. Las fechas viejas se ponen con `t.copia` o con `t.cambia`.
+
+- **Examen de planta:** al final del reto, `uv run romper.py` sin ayuda, dos veces. Solo se usan la bitácora, el `.prom` y `verificar.py`. Se entrega un reporte de turno de cinco renglones.
+- **Visor:** igual que en conectar, con el turno completo.
+- **Docker (opcional):** `bash planta/prueba_linux.sh ../pipeline`: instala, reinicia la computadora, mata el programa, mete una versión mala y regresa sin internet. Pasaron las cinco en 44 s; volvió 6.8 s después de encender (medido aquí). `systemctl stop` salió limpio, con 143 y `ESTADO` en 0.
+- **Cuentas a mano:** % de tolerancia = 6 × R&R ÷ tolerancia: 6 × 2.1 µm ÷ 0.5 mm = 2.5 % · brillo: 73 ÷ 97 = 0.75 · revisión cada 26 horas y no 24: ¿qué pasa si hoy se hace media hora más tarde?
+- **Números:** `kit/salida/grr.txt` y `arranque.txt`. El R&R es del **simulador**: en una planta se repite con piezas y manos de verdad.
+
+## 6. El visor 3D
+
+`python3 visor/servidor.py --abrir` en una terminal y `uv run correr.py …` en otra. Si no está prendido, todo corre igual. No es parte de ninguna prueba ni de lo que se instala.
+
+| La persona se equivocó en | En el visor se ve |
+|---|---|
+| calibración chueca | nube inclinada, pero alto y socavado casi iguales |
+| olvidó el ángulo | cordón aplastado: 0.90 en vez de 1.56, y 0.43 en vez de 0.74 |
+| usó el píxel más brillante | la línea brinca; la nube sale rasposa |
+| perdió disparos | 150.1 mm, SIN MEDIDA |
+| no contestó | «Nadie contestó», ámbar, y se aparta |
+
+La escena es una copia de la de Arma: `node kits/vision-mundo/visor/herramientas/sincroniza.mjs --revisar`.
+
+## 7. Los cuatro prompts y `CLAUDE.md`
+
+Las plantillas están en `kits/vision-mundo/prompts/`: `guiado.md`, `solo.md`, `romper-ayuda.md` y `romper-solo.md`. Se copian a `content/estaciones/vision-industrial-<id>/prompts/` y se cambian tres cosas:
+
+- `@@TITULO@@`: el título de la estación.
+- `@@QUE_CONSTRUYO@@` (guiado): dos o tres oraciones: qué programa queda, con qué archivos y qué es simulado.
+- `@@RETO@@` (solo): el reto de la sección 5.
+
+`CLAUDE.md` es común y sale de `kits/vision-mundo/comun/`. En el JSON, `prompts.claude_md` apunta a `kits/vision-industrial-<id>/CLAUDE.md`. Las reglas que no se aflojan: Claude no escribe funciones de `pipeline/`, no abre `mundo/fallas.py` ni `estado.json`, no toca las pruebas, y al romper no dice la causa.
+
+## 8. La página: `content/estaciones/vision-industrial-<id>.json`
+
+El mismo molde de siempre (`tools/schema.mjs`), con esto:
+
+- `rama: "vision-industrial"`, `id`, `num` y `etapa` iguales a los de `content/ramas.json`. `mundo.python: "uv run"`.
+- Cada paso del guiado dice **qué funciones van ahí**: `"funciones": ["cruces", "bordes"]`. La página pone sola el contrato, las tres pistas y la de referencia. **No los copies al JSON.**
+- `codigo` es para ejemplos y salidas. Nunca la función que se pide: el build falla si la encuentra.
+- El `check` de cada objetivo es un id de función o de revisión.
+- Los conceptos y las cuentas van dentro de su paso, con `en_pagina`.
+- El build avisa si falta una pista, si una función quedó sin paso o si el paso no coincide con `funciones.json`.
+- La estación ya está anunciada: `content/ramas.json` y `content/teoria-ramas.json`. Al publicarla se corre `node apps/trueml/sync.mjs`.
+
+**Qué dice cada página, sin excepción:** que la cámara y las piezas son simuladas; que nada se ha probado con una cámara, un PLC ni una línea de verdad; y que este programa nunca protege a una persona.
+
+## 9. Tamaño
+
+La estación más grande del Dojo es `borde-camara`: 218,878 bytes y 9 pasos. **Ninguna de aquí la pasa**, y ninguna tiene más de 11 pasos. Meta: entre 110,000 y 160,000 bytes de JSON, porque los contratos y las pistas ya viven en el kit.
+
+| Estación | Funciones | Pasos | Renglones que escribe la persona (referencia) |
+|---|---|---|---|
+| `base-1` | 11 | 6 | 68 |
+| `base-2` | 9 | 7 | 81 |
+| `laser-ver` | 8 | 8 | 73 (`cuadro`, a medias) |
+| `laser-decidir` | 10 | 9 | 126 (`vertices` y `medir`, a medias) |
+| `laser-conectar` | 8 | 8 | 136 (`una` y `celda`, a medias) |
+| `laser-planta` | 6 | 7 | 86 (`servicio`, a medias) |
+
+«A medias» quiere decir que la función llega con parte escrita y huecos numerados (`kits/vision-mundo/huecos/`). Los renglones cuentan la función completa, con su descripción.
+
+`laser-decidir` y `laser-conectar` son las pesadas. Si al probarlas se alargan, se agranda un hueco; no se quita una función.
+
+## 10. Antes de entregar
+
+1. `python3 herramientas/arma_kit.py --revisar`: todo igual a su fuente.
+2. `python3 herramientas/prueba_kit.py <id>` termina en «listo». Revisa cinco cosas: vacío, cada función se queja con palabras; resuelto, todo verde; cada error típico lo atrapa su prueba; cada falla pone en rojo su check, no acusa a ninguna función y se quita; reiniciar respalda y vacía.
+3. `node tools/validate.mjs`, `npm run build` y `npm run check`, en ese orden.
+4. Leer la página entera en el celular, como alguien que nunca ha visto un PLC.
+5. Cada salida de la página se corrió en una carpeta limpia. Si un número depende de la compu, se dice.
+
+**Archivos de cada autor.** Solo los suyos: `kits/vision-industrial-<id>/{pruebas,mundo/fallas.py,mundo/acciones.py,taller/funciones.json}`, `kits/vision-industrial-<id>-solucion/{mutantes,prepara}.json`, `content/estaciones/vision-industrial-<id>.json` y su carpeta de prompts. `funciones.json` no se comparte. Si hay que cambiar `vision-mundo/`, `tools/` o el kit de Arma, se pide: toca a los seis.
+
+## 11. Lo que nadie ha probado
+
+- Una cámara, un láser, un lente, un encoder o un PLC físicos. Ni cables, ni ruido eléctrico, ni la luz de una nave.
+- Tiempo real: el PLC de software corre dentro de una máquina virtual que la Mac pausa.
+- El editor de Siemens o de Rockwell. El programa pasó por el compilador de OpenPLC, y nada más.
+- Windows: las pruebas usan `SIGALRM`, que ahí no existe. Se usa WSL2; no se corrió.
+- Linux en x86: el contenedor se probó en una Mac con chip de Apple.
+- El visor en Safari y en Firefox.
+- La seguridad: la pone un relé aparte y la firma alguien certificado.

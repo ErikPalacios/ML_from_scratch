@@ -1,0 +1,23 @@
+# Todo lo que cambia de una línea a otra vive aquí. El código no trae números de planta escondidos.
+# Es la misma cámara del proyecto del láser, con los mismos nombres. Aquí mira de frente y con una luz detrás de la placa.
+
+[optica]
+campo = 68.0           # mm de ancho que caben en la imagen
+columnas = 1440
+filas = 160            # solo se lee esta franja
+exposicion = 100       # µs
+
+[banda]
+velocidad = 100.0      # mm/s
+
+[pieza]
+ancho = 50.0           # mm, el del plano
+tolerancia_ancho = 0.20 # mm para arriba o para abajo
+
+[calidad]
+incertidumbre = 0.02   # mm: banda de guarda que se le resta a la tolerancia
+error_max = 0.01       # mm: con más duda que esto, no hay medida
+
+[plc]
+host = "127.0.0.1"
+puerto = 5020

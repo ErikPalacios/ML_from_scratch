@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 import arranque
+import inspecciona
 from celda_sim import CASOS, correr
 from inspecciona import Inspector
 from pieza import Pieza
@@ -72,6 +73,52 @@ def test_plc_sin_respuesta():
     assert plc.recoger(1) is False                           # nadie contestó: la pieza se aparta…
     assert plc.leer(2) == 1                                  # …y la visión no se queda esperando un enterado
     plc.apagar()
+
+
+def test_una_medida_que_no_es_numero_tambien_se_entrega():
+    from enlace_plc import NO_HAY, SOCAVADO, Enlace
+    from mide import Medida
+    from plc_sim import PlcSim
+    plc = PlcSim()
+    e = Enlace("127.0.0.1", plc.puerto)
+    e.entregar(5, "SIN MEDIDA", Medida(alto=1.5, socavado=float("nan")))
+    assert plc.leer(14) == 1500 and plc.leer(SOCAVADO) == NO_HAY and plc.leer(13) == 3
+    e.cerrar(); plc.apagar()
+
+
+def test_si_se_cae_la_red_se_entera_y_cierra():
+    from enlace_plc import Enlace
+    from plc_sim import PlcSim
+    plc = PlcSim()
+    e = Enlace("127.0.0.1", plc.puerto)
+    e.latir()
+    plc.apagar()
+    try:
+        e.latir()
+        raise AssertionError("siguió como si nada")
+    except ConnectionError:
+        pass
+    e.cerrar()                                               # y al cerrar no truena: lo que sigue, soltar la cámara, sí se hace
+
+
+def test_late_mientras_calcula():
+    """La cuenta puede tardar más que el segundo que el PLC espera un latido: no por eso debe parar la banda."""
+    plc, golpes, de_verdad = PlcMudo(), [], inspecciona.medir
+    plc.latir = lambda: golpes.append(time.monotonic())
+    def lenta(*a):
+        time.sleep(1.3)
+        return de_verdad(*a)
+    inspecciona.medir = lenta
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            ins = Inspector(CFG, H, plc, Path(t))
+            fotos = list(CAM.pasar(Pieza("corta", largo=30)))
+            ins.una(1, fotos)
+            assert max(np.diff(golpes)) < 0.6, f"{max(np.diff(golpes)):.2f} s sin latir"
+            ins.tope = 0.5                                   # y si se pasa del plazo del PLC, no se queda esperando: sin medida
+            assert ins.una(2, fotos)[0] == "SIN MEDIDA"
+    finally:
+        inspecciona.medir = de_verdad
 
 
 def test_si_algo_truena_no_es_ok():

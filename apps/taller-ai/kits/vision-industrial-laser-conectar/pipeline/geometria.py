@@ -1,0 +1,71 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["numpy>=2.0"]
+# ///
+"""La triangulación en un archivo: de milímetros a píxeles, y qué tan fino mide un diseño."""
+import math
+import tomllib
+from pathlib import Path
+
+import numpy as np
+
+AQUI = Path(__file__).parent
+
+
+def leer_config(ruta=AQUI / "config.toml"):
+    return tomllib.loads(Path(ruta).read_text())
+
+
+# region optica
+class Optica:
+    """Cámara de agujero (pinhole) inclinada; el láser cae a plomo sobre z = 0, la cara de la placa."""
+
+    def __init__(self, c):
+        self.c, a = c, math.radians(c["angulo"])
+        self.sen, self.cos = math.sin(a), math.cos(a)
+        self.aumento = c["columnas"] * c["pixel"] / c["campo"]              # sensor / campo
+        self.distancia = c["focal"] * (1 + 1 / self.aumento)                # lente a la línea láser
+        self.f_px = c["focal"] * (1 + self.aumento) / c["pixel"]            # focal en píxeles, ya enfocada
+        self.px = c["campo"] / c["columnas"]                                # mm de pieza por píxel, a lo ancho
+        self.fila_mm = self.px / self.sen                                   # mm de altura por fila
+        self.cuna = math.degrees(math.atan(self.aumento / math.tan(a)))     # inclinación Scheimpflug
+        blanco = c["grueso_linea"] * self.cos / self.px                     # la línea, vista de lado, en filas
+        self.sigma = math.hypot(blanco, 1.0) / 2.355                        # más 1 píxel de borrón del lente
+
+    def a_pixel(self, y, z):
+        """Un punto (y, z) del plano del láser → (columna, fila)."""
+        prof = self.distancia - z * self.cos
+        return (self.c["columnas"] - 1) / 2 + self.f_px * y / prof, (self.c["filas"] - 1) / 2 - self.f_px * z * self.sen / prof
+
+    def moteado(self):
+        """El piso que pone la luz láser (Dorsch, 1994): λ / (2π · sen u · sen θ), con contraste 1."""
+        sen_u = self.c["focal"] / self.c["numero_f"] / 2 / self.distancia
+        return self.c["longitud_onda"] / (2 * math.pi * sen_u * self.sen)
+# endregion
+
+
+def perfiles_max(cfg, filas=None):
+    """Perfiles por segundo: manda lo más lento entre leer las filas y exponer."""
+    lee = cfg["lectura"]["fijo_us"] + cfg["lectura"]["fila_us"] * (filas or cfg["optica"]["filas"])
+    return 1e6 / max(lee, cfg["optica"]["exposicion"] + 20)
+
+
+def ficha(cfg):
+    o = Optica(cfg["optica"])
+    zs = np.array([-6.0, 0.0, 6.0])
+    filas = o.a_pixel(0.0, zs)[1]
+    paso = cfg["banda"]["pulso"]
+    print(f"aumento                    {o.aumento:.4f}")
+    print(f"distancia lente-línea      {o.distancia:.0f} mm")
+    print(f"un píxel a lo ancho        {o.px * 1000:.1f} µm")
+    print(f"una fila, en altura        {o.fila_mm * 1000:.1f} µm")
+    print(f"rango de altura            {o.fila_mm * cfg['optica']['filas']:.1f} mm")
+    print(f"moteado, por punto         {o.moteado() * 1000:.1f} µm")
+    print(f"cuña Scheimpflug           {o.cuna:.2f} grados")
+    print(f"z = -6, 0, +6 mm caen en   filas {filas.round(1).tolist()}")
+    print(f"perfiles pedidos           {cfg['banda']['velocidad'] / paso:.0f} por segundo")
+    print(f"perfiles que da la cámara  {perfiles_max(cfg):.0f} por segundo con {cfg['optica']['filas']} filas")
+
+
+if __name__ == "__main__":
+    ficha(leer_config())

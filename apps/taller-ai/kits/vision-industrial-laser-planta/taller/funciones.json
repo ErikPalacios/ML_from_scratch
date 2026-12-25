@@ -1,0 +1,114 @@
+{
+ "funciones": [
+  {
+   "id": "rr",
+   "paso": 1,
+   "archivo": "grr.py",
+   "donde": "rr",
+   "firma": "rr(x)",
+   "hace": "Separa cuánto cambia la medida por el medidor y cuánto por la pieza.",
+   "entra": "`x` (piezas, montajes, pasadas) en mm",
+   "sale": "(repetibilidad, reproducibilidad, pieza), desviaciones en mm",
+   "prueba": "una tabla de 3 × 2 × 2 hecha a mano; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo",
+   "error": "sacar la desviación de todo junto: ahí la pieza se come al medidor",
+   "pistas": []
+  },
+  {
+   "id": "revisar",
+   "paso": 2,
+   "archivo": "arranque.py",
+   "donde": "revisar",
+   "firma": "revisar(h, bloque, m)",
+   "hace": "Compara el bloque de 3 mm y la pieza maestra con lo que deben medir.",
+   "entra": "`h`; `bloque`: la línea sobre el bloque, en píxeles; `m`: la Medida de la maestra",
+   "sale": "lista de fallas en español; vacía si todo está bien",
+   "prueba": "ayer calibrada: vacía; cámara movida 0.5°: el bloque mide 3.037; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena",
+   "error": "medir el bloque sin restarle su base: si la banda está alta, parece que el bloque creció",
+   "pistas": []
+  },
+  {
+   "id": "pendiente",
+   "paso": 3,
+   "archivo": "arranque.py",
+   "donde": "pendiente",
+   "firma": "pendiente(datos, vale_horas=26)",
+   "hace": "Por qué no se puede medir todavía, o None.",
+   "entra": "`datos`: la carpeta; `vale_horas`",
+   "sale": "texto con el motivo, o `None`",
+   "prueba": "sin archivo, con el archivo a medias, con fallas y con 27 horas: dice el motivo; recién hecha: `None`",
+   "error": "tronar cuando no hay archivo: el primer día siempre falta",
+   "pistas": []
+  },
+  {
+   "id": "ciclo",
+   "paso": 4,
+   "archivo": "planta.py",
+   "donde": "ciclo",
+   "firma": "ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True, pendiente=lambda: None)",
+   "hace": "El ciclo de la base, y además: sin revisión vigente no está lista.",
+   "entra": "lo mismo que en la base, y `pendiente()`: el motivo o None",
+   "sale": "nada",
+   "prueba": "todo lo de la base; sin revisión, `ESTADO` queda en 0 y no mide aunque le pidan; al hacer la revisión, queda lista sola en menos de 1 s; no reescribe `ESTADO` si nada cambió",
+   "error": "revisar solo al arrancar: la revisión caduca con el servicio prendido",
+   "pistas": []
+  },
+  {
+   "id": "detener",
+   "paso": 5,
+   "archivo": "planta.py",
+   "donde": "detener",
+   "firma": "detener(*_)",
+   "hace": "Cuando Linux pide que el programa termine, sale limpio y el PLC se entera.",
+   "entra": "la señal y el cuadro que manda Python; no se usan",
+   "sale": "nunca regresa: sale con el código 143",
+   "prueba": "un programa que espera, con tu `detener`: al recibir SIGTERM pasa por el `finally` y sale con 143; un segundo aviso no lo corta a la mitad",
+   "error": "no hacer nada especial: con SIGTERM Python muere sin pasar por el `finally`",
+   "pistas": []
+  },
+  {
+   "id": "servicio",
+   "paso": 6,
+   "archivo": "despliegue/vision-soldadura.service",
+   "donde": "archivo",
+   "firma": "archivo",
+   "hace": "El archivo con el que Linux arranca tu programa solo. Solo escribes los cinco huecos.",
+   "entra": "nada",
+   "sale": "un archivo de systemd",
+   "prueba": "usuario, programa, reinicio, salida limpia, espera, disco de solo lectura y la carpeta de datos; que no corra como root ni pida internet",
+   "error": "`Restart=on-failure`: si el programa sale «bien», nadie lo levanta",
+   "pistas": []
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y pasa lo de las estaciones anteriores"
+  },
+  {
+   "id": "revision",
+   "paso": 7,
+   "prueba": "la revisión de hoy, con la cámara de hoy: el bloque y la maestra miden lo que deben"
+  },
+  {
+   "id": "lista",
+   "paso": 7,
+   "prueba": "la revisión guardada está vigente y el servicio se declara listo"
+  },
+  {
+   "id": "deriva",
+   "paso": 7,
+   "prueba": "el brillo de hoy no bajó más de una quinta parte contra el día de la entrega"
+  },
+  {
+   "id": "version",
+   "paso": 7,
+   "prueba": "la versión a la que apunta `actual` arranca, late y mide una pieza"
+  },
+  {
+   "id": "linux",
+   "paso": 7,
+   "prueba": "opcional, con Docker: instala, revive, y regresa de una versión mala sin internet"
+  }
+ ]
+}

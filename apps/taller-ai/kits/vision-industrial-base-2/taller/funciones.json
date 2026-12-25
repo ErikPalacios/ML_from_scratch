@@ -1,0 +1,148 @@
+{
+ "funciones": [
+  {
+   "id": "latir",
+   "paso": 1,
+   "archivo": "enlace_plc.py",
+   "donde": "Enlace.latir",
+   "firma": "Enlace.latir()",
+   "hace": "Escribe un número que cambia siempre, para que el PLC sepa que sigues viva.",
+   "entra": "nada; usa `self.vueltas` y el registro `LATIDO`",
+   "sale": "nada",
+   "prueba": "cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0",
+   "error": "mandar siempre un 1: el PLC no puede saber si es nuevo o el de hace una hora",
+   "pistas": []
+  },
+  {
+   "id": "orden",
+   "paso": 1,
+   "archivo": "enlace_plc.py",
+   "donde": "Enlace.orden",
+   "firma": "Enlace.orden()",
+   "hace": "El número de la pieza que toca medir, o None.",
+   "entra": "nada; lee `PIDE` y `PIEZA`, que están juntos",
+   "sale": "número de pieza o `None`",
+   "prueba": "con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0",
+   "error": "leer los dos registros en dos viajes: entre uno y otro el PLC pudo cambiar de pieza",
+   "pistas": []
+  },
+  {
+   "id": "entregar",
+   "paso": 2,
+   "archivo": "enlace_plc.py",
+   "donde": "Enlace.entregar",
+   "firma": "Enlace.entregar(pieza, resultado, m)",
+   "hace": "Entrega el resultado: primero los datos, y al final el aviso.",
+   "entra": "`pieza`; `resultado`: \"OK\", \"NG\" o \"SIN MEDIDA\"; `m`: una Medida en mm",
+   "sale": "nada. Deja en los registros la pieza, `CODIGO[resultado]`, alto, ancho, socavado y poro en µm, y el largo en décimas de mm. Al final, `ESTADO` = `HAY_RESULTADO`",
+   "prueba": "los valores en su registro y en su unidad; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene",
+   "error": "escribir el aviso primero: el PLC lee el resultado de la pieza anterior",
+   "pistas": []
+  },
+  {
+   "id": "enterado",
+   "paso": 2,
+   "archivo": "enlace_plc.py",
+   "donde": "Enlace.enterado",
+   "firma": "Enlace.enterado()",
+   "hace": "Si el PLC ya confirmó, borra el resultado viejo y queda lista.",
+   "entra": "nada; lee `ENTERADO`",
+   "sale": "`True` o `False`",
+   "prueba": "sin confirmación no toca nada y da `False`; con ella deja `RES_PIEZA` y `RESULTADO` en 0, `ESTADO` en `LISTA` y da `True`",
+   "error": "quedar lista antes de borrar: por un instante el resultado viejo parece nuevo",
+   "pistas": []
+  },
+  {
+   "id": "pasar",
+   "paso": 3,
+   "archivo": "servicio.py",
+   "donde": "pasar",
+   "firma": "pasar(cam, perfiles, silencio=0.5)",
+   "hace": "Entrega las fotos una por una y avisa si la cámara se queda callada.",
+   "entra": "`cam`, con `cam.siguiente()` que da una foto o `None`; `perfiles`: cuántas fotos; `silencio` en segundos",
+   "sale": "un generador de fotos. Truena con `TimeoutError` si pasa `silencio` sin una foto nueva",
+   "prueba": "entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto",
+   "error": "medir el plazo desde la primera foto: una pieza larga siempre se pasa",
+   "pistas": []
+  },
+  {
+   "id": "decidir_ancho",
+   "paso": 4,
+   "archivo": "servicio.py",
+   "donde": "decidir_ancho",
+   "firma": "decidir_ancho(m, cfg, perdidos=0)",
+   "hace": "Decide OK, NG o SIN MEDIDA. Si el sistema duda de sí mismo, no aprueba nada.",
+   "entra": "`m.ancho` en mm; `cfg`; `perdidos`: fotos que faltaron",
+   "sale": "(resultado, lista de causas en español). Se acepta hasta tolerancia − incertidumbre",
+   "prueba": "50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; el NG dice cuánto y contra qué",
+   "error": "confiar en `nan > límite`: es falso, y la pieza que nadie midió sale buena",
+   "pistas": []
+  },
+  {
+   "id": "una",
+   "paso": 5,
+   "archivo": "servicio.py",
+   "donde": "Medidor.una",
+   "firma": "Medidor.una(pieza, cuadros, perdidos=lambda: 0)",
+   "hace": "Una pieza de principio a fin. Pase lo que pase entrega un resultado, y si algo truena no es un OK.",
+   "entra": "`pieza`: su número; `cuadros`: las fotos, una por una; `perdidos()`: cuenta total de fotos perdidas",
+   "sale": "(resultado, causas, Medida), y lo mismo entregado al PLC",
+   "prueba": "buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan",
+   "error": "poner `resultado = \"OK\"` al principio: si algo truena antes de decidir, la pieza pasa",
+   "pistas": []
+  },
+  {
+   "id": "ciclo",
+   "paso": 6,
+   "archivo": "servicio.py",
+   "donde": "ciclo",
+   "firma": "ciclo(ins, plc, cuadros, perdidos, seguir=lambda: True)",
+   "hace": "Espera una orden, mide, entrega y espera el enterado. Mientras no hay nada que hacer, sigue latiendo.",
+   "entra": "`ins`, con `.una()`; `plc`; `cuadros()`: da las fotos de la pieza; `perdidos()`; `seguir()`: mientras sea cierto",
+   "sale": "nada",
+   "prueba": "contra el PLC de mentiras: tres piezas, cada una medida una sola vez y con su número; sin órdenes, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada",
+   "error": "no esperar el enterado: la misma orden sigue ahí y mides dos veces la pieza",
+   "pistas": []
+  },
+  {
+   "id": "no_te_caigas",
+   "paso": 7,
+   "archivo": "servicio.py",
+   "donde": "no_te_caigas",
+   "firma": "no_te_caigas(trabajo, seguir=lambda: True, espera=2.0)",
+   "hace": "Corre un trabajo una y otra vez. Si se corta la red o la cámara, lo anota, espera y vuelve a empezar.",
+   "entra": "`trabajo()`; `seguir()`; `espera` en segundos",
+   "sale": "nada",
+   "prueba": "un trabajo que truena dos veces con `ConnectionError` y a la tercera sale bien; un `TypeError` no se esconde: sí truena",
+   "error": "atrapar `Exception`: escondes tus propios errores y el servicio da vueltas para siempre",
+   "pistas": []
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y el PLC de mentiras contesta por Modbus TCP"
+  },
+  {
+   "id": "conexion",
+   "paso": 7,
+   "prueba": "el host y el puerto de config.toml llevan al PLC de mentiras"
+  },
+  {
+   "id": "turno",
+   "paso": 7,
+   "prueba": "tres placas (50.00, 50.40 y 49.95 mm) por el ciclo completo: pasa, se aparta, pasa"
+  },
+  {
+   "id": "sin-camara",
+   "paso": 7,
+   "prueba": "el cable de la cámara se suelta a media pieza: sale SIN MEDIDA, se aparta y la siguiente sí se mide"
+  },
+  {
+   "id": "sin-red",
+   "paso": 7,
+   "prueba": "el PLC se apaga y vuelve: el servicio reconecta solo y sigue midiendo"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+[Unit]
+Description=Inspeccion de soldadura con laser
+After=network-online.target
+Wants=network-online.target
+# Sin tope de intentos: si alguien tarda una hora en reconectar la camara, el servicio sigue probando
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# HUECO 1: que corra con el usuario «vision», nunca con root
+WorkingDirectory=/opt/vision-soldadura/actual
+# Python y las librerias viven junto a los datos, que es lo unico que el servicio puede escribir
+Environment=UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python
+# HUECO 2: el programa que arranca. uv vive en /usr/local/bin/uv; sin internet y con las versiones del .lock
+# Si el programa muere, vuelve solo. Mientras, el PLC ya vio el latido quieto y paro la banda.
+# HUECO 3: que vuelva siempre, sin importar cómo terminó
+# Detenerlo a proposito sale con 143 (SIGTERM): eso no es una falla
+# HUECO 4: dile a systemd que 143 es una salida limpia, y que espere 2 segundos entre un intento y otro
+# Nucleos apartados y prioridad sobre lo demas, para que no se pierdan disparos
+Nice=-10
+CPUAffinity=2 3
+# /opt/vision-soldadura/actual es un enlace: actualizar es apuntarlo a otra version y regresar es apuntarlo a la anterior
+NoNewPrivileges=true
+# HUECO 5: todo el disco en solo lectura, menos la carpeta de los datos
+
+[Install]
+WantedBy=multi-user.target

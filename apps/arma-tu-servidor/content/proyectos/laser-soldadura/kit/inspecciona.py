@@ -8,6 +8,7 @@
 """
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -22,13 +23,30 @@ from mide import Medida, medir
 from norma import decidir
 
 DATOS = AQUI / "datos_generados"
+QUEDAN = 180.0          # mm de banda entre la última foto (370) y el plazo del PLC (550)
+
+
+# region latido
+def latiendo(trabajo, latir, tope):
+    """Hace `trabajo()` en otro hilo y late mientras espera: la cuenta puede tardar más de lo que el PLC aguanta sin latido.
+    Si pasa de `tope` segundos ya no sirve la respuesta, y truena."""
+    hilo = ThreadPoolExecutor(1)
+    cuenta, inicio = hilo.submit(trabajo), time.monotonic()
+    hilo.shutdown(wait=False)
+    while not cuenta.done():
+        if time.monotonic() - inicio > tope:
+            raise TimeoutError(f"la cuenta pasó de {tope:.1f} s")
+        latir()
+        time.sleep(0.05)
+    return cuenta.result()
+# endregion
 
 
 # region inspeccionar
 class Inspector:
     def __init__(self, cfg, h, plc, datos: Path = DATOS):
         self.cfg, self.h, self.plc, self.met = cfg, np.asarray(h), plc, Metricas(datos)
-        self.paso = cfg["banda"]["pulso"]
+        self.paso, self.tope = cfg["banda"]["pulso"], QUEDAN / cfg["banda"]["velocidad"]
         plc.escribir(ESTADO, LISTA)
 
     def una(self, pieza, cuadros, perdidos=lambda: 0):
@@ -45,9 +63,8 @@ class Inspector:
                 if time.monotonic() - latido > 0.2:     # el latido sale del mismo ciclo que mide: si éste se traba, se nota
                     self.plc.latir()
                     latido = time.monotonic()
-            self.plc.latir()
             fin = time.perf_counter()
-            m, _ = medir(np.array(filas), self.h, self.paso)
+            m, _ = latiendo(lambda: medir(np.array(filas), self.h, self.paso), self.plc.latir, self.tope)
             resultado, causas = decidir(m, self.cfg, perdidos() - antes)
             self.demora = time.perf_counter() - fin
             self.met.pon("calculo_segundos", self.demora)
@@ -80,6 +97,7 @@ def demo():
     plc = PlcSim(espera_max=60)     # en la línea el plazo son 550 mm de banda; dibujar las fotos simuladas tarda más
     enlace = Enlace("127.0.0.1", plc.puerto)
     ins = Inspector(cfg, h, enlace)
+    ins.tope = plc.espera_max       # aquí no hay banda que se acabe
     demora = []
     lote = [(p, None) for p in LOTE] + [(Pieza("buena, banda a 150 mm/s", semilla=6), lambda s: 150.0)]
     print(f"{'':3}{'pieza':<26}{'alto':>6}{'ancho':>7}{'socav.':>8}{'poro':>6}{'falta':>7}{'largo':>8}   resultado")

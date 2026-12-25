@@ -1,0 +1,156 @@
+{
+ "funciones": [
+  {
+   "id": "a_mm",
+   "paso": 1,
+   "archivo": "calibra.py",
+   "donde": "a_mm",
+   "firma": "a_mm(h, col, fila)",
+   "hace": "Lleva columnas y filas a milímetros con la matriz de calibración.",
+   "entra": "`h` de 3 × 3; `col`, `fila` en píxeles, números o listas",
+   "sale": "(y, z) en mm",
+   "prueba": "la matriz identidad no cambia nada; una matriz con perspectiva da los valores hechos a mano; un nan sigue siendo nan",
+   "error": "olvidar dividir entre el tercer renglón: sin eso no hay perspectiva",
+   "pistas": []
+  },
+  {
+   "id": "homografia",
+   "paso": 2,
+   "archivo": "calibra.py",
+   "donde": "homografia",
+   "firma": "homografia(px, mm)",
+   "hace": "La matriz de 3 × 3 que lleva píxeles a milímetros, desde pares de puntos conocidos.",
+   "entra": "`px` (n, 2) columna y fila; `mm` (n, 2) y, z; cuatro pares o más",
+   "sale": "matriz de 3 × 3 con `h[2, 2]` = 1",
+   "prueba": "recupera una matriz conocida con 8 puntos; con ruido de 0.05 píxeles se equivoca menos de 5 µm; no truena con puntos lejos del cero",
+   "error": "no centrar ni escalar los puntos antes: las columnas llegan a 1,440 y la cuenta pierde decimales",
+   "pistas": []
+  },
+  {
+   "id": "vertices",
+   "paso": 3,
+   "archivo": "calibra.py",
+   "donde": "vertices",
+   "firma": "vertices(fila)",
+   "hace": "Las esquinas del peine, donde se cruzan sus flancos. Solo escribes los dos huecos.",
+   "entra": "`fila`: la línea sobre el peine, una por columna",
+   "sale": "lista de (columna, fila, ¿es cima?)",
+   "prueba": "un peine dibujado sin ruido: al menos 11 esquinas, cada una a menos de 0.05 mm de su diente, cimas y valles alternados",
+   "error": "tomar el punto más alto: el lente y la línea gruesa redondean la punta",
+   "pistas": []
+  },
+  {
+   "id": "nube",
+   "paso": 4,
+   "archivo": "mide.py",
+   "donde": "nube",
+   "firma": "nube(filas, h)",
+   "hace": "Pasa los perfiles de píxeles a alturas en una malla pareja, sin inventar lo que no se vio.",
+   "entra": "`filas` (perfiles, columnas); `h`",
+   "sale": "tabla (perfiles, `Y`) en mm; nan donde no hubo línea",
+   "prueba": "una placa inclinada sale con su pendiente; un hueco de 20 columnas queda en nan y no se rellena; un perfil con menos de 200 puntos sale todo nan",
+   "error": "dejar que `np.interp` rellene los huecos: te inventa una placa sana",
+   "pistas": []
+  },
+  {
+   "id": "enderezar",
+   "paso": 5,
+   "archivo": "mide.py",
+   "donde": "enderezar",
+   "firma": "enderezar(z)",
+   "hace": "Quita la inclinación de cada placa: lo que queda es la altura sobre ella.",
+   "entra": "`z` (perfiles, `Y`) en mm",
+   "sale": "tabla igual, en mm sobre la placa",
+   "prueba": "dos placas dobladas 0.5° con un cordón de 1.5 mm: la placa queda en 0 ± 0.01 y el cordón en 1.5; una salpicadura no la mueve",
+   "error": "ajustar una sola recta a las dos placas: cada una se dobló por su lado",
+   "pistas": []
+  },
+  {
+   "id": "orillas",
+   "paso": 5,
+   "archivo": "mide.py",
+   "donde": "orillas",
+   "firma": "orillas(h, c)",
+   "hace": "Dónde empieza y dónde acaba el cordón en cada perfil.",
+   "entra": "`h` (perfiles, `Y`) altura en mm, sin nan; `c`: el centro del cordón en mm",
+   "sale": "[izquierda, derecha], cada una una lista en mm",
+   "prueba": "un cordón parabólico de 10 mm de ancho: las orillas en ± 5.0 a ± 0.1",
+   "error": "buscar donde la altura llega a 0: el ruido llega antes",
+   "pistas": []
+  },
+  {
+   "id": "medir",
+   "paso": 6,
+   "archivo": "mide.py",
+   "donde": "medir",
+   "firma": "medir(filas, h, paso)",
+   "hace": "Junta todo y saca largo, alto, ancho y socavado. Solo escribes los cuatro huecos.",
+   "entra": "`filas` (perfiles, columnas); `h`; `paso` en mm entre perfiles",
+   "sale": "(`Medida`, `sobre`)",
+   "prueba": "piezas simuladas de 30 mm: alto 1.56, ancho 10.05, socavado 0.74 donde hay 0.75; largo exacto a un perfil; sin pieza, largo 0",
+   "error": "tomar el máximo de todo: un solo punto malo se vuelve el alto del cordón",
+   "pistas": []
+  },
+  {
+   "id": "poros",
+   "paso": 7,
+   "archivo": "mide.py",
+   "donde": "buscar_poros",
+   "firma": "buscar_poros(h, lejos, paso)",
+   "hace": "El hueco más grande: un lugar que cae de golpe o que la cámara no alcanza a ver.",
+   "entra": "`h` (perfiles, columnas del cordón) en mm; `lejos`: perfiles que sí cuentan; `paso` en mm",
+   "sale": "dimensión mayor en mm, o 0",
+   "prueba": "poros de 1.3, 1.8 y 2.5 mm salen a ± 0.25; un punto suelto no cuenta; un hueco sin luz del mismo tamaño cuenta igual",
+   "error": "medir solo lo que se ve hondo: el borde del poro tapa el fondo y llega como nan",
+   "pistas": []
+  },
+  {
+   "id": "limites",
+   "paso": 8,
+   "archivo": "norma.py",
+   "donde": "limites",
+   "firma": "limites(nivel, espesor, ancho)",
+   "hace": "Los tres límites de ISO 5817 para esta pieza.",
+   "entra": "`nivel` \"B\", \"C\" o \"D\"; `espesor` y `ancho` en mm",
+   "sale": "diccionario con `alto`, `socavado` y `poro` en mm",
+   "prueba": "nivel C, 6 mm de placa y 10 de cordón: 2.5, 0.5 y 1.2; con placa gruesa manda el tope",
+   "error": "olvidar el tope: la norma dice «esto, pero nunca más de»",
+   "pistas": []
+  },
+  {
+   "id": "decidir",
+   "paso": 8,
+   "archivo": "norma.py",
+   "donde": "decidir",
+   "firma": "decidir(m, cfg, perdidos=0)",
+   "hace": "OK, NG o SIN MEDIDA, con sus causas. Primero se duda del sistema y luego de la pieza.",
+   "entra": "`m`: Medida; `cfg`; `perdidos`: disparos sin foto",
+   "sale": "(resultado, lista de causas)",
+   "prueba": "largo de 304, 13 % de puntos perdidos, orilla sin ver, un nan o un disparo perdido: SIN MEDIDA; socavado de 0.47 con límite 0.50 y guarda 0.05: NG; una pieza con dos defectos dice los dos",
+   "error": "revisar los defectos antes que el largo: una pieza a medio ver sale OK",
+   "pistas": []
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y pasa lo de la estación anterior"
+  },
+  {
+   "id": "bloque",
+   "paso": 9,
+   "prueba": "con la calibración guardada, el bloque de 3 mm mide 3.00 ± 0.03"
+  },
+  {
+   "id": "lote",
+   "paso": 9,
+   "prueba": "seis piezas de 60 mm: cada una sale con el resultado que le toca"
+  },
+  {
+   "id": "plano",
+   "paso": 9,
+   "prueba": "el nivel, el espesor y la guarda de config.toml son los del plano de la pieza"
+  }
+ ]
+}

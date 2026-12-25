@@ -1,0 +1,135 @@
+{
+ "funciones": [
+  {
+   "id": "posiciones",
+   "paso": 1,
+   "archivo": "sensor_sim.py",
+   "donde": "CamaraSim.posiciones",
+   "firma": "CamaraSim.posiciones(largo, velocidad=None, reloj=False)",
+   "hace": "En qué milímetro de la pieza cae cada disparo, por encoder o por reloj.",
+   "entra": "`largo` en mm; `velocidad(s)`: mm/s según el lugar de la banda; `reloj`: disparar por tiempo",
+   "sale": "lista de mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía",
+   "prueba": "por encoder, 3,001 disparos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde uno de cada dos",
+   "error": "suponer que la cámara guarda el pulso que llegó antes de tiempo: lo ignora",
+   "pistas": []
+  },
+  {
+   "id": "largo_medido",
+   "paso": 2,
+   "archivo": "disparo.py",
+   "donde": "largo_medido",
+   "firma": "largo_medido(cfg, velocidad, reloj)",
+   "hace": "Los milímetros que tu programa CREE que mide la pieza: fotos por paso.",
+   "entra": "`cfg`; `velocidad(s)` o None; `reloj`",
+   "sale": "(mm, disparos perdidos)",
+   "prueba": "reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300.1 en los dos",
+   "error": "contar también los perdidos: el programa no sabe que existieron",
+   "pistas": []
+  },
+  {
+   "id": "guardar",
+   "paso": 3,
+   "archivo": "metricas.py",
+   "donde": "Metricas.guardar",
+   "firma": "Metricas.guardar(renglon)",
+   "hace": "Un renglón por pieza, y las métricas de golpe, nunca a medias.",
+   "entra": "`renglon`: diccionario de la pieza",
+   "sale": "nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`",
+   "prueba": "dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo",
+   "error": "escribir directo sobre el .prom: Prometheus lo lee a la mitad",
+   "pistas": []
+  },
+  {
+   "id": "latiendo",
+   "paso": 4,
+   "archivo": "inspecciona.py",
+   "donde": "latiendo",
+   "firma": "latiendo(trabajo, latir, tope)",
+   "hace": "Hace la cuenta en otro hilo y late mientras espera, con un tope.",
+   "entra": "`trabajo()`; `latir()`; `tope` en segundos",
+   "sale": "lo que regrese `trabajo()`. Truena con `TimeoutError` si pasa de `tope`",
+   "prueba": "una cuenta de 1.2 s: nunca pasan más de 0.3 s sin latir; si la cuenta truena, su error llega completo; si pasa del tope, avisa sin esperar a que acabe",
+   "error": "usar `with ThreadPoolExecutor()`: al salir del `with` espera al hilo, y el tope no sirve",
+   "pistas": []
+  },
+  {
+   "id": "una",
+   "paso": 5,
+   "archivo": "inspecciona.py",
+   "donde": "Inspector.una",
+   "firma": "Inspector.una(pieza, cuadros, perdidos=lambda: 0)",
+   "hace": "Una pieza completa del láser. Ya escribiste su hermana en la base; aquí son tres huecos.",
+   "entra": "`pieza`; `cuadros`; `perdidos()`",
+   "sale": "(resultado, causas, Medida), entregado y guardado",
+   "prueba": "pieza buena, con defecto, cámara que truena y cuenta que truena: las cuatro se entregan y dejan su renglón; late al menos cada 0.5 s",
+   "error": "contar los perdidos desde que arrancó el programa: una falla de ayer aparta todas las de hoy",
+   "pistas": []
+  },
+  {
+   "id": "celda",
+   "paso": 6,
+   "archivo": "celda_sim.py",
+   "donde": "Celda.ciclo",
+   "firma": "Celda.ciclo(fotocelda, pulsos, latido, estado, res_pieza, resultado, reponer=False, seguridad=True, avance=False)",
+   "hace": "Una vuelta del PLC: pide, escucha y empuja. Solo escribes los dos huecos.",
+   "entra": "las señales de este ciclo: fotocelda, pulsos del encoder, latido, estado, número de pieza, resultado y botones",
+   "sale": "nada; deja `Pide`, `Pieza`, `Enterado`, `Empuja` y `MarchaBanda`",
+   "prueba": "los ocho casos de la celda: el resultado de cada pieza y los segundos de banda parada",
+   "error": "aceptar una respuesta sin mirar su número: una pieza mala hereda el OK de la anterior",
+   "pistas": []
+  },
+  {
+   "id": "st-latido",
+   "paso": 7,
+   "archivo": "plc/celda.st",
+   "donde": "region latido",
+   "firma": "region latido",
+   "hace": "Lo mismo que el PLC hace con el latido y el botón, ahora en texto estructurado.",
+   "entra": "`Latido`, `Estado`, `SeguridadOk`, `Avance`, `Reponer`, `Fotocelda`",
+   "sale": "`Muerta`, `Vaciar`, `NgSeguidas`",
+   "prueba": "20,000 vueltas al azar contra tu Celda de Python: ni una diferencia",
+   "error": "escribir `=` para asignar: en ST se asigna con `:=` y se compara con `=`",
+   "pistas": []
+  },
+  {
+   "id": "st-decidir",
+   "paso": 7,
+   "archivo": "plc/celda.st",
+   "donde": "region decidir",
+   "firma": "region decidir",
+   "hace": "El hueco 2 de tu Celda, en texto estructurado.",
+   "entra": "`Pide`, `Estado`, `ResPieza`, `Resultado`, `PulsosBanda`, `Entro`",
+   "sale": "`Buena[Turno]`, `NgSeguidas`, `Pide`, `Enterado`",
+   "prueba": "las mismas 20,000 vueltas, con el contador del encoder dando la vuelta",
+   "error": "comparar `PulsosBanda > Entro + plazo`: falla cuando el contador regresa a 0; la resta sí aguanta",
+   "pistas": []
+  }
+ ],
+ "revisiones": [
+  {
+   "id": "mundo",
+   "paso": 0,
+   "prueba": "el kit está completo y pasa lo de las estaciones anteriores"
+  },
+  {
+   "id": "disparo",
+   "paso": 8,
+   "prueba": "una pieza de 300 mm sale de 300 ± 2 y sin disparos perdidos"
+  },
+  {
+   "id": "conexion",
+   "paso": 8,
+   "prueba": "el host y el puerto de config.toml llevan al PLC"
+  },
+  {
+   "id": "turno",
+   "paso": 8,
+   "prueba": "cuatro piezas por tu ciclo de la base y tu Inspector: cada una con su resultado y dentro del plazo"
+  },
+  {
+   "id": "plc",
+   "paso": 8,
+   "prueba": "opcional, con Docker: tu celda.st compila y pasa las cuatro pruebas en el PLC de software"
+  }
+ ]
+}

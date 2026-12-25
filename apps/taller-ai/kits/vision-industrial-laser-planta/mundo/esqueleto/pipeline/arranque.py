@@ -1,0 +1,56 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["numpy>=2.0", "scipy>=1.14"]
+# ///
+"""La revisión diaria: el bloque de 3 mm y la pieza maestra. Si algo se movió, o si nadie la hizo, la línea no arranca."""
+import copy
+import json
+import time
+
+import numpy as np
+
+import pico
+from calibra import a_mm, calibrar, tomar
+from geometria import leer_config
+from mide import medir
+from pieza import Pieza
+from sensor_sim import CamaraSim
+
+# region revisar
+MAESTRA = {"alto": 1.80, "ancho": 10.00, "socavado": 0.40}          # los valores del certificado de la pieza maestra
+DERIVA = {"alto": 0.05, "ancho": 0.15, "socavado": 0.05}            # mm que aceptamos que cambie
+
+
+def revisar(h, bloque, m):
+    """`bloque`: el perfil promedio del bloque de 3 mm sobre su base, en píxeles. `m`: la medida de la pieza maestra."""
+    raise NotImplementedError("todavía está vacía")
+# endregion
+
+
+def guardar(datos, fallas):
+    (datos / "arranque.json").write_text(json.dumps({"hora": time.time(), "fallas": fallas}, ensure_ascii=False))
+
+
+def pendiente(datos, vale_horas=26):
+    """Por qué no se puede medir todavía, o None. planta.py lo pregunta antes de cada pieza, no solo al arrancar."""
+    raise NotImplementedError("todavía está vacía")
+
+
+def simulada(cam, h):
+    p = Pieza("maestra", [("socavado", 5, 25, 0.40, 1)], alabeo=0.0, alto=1.74, largo=30.0)
+    filas = np.array([pico.extraer(c)[0] for c in cam.pasar(p)])
+    return revisar(h, tomar(cam, np.where(np.abs(cam.y) < 10, 3.0, 0.0)), medir(filas, h, 0.1)[0])
+
+
+if __name__ == "__main__":
+    cfg = leer_config()
+    cam = CamaraSim(cfg, semilla=4)
+    h = calibrar(cam)[0]
+    movida, sucia = copy.deepcopy(cfg), copy.deepcopy(cfg)
+    movida["optica"]["angulo"] += 0.5                                 # alguien se recargó en la cámara
+    sucia["optica"]["senal_ref"] *= 0.10                              # la ventana del lente llena de humo de soldadura
+    for nombre, c in (("ayer calibrada", cfg), ("cámara movida medio grado", movida), ("ventana sucia: llega 10 % de la luz", sucia)):
+        fallas = simulada(CamaraSim(c, semilla=9), h)
+        print(f"{nombre:<38}{'NO ARRANCA' if fallas else 'puede arrancar'}")
+        for f in fallas:
+            print(f"   {f}")
