@@ -1,0 +1,80 @@
+{
+ "nota": "Los avisos de cambios de permisos. Los que no han llegado los manda mundo/avisos.py con la hora de ese momento.",
+ "leido_hasta": 2,
+ "ya_llegaron": [
+  "2026-11-22T14:10:00.000+00:00",
+  "2026-11-22T14:40:00.000+00:00",
+  "2026-11-22T17:25:00.000+00:00"
+ ],
+ "avisos": [
+  {
+   "n": 1,
+   "fuente": "drive",
+   "doc_id": "drive:d14",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "user:jorge.paz@marketplace.test"
+    ]
+   ],
+   "que": "la minuta del 23 de octubre: operaciones"
+  },
+  {
+   "n": 2,
+   "fuente": "wiki",
+   "doc_id": "wiki:3005",
+   "acl": [
+    [
+     "group:legal@marketplace.test",
+     "group:soporte-lideres@marketplace.test"
+    ]
+   ],
+   "que": "«Retención de datos»: legal y líderes de soporte"
+  },
+  {
+   "n": 3,
+   "fuente": "wiki",
+   "doc_id": "wiki:3002",
+   "acl": [
+    [
+     "group:legal@marketplace.test"
+    ]
+   ],
+   "que": "«Aviso de privacidad interno»: solo legal (Paula ya no)"
+  },
+  {
+   "n": 4,
+   "fuente": "drive",
+   "doc_id": "drive:d15",
+   "acl": [
+    [
+     "group:operaciones-lideres@marketplace.test",
+     "user:jorge.paz@marketplace.test"
+    ]
+   ],
+   "que": "la minuta del 30 de octubre: solo líderes y Jorge (Hugo ya no)"
+  },
+  {
+   "n": 5,
+   "fuente": "drive",
+   "doc_id": "drive:d12",
+   "acl": [
+    [
+     "domain:marketplace.test"
+    ]
+   ],
+   "que": "la minuta del 9 de octubre: toda la empresa"
+  },
+  {
+   "n": 6,
+   "fuente": "politicas",
+   "doc_id": "politicas:garantias.md",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test"
+    ]
+   ],
+   "que": "la política de garantías: solo operaciones, la están reescribiendo (soporte ya no)"
+  }
+ ]
+}

@@ -1,0 +1,1074 @@
+{
+  "id": "indice-nuevo",
+  "patron": "llm",
+  "rama": "rag",
+  "etapa": "orquestacion",
+  "num": 11,
+  "titulo": "Índice nuevo sin cortes",
+  "nav": "Índice nuevo sin cortes",
+  "pregunta": "¿Cómo le cambias al asistente el modelo de embeddings sin apagarlo: un índice nuevo que se construye al lado del vigente, que recibe los mismos cambios de permisos, que se prueba con preguntas reales sin que nadie lo note, que entra de un jalón y del que puedes regresar en un segundo?",
+  "version": "2026-12-25",
+  "mapa": {
+    "resumen": "Quieres un modelo de embeddings mejor. El problema: los vectores de dos modelos no se comparan, así que hay que volver a calcularlos todos, y mientras tanto la gente sigue preguntando y los permisos siguen cambiando. Esta estación lo resuelve con <b>azul y verde</b>: el índice vigente (azul) contesta a las personas y el nuevo (verde) se construye al lado. Un <b>carril de permisos</b> aplica cada revocación en los dos. La API azul le manda a la verde una copia de cada pregunta, <b>en sombra</b>, para ver dónde difieren. El examen de la estación 9 decide si el nuevo no es peor. Si pasa todo, se mueve un <b>alias</b> y la API cambia de índice <b>en caliente</b>, sin reiniciar y sin perder una pregunta. Una <b>prueba de humo</b> lo confirma, y si falla, <b>regresa solo</b>. El índice anterior se queda unos días, al corriente de los permisos, por si hay que volver.",
+    "entra": [
+      "el índice vigente <code>c11-e5-2026-11-22</code> (multilingual-e5-small, 384 dimensiones), con su alias <code>c11</code> (estación 5)",
+      "el retrieval con reranker (estación 6), la API con citas (estación 8) y el examen con su juez y su gate (estación 9), ya hechos",
+      "una cola de avisos de permisos que no para: el 3 llegó después de que se leyó el corpus, y durante la construcción llegan el 4 y el 5",
+      "un modelo nuevo, multilingual-e5-base (768 dimensiones), y 60 preguntas de un día cualquiera, escritas como escribe la gente"
+    ],
+    "sale": [
+      "<code>pipeline/carril.py</code>: cada revocación llega a todos los índices vivos, cada uno con su cursor",
+      "<code>pipeline/candidato.py</code>: el índice nuevo, al lado, al día y detrás de su propio alias",
+      "<code>pipeline/vivo.py</code>: la API cambia de índice sin reiniciar",
+      "<code>pipeline/sombra.py</code>: la comparación con preguntas reales, sin que nadie espere por ella",
+      "<code>pipeline/publicar.py</code>: cuatro requisitos, el cambio de alias, la prueba de humo, el regreso y el retiro; lo que la estación 12 va a vigilar en producción"
+    ],
+    "escala": [
+      {
+        "que": "El índice",
+        "ref": "≈ 7.5 M de chunks: de ≈ 11.5 a ≈ 23 GB de vectores",
+        "taller": "152 chunks: de 233 a 467 KB de vectores"
+      },
+      {
+        "que": "Construirlo",
+        "ref": "≈ 21 horas de GPU (supuesto: 30,000 tokens/s por L4); con 8 GPUs, ≈ 2.6 h",
+        "taller": "4.9 s en la CPU de tu Mac"
+      },
+      {
+        "que": "El alias",
+        "ref": "el del motor de búsqueda, que se mueve con una petición a su API",
+        "taller": "<code>indices/alias.json</code>, escrito de un jalón"
+      },
+      {
+        "que": "La sombra",
+        "ref": "una muestra del tráfico real durante uno o varios días",
+        "taller": "60 preguntas en menos de un minuto"
+      },
+      {
+        "que": "El cambio",
+        "ref": "réplica por réplica, con dos versiones conviviendo un rato",
+        "taller": "una sola API: 3.0 s de principio a fin, y ninguna de 42 preguntas falló"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Antes de construir nada, cuatro cuentas de servilleta: cuánto pesa tener dos índices, cuánto cuesta hacer uno nuevo, qué tanto prueba la sombra y cuánto dura el error si la cache no sabe de versiones.",
+    "cuentas": [
+      {
+        "id": "dos-indices",
+        "pregunta": "¿Cuánto pesa tener dos índices a la vez?",
+        "formula": "bytes = chunks × dimensiones × 4 (cada número ocupa 4 bytes, float32); mientras conviven, se suman los dos",
+        "ref": {
+          "cuenta": "7.5 M de chunks × 384 × 4, más 7.5 M × 768 × 4",
+          "valor": "≈ 11.5 GB + ≈ 23.0 GB = ≈ 34.6 GB, sin contar grafos ni el índice de texto"
+        },
+        "taller": {
+          "cuenta": "152 × 384 × 4, más 152 × 768 × 4",
+          "valor": "233 KB + 467 KB: aquí no se nota"
+        },
+        "decide": "El doble de dimensiones es el doble de memoria, para siempre, y durante el cambio pagas los dos. Se revisa que quepan <b>antes</b> de empezar: quedarse sin memoria a media construcción tira también al índice que sí servía.",
+        "conceptos": [
+          "reembeber",
+          "azul-verde",
+          "retencion"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nf = lambda n, d: n * d * 4\nprint(f'dojo: 152 chunks × 384 × 4 bytes = {f(152, 384) / 1e3:.0f} KB (vigente) · 152 × 768 × 4 = {f(152, 768) / 1e3:.0f} KB (candidato)')\na, b = f(7.5e6, 384) / 1e9, f(7.5e6, 768) / 1e9\nprint(f'C11:  7.5 M de chunks × 384 × 4 = {a:.1f} GB · × 768 × 4 = {b:.1f} GB · mientras conviven, {a + b:.1f} GB (sin contar grafos ni el índice de texto)')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 152 chunks × 384 × 4 bytes = 233 KB (vigente) · 152 × 768 × 4 = 467 KB (candidato)\nC11:  7.5 M de chunks × 384 × 4 = 11.5 GB · × 768 × 4 = 23.0 GB · mientras conviven, 34.6 GB (sin contar grafos ni el índice de texto)"
+        }
+      },
+      {
+        "id": "construir",
+        "pregunta": "¿Cuánto cuesta y cuánto tarda el índice nuevo?",
+        "formula": "segundos de GPU = chunks × tokens por chunk ÷ tokens por segundo; el reloj se divide entre el número de GPUs, el costo no",
+        "ref": {
+          "cuenta": "7.5 M × 300 tokens ÷ 30,000 tokens/s por L4 (supuesto); a 0.805 dólares la hora",
+          "valor": "≈ 75,000 s ≈ 21 horas de GPU ≈ 17 dólares; con 8 GPUs, ≈ 2.6 h de reloj, en las que llegan ≈ 109 avisos de permisos (supuesto: 1,000 al día)"
+        },
+        "taller": {
+          "cuenta": "152 chunks en la CPU de tu Mac",
+          "valor": "4.9 s, en los que llegan 2 avisos"
+        },
+        "decide": "Es barato: cambiar de modelo no es un proyecto, es una tarde. Lo caro sería equivocarse, así que el dinero va en probarlo. Y como tarda horas, seguro que algún permiso cambia a la mitad: por eso la foto y la cola.",
+        "conceptos": [
+          "reembeber",
+          "foto-y-cola"
+        ],
+        "comprueba": {
+          "code": "python -c \"\ns = 7.5e6 * 300 / 30_000\nprint(f'C11:  7.5 M de chunks × 300 tokens = 2.25 mil millones ÷ 30,000 tokens/s por GPU L4 (supuesto) = {s:,.0f} s = {s / 3600:.0f} horas de GPU; con 8 GPUs, {s / 3600 / 8:.1f} h de reloj')\nprint(f'C11:  {s / 3600:.1f} h × 0.805 USD la hora (g6.xlarge bajo demanda) = {s / 3600 * .805:.0f} USD')\nprint(f'C11:  con 1,000 avisos de permisos al día (supuesto), en esas {s / 3600 / 8:.1f} h llegan ≈ {1000 * s / 3600 / 8 / 24:.0f}')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "C11:  7.5 M de chunks × 300 tokens = 2.25 mil millones ÷ 30,000 tokens/s por GPU L4 (supuesto) = 75,000 s = 21 horas de GPU; con 8 GPUs, 2.6 h de reloj\nC11:  20.8 h × 0.805 USD la hora (g6.xlarge bajo demanda) = 17 USD\nC11:  con 1,000 avisos de permisos al día (supuesto), en esas 2.6 h llegan ≈ 109"
+        }
+      },
+      {
+        "id": "sombra",
+        "pregunta": "Cero fugas en la sombra, ¿qué tanto prueba?",
+        "formula": "si algo no pasó en n intentos, con 95 % de confianza su tasa real es a lo más ≈ 3 ÷ n (la regla del tres)",
+        "ref": {
+          "cuenta": "un día de sombra con todo el tráfico: 25,000 preguntas",
+          "valor": "a lo más ≈ 0.012 %"
+        },
+        "taller": {
+          "cuenta": "60 preguntas",
+          "valor": "a lo más ≈ 5 %"
+        },
+        "decide": "60 preguntas atrapan un índice roto, no una fuga rara. Que nadie vea lo que no debe no lo garantiza la sombra: lo garantiza el filtro de permisos, que se prueba persona por persona. En C11 se deja más tiempo, y la verde tiene que aguantar el mismo pico que la azul (≈ 2 preguntas por segundo).",
+        "conceptos": [
+          "sombra",
+          "solape"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nprint(f'dojo: 0 fugas en 60 preguntas → la tasa real puede ser hasta 3 ÷ 60 = {3 / 60:.0%} (regla del tres, 95 %)')\nprint(f'C11:  un día de sombra: 0 fugas en 25,000 → hasta 3 ÷ 25,000 = {3 / 25000:.3%}')\nprint(f'C11:  25,000 preguntas en 10 horas hábiles = {25000 / 36000:.1f} por segundo; × 3 en el pico ≈ {3 * 25000 / 36000:.0f}: la API verde atiende eso mismo')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 0 fugas en 60 preguntas → la tasa real puede ser hasta 3 ÷ 60 = 5% (regla del tres, 95 %)\nC11:  un día de sombra: 0 fugas en 25,000 → hasta 3 ÷ 25,000 = 0.012%\nC11:  25,000 preguntas en 10 horas hábiles = 0.7 por segundo; × 3 en el pico ≈ 2: la API verde atiende eso mismo"
+        }
+      },
+      {
+        "id": "cache",
+        "pregunta": "Si la cache no sabe de versiones, ¿cuánto dura el error?",
+        "formula": "preguntas afectadas ≈ preguntas por segundo × segundos que vive una entrada × fracción que acierta en la cache",
+        "ref": {
+          "cuenta": "2 por segundo × 300 s × 20 % (supuesto)",
+          "valor": "≈ 120 respuestas con pasajes del índice viejo, ya con el nuevo publicado"
+        },
+        "taller": {
+          "cuenta": "<code>ttl_s: 300</code>",
+          "valor": "hasta 5 minutos después del cambio"
+        },
+        "decide": "Con el índice en la llave de la cache, el número es cero y no hay que vaciar nada. Además protege el regreso: si vuelves al anterior, tampoco se cuelan los resultados del que acabas de quitar.",
+        "conceptos": [
+          "cache-version"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nprint('dojo: ttl_s = 300 s: sin el índice en la llave, una respuesta del índice de antes se puede servir hasta 5 min después del cambio')\nprint(f'C11:  2 preguntas por segundo × 300 s = {2 * 300} preguntas en esa ventana; con ≈ 20 % de aciertos (supuesto), ≈ {2 * 300 * .2:.0f} con los pasajes del índice viejo')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: ttl_s = 300 s: sin el índice en la llave, una respuesta del índice de antes se puede servir hasta 5 min después del cambio\nC11:  2 preguntas por segundo × 300 s = 600 preguntas en esa ventana; con ≈ 20 % de aciertos (supuesto), ≈ 120 con los pasajes del índice viejo"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "reembeber",
+      "termino": "Reindexar con otro modelo",
+      "en": "re-embedding, reindexing",
+      "def": "Volver a calcular el vector de cada pedazo del corpus con otro modelo de embeddings. Cada modelo acomoda los significados a su manera, así que los vectores de dos modelos no se pueden comparar entre sí.",
+      "analogia": "Como cambiar el sistema con el que una biblioteca acomoda sus libros: no puedes tener medio estante por tema y medio por autor. O reacomodas todo, o no encuentras nada.",
+      "importa": "Un modelo nuevo no se instala como una actualización: pide un índice completo nuevo (salvo familias entrenadas para compartir espacio, que no es el caso). En el dojo el vigente tiene 384 dimensiones (e5-small) y el nuevo 768 (e5-base). Con 152 chunks tarda 4.9 s; en C11, ≈ 21 horas de GPU (con un ritmo supuesto).",
+      "trampa": "Ir metiendo vectores del modelo nuevo en el índice viejo «poco a poco». Si las dimensiones no coinciden, truena; si coinciden, es peor: nada avisa y la búsqueda devuelve cosas sin sentido."
+    },
+    {
+      "id": "azul-verde",
+      "termino": "Azul y verde",
+      "en": "blue/green",
+      "def": "Tener dos versiones completas a la vez: la azul, que atiende a las personas, y la verde, que se prepara y se prueba aparte. Publicar es cambiar cuál de las dos contesta.",
+      "analogia": "Como abrir la sucursal nueva antes de cerrar la vieja: la armas, la surtes y la pruebas con calma, y un día cambias el letrero de la esquina. Si algo sale mal, regresas el letrero.",
+      "importa": "Aquí lo que cambia de color es el índice: la API de las personas es siempre la misma, y al publicar toma el nuevo. Nadie espera a que esté listo, y el viejo sigue entero por si hay que regresar. El costo es tener dos de todo por un rato: dos índices en disco y dos APIs en memoria.",
+      "trampa": "Borrar la azul en cuanto la verde empieza a contestar. Los problemas de un índice nuevo aparecen con las preguntas de verdad, a veces días después; sin la azul, regresar es volver a construir."
+    },
+    {
+      "id": "alias",
+      "termino": "Alias del índice",
+      "en": "index alias",
+      "def": "Un nombre fijo que apunta al índice de hoy. La API pide «c11» y el alias dice cuál es; cambiar de índice es cambiar a dónde apunta, sin tocar la API.",
+      "analogia": "Como el número de emergencias: siempre marcas el mismo, y quien contesta hoy puede no ser quien contestaba ayer.",
+      "importa": "En el dojo hay dos: <code>c11</code>, el de las personas, y <code>c11-candidato</code>, el que lee la API verde. Moverlo es <b>atómico</b> (<i>atomic</i>): quien lee en ese instante ve el valor viejo o el nuevo, nunca uno a medias, porque <code>alias.json</code> se escribe aparte y entra con <code>os.replace</code>. Elasticsearch, OpenSearch o Qdrant traen lo mismo en su API de alias.",
+      "trampa": "Hacerlo en dos pasos, borrar el alias y luego crearlo: entre uno y otro, cada pregunta truena. En los motores de búsqueda, quitarlo de un índice y ponerlo en otro va en <b>una</b> petición."
+    },
+    {
+      "id": "carril",
+      "termino": "Carril de permisos",
+      "en": "permission sync lane",
+      "def": "Un proceso aparte que solo aplica cambios de permisos: lee los avisos que mandan las fuentes (Drive, la wiki) y actualiza quién puede ver cada documento, sin reconstruir nada.",
+      "analogia": "Como el portero que recibe la lista de quién ya no entra: no remodela el edificio, solo actualiza la lista de la puerta, y lo hace en minutos.",
+      "importa": "En C11, un permiso revocado tiene que dejar de verse en 5 minutos o menos, y construir un índice tarda horas. Por eso los permisos van por su cuenta. Lo nuevo aquí: ahora hay más de un índice, y el aviso tiene que llegar a todos.",
+      "trampa": "Mandar los avisos solo al índice que hoy usan las personas. El nuevo nace con permisos de ayer, y el viejo, si regresas a él, también."
+    },
+    {
+      "id": "cursor",
+      "termino": "Cursor",
+      "en": "cursor, offset",
+      "def": "El número del último aviso de la cola que un índice ya revisó. Cada índice lleva el suyo.",
+      "analogia": "Como el separador de un libro: cada lector tiene el suyo, y al volver sigue desde ahí sin preguntarle a nadie.",
+      "importa": "Con un cursor por índice, cualquiera se pone al día solo: aplica lo que hay después de su número y avanza. Si el carril se cae una hora, al volver nadie perdió ningún aviso.",
+      "trampa": "Un solo cursor para todos los índices. En cuanto aparece uno nuevo, o le aplicas avisos de más o le faltan."
+    },
+    {
+      "id": "foto-y-cola",
+      "termino": "Foto y cola",
+      "en": "snapshot and replay",
+      "def": "Construir algo mientras los datos cambian: tomas una foto y anotas en qué punto de la cola de cambios la tomaste; construyes con ella y después aplicas todo lo que llegó desde ese punto.",
+      "analogia": "Como llegar tarde a una serie: ves el resumen hasta el capítulo 2 (la foto) y luego los capítulos del 3 en adelante (la cola). Si el resumen llegaba al 2 y empiezas en el 5, te perdiste dos.",
+      "importa": "En el dojo la foto del corpus llega al aviso 2 y la cola ya va en el 3 cuando empiezas; durante la construcción llegan el 4 y el 5. El índice nuevo tiene que aplicar los tres antes de que alguien lo use.",
+      "trampa": "Empezar a contar desde el último aviso de la cola en vez del de la foto. El aviso 3 se pierde para siempre y nada truena: solo hay alguien que ve un documento que ya no debería."
+    },
+    {
+      "id": "mas-nuevo",
+      "termino": "Gana el más nuevo",
+      "en": "last write wins",
+      "def": "La regla para avisos que llegan en desorden: si el que llega ocurrió antes que el que ya está aplicado, se ignora.",
+      "analogia": "Como dos recados sobre la misma junta: «es a las 4» (escrito a las 9) y «es a las 5» (escrito a las 10). No importa cuál encuentres primero, vale el que se escribió después.",
+      "importa": "Las redes reintentan y los avisos se cruzan. Comparar por la hora en que ocurrió el cambio, y no por el orden de llegada, evita que un permiso viejo le gane a una revocación.",
+      "trampa": "Olvidar la hora de lo que ya venía en la foto: si el índice nuevo no la guarda, un aviso viejo que llegue tarde parece el más nuevo y devuelve un acceso ya quitado. Y confiar en relojes distintos: si cada fuente pone su hora, un reloj adelantado gana siempre; cuando la fuente da un número de versión, es mejor usar ese."
+    },
+    {
+      "id": "mismo-modelo",
+      "termino": "El mismo modelo en la pregunta y en el índice",
+      "en": "query–index model match",
+      "def": "La pregunta se tiene que convertir en vector con el mismo modelo (y la misma revisión) que los documentos del índice que la va a contestar.",
+      "analogia": "Como medir la puerta en pulgadas y el mueble en centímetros: los dos números son correctos, y el mueble no pasa.",
+      "importa": "Al cambiar de índice hay que cambiar también con qué se embebe la pregunta, en el mismo instante. En el dojo el modelo sale del manifiesto del índice (<code>modelo_consulta: del-indice</code>): los dos viajan juntos y no se pueden separar.",
+      "trampa": "Dejar el modelo de la pregunta en una variable de configuración aparte. El día del cambio alguien mueve uno y olvida el otro."
+    },
+    {
+      "id": "en-caliente",
+      "termino": "Cambio en caliente",
+      "en": "hot swap",
+      "def": "Cambiar una pieza de un programa sin apagarlo: la nueva se carga aparte, se <b>calienta</b> con una petición de prueba (<i>warm-up</i>) y al final se cambia una sola referencia.",
+      "analogia": "Como el relevo en una carrera: el segundo corredor ya va a toda velocidad cuando recibe la estafeta; nadie se detiene en la pista.",
+      "importa": "Abrir un índice y cargar su modelo tarda (2,630 ms en el dojo; en C11, bastante más). Si la API lo hiciera con el viejo ya cerrado, todas las preguntas de ese rato fallarían. En el dojo, 42 preguntas pasaron durante el cambio y ninguna falló.",
+      "trampa": "Saltarse el calentamiento: la primera búsqueda es la más lenta, y un índice que abre puede fallar justo ahí. Si esa pregunta de prueba truena, no se cambia y el viejo sigue."
+    },
+    {
+      "id": "una-por-peticion",
+      "termino": "Un índice por petición",
+      "en": "request pinning",
+      "def": "Cada petición toma el índice una vez, al llegar, y usa ese mismo hasta el final, aunque a la mitad la API cambie a otro.",
+      "analogia": "Como pedir en un restaurante el día que cambian el menú: si ya ordenaste, te sirven lo del menú viejo completo, no la sopa de uno y el postre del otro.",
+      "importa": "Una respuesta toca el índice varias veces: busca, revisa permisos, arma las citas. Si a la mitad cambia, la cita [3] apunta a otro documento. Tomarlo una vez lo evita sin candados.",
+      "trampa": "Guardar el índice en una variable global y leerla en cada función. Funciona siempre, menos en el segundo del cambio."
+    },
+    {
+      "id": "sombra",
+      "termino": "Tráfico en sombra",
+      "en": "shadow traffic, mirroring",
+      "def": "Mandarle a la versión nueva una copia de las peticiones reales y comparar lo que contesta, sin enseñárselo a nadie.",
+      "analogia": "Como el piloto en entrenamiento que va en el asiento de atrás y dice qué haría: se compara con lo que hizo el capitán, pero no toca los controles.",
+      "importa": "El examen tiene 51 preguntas escritas con cuidado; la gente escribe «el cupón no jala». La sombra enseña qué pasa con las preguntas de verdad, y si la versión nueva aguanta. No dice cuál contestó mejor: dice dónde difieren.",
+      "trampa": "Que la sombra le cueste algo a la persona: esperar a la verde, o fallar si la verde falla. Y olvidar que las dos comparten la máquina: en el dojo la mediana pasó de 436 a 668 ms con la sombra prendida."
+    },
+    {
+      "id": "cola-con-tope",
+      "termino": "Cola con tope",
+      "en": "bounded queue",
+      "def": "Una fila de trabajo con un máximo de lugares. Cuando se llena, lo que llega se descarta (o se hace esperar) en vez de crecer sin fin.",
+      "analogia": "Como la sala de espera con 50 sillas: cuando se llenan, al siguiente se le dice que vuelva luego; no se sientan en las escaleras hasta tapar la salida.",
+      "importa": "Si la verde va lenta, las copias se acumulan. Con tope, se pierde una copia, que no le importa a nadie; sin tope, la memoria crece hasta tirar la API de las personas.",
+      "trampa": "Una cola sin límite «porque nunca se va a llenar». Se llena justo el día que algo va mal."
+    },
+    {
+      "id": "solape",
+      "termino": "Solape del top-8",
+      "en": "top-k overlap",
+      "def": "Qué parte de los 8 pasajes que devuelve un índice también la devuelve el otro. Con 6 en común, 75 %.",
+      "analogia": "Como comparar las listas de los diez mejores tacos de dos amigos: si comparten ocho, tienen gustos parecidos; si comparten uno, están hablando de ciudades distintas.",
+      "importa": "En el dojo coinciden en ≈ 84 %. Es una alarma, no una calificación: si casi no coinciden, algo está roto (otro corpus, otro modelo en la pregunta); si coinciden en todo, llegan los mismos pasajes, a lo más en otro orden.",
+      "trampa": "Leerlo como «entre más alto, mejor». El índice nuevo se hizo para que algo cambie; si mejoró o empeoró lo dice el examen."
+    },
+    {
+      "id": "gate",
+      "termino": "Gate de no inferioridad",
+      "en": "non-inferiority gate",
+      "def": "La regla de la estación 9: se comparan las dos versiones con las mismas preguntas, y el cambio pasa solo si, en conjunto, no es peor que la vigente por más de un margen que se decidió antes.",
+      "analogia": "Como el examen para renovar la licencia: no tienes que manejar mejor que hace cinco años, tienes que demostrar que no manejas peor.",
+      "importa": "Aquí el examen lo contesta la API verde, con el índice nuevo, y se compara con la base que contestó la azul. En el dojo: 38/51 → 37/51 correctas.",
+      "trampa": "Hacerle el examen a quien no es. Si las preguntas llegan a la azul, la «candidata» es la vigente comparada con ella misma, y siempre pasa. Por eso la corrida guarda qué índice contestó."
+    },
+    {
+      "id": "cache-version",
+      "termino": "La versión en la llave de la cache",
+      "en": "versioned cache key",
+      "def": "Poner en la llave con la que se guarda un resultado qué versión lo calculó. Al cambiar de versión, las entradas viejas dejan de encontrarse solas.",
+      "analogia": "Como guardar las sobras con la fecha en la tapa: no hace falta vaciar el refrigerador, simplemente no agarras la que dice martes.",
+      "importa": "La cache de la API guarda el top-8 de cada pregunta por 5 minutos. Sin el índice en la llave, después de publicar seguiría dando pasajes del índice viejo, y después de regresar, del nuevo.",
+      "trampa": "Vaciar la cache al publicar. Hay que acordarse, hay que hacerlo en todas las réplicas, y una petición que iba a la mitad puede volver a guardar un resultado viejo justo después de vaciarla."
+    },
+    {
+      "id": "humo",
+      "termino": "Prueba de humo",
+      "en": "smoke test",
+      "def": "Unas pocas preguntas con respuesta conocida, hechas justo después de publicar y por el mismo camino que usan las personas.",
+      "analogia": "Como prender el coche al salir del taller: no revisas el motor entero, pero si echa humo te das cuenta antes de llegar a la carretera.",
+      "importa": "El examen se hizo contra la verde. La prueba de humo revisa que la azul, la de verdad, ya contesta con el índice nuevo y encuentra lo que debe: 5 preguntas, en unos segundos.",
+      "trampa": "Conformarse con que <code>/health</code> diga ok. El proceso puede estar vivo y contestando con el índice de antes."
+    },
+    {
+      "id": "regreso",
+      "termino": "Regresar",
+      "en": "rollback",
+      "def": "Volver a la versión anterior cuando la nueva sale mal. Tiene que ser rápido, estar probado y no pedir permiso a nadie.",
+      "analogia": "Como la salida de emergencia: tiene que estar abierta, señalada, y alguien la tiene que haber usado en un simulacro.",
+      "importa": "Es mover el alias al anterior, que sigue abierto en la API: 0.93 s en el dojo. Y puede ser automático: si la prueba de humo falla, <code>publicar.py</code> regresa solo. Lo que casi todos olvidan: el índice viejo también necesita las revocaciones de estos días.",
+      "trampa": "Tener el regreso escrito y nunca haberlo corrido. Se descubre que falta el índice viejo, o que tiene permisos de la semana pasada, el día que más prisa hay."
+    },
+    {
+      "id": "retencion",
+      "termino": "Retener el índice anterior",
+      "en": "retention",
+      "def": "Guardar la versión anterior un tiempo definido después de publicar, y borrarla solo con un comando que revisa que ningún alias la use.",
+      "analogia": "Como guardar la caja de la tele el primer mes: estorba, pero si hay que devolverla, sin caja no te la aceptan.",
+      "importa": "En C11 son ≈ 11.5 GB más de vectores durante unos días: barato contra ≈ 21 horas de GPU para rehacerlo (y si el modelo viejo ya no está en ningún lado, ni eso). <code>retirar</code> se niega si el índice es el actual o el anterior de algún alias.",
+      "trampa": "Borrarlo a mano porque «el disco está lleno». Nadie nota nada hasta que hay que regresar."
+    }
+  ],
+  "mundo": {
+    "resumen": "El kit trae el marketplace ficticio del caso el <b>24 de noviembre a las 17:00</b>, con lo que dejaron las estaciones 2 a 9: el corpus de <b>152 chunks de 105 documentos</b>, <b>14 personas</b> con su llave, el golden set <b>golden-v2</b> y las calificaciones para el juez. Detrás del alias <code>c11</code> está el índice vigente, de multilingual-e5-small. Nuevo: la <b>cola de avisos de permisos</b>, el modelo <b>multilingual-e5-base</b> y una API que sabe cambiar de índice si le das con qué. Tú escribes los cinco archivos que hacen el cambio.",
+    "trae": [
+      {
+        "que": "mundo/procesos.py",
+        "detalle": "Arranca, para y revisa cinco procesos: la API <b>azul</b> (9932, la de las personas), la <b>verde</b> (9942, el mismo código con el índice candidato), el <b>carril</b> de permisos, el <b>LLM</b> (9931) y el <b>juez</b> (9933, solo para el examen). Es el papel que en C11 hace Kubernetes."
+      },
+      {
+        "que": "mundo/avisos.py y mundo/tarde.py",
+        "detalle": "Los cambios de permisos que mandan Drive, la wiki y las políticas. <code>tarde.py</code> corre tu <code>candidato.py</code> y manda dos avisos justo cuando el índice se está construyendo."
+      },
+      {
+        "que": "mundo/trafico.py",
+        "detalle": "La gente preguntando: 60 preguntas como las escribe la gente («el cupón no jala»), dos a la vez, cada una con la llave de su persona. Dice qué índice contestó cada una y si alguna falló."
+      },
+      {
+        "que": "Los modelos",
+        "detalle": "<code>mundo/modelos.py</code> baja cinco, cada uno con su revisión y su sha256 (≈ 4.2 GB). Si ya hiciste la estación 10, <code>DOJO_MODELOS=/ruta/a/su/modelo</code> toma de ahí cuatro y solo baja el nuevo (≈ 0.3 GB)."
+      },
+      {
+        "que": "La API",
+        "detalle": "<code>pipeline/api.py</code> es la de la estación 8 con cuatro cambios: cada petición toma el índice una vez, la llave de la cache puede llevar el índice, <code>/listo</code> dice con qué índice contesta de verdad, y hay un <code>POST /v1/recuperar</code> que devuelve los pasajes sin llamar al LLM."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 8 checks de la estación y las 6 fallas: el carril que olvida índices, la cache sin versión, la pregunta con otro modelo, el examen a la API equivocada, el índice anterior borrado y el carril parado."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/carril.py",
+        "hace": "Paso 1: aplica los avisos de permisos en cada índice inscrito, con un cursor por índice."
+      },
+      {
+        "archivo": "pipeline/candidato.py",
+        "hace": "Paso 2: construye el índice nuevo con otro modelo, le aplica lo que cambió mientras tanto y le pone su alias."
+      },
+      {
+        "archivo": "pipeline/vivo.py",
+        "hace": "Paso 3: mira el alias, abre y calienta el índice nuevo aparte, y cambia una referencia."
+      },
+      {
+        "archivo": "pipeline/sombra.py",
+        "hace": "Paso 4: copia cada pregunta a la verde por una cola con tope, compara y resume."
+      },
+      {
+        "archivo": "pipeline/publicar.py",
+        "hace": "Pasos 6 y 7: los cuatro requisitos, publicar con prueba de humo y regreso automático, volver y retirar."
+      }
+    ],
+    "requisitos": [
+      "Python 3.12 o más nuevo (se probó con 3.14.3) y ≈ 4.5 GB libres",
+      "llama.cpp 1.1.0 o más nuevo (<code>brew install llama.cpp</code>; se probó con 1.2.0)",
+      "16 GB de memoria alcanzan si el juez se arranca solo para el examen. Cierra lo que no uses: con la memoria llena, tu Mac usa el disco y todo se vuelve varias veces más lento",
+      "Internet para el <code>pip install</code> y los modelos, una vez; después, nada. Esta estación no usa Docker",
+      "Las estaciones 5, 8 y 9 ayudan, pero no hacen falta: el kit trae lo que dejaron"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Un motor de búsqueda (Elasticsearch, OpenSearch) con su API de alias",
+        "local": "una carpeta por índice y <code>indices/alias.json</code>, escrito con <code>os.replace</code>",
+        "diferencia": "La idea es la misma: quitar y poner el alias en una sola operación. En el motor, el cambio lo ven todas las réplicas a la vez porque el alias vive ahí; aquí cada API lo lee del archivo una vez por segundo."
+      },
+      {
+        "nube": "El carril escribe la ACL nueva en los documentos del motor, en los dos índices",
+        "local": "<code>acl_viva.json</code>, un archivo por índice que el buscador lee encima de la ACL original",
+        "diferencia": "En el motor es una actualización por consulta sobre todos los chunks del documento. Aquí los archivos del índice no se tocan, así que su manifiesto (con el sha256 de cada uno) sigue siendo válido."
+      },
+      {
+        "nube": "Kubernetes con varias réplicas de cada color y un balanceador",
+        "local": "<code>mundo/procesos.py</code> con un proceso de cada cosa",
+        "diferencia": "Con varias réplicas, durante unos segundos unas contestan con el índice viejo y otras con el nuevo. No es un error si cada respuesta usa un solo índice y dice cuál."
+      },
+      {
+        "nube": "La malla de servicios o el balanceador copia el tráfico (mirroring)",
+        "local": "una cola dentro de la API azul",
+        "diferencia": "La malla copia peticiones sin tocar tu código, pero no compara respuestas. Aquí la copia lleva también lo que contestó la azul, para compararlas en el momento."
+      },
+      {
+        "nube": "El compose de la estación 10, con el índice en un volumen",
+        "local": "procesos sueltos en tu Mac, sin Docker",
+        "diferencia": "Dos APIs, dos LLM y la máquina virtual de Docker no caben en 16 GB. Lo que cambia respecto a la 10: allá, cuando el índice cambiaba, <code>/listo</code> decía que no hasta reiniciar la API; con tu <code>vivo.py</code>, ya no hace falta."
+      }
+    ],
+    "arranque": "unzip rag-indice-nuevo.zip && cd rag-indice-nuevo\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/modelos.py\npython mundo/crear.py",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el mundo",
+      "objetivo": "Los cinco modelos con su sha256, el almacén del 24 a las 17:00 y el índice vigente detrás del alias <code>c11</code>.",
+      "conceptos": [
+        "azul-verde",
+        "alias"
+      ],
+      "explica": "<code>mundo/crear.py</code> deja la tarde del 24 de noviembre como la dejaron las estaciones anteriores: un corpus, un índice vigente y el alias <code>c11</code> que apunta a él. Fíjate en la línea de la cola: los avisos de permisos van en el <b>3</b>, pero el corpus se leyó cuando iban en el <b>2</b>. Ese hueco de uno es la trampa del paso 2. Todavía no hay ningún proceso arriba; los vas a ir prendiendo conforme escribas lo que necesitan.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\nllama-server --version",
+          "nota": "Desde aquí, cada terminal nueva necesita <code>source .venv/bin/activate</code>.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.2.0 (build 13368, commit 7b923e60a)"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "Una sola vez, con internet. Si un sha256 no coincide, el archivo no se guarda.",
+          "donde": "mac",
+          "salida": "✓ 5 modelos en modelo/ (4221 MB), cada archivo con el sha256 del catálogo"
+        },
+        {
+          "code": "python mundo/crear.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ 24 nov 17:00 (Ciudad de México): corpus-2026-11-22 con 152 chunks de 105 documentos · 14 personas · golden-v2 con 65 preguntas\n  el alias c11 apunta a indices/c11-e5-2026-11-22/ (e5-small, 384 dimensiones)\n  la cola de permisos va en el aviso 3; el corpus se leyó cuando iba en el 2\n  siguiente: python verificar.py mundo"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      los cinco modelos · llama-server 1.2.0 · c11 → c11-e5-2026-11-22  (0.4 s)\n1 de 1"
+        },
+        {
+          "code": "python verificar.py carril",
+          "nota": "Es lo esperado: tus cinco archivos todavía son el esqueleto.",
+          "donde": "mac",
+          "salida": "✗ carril     todavía es el esqueleto (paso 1: poner_al_dia)  (0.0 s)\n0 de 1\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde.",
+      "ojo": "Todo lo que arrancas con <code>mundo/procesos.py</code> sigue corriendo cuando cierras la terminal. Al terminar el día: <code>python mundo/procesos.py parar</code>."
+    },
+    {
+      "n": 1,
+      "id": "carril",
+      "titulo": "Los permisos, en todos los índices",
+      "objetivo": "<code>carril.py</code>: cada aviso de permisos llega a todos los índices que alguien podría usar, y cada uno lleva su cuenta.",
+      "conceptos": [
+        "carril",
+        "cursor",
+        "mas-nuevo"
+      ],
+      "explica": "Se empieza por aquí, antes de construir nada, porque el índice nuevo va a nacer en medio de cambios de permisos. Cada índice inscrito tiene un <code>acl_viva.json</code>: su <b>cursor</b> (el número del último aviso que revisó) y, de cada documento con avisos, su ACL (la lista de quién puede ver) y a qué hora cambió. <code>poner_al_dia</code> es el corazón y no toca archivos: recibe un estado y la cola, y devuelve el estado nuevo. Si un aviso ocurrió antes que lo que ya hay, lo salta: gana el más nuevo. <code>pasada()</code> lo hace para cada índice inscrito, y <code>seguir()</code> la repite cada 2 segundos y deja un latido, para saber que el proceso vive. Cuando el paso 2 inscriba un índice más, el carril lo va a encontrar solo.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/carril.py",
+          "code": "\"\"\"Paso 1: el carril de permisos con más de un índice vivo. Cuando una fuente avisa que alguien perdió (o ganó) acceso a\nun documento, la ACL nueva tiene que llegar a TODOS los índices que alguien podría usar: el vigente, el que se está\npreparando y el anterior, al que quizá regreses. Cada uno lleva su propia cuenta de hasta qué aviso va.\n\n    python pipeline/carril.py             # una pasada: aplica lo pendiente en cada índice inscrito\n    python pipeline/carril.py --seguir    # una pasada cada carril.cada_s, para siempre (así lo corre mundo/procesos.py)\n    python pipeline/carril.py --estado    # hasta qué aviso va cada índice\n\nContrato:\n- indices/<nombre>/acl_viva.json = {\"cursor\": n, \"docs\": {doc_id: {\"acl\", \"desde\"}}}: la ACL vigente de los documentos\n  que han tenido avisos, a qué hora cambió, y el n del último aviso que ya revisó. El Buscador la lee encima de la ACL\n  con la que se construyó. No entra en el manifiesto: los archivos del índice no se tocan.\n- poner_al_dia(estado, eventos) → (estado nuevo, aplicados). Recorre los eventos con n > estado[\"cursor\"], en orden de n.\n  Para cada uno: si el documento no está en docs, o su \"desde\" es anterior o igual a \"ocurrio\", guarda {\"acl\", \"desde\": ocurrio}\n  y lo cuenta como aplicado; si lo que hay es más nuevo, no lo toca (los avisos pueden llegar en desorden: gana el más\n  nuevo). Aplicado o no, el cursor avanza. No cambia el estado que recibe: devuelve otro.\n- inscribir(nombre, cursor) → los eventos aplicados. Crea acl_viva.json del índice ya puesto al día desde ese cursor, de\n  un solo jalón. El cursor es el del corpus con el que se construyó (corpus()[\"cola\"]), NO el último de la cola. Los\n  avisos hasta ese cursor ya vienen en el corpus y no cuentan como aplicados, pero sí van a docs: sin su hora, un aviso\n  viejo que llegue tarde le ganaría a lo que el corpus ya traía.\n- inscritos() → los nombres de los índices con acl_viva.json, en orden alfabético.\n- aplicar(nombre) → los eventos aplicados a ese índice. Si no había nada pendiente, no escribe; si\n  el índice ya no está (lo acaban de retirar), devuelve []. Cada uno queda en\n  indices/carril.jsonl: {\"indice\", \"n\", \"doc_id\", \"ocurrio\", \"aplicado\": reloj()}.\n- pasada() → {nombre: aplicados} de los que toca config carril.indices: \"todos\" = inscritos(); \"vigente\" = solo el del\n  alias de config servicio.alias.\n- atraso(nombre) → cuántos avisos de la cola le faltan (n > cursor). Un índice sin inscribir: ValueError.\n- seguir(cada_s): una pasada y un latido (indices/carril.json: {\"latido\": reloj(), \"pid\"}) cada cada_s segundos. Si una\n  pasada falla, lo dice y sigue con la próxima, pero sin latido: así se nota desde afuera.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nimport sys\nimport time\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _comun import INDICES, config, escribir_json, eventos, leer_json, reloj  # noqa: E402\nfrom alias import resolver  # noqa: E402\n\nVIVA = \"acl_viva.json\"\n\n\ndef poner_al_dia(estado: dict, evs: list[dict]) -> tuple[dict, list[dict]]:\n    docs, cursor, aplicados = dict(estado[\"docs\"]), estado[\"cursor\"], []\n    for e in sorted(evs, key=lambda e: e[\"n\"]):\n        if e[\"n\"] <= cursor:\n            continue\n        hay = docs.get(e[\"doc_id\"])\n        if hay is None or hay[\"desde\"] <= e[\"ocurrio\"]:\n            docs[e[\"doc_id\"]] = {\"acl\": e[\"acl\"], \"desde\": e[\"ocurrio\"]}\n            aplicados.append(e)\n        cursor = e[\"n\"]\n    return {\"cursor\": cursor, \"docs\": docs}, aplicados\n\n\ndef _anotar(nombre: str, aplicados: list[dict]) -> None:\n    if aplicados:\n        with open(INDICES / \"carril.jsonl\", \"a\") as f:\n            for e in aplicados:\n                f.write(json.dumps({\"indice\": nombre, \"n\": e[\"n\"], \"doc_id\": e[\"doc_id\"], \"ocurrio\": e[\"ocurrio\"],\n                                    \"aplicado\": reloj()}, ensure_ascii=False) + \"\\n\")\n\n\ndef inscribir(nombre: str, cursor: int) -> list[dict]:\n    evs = eventos()\n    foto, _ = poner_al_dia({\"cursor\": 0, \"docs\": {}}, [e for e in evs if e[\"n\"] <= cursor])\n    estado, aplicados = poner_al_dia({\"cursor\": cursor, \"docs\": foto[\"docs\"]}, evs)\n    escribir_json(INDICES / nombre / VIVA, estado)\n    _anotar(nombre, aplicados)\n    return aplicados\n\n\ndef inscritos() -> list[str]:\n    return sorted(p.parent.name for p in INDICES.glob(f\"*/{VIVA}\"))\n\n\ndef aplicar(nombre: str) -> list[dict]:\n    viejo = leer_json(INDICES / nombre / VIVA)\n    if viejo is None:\n        return []\n    estado, aplicados = poner_al_dia(viejo, eventos())\n    if estado != viejo and (INDICES / nombre).exists():\n        escribir_json(INDICES / nombre / VIVA, estado)\n        _anotar(nombre, aplicados)\n    return aplicados\n\n\ndef pasada() -> dict[str, list[dict]]:\n    c = config()\n    cuales = c[\"carril\"][\"indices\"]\n    if cuales not in (\"todos\", \"vigente\"):\n        raise ValueError(f\"carril.indices tiene que ser todos o vigente, no {cuales}\")\n    nombres = inscritos() if cuales == \"todos\" else [resolver(c[\"servicio\"][\"alias\"])]\n    return {n: aplicar(n) for n in nombres}\n\n\ndef atraso(nombre: str) -> int:\n    estado = leer_json(INDICES / nombre / VIVA)\n    if estado is None:\n        raise ValueError(f\"{nombre} no está inscrito en el carril (falta {VIVA})\")\n    return sum(e[\"n\"] > estado[\"cursor\"] for e in eventos())\n\n\ndef _decir(hechos: dict[str, list[dict]]) -> None:\n    for nombre, evs in hechos.items():\n        for e in evs:\n            print(f\"✓ aviso {e['n']} · {e['doc_id']} · {e['que']} → {nombre}\", flush=True)\n\n\ndef seguir(cada_s: float) -> None:\n    while True:\n        try:\n            _decir(pasada())\n            escribir_json(INDICES / \"carril.json\", {\"latido\": reloj(), \"pid\": os.getpid()})\n        except Exception as e:  # noqa: BLE001 — un aviso o un config.yaml a medio escribir no lo tiran\n            print(f\"✗ {type(e).__name__}: {e}\", flush=True)\n        time.sleep(cada_s)\n\n\nif __name__ == \"__main__\":\n    if \"--seguir\" in sys.argv:\n        seguir(config()[\"carril\"][\"cada_s\"])\n    if \"--estado\" not in sys.argv:\n        hechos = pasada()\n        _decir(hechos)\n        if not any(hechos.values()):\n            print(\"✓ nada pendiente en los índices que toca el carril\")\n    for n in inscritos():\n        x = leer_json(INDICES / n / VIVA)\n        print(f\"  {n}: va en el aviso {x['cursor']} · le faltan {atraso(n)} · {len(x['docs'])} documento(s) con avisos\")",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/carril.py --estado",
+          "nota": "Por ahora hay un índice, y va al día: ya revisó los tres avisos de la cola.",
+          "donde": "mac",
+          "salida": "  c11-e5-2026-11-22: va en el aviso 3 · le faltan 0 · 3 documento(s) con avisos"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar carril",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ carril arriba en 0 s · último latido hace 0 s"
+        },
+        {
+          "code": "python verificar.py carril",
+          "nota": "El check trabaja en una copia con tres índices y uno sin inscribir: los tres tienen que quedar en el último aviso.",
+          "donde": "mac",
+          "salida": "✓ carril     1 índice(s) al día  (0.1 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py carril</code> en verde: los avisos llegan a todos los inscritos, en desorden gana el más nuevo, una segunda pasada no vuelve a escribir, y el proceso está vivo.",
+      "ojo": "Cuando dos avisos del mismo documento llegan en desorden, el cursor avanza igual aunque uno se haya ignorado. Si solo avanzara con los aplicados, el carril volvería a revisar el mismo aviso para siempre.",
+      "en_pagina": {
+        "conceptos": [
+          "carril",
+          "cursor",
+          "mas-nuevo"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 2,
+      "id": "candidato",
+      "titulo": "El índice nuevo, al lado",
+      "objetivo": "<code>candidato.py</code>: construir con el modelo nuevo sin tocar el vigente, aplicar los avisos que llegaron mientras tanto y dejarlo detrás de <code>c11-candidato</code>.",
+      "conceptos": [
+        "reembeber",
+        "azul-verde",
+        "foto-y-cola",
+        "alias"
+      ],
+      "explica": "El orden importa. Primero se anota hasta qué aviso llega el corpus que vas a leer (<b>la foto</b>: aviso 2) y su versión. Después <code>construir()</code>, el de la estación 5, hace el índice completo en su propia carpeta. Si al terminar resulta que el corpus cambió a la mitad, la foto ya no corresponde: se borra y se dice. Luego <code>carril.inscribir(nombre, cola)</code> anota la hora de los cambios que la foto ya traía, aplica todo lo que vino después, y desde ese momento el carril lo mantiene. Al final se mueve el alias <b>del candidato</b>; el de las personas no se toca. <code>mundo/tarde.py</code> corre tu script y, en cuanto el índice dice «construyendo», manda los avisos 4 y 5.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/candidato.py",
+          "code": "\"\"\"Paso 2: el índice nuevo, al lado del vigente. Se construye con otro modelo de embeddings, se pone al día con los\npermisos que cambiaron desde que se leyó el corpus y se deja detrás de su propio alias. Las personas ni se enteran.\n\n    python pipeline/candidato.py                                  # con config candidato.modelo\n    python pipeline/candidato.py --modelo e5 --nombre c11-e5-X    # otro modelo o un nombre exacto (para rehacer uno)\n\nContrato:\n- preparar(clave=None, nombre=None, apuntar=True) → (nombre, aplicados). clave = config candidato.modelo si no se da.\n  1. Anota ANTES de construir hasta qué aviso llega el corpus que va a leer: corpus()[\"cola\"], y su versión.\n  2. construir.construir(clave, nombre) (estación 5): deja el índice completo en indices/<nombre>/, sin tocar los demás.\n  3. Si el manifiesto dice otra versión de corpus que la anotada, alguien lo cambió a media construcción: borra el\n     índice nuevo y RuntimeError (la foto y la cola no corresponden).\n  4. carril.inscribir(nombre, cola): los avisos posteriores a la foto se le aplican antes de que nadie lo use, y desde\n     ahí tu carril lo mantiene. aplicados = lo que devolvió inscribir.\n  5. Si apuntar, alias.apuntar(config candidato.alias, nombre). El alias de las personas (servicio.alias) no se toca.\n\"\"\"\nfrom __future__ import annotations\n\nimport shutil\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport alias  # noqa: E402\nimport carril  # noqa: E402\nimport construir  # noqa: E402\nfrom _comun import INDICES, config, corpus, leer_json  # noqa: E402\n\n\ndef preparar(clave: str | None = None, nombre: str | None = None, apuntar: bool = True) -> tuple[str, list[dict]]:\n    c = config()[\"candidato\"]\n    foto = corpus()\n    cola, version = foto[\"cola\"], foto[\"version\"]\n    nombre = construir.construir(clave or c[\"modelo\"], nombre)\n    if leer_json(INDICES / nombre / \"manifiesto.json\")[\"corpus\"] != version:\n        shutil.rmtree(INDICES / nombre)\n        raise RuntimeError(f\"el corpus cambió mientras se construía {nombre}: lo borré; vuelve a correrlo\")\n    aplicados = carril.inscribir(nombre, cola)\n    if apuntar:\n        alias.apuntar(c[\"alias\"], nombre)\n    return nombre, aplicados\n\n\nif __name__ == \"__main__\":\n    import argparse\n    import time\n\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--modelo\")\n    ap.add_argument(\"--nombre\", help=\"el nombre exacto del índice (para rehacer uno); no mueve ningún alias\")\n    a = ap.parse_args()\n    t = time.perf_counter()\n    nombre, aplicados = preparar(a.modelo, a.nombre, apuntar=a.nombre is None)\n    m = leer_json(INDICES / nombre / \"manifiesto.json\")\n    print(f\"✓ indices/{nombre}/ listo en {time.perf_counter() - t:.1f} s: {m['n']} chunks de {m['corpus']} · \"\n          f\"{m['dimension']} dimensiones ({m['modelo']['repo']} @ {m['modelo']['revision'][:12]})\")\n    print(f\"  la foto del corpus llegaba al aviso {corpus()['cola']}; le apliqué {len(aplicados)} que vinieron después: \"\n          + (\", \".join(f\"{e['n']} ({e['doc_id']})\" for e in aplicados) or \"ninguno\"))\n    for al, x in alias.leer().items():\n        print(f\"  {al} → {x['actual']}\")",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/tarde.py",
+          "nota": "4.9 s. Aplicó tres avisos y no dos: el 3 llegó antes de que empezaras, pero después de la foto.",
+          "donde": "mac",
+          "salida": "$ python pipeline/candidato.py\n  c11-e5-base-2026-11-22 está «construyendo»: ya leyó el corpus\n✉ aviso 4 de drive: la minuta del 30 de octubre: solo líderes y Jorge (Hugo ya no)\n✉ aviso 5 de drive: la minuta del 9 de octubre: toda la empresa\n✓ indices/c11-e5-base-2026-11-22/ listo en 4.9 s: 152 chunks de corpus-2026-11-22 · 768 dimensiones (intfloat/multilingual-e5-base @ d12875059715)\n  la foto del corpus llegaba al aviso 2; le apliqué 3 que vinieron después: 3 (wiki:3002), 4 (drive:d15), 5 (drive:d12)\n  c11 → c11-e5-2026-11-22\n  c11-candidato → c11-e5-base-2026-11-22"
+        },
+        {
+          "code": "python pipeline/carril.py --estado\ndu -sh indices/*/",
+          "nota": "Los dos índices van en el aviso 5. El nuevo pesa más: sus vectores tienen el doble de números.",
+          "donde": "mac",
+          "salida": "  c11-e5-2026-11-22: va en el aviso 5 · le faltan 0 · 5 documento(s) con avisos\n  c11-e5-base-2026-11-22: va en el aviso 5 · le faltan 0 · 5 documento(s) con avisos\n368K indices/c11-e5-2026-11-22/\n596K indices/c11-e5-base-2026-11-22/"
+        },
+        {
+          "code": "python verificar.py candidato",
+          "nota": "El check repite la historia con un constructor falso que mete un aviso a la mitad, y también uno al que le cambian el corpus.",
+          "donde": "mac",
+          "salida": "✓ candidato  c11-e5-base-2026-11-22: 152 chunks, 768 dimensiones (el de antes, 384) · en el aviso 5  (0.1 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py candidato</code> en verde: el índice nuevo tiene los avisos posteriores a la foto, no repite los que el corpus ya traía, está inscrito en el carril, y <code>c11</code> no se movió.",
+      "ojo": "Si cuentas desde el último aviso de la cola en vez del de la foto, todo parece funcionar: se construye, contesta y ningún error sale. Solo que Paula sigue viendo el «Aviso de privacidad interno», que le quitaron con el aviso 3. Los errores de permisos casi nunca truenan.",
+      "en_pagina": {
+        "conceptos": [
+          "reembeber",
+          "azul-verde",
+          "foto-y-cola",
+          "alias"
+        ],
+        "precalculos": [
+          "dos-indices",
+          "construir"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "vivo",
+      "titulo": "Cambiar sin reiniciar",
+      "objetivo": "<code>vivo.py</code>: cuando el alias se mueve, la API abre el índice nuevo aparte, lo calienta y cambia; mientras tanto, el de siempre sigue contestando.",
+      "conceptos": [
+        "en-caliente",
+        "una-por-peticion",
+        "mismo-modelo"
+      ],
+      "explica": "La API de la estación 8 abría el índice al arrancar y se quedaba con él. Ahora le pregunta a tu <code>Vivo</code>: <code>tomar()</code> da el índice abierto, sin esperar a nadie, y cada petición lo pide <b>una vez</b>. En un hilo aparte, <code>revisar()</code> mira el alias cada segundo. Si cambió, abre el índice nuevo con su propio modelo (el que dice su manifiesto), le hace una pregunta de prueba, y solo entonces cambia la referencia. El viejo no se cierra: queda como anterior, y si el alias regresa a él, el cambio tarda milisegundos. Si el nuevo no abre, se queda con el que servía y guarda el error; no lo reintenta en cada vuelta, solo si algo cambió. Las dos APIs usan el mismo código: la verde solo lee otro alias.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/vivo.py",
+          "code": "\"\"\"Paso 3: cambiar de índice sin reiniciar la API. Tu Vivo mira a dónde apunta el alias; si se movió, abre el índice nuevo\nmientras el de siempre sigue contestando, lo estrena con una pregunta y, ya caliente, cambia una referencia. Cada petición\ntoma su índice una vez, al llegar, y termina con él.\n\nContrato:\n- Vivo(alias, abrir=None): abrir(nombre) → un Recuperador (por omisión recuperar.abrir(nombre=nombre)). No abre nada todavía.\n- .tomar() → el Recuperador que contesta ahora, o None si todavía no hay. No espera a nadie: es leer una referencia.\n- .revisar() → \"igual\", \"cambio\" o \"error\". Una vuelta:\n  1. Lee el alias. Si apunta al que ya sirve, borra el error que hubiera y devuelve \"igual\".\n  2. Si apunta al anterior, que sigue abierto, lo intercambia sin abrir nada: \"cambio\" (así regresar tarda milisegundos).\n     Solo si su manifiesto no ha cambiado desde que lo abrió: si alguien rehízo ese índice, se abre otra vez (3).\n  3. Si apunta a otro, lo abre, lo calienta (.recuperar con config vivo.calentar, persona=None) y después cambia las\n     referencias: el nuevo sirve y el que servía queda como anterior, abierto. \"cambio\".\n  4. Si no se puede abrir o calentar, NO suelta el que sirve: guarda el error (\"ValueError: …\") y devuelve \"error\". El\n     mismo intento no se repite en cada vuelta: solo si cambia el alias, el manifiesto de ese índice o\n     config servicio.modelo_consulta.\n- .estado() → {\"alias\", \"alias_dice\" (a dónde apunta), \"sirviendo\", \"anterior\", \"error\", \"cambios\": [{\"de\", \"a\", \"ms\",\n  \"abierto\" (True si ya estaba abierto), \"cuando\": reloj()}]}. ms = lo que tardó en quedar sirviendo, desde que lo vio.\n- .seguir(cada_s): un hilo daemon que corre revisar() cada cada_s segundos y que ninguna excepción mata.\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nimport threading\nimport time\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _comun import INDICES, config, reloj  # noqa: E402\nfrom alias import resolver  # noqa: E402\n\n\nclass Vivo:\n    def __init__(self, alias: str, abrir=None):\n        self.alias = alias\n        self._abrir = abrir or self._abrir_de_verdad\n        self._sirve = self._anterior = None        # Recuperadores abiertos\n        self._error = self._fallido = None         # el último problema y con qué intento fue\n        self._abierto_con: dict[str, int | None] = {}   # nombre → la fecha del manifiesto con que se abrió\n        self._cambios: list[dict] = []\n        self._una = threading.Lock()               # una revisión a la vez\n\n    @staticmethod\n    def _abrir_de_verdad(nombre: str):\n        from recuperar import abrir\n\n        return abrir(nombre=nombre)\n\n    def tomar(self):\n        return self._sirve\n\n    @staticmethod\n    def _manifiesto(nombre: str) -> int | None:\n        man = INDICES / nombre / \"manifiesto.json\"\n        return man.stat().st_mtime_ns if man.exists() else None\n\n    def _intento(self, nombre: str) -> tuple:\n        return nombre, self._manifiesto(nombre), config()[\"servicio\"][\"modelo_consulta\"]\n\n    def revisar(self) -> str:\n        with self._una:\n            t0 = time.perf_counter()\n            nombre = resolver(self.alias)\n            if self._sirve is not None and nombre == self._sirve.buscador.nombre:\n                self._error = self._fallido = None\n                return \"igual\"\n            if nombre is None:\n                self._error = f\"el alias {self.alias} no apunta a ningún índice\"\n                return \"error\"\n            man = self._manifiesto(nombre)\n            abierto = self._anterior is not None and nombre == self._anterior.buscador.nombre and man == self._abierto_con.get(nombre)\n            if abierto:\n                nuevo = self._anterior\n            else:\n                intento = self._intento(nombre)\n                if intento == self._fallido:\n                    return \"error\"\n                try:\n                    nuevo = self._abrir(nombre)\n                    nuevo.recuperar(config()[\"vivo\"][\"calentar\"], None)\n                except Exception as e:  # noqa: BLE001 — lo que sea: el que sirve se queda\n                    self._error, self._fallido = f\"{type(e).__name__}: {e}\", intento\n                    return \"error\"\n                self._abierto_con[nombre] = man\n            viejo = self._sirve\n            self._sirve, self._anterior = nuevo, viejo      # el cambio: una referencia por otra\n            self._error = self._fallido = None\n            self._cambios.append({\"de\": viejo.buscador.nombre if viejo else None, \"a\": nombre, \"abierto\": abierto,\n                                  \"ms\": round((time.perf_counter() - t0) * 1000, 1), \"cuando\": reloj()})\n            return \"cambio\"\n\n    def estado(self) -> dict:\n        s, a = self._sirve, self._anterior\n        return {\"alias\": self.alias, \"alias_dice\": resolver(self.alias), \"sirviendo\": s.buscador.nombre if s else None,\n                \"anterior\": a.buscador.nombre if a else None, \"error\": self._error, \"cambios\": list(self._cambios)}\n\n    def seguir(self, cada_s: float) -> None:\n        def vueltas():\n            while True:\n                time.sleep(cada_s)\n                try:\n                    antes = self._error\n                    r = self.revisar()\n                    if r == \"cambio\":\n                        c = self._cambios[-1]\n                        print(f\"[vivo] {c['de']} → {c['a']} en {c['ms']:.0f} ms\", flush=True)\n                    elif r == \"error\" and self._error != antes:\n                        print(f\"[vivo] ✗ sigo con el de antes: {self._error}\", flush=True)\n                except Exception as e:  # noqa: BLE001 — el hilo no se muere\n                    print(f\"[vivo] ✗ {type(e).__name__}: {e}\", flush=True)\n\n        threading.Thread(target=vueltas, daemon=True, name=\"vivo\").start()",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/procesos.py arrancar llm azul verde",
+          "nota": "Dos APIs, dos índices, dos modelos de embeddings. Las personas solo conocen la azul.",
+          "donde": "mac",
+          "salida": "▶ llm    arriba en 1 s · http://127.0.0.1:9931\n▶ azul   arriba en 2 s · sirve c11-e5-2026-11-22\n▶ verde  arriba en 2 s · sirve c11-e5-base-2026-11-22"
+        },
+        {
+          "code": "curl -s 127.0.0.1:9932/listo | python -m json.tool\ncurl -s 127.0.0.1:9942/listo",
+          "nota": "<code>alias_dice</code> es a dónde apunta el alias; <code>sirviendo</code>, con qué contesta de verdad. Cuando no coinciden, el dato que importa es el segundo.",
+          "donde": "mac",
+          "salida": "{\n    \"status\": \"ok\",\n    \"api\": \"azul\",\n    \"al_dia\": true,\n    \"indice\": {\n        \"alias\": \"c11\",\n        \"alias_dice\": \"c11-e5-2026-11-22\",\n        \"sirviendo\": \"c11-e5-2026-11-22\",\n        \"anterior\": null,\n        \"error\": null,\n        \"cambios\": [\n            {\n                \"de\": null,\n                \"a\": \"c11-e5-2026-11-22\",\n                \"abierto\": false,\n                \"ms\": 1238.5,\n                \"cuando\": \"2026-12-25T06:04:09.250+00:00\"\n            }\n        ]\n    },\n    \"sombra\": null\n}\nla verde sirve c11-e5-base-2026-11-22"
+        },
+        {
+          "code": "python mundo/trafico.py",
+          "nota": "La medida de referencia, antes de prender la sombra: mediana de 436 ms.",
+          "donde": "mac",
+          "salida": "60 preguntas en 12 s · 60 contestadas · 0 con error\n    60 contestó c11-e5-2026-11-22 (de 00:04:11 a 00:04:23) · p50 436 ms, p95 761 ms"
+        },
+        {
+          "code": "python verificar.py vivo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ vivo       cambia sin soltar el que sirve · la azul sirve c11-e5-2026-11-22 · la cache separa por índice  (0.5 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py vivo</code> en verde: calienta antes de cambiar, no suelta el que sirve mientras abre otro ni cuando el nuevo falla, regresa al anterior sin volver a abrirlo, y la cache separa por índice.",
+      "ojo": "Que el índice nuevo no abra y la API siga con el viejo es lo correcto, y también es peligroso: nadie se queja. Por eso <code>estado()</code> guarda el error y <code>/listo</code> lo enseña; la estación 12 le pone una alerta. Lo que no conviene es contestar 503: Kubernetes dejaría de mandarle preguntas a una API que contesta bien, y si el índice nuevo no abre en ninguna réplica, se quedaría sin ninguna.",
+      "en_pagina": {
+        "conceptos": [
+          "en-caliente",
+          "una-por-peticion",
+          "mismo-modelo"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 4,
+      "id": "sombra",
+      "titulo": "Preguntas reales, en sombra",
+      "objetivo": "<code>sombra.py</code>: la verde recibe una copia de cada pregunta y se compara con la azul, sin que ninguna persona espere ni vea nada.",
+      "conceptos": [
+        "sombra",
+        "cola-con-tope",
+        "solape"
+      ],
+      "explica": "Después de recuperar los pasajes, la API azul llama a <code>ofrecer()</code>: mete en una <b>cola con tope</b> la pregunta, la llave de la persona y los pasajes que encontró, y sigue. Si la cola está llena, la copia se tira. Un hilo aparte saca de la cola, le pregunta a la verde con la <b>misma llave</b> (para que aplique los permisos de esa persona), compara los dos top-8 y revisa contra la ACL de hoy que no haya <b>fugas</b>: pasajes que esa persona no debería ver. Si la verde falla, se anota y ya. La llave nunca se escribe en el archivo. <code>resumen()</code> opina sobre las últimas 60: suficientes comparaciones, cero errores, cero fugas y un solape razonable. Antes de probar, pon <code>activa: true</code> en la sección <code>sombra</code> de <code>config.yaml</code>.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/sombra.py",
+          "code": "\"\"\"Paso 4: el tráfico en sombra (shadow). La API azul contesta a la persona y, aparte, le pasa una copia de la pregunta a la\nAPI verde. Lo que conteste la verde no lo ve nadie: solo se compara. La regla de oro: la sombra nunca hace esperar ni\nfalla a la persona.\n\n    python pipeline/sombra.py             # el resumen del par vigente → candidato y las preguntas que más cambiaron\n\nContrato:\n- comparar(azul, verde) → {\"solape\", \"primero\", \"entran\", \"salen\"}: dos listas de chunk_ids. solape = cuántos comparten ÷\n  el largo de la más larga (1.0 si las dos están vacías); primero = el primero es el mismo (True si las dos están\n  vacías); entran = los de verde que no están en azul, salen = al revés (en su orden).\n- preguntar_verde(pregunta, llave) → {\"indice\", \"top\", \"ms\"}: POST /v1/recuperar de la API verde con la llave de la misma\n  persona (así aplica sus permisos) y «Cache-Control: no-cache», con timeout de config sombra.timeout_s.\n- Sombra(preguntar=None, archivo=None, cola_max=None): por omisión preguntar_verde, sombra/comparaciones.jsonl y\n  config sombra.cola_max. Arranca un hilo daemon que saca de la cola, pregunta, compara y escribe una línea:\n  {\"cuando\", \"pregunta\", \"persona\", \"azul\": {\"indice\", \"top\"}, \"verde\": {\"indice\", \"top\", \"ms\"} o None, \"error\" (o None),\n  \"fugas\": [chunk_id que la persona no puede ver, según _comun.acl_de_hoy(); incluye un aviso tan nuevo que el\n  carril todavía no lo aplica]} más lo de comparar (si no hubo error). La\n  llave de la persona nunca se escribe.\n  - .ofrecer(pregunta, llave, persona, indice, top) → True si entró a la cola; False si estaba llena y se tiró. Nunca\n    espera y nunca lanza.\n  - .contadores() → {\"ofrecidas\", \"tiradas\", \"comparadas\", \"errores\"}.\n- ultimas(azul, verde, archivo=None) → las últimas config sombra.ventana líneas de ese par de índices. Las que fallaron no\n  dicen qué índice iba a contestar: cuentan si su azul es ese.\n- resumen(azul, verde, archivo=None) → sobre ultimas(): {\"n\" (comparadas), \"errores\", \"fugas\" (líneas con alguna),\n  \"solape\" (promedio), \"primero\" (fracción), \"p50_ms\" (de la verde), \"pasa\", \"motivos\"}. pasa = n ≥ sombra.minimo,\n  0 errores, 0 fugas y solape ≥ sombra.solape_min; motivos = lo que no se cumplió.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport queue\nimport statistics\nimport sys\nimport threading\nimport urllib.request\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _comun import RAIZ, acl_de_hoy, config, directorio, leer_jsonl, principals, puede_ver, reloj  # noqa: E402\nfrom alias import resolver  # noqa: E402\n\nARCHIVO = RAIZ / \"sombra\" / \"comparaciones.jsonl\"\n\n\ndef comparar(azul: list[str], verde: list[str]) -> dict:\n    mayor = max(len(azul), len(verde))\n    return {\"solape\": len(set(azul) & set(verde)) / mayor if mayor else 1.0, \"primero\": azul[:1] == verde[:1],\n            \"entran\": [c for c in verde if c not in azul], \"salen\": [c for c in azul if c not in verde]}\n\n\ndef preguntar_verde(pregunta: str, llave: str) -> dict:\n    a, s = config()[\"api\"], config()[\"sombra\"]\n    r = urllib.request.Request(f\"http://{a['host']}:{a['puerto_verde']}/v1/recuperar\", json.dumps({\"pregunta\": pregunta}).encode(),\n                               {\"Content-Type\": \"application/json\", \"Authorization\": f\"Bearer {llave}\", \"Cache-Control\": \"no-cache\"}, method=\"POST\")\n    with urllib.request.urlopen(r, timeout=s[\"timeout_s\"]) as resp:\n        d = json.loads(resp.read())\n    return {\"indice\": d[\"indice\"], \"top\": d[\"top\"], \"ms\": d[\"ms\"]}\n\n\nclass Sombra:\n    def __init__(self, preguntar=None, archivo: Path | None = None, cola_max: int | None = None):\n        self._preguntar = preguntar or preguntar_verde\n        self._archivo = Path(archivo or ARCHIVO)\n        self._cola: queue.Queue = queue.Queue(maxsize=cola_max or config()[\"sombra\"][\"cola_max\"])\n        self._c = {\"ofrecidas\": 0, \"tiradas\": 0, \"comparadas\": 0, \"errores\": 0}\n        self._lock = threading.Lock()\n        threading.Thread(target=self._trabajar, daemon=True, name=\"sombra\").start()\n\n    def _contar(self, que: str) -> None:\n        with self._lock:\n            self._c[que] += 1\n\n    def ofrecer(self, pregunta: str, llave: str, persona: str, indice: str, top: list[str]) -> bool:\n        self._contar(\"ofrecidas\")\n        try:\n            self._cola.put_nowait((pregunta, llave, persona, indice, list(top)))\n            return True\n        except queue.Full:                       # la verde va lenta: se pierde la copia, no el tiempo de la persona\n            self._contar(\"tiradas\")\n            return False\n\n    def _trabajar(self) -> None:\n        while True:\n            pregunta, llave, persona, indice, top = self._cola.get()\n            fila = {\"cuando\": reloj(), \"pregunta\": pregunta, \"persona\": persona, \"azul\": {\"indice\": indice, \"top\": top},\n                    \"verde\": None, \"error\": None, \"fugas\": []}\n            try:\n                v = self._preguntar(pregunta, llave)\n                acl, ps = acl_de_hoy(), principals(persona, directorio())\n                fila |= {\"verde\": v, \"fugas\": [c for c in v[\"top\"] if not puede_ver(acl.get(c), ps)], **comparar(top, v[\"top\"])}\n                self._contar(\"comparadas\")\n            except Exception as e:  # noqa: BLE001 — la verde puede estar caída, lenta o rota: se anota y se sigue\n                fila[\"error\"] = f\"{type(e).__name__}: {e}\"\n                self._contar(\"errores\")\n            try:\n                self._archivo.parent.mkdir(parents=True, exist_ok=True)\n                with open(self._archivo, \"a\") as f:\n                    f.write(json.dumps(fila, ensure_ascii=False) + \"\\n\")\n            except OSError as e:                  # sin disco no hay bitácora, pero el hilo sigue\n                print(f\"[sombra] ✗ {e}\", flush=True)\n\n    def contadores(self) -> dict:\n        with self._lock:\n            return dict(self._c)\n\n\ndef ultimas(azul: str, verde: str, archivo: Path | None = None) -> list[dict]:\n    filas = [f for f in leer_jsonl(archivo or ARCHIVO) if f[\"azul\"][\"indice\"] == azul and (f[\"error\"] or f[\"verde\"][\"indice\"] == verde)]\n    return filas[-config()[\"sombra\"][\"ventana\"]:]\n\n\ndef resumen(azul: str, verde: str, archivo: Path | None = None) -> dict:\n    s = config()[\"sombra\"]\n    filas = ultimas(azul, verde, archivo)\n    ok = [f for f in filas if not f[\"error\"]]\n    r = {\"n\": len(ok), \"errores\": len(filas) - len(ok), \"fugas\": sum(bool(f[\"fugas\"]) for f in ok),\n         \"solape\": sum(f[\"solape\"] for f in ok) / len(ok) if ok else 0.0,\n         \"primero\": sum(f[\"primero\"] for f in ok) / len(ok) if ok else 0.0,\n         \"p50_ms\": statistics.median(f[\"verde\"][\"ms\"] for f in ok) if ok else None}\n    m = []\n    if r[\"n\"] < s[\"minimo\"]:\n        m.append(f\"solo {r['n']} comparaciones (mínimo {s['minimo']})\")\n    if r[\"errores\"]:\n        m.append(f\"{r['errores']} preguntas que la verde no contestó\")\n    if r[\"fugas\"]:\n        m.append(f\"{r['fugas']} preguntas con un chunk que su persona no puede ver\")\n    if ok and r[\"solape\"] < s[\"solape_min\"]:\n        m.append(f\"coinciden en {r['solape']:.0%} del top (mínimo {s['solape_min']:.0%})\")\n    return r | {\"pasa\": not m, \"motivos\": m}\n\n\nif __name__ == \"__main__\":\n    c = config()\n    azul, verde = resolver(c[\"servicio\"][\"alias\"]), resolver(c[\"candidato\"][\"alias\"])\n    if len(sys.argv) == 3:                        # python pipeline/sombra.py <azul> <verde>: otro par\n        azul, verde = sys.argv[1:]\n    r = resumen(azul, verde)\n    print(f\"{azul} (azul) contra {verde} (verde): {r['n']} preguntas comparadas, {r['errores']} errores, {r['fugas']} con fuga\")\n    if r[\"n\"]:\n        print(f\"  coinciden en {r['solape']:.0%} del top-8 en promedio · el primero es el mismo en {r['primero']:.0%} · la verde tarda {r['p50_ms']:.0f} ms (p50)\")\n        vistas = {f[\"pregunta\"]: f for f in ultimas(azul, verde) if not f[\"error\"]}\n        for f in sorted(vistas.values(), key=lambda f: (f[\"solape\"], f[\"pregunta\"]))[:5]:\n            print(f\"  {f['solape']:.0%} «{f['pregunta']}» ({f['persona'].split('@')[0]})\")\n            print(f\"      primero: {(f['azul']['top'] or ['—'])[0]} → {(f['verde']['top'] or ['—'])[0]} · entran {', '.join(f['entran'][:3]) or '—'} · salen {', '.join(f['salen'][:3]) or '—'}\")\n    print(\"✓ la sombra no ve problema\" if r[\"pasa\"] else \"✗ \" + \" · \".join(r[\"motivos\"]))\n    sys.exit(0 if r[\"pasa\"] else 1)",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "# config.yaml → sombra → activa: true\npython mundo/procesos.py parar verde\npython mundo/procesos.py arrancar azul\npython mundo/trafico.py\npython pipeline/sombra.py",
+          "nota": "Primero lo que más importa: con la verde <b>apagada</b>, las 60 copias fallan y las 60 personas reciben su respuesta, con la misma mediana de antes (432 ms).",
+          "donde": "mac",
+          "salida": "■ verde parado\n■ azul parado\n▶ azul   arriba en 2 s · sirve c11-e5-2026-11-22\n60 preguntas en 12 s · 60 contestadas · 0 con error\n    60 contestó c11-e5-2026-11-22 (de 00:04:26 a 00:04:38) · p50 432 ms, p95 735 ms\nsombra: {'ofrecidas': 60, 'tiradas': 0, 'comparadas': 0, 'errores': 60}\nerror: URLError: <urlopen error [Errno 61] Connection refused>\nc11-e5-2026-11-22 (azul) contra c11-e5-base-2026-11-22 (verde): 0 preguntas comparadas, 60 errores, 0 con fuga\n✗ solo 0 comparaciones (mínimo 40) · 60 preguntas que la verde no contestó"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar verde\npython mundo/trafico.py",
+          "nota": "Con la verde arriba nadie falla, pero la mediana sube de 436 a 668 ms. La azul no espera a la verde: compiten por los mismos núcleos de tu Mac. En C11 la verde corre en otras máquinas.",
+          "donde": "mac",
+          "salida": "▶ verde  arriba en 2 s · sirve c11-e5-base-2026-11-22\n60 preguntas en 19 s · 60 contestadas · 0 con error\n    60 contestó c11-e5-2026-11-22 (de 00:04:41 a 00:04:59) · p50 668 ms, p95 1197 ms\nsombra: {'ofrecidas': 120, 'tiradas': 0, 'comparadas': 60, 'errores': 60}"
+        },
+        {
+          "code": "python pipeline/sombra.py",
+          "nota": "Coinciden en 84 % de los pasajes, y el primero es el mismo en 90 %. Lee las preguntas que más cambiaron: ahí decides si el cambio te gusta.",
+          "donde": "mac",
+          "salida": "c11-e5-2026-11-22 (azul) contra c11-e5-base-2026-11-22 (verde): 60 preguntas comparadas, 0 errores, 0 con fuga\n  coinciden en 84% del top-8 en promedio · el primero es el mismo en 90% · la verde tarda 438 ms (p50)\n  25% «dónde veo el horario de soporte por teléfono» (diego.luna)\n      primero: wiki:1001#001 → wiki:1001#001 · entran jira:SOP-1#000, wiki:1002#004, jira:SOP-17#000 · salen wiki:1010#001, wiki:1011#001, wiki:1016#001\n  50% «entregas atrasadas en Monterrey» (jorge.paz)\n      primero: drive:d11#000 → drive:d11#000 · entran drive:d20#004, drive:d20#006, drive:d20#005 · salen politicas:cancelaciones.md#000, wiki:1013#001, drive:d15#002\n  50% «qué penalización hay por entregar tarde» (jorge.paz)\n      primero: wiki:2010#001 → wiki:2010#001 · entran wiki:1003#000, drive:d20#005, wiki:1002#000 · salen drive:d21#002, drive:d21#001, wiki:1013#001\n  50% «qué reglas hay para copiar datos de compradores» (paula.vega)\n      primero: drive:d10#000 → drive:d10#000 · entran wiki:1002#000, jira:SOP-39#000, jira:SOP-7#000 · salen politicas:vendedores.md#000, politicas:garantias.md#000, wiki:1015#001\n  62% «a partir de cuánto es gratis el envío» (marco.diaz)\n      primero: politicas:envios.md#000 → politicas:envios.md#000 · entran politicas:vendedores.md#000, politicas:devoluciones.md#000, drive:d20#003 · salen wiki:1016#001, wiki:1009#000, jira:SOP-4#000\n✓ la sombra no ve problema"
+        },
+        {
+          "code": "python verificar.py sombra",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ sombra     no espera, no falla, no guarda llaves · 60 comparadas, coinciden en 84%, 0 fugas  (0.3 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py sombra</code> en verde: con la verde trabada, <code>ofrecer()</code> contesta de inmediato y tira lo que no cabe; un error se anota y el hilo sigue; la llave no aparece en el archivo; una fuga se marca; y el par vigente → candidato pasa.",
+      "ojo": "La sombra dice <b>dónde difieren</b>, no quién tiene razón. Un solape alto no aprueba el índice y uno medio no lo reprueba: de eso se encarga el examen. Y ojo con las sombras que escriben: aquí solo se lee; si la verde cobrara, mandara correos o guardara algo, la copia lo haría dos veces.",
+      "en_pagina": {
+        "conceptos": [
+          "sombra",
+          "cola-con-tope",
+          "solape"
+        ],
+        "precalculos": [
+          "sombra"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "gate",
+      "titulo": "El examen, a la candidata",
+      "objetivo": "Correr el gate de la estación 9 con el índice nuevo contra la base del vigente, y asegurarse de que lo contestó el índice nuevo.",
+      "conceptos": [
+        "gate"
+      ],
+      "explica": "La <b>base</b> la contesta la API azul, con el índice de hoy (<code>--api azul</code>). La <b>candidata</b> la contesta la verde (<code>evals.api: verde</code> en <code>config.yaml</code>). Todo lo demás es igual: las mismas 51 preguntas, el mismo LLM, el mismo prompt, el mismo juez; así, si algo cambia, fue el índice. La corrida anota en su manifiesto <b>qué índice contestó cada respuesta</b>, no cuál esperabas: es lo que el paso 6 va a revisar. El juez usa ≈ 3 GB de memoria: se prende para esto y se apaga.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python mundo/procesos.py arrancar juez\npython pipeline/juez.py calibrar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ juez   arriba en 3 s · http://127.0.0.1:9933\n✓ juez Qwen3-4B-Q4_K_M.gguf contra 68 calificaciones de personas: acuerdo 89.7% · kappa 0.75 (mínimo 0.6) · falso pase 15.8% de 19 reprobadas (máximo 20%) · falso rechazo 8.2% · 46 s"
+        },
+        {
+          "code": "python pipeline/correr.py base --api azul\npython pipeline/juez.py base\npython pipeline/gate.py promover base",
+          "nota": "La línea «contestó» dice qué índice respondió de verdad.",
+          "donde": "mac",
+          "salida": "  contra la API azul (http://127.0.0.1:9932); contestó c11-e5-2026-11-22\n✓ corridas/base/: 51 preguntas de golden-v2 (test) en 95 s · 14 «no sé» · 0 de la cache · 0 con error\n✓ corridas/base/juicio.jsonl: 38/51 correctas (37 por el juez, 14 por regla) · 3 s\n✓ corridas/VIGENTE → base"
+        },
+        {
+          "code": "python pipeline/gate.py examen e5-base",
+          "nota": "Pasa, y hay que leerlo bien: 38/51 → 37/51 correctas (pierde 1, gana 0) y recall 94.6 % → 94.6 %. Pasa por quedar <b>dentro del margen</b>, no por ser mejor: con este corpus, el índice nuevo no mejora nada.",
+          "donde": "mac",
+          "salida": "✓ comparable  contra base: mismo golden (golden-v2), split (test) y 51 preguntas\n✓ sin_cache   0 de 51 respuestas salieron de la cache de la API\n✓ juez        Qwen3-4B-Q4_K_M.gguf: kappa 0.75 (≥ 0.6), falso pase 16% (≤ 20%)\n✓ permisos    0 pregunta(s) con un chunk que su persona no puede ver (máximo 0)\n✓ recall      94.6% → 94.6% (mínimo 90%) · Δ +0.0%, cota +0.0% (≥ −10%)\n✓ exactitud   38/51 → 37/51 correctas · pierde 1, gana 0 · Δ -2.0%, cota -5.2% (≥ −10%), caída máxima 3%\n· primer token p50 1346 → 1326 ms, p95 3050 → 3590 ms (se muestra, no decide: la latencia se prueba con carga)\nCambiaron de veredicto:\n  G-005 correcta → incorrecta: «Hasta el día en que el pedido ya haya salido del almacén. [3]»\nPASA: e5-base contra base · 99 s"
+        },
+        {
+          "code": "python mundo/procesos.py parar juez",
+          "nota": "",
+          "donde": "mac",
+          "salida": "■ juez parado"
+        },
+        {
+          "code": "python verificar.py gate",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ gate       corridas/e5-base la contestó c11-e5-base-2026-11-22 y pasa contra base  (0.4 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py gate</code> en verde: el examen le pregunta a la verde, la verde contesta con el candidato, y esa corrida pasa contra la base vigente.",
+      "ojo": "¿Vale la pena publicar algo que, en el mejor de los casos, empata? Aquí, con 152 chunks y un reranker que reordena todo al final, no: pagarías el doble de memoria por lo mismo. Se publica para practicar el cambio. En C11, la decisión se toma con un golden set de ≈ 600 preguntas y por tipo de pregunta, y «empata y cuesta más» es una buena razón para quedarse con el de antes.",
+      "en_pagina": {
+        "conceptos": [
+          "gate"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 6,
+      "id": "publicar",
+      "titulo": "Publicar, con gente preguntando",
+      "objetivo": "<code>publicar.py</code>: cuatro requisitos, mover el alias, esperar a que la API conteste con el nuevo, probar, y regresar solo si algo sale mal.",
+      "conceptos": [
+        "alias",
+        "cache-version",
+        "humo",
+        "regreso"
+      ],
+      "explica": "<code>requisitos()</code> revisa cuatro cosas y las dice todas, no solo la primera que falla: el índice está sano, va al día con los permisos, la sombra no ve problema y <b>una corrida contestada por ese índice</b> pasó el gate contra la base vigente. Con las cuatro, <code>publicar()</code> mueve el alias. Eso no termina el trabajo: <code>servir()</code> le pregunta a <code>/listo</code> hasta que la API azul diga que ya contesta con el nuevo, y <code>humo()</code> hace 5 preguntas conocidas por el camino de las personas. Si la API nunca llega, la prueba sale mal o algo truena, el alias regresa solo, y el índice que falló <b>no</b> queda como «anterior»: si quedara, el próximo <code>volver</code> llevaría a las personas justo a él. Todo queda anotado en <code>publicaciones.jsonl</code>. En la cache no hay que tocar nada: su llave ya lleva el índice.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/publicar.py",
+          "code": "\"\"\"Pasos 6 y 7: publicar el índice nuevo, poder regresar y retirar el viejo. Publicar es una lista corta de requisitos, un\ncambio de alias y una prueba de humo; si la prueba falla, regresa solo.\n\n    python pipeline/publicar.py requisitos    # qué le falta al candidato (no cambia nada)\n    python pipeline/publicar.py publicar      # si cumple todo, mueve el alias, espera a la API y la prueba\n    python pipeline/publicar.py volver        # regresa al índice anterior\n    python pipeline/publicar.py retirar X     # borra un índice que ya nadie necesita\n\nContrato (vigente = el índice de config servicio.alias; candidato = el de config candidato.alias):\n- requisitos(candidato, corrida=None) → [{\"requisito\", \"pasa\", \"detalle\"}], en este orden y todos evaluados:\n    indice   construir.revisar no le encuentra problemas\n    carril   carril.atraso(candidato) es 0: tiene aplicado hasta el último aviso\n    sombra   sombra.resumen(vigente, candidato)[\"pasa\"]\n    gate     hay una corrida cuyo manifiesto dice \"indice\": [candidato] (solo él contestó) y cuyo gate.json pasa contra\n             la base vigente (corridas/VIGENTE). corrida = su nombre; si no se da, la más nueva que sea de ese índice.\n- servir(nombre, espera_s) → ms que tardó la API azul (GET /listo) en decir que sirve ese índice; TimeoutError si no llega.\n- humo(nombre) → (bien, total): config publicar.humo preguntas directas de dev del golden set, a POST /v1/recuperar de\n  la azul sin cache, con la llave de su persona. Una está bien si contestó ese índice y una de sus fuentes viene en el top.\n- publicar(candidato=None, corrida=None) → dict. Sin candidato, o si ya es el vigente, ValueError. Si un requisito no\n  pasa, ValueError con los que faltan, y nada cambió. Si pasan: alias.apuntar, servir (config publicar.espera_s) y humo.\n  Si servir no llega, humo da menos de humo_min o cualquiera de los dos truena, alias.deshacer (el alias queda como\n  estaba, y el que falló no queda de anterior), servir el de antes y RuntimeError. Todo queda en\n  indices/publicaciones.jsonl: {\"cuando\", \"accion\" (\"publicar\", \"volver\" o \"regreso_automatico\"), \"de\", \"a\", \"ms\", \"humo\"}.\n- volver() → dict: alias.volver, servir y anotar. No pide requisitos: es la salida de emergencia, y el índice anterior ya\n  estuvo sirviendo. Dos veces seguidas te deja donde empezaste. Pero lo primero es carril.aplicar(anterior): nunca se regresa a permisos viejos.\n- retirar(nombre): borra indices/<nombre>/. ValueError si es el \"actual\" o el \"anterior\" de algún alias. Primero saca la\n  carpeta de indices/ (un solo movimiento) y luego la borra: el carril nunca la ve a medias.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nimport shutil\nimport sys\nimport time\nimport urllib.error\nimport urllib.request\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport alias  # noqa: E402\nimport carril  # noqa: E402\nimport construir  # noqa: E402\nimport sombra  # noqa: E402\nfrom _comun import INDICES, RAIZ, TOKENS, config, golden, leer_json, reloj  # noqa: E402\n\nCORRIDAS = RAIZ / \"corridas\"\n\n\ndef _pedir(ruta: str, cuerpo: dict | None = None, llave: str | None = None, timeout: float = 30) -> dict:\n    a = config()[\"api\"]\n    h = {\"Content-Type\": \"application/json\", \"Cache-Control\": \"no-cache\"} | ({\"Authorization\": f\"Bearer {llave}\"} if llave else {})\n    r = urllib.request.Request(f\"http://{a['host']}:{a['puerto']}{ruta}\", json.dumps(cuerpo).encode() if cuerpo else None, h)\n    try:\n        with urllib.request.urlopen(r, timeout=timeout) as resp:\n            return json.loads(resp.read())\n    except urllib.error.HTTPError as e:                      # un 503 de /listo trae JSON; un 500, texto suelto\n        try:\n            return json.loads(e.read())\n        except ValueError:\n            return {\"error\": f\"HTTP {e.code}\"}\n\n\ndef _corrida_de(candidato: str) -> str | None:\n    de = [(m[\"fecha\"], p.parent.name) for p in CORRIDAS.glob(\"*/manifiesto.json\") if (m := leer_json(p)).get(\"indice\") == [candidato]]\n    return max(de)[1] if de else None\n\n\ndef _gate(candidato: str, corrida: str | None) -> tuple[bool, str]:\n    corrida = corrida or _corrida_de(candidato)\n    if not corrida:\n        return False, \"ninguna corrida del examen la contestó este índice\"\n    m, g = leer_json(CORRIDAS / corrida / \"manifiesto.json\", {}), leer_json(CORRIDAS / corrida / \"gate.json\")\n    if m.get(\"indice\") != [candidato]:\n        return False, f\"corridas/{corrida} la contestó {', '.join(m.get('indice') or ['nadie'])}, no {candidato}\"\n    base = (CORRIDAS / \"VIGENTE\").read_text().strip() if (CORRIDAS / \"VIGENTE\").exists() else None\n    if not g:\n        return False, f\"corridas/{corrida} todavía no pasa por el gate\"\n    if g[\"base\"] != base:\n        return False, f\"corridas/{corrida} se comparó con {g['base']} y la base vigente es {base}\"\n    return g[\"pasa\"], f\"corridas/{corrida} {'pasa' if g['pasa'] else 'NO pasa'} contra {base}\"\n\n\ndef requisitos(candidato: str, corrida: str | None = None) -> list[dict]:\n    vigente = alias.resolver(config()[\"servicio\"][\"alias\"])\n    p = construir.revisar(candidato)\n    out = [{\"requisito\": \"indice\", \"pasa\": not p, \"detalle\": p[0] if p else f\"{candidato} está sano\"}]\n    try:\n        n = carril.atraso(candidato)\n        out.append({\"requisito\": \"carril\", \"pasa\": n == 0, \"detalle\": f\"le falta(n) {n} aviso(s) de permisos\" if n else \"al día con los permisos\"})\n    except ValueError as e:\n        out.append({\"requisito\": \"carril\", \"pasa\": False, \"detalle\": str(e)})\n    s = sombra.resumen(vigente, candidato)\n    out.append({\"requisito\": \"sombra\", \"pasa\": s[\"pasa\"], \"detalle\": f\"{s['n']} comparadas, coinciden en {s['solape']:.0%}\" if s[\"pasa\"] else \" · \".join(s[\"motivos\"])})\n    ok, detalle = _gate(candidato, corrida)\n    return out + [{\"requisito\": \"gate\", \"pasa\": ok, \"detalle\": detalle}]\n\n\ndef servir(nombre: str, espera_s: float) -> float:\n    t0, e = time.perf_counter(), {}\n    while time.perf_counter() - t0 < espera_s:\n        try:\n            e = _pedir(\"/listo\", timeout=5).get(\"indice\", {})\n            if e.get(\"sirviendo\") == nombre:\n                return round((time.perf_counter() - t0) * 1000, 1)\n        except OSError as x:\n            e = {\"error\": str(x)}\n        time.sleep(0.05)\n    raise TimeoutError(f\"la API azul no sirvió {nombre} en {espera_s} s (sirve {e.get('sirviendo')}; {e.get('error') or 'sin error'})\")\n\n\ndef humo(nombre: str) -> tuple[int, int]:\n    llaves = {p: t for t, p in leer_json(TOKENS).items()}\n    qs = [x for x in golden()[1] if x[\"split\"] == \"dev\" and x[\"tipo\"] == \"directa\"][:config()[\"publicar\"][\"humo\"]]\n    bien = 0\n    for x in qs:\n        try:\n            r = _pedir(\"/v1/recuperar\", {\"pregunta\": x[\"pregunta\"]}, llaves[x[\"persona\"]])\n            bien += r.get(\"indice\") == nombre and bool({f[\"chunk_id\"] for f in x[\"fuentes\"]} & set(r[\"top\"]))\n        except (OSError, ValueError):                       # no contestó, o contestó algo que no es JSON\n            pass\n    return bien, len(qs)\n\n\ndef _anotar(accion: str, de: str, a: str, ms: float | None, h: tuple | None) -> dict:\n    fila = {\"cuando\": reloj(), \"accion\": accion, \"de\": de, \"a\": a, \"ms\": ms, \"humo\": list(h) if h else None}\n    with open(INDICES / \"publicaciones.jsonl\", \"a\") as f:\n        f.write(json.dumps(fila, ensure_ascii=False) + \"\\n\")\n    return fila\n\n\ndef publicar(candidato: str | None = None, corrida: str | None = None) -> dict:\n    c = config()\n    al, p = c[\"servicio\"][\"alias\"], c[\"publicar\"]\n    candidato = candidato or alias.resolver(c[\"candidato\"][\"alias\"])\n    if not candidato or candidato == alias.resolver(al):\n        raise ValueError(f\"no hay nada que publicar: {candidato or 'no hay candidato'}\" + (\" ya es el vigente\" if candidato else \"\"))\n    faltan = [x for x in requisitos(candidato, corrida) if not x[\"pasa\"]]\n    if faltan:\n        raise ValueError(\"no publico \" + candidato + \": \" + \"; \".join(f\"{x['requisito']}: {x['detalle']}\" for x in faltan))\n    previo = alias.leer()[al]\n    antes = previo[\"actual\"]\n    alias.apuntar(al, candidato)\n    h, motivo = None, None\n    try:\n        ms = servir(candidato, p[\"espera_s\"])\n        h = humo(candidato)\n        if h[0] >= p[\"humo_min\"]:\n            return _anotar(\"publicar\", antes, candidato, ms, h)\n        motivo = f\"la prueba de humo dio {h[0]} de {h[1]} (mínimo {p['humo_min']})\"\n    except Exception as e:  # noqa: BLE001 — el alias ya se movió: lo que sea que salga mal, se regresa\n        motivo = f\"{type(e).__name__}: {e}\"\n    alias.deshacer(al, previo)\n    try:\n        ms = servir(antes, p[\"espera_s\"])\n    except TimeoutError as e:\n        ms, motivo = None, f\"{motivo}; además, {e}\"\n    _anotar(\"regreso_automatico\", candidato, antes, ms, h)\n    raise RuntimeError(f\"{motivo}: regresé a {antes}\")\n\n\ndef volver() -> dict:\n    c = config()\n    al = c[\"servicio\"][\"alias\"]\n    x = alias.leer().get(al, {})\n    if x.get(\"anterior\") and not construir.revisar(x[\"anterior\"]):\n        carril.aplicar(x[\"anterior\"])\n    destino = alias.volver(al)\n    return _anotar(\"volver\", x[\"actual\"], destino, servir(destino, c[\"publicar\"][\"espera_s\"]), None)\n\n\ndef retirar(nombre: str) -> None:\n    for al, x in alias.leer().items():\n        for papel in (\"actual\", \"anterior\"):\n            if x.get(papel) == nombre:\n                raise ValueError(f\"{nombre} es el {papel} de {al}: no se borra\")\n    if not (INDICES / nombre / \"manifiesto.json\").exists():\n        raise ValueError(f\"no hay indices/{nombre}/\")\n    fuera = INDICES.parent / f\".retirado-{nombre}\"\n    os.replace(INDICES / nombre, fuera)\n    shutil.rmtree(fuera)\n\n\nif __name__ == \"__main__\":\n    accion = sys.argv[1] if len(sys.argv) > 1 else \"requisitos\"\n    try:\n        if accion == \"requisitos\":\n            nombre = alias.resolver(config()[\"candidato\"][\"alias\"])\n            if not nombre:\n                sys.exit(\"✗ no hay candidato: python pipeline/candidato.py\")\n            r = requisitos(nombre)\n            print(nombre + \"\\n\" + \"\\n\".join(f\"{'✓' if x['pasa'] else '✗'} {x['requisito']:<7} {x['detalle']}\" for x in r))\n            sys.exit(0 if all(x[\"pasa\"] for x in r) else 1)\n        if accion == \"publicar\":\n            f = publicar()\n            print(f\"✓ {f['de']} → {f['a']}\\n  la API azul contestó con él {f['ms'] / 1000:.1f} s después de mover el alias · humo {f['humo'][0]} de {f['humo'][1]}\")\n        elif accion == \"volver\":\n            f = volver()\n            print(f\"✓ de vuelta: {f['de']} → {f['a']}\\n  la API azul contestó con él {f['ms'] / 1000:.2f} s después de mover el alias\")\n        elif accion == \"retirar\":\n            retirar(sys.argv[2])\n            print(f\"✓ indices/{sys.argv[2]}/ borrado\")\n        else:\n            sys.exit(\"uso: python pipeline/publicar.py requisitos | publicar | volver | retirar <índice>\")\n    except (ValueError, RuntimeError, TimeoutError) as e:\n        sys.exit(f\"✗ {e}\")",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/publicar.py requisitos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "c11-e5-base-2026-11-22\n✓ indice  c11-e5-base-2026-11-22 está sano\n✓ carril  al día con los permisos\n✓ sombra  60 comparadas, coinciden en 84%\n✓ gate    corridas/e5-base pasa contra base"
+        },
+        {
+          "code": "python mundo/trafico.py --segundos 25 &\nsleep 8; python pipeline/publicar.py publicar",
+          "nota": "42 preguntas durante el cambio, 0 con error. Entre que se movió el alias y la API contestó con el nuevo pasaron 3.0 s: abrirlo y calentarlo fueron 2,630 ms, y en ese rato contestó el de antes.",
+          "donde": "mac",
+          "salida": "✓ c11-e5-2026-11-22 → c11-e5-base-2026-11-22\n  la API azul contestó con él 3.0 s después de mover el alias · humo 5 de 5\n42 preguntas en 26 s · 42 contestadas · 0 con error\n    20 contestó c11-e5-2026-11-22 (de 00:09:19 a 00:09:28) · p50 1071 ms, p95 1559 ms\n    22 contestó c11-e5-base-2026-11-22 (de 00:09:30 a 00:09:43) · p50 1336 ms, p95 1804 ms\n[vivo] c11-e5-2026-11-22 → c11-e5-base-2026-11-22 en 2630 ms"
+        },
+        {
+          "code": "python verificar.py publicar",
+          "nota": "El check prueba en una copia lo que no quieres probar en vivo: un examen de otro índice, un aviso sin aplicar, una prueba de humo que falla y una API que nunca llega.",
+          "donde": "mac",
+          "salida": "✓ publicar   sin un requisito no publica, con mal humo regresa sola · las personas usan c11-e5-base-2026-11-22  (1.1 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py publicar</code> en verde: sin un requisito no se mueve nada, con mal humo regresa solo, y las personas ya usan el índice nuevo.",
+      "ojo": "Mover el alias con <code>alias.py cambiar</code> también funciona, y se salta los cuatro requisitos y la prueba. El check lo nota: busca la publicación en <code>publicaciones.jsonl</code>.",
+      "en_pagina": {
+        "conceptos": [
+          "cache-version",
+          "humo"
+        ],
+        "precalculos": [
+          "cache"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "regreso",
+      "titulo": "Regresar, y retirar con cuidado",
+      "objetivo": "Volver al índice anterior con gente preguntando, comprobar que sigue al día con los permisos, publicar otra vez y borrar solo lo que nadie necesita.",
+      "conceptos": [
+        "regreso",
+        "retencion"
+      ],
+      "explica": "Un regreso que nunca se ha corrido es una suposición. <code>volver()</code> no pide requisitos (es la salida de emergencia, y ese índice ya estuvo sirviendo), pero hace algo antes de mover el alias: aplica al índice anterior los avisos que le falten. Después mandas un aviso nuevo y ves que llega a los dos, y haces un simulacro del regreso automático con una prueba de humo imposible de pasar. <code>retirar()</code> es la única forma de borrar un índice: se niega si es el actual o el anterior de algún alias. Aquí lo pruebas con uno que sí sobra, hecho para eso.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python mundo/trafico.py --segundos 15 &\nsleep 5; python pipeline/publicar.py volver",
+          "nota": "De vuelta en 0.93 s, sin perder ninguna de 32 preguntas. El cambio en sí es casi instantáneo, porque el índice seguía abierto; el resto es la espera a que la API vuelva a mirar el alias, una vez por segundo.",
+          "donde": "mac",
+          "salida": "✓ de vuelta: c11-e5-base-2026-11-22 → c11-e5-2026-11-22\n  la API azul contestó con él 0.93 s después de mover el alias\n32 preguntas en 16 s · 32 contestadas · 0 con error\n    13 contestó c11-e5-base-2026-11-22 (de 00:09:46 a 00:09:51) · p50 1034 ms, p95 1326 ms\n    19 contestó c11-e5-2026-11-22 (de 00:09:52 a 00:10:00) · p50 999 ms, p95 1406 ms\n[vivo] c11-e5-base-2026-11-22 → c11-e5-2026-11-22 en 0 ms"
+        },
+        {
+          "code": "python mundo/avisos.py\npython pipeline/carril.py --estado",
+          "nota": "El aviso 6 le quita a soporte la política de garantías. Llega a los dos índices, al que sirve y al que no.",
+          "donde": "mac",
+          "salida": "✉ aviso 6 de politicas: la política de garantías: solo operaciones, la están reescribiendo (soporte ya no)\n  c11-e5-2026-11-22: va en el aviso 6 · le faltan 0 · 6 documento(s) con avisos\n  c11-e5-base-2026-11-22: va en el aviso 6 · le faltan 0 · 6 documento(s) con avisos"
+        },
+        {
+          "code": "# config.yaml → publicar → humo_min: 6   (son 5 preguntas: es imposible que pase)\npython pipeline/publicar.py publicar\npython pipeline/alias.py listar\ntail -1 indices/publicaciones.jsonl",
+          "nota": "Un simulacro: ¿de verdad regresa solo? Sí, y <code>c11</code> queda exactamente como estaba, con el mismo anterior. Deja <code>humo_min: 4</code> otra vez.",
+          "donde": "mac",
+          "salida": "✗ la prueba de humo dio 5 de 5 (mínimo 6): regresé a c11-e5-2026-11-22\nc11 → c11-e5-2026-11-22   (anterior: c11-e5-base-2026-11-22 · 5 cambio(s))\nc11-candidato → c11-e5-base-2026-11-22   (anterior: None · 1 cambio(s))\n{\"cuando\": \"2026-12-25T06:10:08.103+00:00\", \"accion\": \"regreso_automatico\", \"de\": \"c11-e5-base-2026-11-22\", \"a\": \"c11-e5-2026-11-22\", \"ms\": 131.7, \"humo\": [5, 5]}"
+        },
+        {
+          "code": "python pipeline/publicar.py publicar",
+          "nota": "Ahora sí, otra vez con los cuatro requisitos: siguen cumpliéndose.",
+          "donde": "mac",
+          "salida": "✓ c11-e5-2026-11-22 → c11-e5-base-2026-11-22\n  la API azul contestó con él 0.7 s después de mover el alias · humo 5 de 5"
+        },
+        {
+          "code": "python pipeline/publicar.py retirar c11-e5-2026-11-22",
+          "nota": "Se niega: es el camino de regreso.",
+          "donde": "mac",
+          "salida": "✗ c11-e5-2026-11-22 es el anterior de c11: no se borra"
+        },
+        {
+          "code": "python pipeline/candidato.py --modelo e5 --nombre c11-e5-2026-11-20\npython pipeline/publicar.py retirar c11-e5-2026-11-20\nls indices",
+          "nota": "Uno que ningún alias usa, sí se borra.",
+          "donde": "mac",
+          "salida": "✓ indices/c11-e5-2026-11-20/ listo en 1.7 s: 152 chunks de corpus-2026-11-22 · 384 dimensiones (intfloat/multilingual-e5-small @ 614241f622f5)\n  la foto del corpus llegaba al aviso 2; le apliqué 4 que vinieron después: 3 (wiki:3002), 4 (drive:d15), 5 (drive:d12), 6 (politicas:garantias.md)\n  c11 → c11-e5-base-2026-11-22\n  c11-candidato → c11-e5-base-2026-11-22\n✓ indices/c11-e5-2026-11-20/ borrado\nalias.json\nc11-e5-2026-11-22\nc11-e5-base-2026-11-22\ncarril.json\ncarril.jsonl\npublicaciones.jsonl"
+        },
+        {
+          "code": "python verificar.py regreso",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ regreso    c11-e5-2026-11-22 sano, al día y con los permisos de hoy para 14 personas · el último regreso tardó 0.93 s  (1.1 s)\n1 de 1"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      los cinco modelos · llama-server 1.2.0 · c11 → c11-e5-base-2026-11-22  (0.4 s)\n✓ carril     2 índice(s) al día · en el vigente, el último aviso tardó 2.0 s  (0.1 s)\n✓ candidato  c11-e5-base-2026-11-22: 152 chunks, 768 dimensiones (el de antes, 384) · en el aviso 6  (0.0 s)\n✓ vivo       cambia sin soltar el que sirve · la azul sirve c11-e5-base-2026-11-22 · la cache separa por índice  (0.3 s)\n✓ sombra     no espera, no falla, no guarda llaves · 60 comparadas, coinciden en 81%, 0 fugas  (0.3 s)\n✓ gate       corridas/e5-base la contestó c11-e5-base-2026-11-22 y pasa contra base  (0.9 s)\n✓ publicar   sin un requisito no publica, con mal humo regresa sola · las personas usan c11-e5-base-2026-11-22  (0.9 s)\n✓ regreso    c11-e5-2026-11-22 sano, al día y con los permisos de hoy para 14 personas · el último regreso tardó 0.93 s  (1.1 s)\n8 de 8 · todo listo"
+        }
+      ],
+      "verifica": "<code>verificar.py regreso</code> en verde: el índice anterior existe, está sano, va al día, y con él ninguna de las 14 personas vería algo que ya no puede ver. Y al final, los 8 checks.",
+      "ojo": "¿Cuántos días se guarda el anterior? Se decide antes de publicar, no cuando el disco se llena. Suficientes para que las preguntas raras aparezcan (una semana trae el cierre de mes, las devoluciones y al que solo pregunta los lunes), y mientras exista, el carril le sigue escribiendo.",
+      "en_pagina": {
+        "conceptos": [
+          "regreso",
+          "retencion"
+        ],
+        "precalculos": []
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python mundo/reiniciar.py</code>: para los procesos, guarda tus cinco archivos en <code>.respaldo/</code>, pone el esqueleto y vuelve a crear el mundo (los modelos se quedan).",
+      "Sin GUION.md: solo los contratos de arriba de cada archivo y estos objetivos.",
+      "Claude corre <code>verificar.py</code> y te dice qué falla; no te da código."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "Los cinco modelos, el almacén y el índice vigente detrás de c11.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Cada aviso de permisos llega a todos los índices vivos, aunque lleguen en desorden o el proceso se haya caído un rato.",
+        "check": "carril",
+        "pista": "¿Qué tiene que recordar cada índice para saber qué le falta?"
+      },
+      {
+        "n": 3,
+        "objetivo": "Un índice con el modelo nuevo, al lado del vigente, con los avisos que llegaron mientras se construía.",
+        "check": "candidato",
+        "pista": "¿Hasta qué aviso llegaba el corpus que leíste?"
+      },
+      {
+        "n": 4,
+        "objetivo": "La API cambia de índice cuando se mueve el alias, sin reiniciar y sin soltar el que sirve si el nuevo falla.",
+        "check": "vivo",
+        "pista": "¿Qué es lo último que haces, abrir o cambiar la referencia?"
+      },
+      {
+        "n": 5,
+        "objetivo": "La API verde recibe una copia de las preguntas, y las personas no lo notan ni cuando está caída.",
+        "check": "sombra",
+        "pista": "¿Qué haces con la pregunta 51 si la fila es de 50?"
+      },
+      {
+        "n": 6,
+        "objetivo": "El examen de la estación 9 lo contesta el índice nuevo y pasa contra la base del vigente.",
+        "check": "gate"
+      },
+      {
+        "n": 7,
+        "objetivo": "Publicar solo con los cuatro requisitos, con prueba de humo y regreso automático.",
+        "check": "publicar",
+        "pista": "¿Cómo sabes que las personas ya usan el índice nuevo, y no solo que el alias se movió?"
+      },
+      {
+        "n": 8,
+        "objetivo": "Un regreso probado, a un índice sano y con los permisos de hoy.",
+        "check": "regreso"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "carril-solo-vigente",
+      "titulo": "Las revocaciones llegan al índice de hoy y a ninguno más",
+      "tipo": "config",
+      "historia": "Ya publicado el índice nuevo, alguien le quitó trabajo al carril: «¿para qué escribir en índices que nadie usa?». Desde entonces, Drive le quitó una minuta a alguien.",
+      "sintoma": "Las personas no notan nada: el índice vigente está al día. <code>verificar.py carril regreso</code> falla.",
+      "hipotesis": [
+        "El carril está parado.",
+        "El carril solo escribe en el vigente.",
+        "El índice anterior no está inscrito."
+      ],
+      "confirma": {
+        "code": "python pipeline/carril.py --estado",
+        "nota": "El proceso trabaja, porque el vigente recibió el aviso. Al anterior le falta: quien mueva el alias a mano hacia él regresa un acceso que ya se quitó.",
+        "donde": "mac",
+        "salida": "  c11-e5-2026-11-22: va en el aviso 6 · le faltan 1 · 6 documento(s) con avisos\n  c11-e5-base-2026-11-22: va en el aviso 7 · le faltan 0 · 7 documento(s) con avisos"
+      },
+      "arreglo": "<code>carril.indices: todos</code> en <code>config.yaml</code>. No hay que reiniciar: el carril lee la configuración en cada pasada, y el índice atrasado se pone al día desde su propio cursor.",
+      "concepto": "carril",
+      "check": "carril"
+    },
+    {
+      "id": "cache-sin-indice",
+      "titulo": "Cambió el índice y algunas respuestas siguen siendo del de antes",
+      "tipo": "config",
+      "historia": "Para que la cache acierte más seguido, alguien le quitó un campo a su llave: «la pregunta y la persona bastan».",
+      "sintoma": "Después de cambiar de índice, la misma pregunta da los mismos pasajes que antes, y la respuesta dice que son del índice nuevo. <code>verificar.py vivo</code> falla.",
+      "hipotesis": [
+        "La API no cambió de índice.",
+        "La cache devuelve lo que calculó el otro índice.",
+        "Los dos índices contestan igual."
+      ],
+      "confirma": {
+        "code": "# la misma pregunta, antes y después de mover el alias",
+        "nota": "El índice cambió y la respuesta salió de la cache, con el mismo primer pasaje. La etiqueta dice un índice y los pasajes son del otro.",
+        "donde": "mac",
+        "salida": "  índice c11-e5-base-2026-11-22 · de la cache: False · primero: politicas:regalos.md#000\nalias.volver\n  índice c11-e5-2026-11-22 · de la cache: True · primero: politicas:regalos.md#000\nalias.volver"
+      },
+      "arreglo": "<code>api.cache.clave: [pregunta, persona, indice]</code>. Con el índice en la llave, lo que calculó el otro deja de encontrarse: no hay que vaciar nada, ni al publicar ni al regresar.",
+      "concepto": "cache-version",
+      "check": "vivo"
+    },
+    {
+      "id": "consulta-fija",
+      "titulo": "El alias dice un índice y la API contesta con otro",
+      "tipo": "config",
+      "historia": "Anoche regresaron un rato al índice de antes, reiniciaron la API azul y alguien fijó en config.yaml el modelo con que se embebe la pregunta. Hoy volvieron a mover el alias al índice nuevo. Nadie se quejó.",
+      "sintoma": "Todas las preguntas se contestan. <code>/listo</code> dice que está lista, pero no al día: <code>alias_dice</code> y <code>sirviendo</code> no coinciden. <code>verificar.py vivo publicar</code> falla.",
+      "hipotesis": [
+        "El alias no se movió.",
+        "La API no se ha dado cuenta del cambio.",
+        "La API intentó abrir el índice nuevo y no pudo."
+      ],
+      "confirma": {
+        "code": "curl -s 127.0.0.1:9932/listo   # alias_dice, sirviendo y error",
+        "nota": "El error lo explica: la pregunta se iba a embeber con un modelo y el índice es de otro. Tu <code>Vivo</code> hizo bien en no soltar el que servía.",
+        "donde": "mac",
+        "salida": "alias_dice: c11-e5-base-2026-11-22\nsirviendo: c11-e5-2026-11-22\nerror: ModeloDistinto: c11-e5-base-2026-11-22 se hizo con e5-base @ d12875059715 y la consulta se embebería con e5 @ 614241f622f5: sus vectores no se comparan\n▶ azul   sirve c11-e5-2026-11-22 · ✗ ModeloDistinto: c11-e5-base-2026-11-22 se hizo con e5-base @ d12875059715 y la consulta se embebería con e5 @ 614241f622f5: sus vectores no se comparan"
+      },
+      "arreglo": "<code>servicio.modelo_consulta: del-indice</code>. Tu <code>Vivo</code> ve que la configuración cambió, lo intenta otra vez y cambia sin reiniciar.",
+      "concepto": "mismo-modelo",
+      "check": "vivo"
+    },
+    {
+      "id": "gate-contra-azul",
+      "titulo": "El próximo candidato va a pasar el examen sin presentarlo",
+      "tipo": "config",
+      "historia": "Después de publicar, alguien quiso sacar la nueva base del examen con la API de las personas, cambió una línea de config.yaml y la dejó así.",
+      "sintoma": "Hoy no se nota nada: los dos alias apuntan al mismo índice. <code>verificar.py gate</code> falla.",
+      "hipotesis": [
+        "La API verde está caída.",
+        "El examen le pregunta a la API equivocada.",
+        "La corrida vieja ya no es válida."
+      ],
+      "confirma": {
+        "code": "python verificar.py gate",
+        "nota": "El examen le preguntaría a la API de las personas: con el siguiente candidato, compararía el índice vigente contra sí mismo.",
+        "donde": "mac",
+        "salida": "✗ gate       el examen le pregunta a la API azul (config evals.api), que contesta con c11-e5-base-2026-11-22: la candidata es la verde  (0.4 s)\n0 de 1\n[código 1]"
+      },
+      "arreglo": "<code>evals.api: verde</code>. Para sacar una base está <code>correr.py --api azul</code>: lo que es de una sola vez va en el comando, no en la configuración.",
+      "concepto": "gate",
+      "check": "gate"
+    },
+    {
+      "id": "anterior-borrado",
+      "titulo": "Alguien liberó disco y se llevó el camino de regreso",
+      "tipo": "infra",
+      "historia": "El disco iba al 96 %. Alguien borró la carpeta del índice que «ya nadie usaba».",
+      "sintoma": "Las personas no notan nada. <code>verificar.py regreso</code> falla.",
+      "hipotesis": [
+        "El índice anterior está dañado.",
+        "Falta la carpeta del índice anterior.",
+        "El alias apunta mal."
+      ],
+      "confirma": {
+        "code": "ls indices\npython pipeline/publicar.py volver",
+        "nota": "Falta la carpeta, y <code>volver</code> se niega: no hay a dónde regresar.",
+        "donde": "mac",
+        "salida": "alias.json\nc11-e5-base-2026-11-22\ncarril.json\ncarril.jsonl\npublicaciones.jsonl\n✗ no muevo c11 a c11-e5-2026-11-22: indices/c11-e5-2026-11-22/ no tiene manifiesto.json\n[código 1]"
+      },
+      "arreglo": "Rehacerlo con su modelo y su nombre: <code>python pipeline/candidato.py --modelo e5 --nombre c11-e5-2026-11-22</code> (0.7 s aquí; ≈ 21 horas de GPU en C11). Queda inscrito en el carril y con los permisos de hoy. Para borrar índices está <code>publicar.py retirar</code>, que revisa antes.",
+      "concepto": "retencion",
+      "check": "regreso"
+    },
+    {
+      "id": "carril-parado",
+      "titulo": "Se quitó un permiso y nadie se enteró",
+      "tipo": "infra",
+      "historia": "Reiniciaron la Mac de los servicios y levantaron las APIs y el LLM. Las preguntas se contestan bien. Hace un momento, Drive le quitó una minuta a alguien.",
+      "sintoma": "Todo contesta y nada truena. <code>verificar.py carril</code> falla.",
+      "hipotesis": [
+        "El aviso no llegó a la cola.",
+        "El carril no está corriendo.",
+        "El carril ignora un índice."
+      ],
+      "confirma": {
+        "code": "python mundo/procesos.py estado\npython pipeline/carril.py --estado",
+        "nota": "El carril está parado y a <b>los dos</b> índices les falta el mismo aviso. Si solo le faltara a uno, la causa sería otra.",
+        "donde": "mac",
+        "salida": "▶ llm    http://127.0.0.1:9931\n■ juez   parado\n▶ azul   sirve c11-e5-base-2026-11-22\n▶ verde  sirve c11-e5-base-2026-11-22\n■ carril parado\n  c11-e5-2026-11-22: va en el aviso 7 · le faltan 1 · 7 documento(s) con avisos\n  c11-e5-base-2026-11-22: va en el aviso 7 · le faltan 1 · 7 documento(s) con avisos"
+      },
+      "arreglo": "<code>python mundo/procesos.py arrancar carril</code>. Se pone al día solo, desde el cursor de cada índice. En producción se vigila la edad del aviso más viejo sin aplicar, no se espera a que alguien se queje.",
+      "concepto": "cursor",
+      "check": "carril"
+    }
+  ],
+  "listo": [
+    "Una revocación llega en segundos a todos los índices vivos: el que sirve, el que se prepara y el anterior.",
+    "El índice nuevo tiene los permisos que cambiaron mientras se construía, contados desde la foto del corpus.",
+    "La API cambia de índice sin reiniciar y sin fallar una pregunta; si el nuevo no abre, sigue con el de antes y lo dice.",
+    "La sombra compara con preguntas reales, y ninguna persona espera por ella ni se entera si la verde se cae.",
+    "El examen lo contestó el índice nuevo, no el vigente, y no es peor que la base.",
+    "Publicar exige cuatro requisitos y hace una prueba de humo; regresar está probado, y el índice anterior no se borra a mano."
+  ],
+  "repaso": {
+    "memo": "<b>Lo nuevo se construye al lado, se prueba con preguntas reales, entra moviendo un alias y se queda el camino de regreso. Y los permisos llegan a todos los índices, no solo al de hoy.</b> En el dojo: construir, 4.9 s; coinciden en 84 % del top-8; el examen, 38/51 → 37/51 (una menos, dentro del margen: pasa, pero no mejora); publicar, 3.0 s y 0 de 42 preguntas con error; regresar, 0.93 s.",
+    "trampa": "Creer que el cambio termina cuando se mueve el alias. Falta comprobar que la API de verdad contesta con el índice nuevo, que la cache no sirve lo del viejo, que la pregunta se embebe con el modelo correcto y que el índice anterior sigue recibiendo revocaciones. Ninguna de las cuatro truena: todas contestan algo que parece normal. Se atrapan mirando qué índice contestó cada respuesta, con la versión en la llave de la cache, con el modelo dentro del índice y con un carril que escribe en todos.",
+    "entrevista": [
+      {
+        "q": "¿Cómo cambias el modelo de embeddings de un RAG en producción sin cortar el servicio?",
+        "a": "Nunca mezclo vectores de dos modelos: construyo un índice completo al lado del vigente, detrás de otro alias. Mientras se construye, las revocaciones de permisos van a los dos índices. Lo comparo en sombra con preguntas reales, lo paso por el gate contra la base vigente y, si no es peor, muevo el alias en una sola operación junto con el modelo que embebe la pregunta. La API abre y calienta el nuevo antes de cambiar. El viejo se queda unos días para regresar."
+      },
+      {
+        "q": "Un permiso se revoca a la mitad de la construcción. ¿Cómo garantizas que el índice nuevo lo respete?",
+        "a": "Con foto y cola: antes de construir anoto hasta qué aviso llega el corpus que voy a leer, y al terminar aplico todos los avisos posteriores a ese punto antes de que alguien use el índice. No cuento desde el último aviso de la cola, porque se perderían los que llegaron entre la foto y el inicio. Desde ahí, el carril lo mantiene con su propio cursor. En mi dojo eran tres avisos, y uno había llegado antes de empezar."
+      },
+      {
+        "q": "¿Qué te dice el tráfico en sombra que no te diga el examen offline?",
+        "a": "Cómo se comporta con preguntas que nadie escribió para un examen, y si aguanta la carga. Miro el solape del top-8, los errores, las fugas de permisos y las preguntas que más cambiaron; en mi dojo coincidían en 84 %. No me dice cuál es mejor: eso lo decide el gate. La regla es que no le cueste nada a la persona: una cola con tope, que tira copias cuando se llena, y un timeout. Y mido la latencia de la azul con la sombra prendida, porque si comparten máquina, sí cuesta: a mí la mediana me subió de 436 a 668 ms."
+      },
+      {
+        "q": "Moviste el alias. ¿Cómo sabes que el cambio de verdad ocurrió?",
+        "a": "No me fío del alias: le pregunto a la API qué índice está sirviendo, y cada respuesta dice cuál la hizo. Después, una prueba de humo por el camino de las personas, con preguntas de respuesta conocida y sin cache. Si no llega en un minuto o la prueba falla, el alias regresa solo y queda anotado."
+      },
+      {
+        "q": "¿Qué puede salir mal al hacer rollback de un índice?",
+        "a": "Que ya no exista porque alguien liberó disco; que lleve días sin recibir revocaciones y vuelva a enseñar documentos cerrados; que la cache siga dando resultados del que acabas de quitar; o que nadie lo haya probado. Por eso el carril escribe también en el anterior, la llave de la cache lleva el índice, borrar pasa por un comando que se niega si algún alias lo usa, y el regreso se ensaya el mismo día que se publica."
+      },
+      {
+        "q": "Tu índice nuevo empató en el examen. ¿Lo publicas?",
+        "a": "Depende de lo que cueste. Un gate de no inferioridad dice que no es peor, no que sea mejor. En mi dojo salió 38/51 → 37/51 con el doble de dimensiones, o sea el doble de memoria: por calidad no lo publicaría. Lo haría si trae otra ventaja medida (menos latencia, una licencia mejor, un modelo que sigue con soporte) o si gana en un tipo de pregunta que importa, con un golden set que alcance para verlo."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/rag-indice-nuevo/CLAUDE.md",
+    "guiado": "content/estaciones/rag-indice-nuevo/prompts/guiado.md",
+    "solo": "content/estaciones/rag-indice-nuevo/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/rag-indice-nuevo/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/rag-indice-nuevo/prompts/romper-solo.md"
+  }
+}

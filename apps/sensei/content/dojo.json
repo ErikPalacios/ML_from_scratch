@@ -195,7 +195,8 @@
           "id": "indice-nuevo",
           "titulo": "Índice nuevo sin cortes",
           "etapa": "orquestacion",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/rag/indice-nuevo/"
         },
         {
           "num": 12,

@@ -42,7 +42,7 @@ con("compose", "Docker Compose", "Docker Compose",
     "Un archivo (compose.yaml) que describe varios contenedores que trabajan juntos (los servicios), sus redes, sus volúmenes y el orden en que arrancan; docker compose up los levanta todos con un comando.",
     "Como la partitura de una orquesta: cada músico (servicio) tiene su parte, y la partitura dice quién entra primero y quién espera a quién.",
     "El RAG no es un proceso: es el LLM, el trabajo que construye el índice y la API, y cada uno pide cosas distintas (memoria, red, qué archivos ve). Escrito en compose, cualquiera lo levanta igual, y lo que dice (imágenes, límites, redes) es lo mismo que después se traduce a Kubernetes.",
-    "Usar compose como si fuera producción. En C11, el compose sirve para desarrollar y para el CI; en producción, lo mismo vive en Kubernetes (estación 11), con varias réplicas, un balanceador y un gestor de secretos.")
+    "Usar compose como si fuera producción. En C11, el compose sirve para desarrollar y para el CI; en producción, lo mismo vive en Kubernetes, con varias réplicas, un balanceador y un gestor de secretos.")
 con("volumen", "Volumen", "volume",
     "Un espacio de disco que maneja Docker, fuera de cualquier contenedor, y que uno o varios contenedores montan en una carpeta. Sobrevive cuando el contenedor se borra; se borra solo a propósito (docker compose down -v).",
     "Como un locker del gimnasio: tú te vas y vuelves, otro puede usar la misma regadera, pero tus cosas siguen en el locker hasta que lo vacías.",
