@@ -343,3 +343,42 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 1. Una cámara y un láser de verdad: el grano, la reflectancia, la potencia y el grueso de la línea son supuestos.
 2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 3. Que una persona haga la estación y tome el tiempo.
+
+## Piloto 4: lo que quedó (2026-12-25)
+
+`laser-decidir`, «El láser: decidir», está publicada en [dojo.trueml.app/vision-industrial/laser-decidir/](https://dojo.trueml.app/vision-industrial/laser-decidir/): página completa (10 pasos, del 0 al 9; 18 conceptos, 10 cuentas a mano, 11 figuras, 6 fallas) y kit con 10 funciones por escribir. **La cámara, el láser y las piezas son simulados.** Nada se probó con una cámara, un láser ni una línea de verdad; la página lo dice.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia, con el visor abierto | 14 de 14 en verde. Lo hizo un subagente, como alumno, con el `GUION.md` y escribiendo cada función de otra forma que la referencia; no abrió la página ni miró la escena. Resolvió 2 de las 6 fallas. Fue antes de los últimos arreglos; después el kit pasó otra vez `prueba_kit.py`, pero nadie lo volvió a resolver desde cero |
+| Soluciones equivocadas | 68, todas reprobadas por su prueba |
+| Las 6 fallas | Cada una pone en rojo su check y no acusa a ninguna función. El arreglo de la página cierra las seis |
+| Calibración | Bloque de 3 mm: con la fórmula, 3.020 hacia arriba y 2.980 hacia abajo; con el peine, 3.000 los dos |
+| Calibración chueca (`--chueco`) | Alto 1.57 en vez de 1.56, socavado 0.46 en vez de 0.47, mismo veredicto. En el visor la placa se ve inclinada: se revisó con capturas |
+| Cámara golpeada | Bloque 3.037 y placa plana 1.83 mm más baja de un lado. Al calibrar otra vez, 3.000 y 0.000 |
+| `lote`, seis piezas de 60 mm | Unos 4 s sin visor y unos 42 con él (Mac con chip M4) |
+| La página | A 375, 768 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `fd3033bdf9a9`, commit `fe3e90b6`), y el kit bajado de ahí dio 14 de 14 con el visor abierto |
+
+### Lo que falló en la revisión y se arregló
+
+- **Una falla se cerraba con un arreglo equivocado.** En `calibracion-ajena` bastaba poner 33° en `config.toml`: la cámara simulada toma de ahí su ángulo y todo cuadraba. Ahora `mundo/plano.toml` trae también el ángulo, y ese arreglo deja `plano` en rojo.
+- **Seis datos de la página:** el tercer número de la matriz crece con lo cercano, no con lo lejano; la punta del diente se ve baja porque cae entre dos columnas, no porque la línea sea gruesa; el percentil 99 aguanta un perfil falso, no cinco; mínimos cuadrados eleva cada error, no el total; dos cuentas a mano daban otro resultado.
+- **Al texto le faltaba** decir que más de 0.5 mm sin soldar no pasa y que el límite con guarda no baja de 0. La prueba lo pedía.
+- **Pruebas que dejaban pasar errores:** el socavado con percentil y el poro con altura fija. Ya reprueban. También se aclararon mensajes de `a_mm`, `homografia`, `nube`, `orillas` y `poros`.
+
+### Lo que sirve para las que siguen
+
+- `uv run correr.py lote` y `uv run correr.py patron` van en `laser-conectar` y `laser-planta`, junto con `mundo/plano.toml`. `lote` acepta `--pieza`, `--defecto`, `--alto` y `--chueco`.
+- `mundo.py` tiene la clave `ladeo`: grados que la cámara quedó de lado.
+- El check `plano` compara nivel, espesor, largo, guarda y ángulo. Si una estación cambia uno a propósito, cambia los dos archivos.
+- `captura.mjs` tiene el momento `corta`, para piezas de 60 mm.
+- Corre `prueba_kit.py` en partes: con cuatro a la vez, la primera carga de scipy pasó de 20 s y reprobó por tiempo. La prueba ya lo importa antes.
+
+### Lo que falta
+
+1. Una cámara, un láser y un peine de verdad. La guarda de 0.05 mm es un supuesto; `laser-planta` enseña a medirla.
+2. `buscar_poros` inventa un poro de 1.30 mm en un cordón sano de 2.3 mm de alto. Viene de `mide.py`, el kit de Arma tu servidor, que no se tocó. La página lo dice. Se arregla comparando con vecinos antes de recortar la tabla.
+3. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
+4. Que una persona haga la estación y tome el tiempo.
