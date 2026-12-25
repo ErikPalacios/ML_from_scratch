@@ -6,6 +6,7 @@
 // diagram.js en Node con un DOM mínimo), las cuentas, la tabla de la tanda del p95 y los datos que app.js anima.
 // Falla si un marcador no existe, si un término del glosario no existe o si un número no sale de los datos.
 import { cargarProyectos, paginaProyecto, indiceProyectos, tarjetasProyectos } from './proyectos.mjs';
+import { construirVision } from './vision.mjs';   // /vision/: programar los proyectos desde cero
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -2788,26 +2789,29 @@ const PROY_JS = ['pagina.js', 'motor.js', ...PROY.map((p) => `${p.id}.js`)], PRO
     for (const [r, f] of Object.entries(p.kit)) { const d = join(OUT, 'proyectos', p.id, 'kit', r); mkdirSync(join(d, '..'), { recursive: true }); copyFileSync(f, d); }
   }
 }
+// «Visión industrial» (/vision/): solo en español y con su propio diseño, por eso no pasa por pagina() ni por /en/
+let VISION; try { VISION = construirVision(OUT); } catch (e) { fail(e.message); }
+for (const [p, html] of Object.entries(VISION.paginas)) { mkdirSync(join(OUT, p), { recursive: true }); console.log(`[build] ${p}`); }
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/gigante.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/modelo.js', '/modelo-vista.js', '/calculadora/tablas.json', ...PROY_JS.map((f) => `/proy/${f}`), ...PROY.map((p) => `/motor/proyectos/${p.id}.mjs`)];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/gigante.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/modelo.js', '/modelo-vista.js', '/calculadora/tablas.json', ...PROY_JS.map((f) => `/proy/${f}`), ...PROY.map((p) => `/motor/proyectos/${p.id}.mjs`), '/vision/', '/vision/vision.css', '/vision/estacion.js'];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'gigante.js')).update(leer('site', 'precarga.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
-for (const x of PROY_HASH) hash.update(x);
+for (const x of [...PROY_HASH, ...VISION.propio, ...Object.values(VISION.paginas)]) hash.update(x);
 hash.update(TABLAS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);
 // la calculadora imprime el BUILD en su memoria de cálculo: el hash se sacó con «__BUILD__» y aquí se pone el de verdad,
 // y cada página carga su CSS y su JS desde /v/<BUILD>/… (vercel.json lo reescribe a la raíz): un service worker de un
 // deploy anterior no tiene esas rutas en su caché y los pide a la red, así que nunca junta JS viejo con una página nueva
-for (const p of Object.keys(pages)) writeFileSync(join(OUT, p, 'index.html'), pages[p].split('__BUILD__').join(BUILD));
+for (const [p, html] of Object.entries({ ...pages, ...VISION.paginas })) writeFileSync(join(OUT, p, 'index.html'), html.split('__BUILD__').join(BUILD));
 writeFileSync(join(OUT, 'sw.js'), leer('site', 'sw.js').replace("'__BUILD__';", `'${BUILD}';`).replace('= __PAGES__;', `= ${JSON.stringify(core)};`).replace("'__THREE__';", `'${THREE.cache || THREE.version}';`).replace("'__THREE_URL__';", `'/vendor/three/${THREE.archivo}';`));
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${URL_SITIO}/sitemap.xml\n`);
 // el sitemap con las dos versiones de cada página (hreflang); sin las hojas para imprimir, que llevan noindex porque
 // repiten lo del simulador (plan «Ármalo a mano», fase 4); sí van en el service worker, para abrir sin conexión
 const alternas = (p) => { const base = p.replace(/^\/en\//, '/'); return EN ? `\n    <xhtml:link rel="alternate" hreflang="es" href="${URL_SITIO}${base}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${URL_SITIO}/en${base}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${URL_SITIO}${base}"/>\n  ` : ''; };
-writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.filter((p) => !p.endsWith('/hoja/')).map((p) => `  <url><loc>${URL_SITIO}${p}</loc>${alternas(p)}</url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.filter((p) => !p.endsWith('/hoja/')).map((p) => `  <url><loc>${URL_SITIO}${p}</loc>${alternas(p)}</url>`).join('\n')}\n${Object.keys(VISION.paginas).map((p) => `  <url><loc>${URL_SITIO}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
 if (avisos.length) console.log(`[build] avisos:\n  ${avisos.join('\n  ')}`);
-console.log(`[build] listo: ${urls.length} páginas · ${simuladores.length} simulador(es) · BUILD ${BUILD}`);
+console.log(`[build] listo: ${urls.length + Object.keys(VISION.paginas).length} páginas · ${simuladores.length} simulador(es) · BUILD ${BUILD}`);

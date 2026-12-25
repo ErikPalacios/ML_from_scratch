@@ -1,5 +1,7 @@
 # Contrato del piloto «Visión industrial» del Dojo
 
+> Es el contrato del piloto, cuando las estaciones vivían en el Dojo. Hoy están en `apps/arma-tu-servidor`: `content/vision/estaciones/<id>.json` y `/vision/`. Los kits y sus herramientas siguen igual. Ver `docs/plan-vision-rediseno.md`, «Rediseño 1: lo que quedó».
+
 Fecha: 2026-12-25. Para las seis personas (o sesiones) que escriben las estaciones del piloto **al mismo tiempo**. El plan está en `docs/plan-dojo-vision-industrial.md`; esto dice cómo se hace para que nadie contradiga a nadie.
 
 Cuando este documento y el código no digan lo mismo, manda el código: `taller/funciones.json` de cada kit. Las tablas de funciones de la sección 5 salen de ahí con `arma_kit.py --contrato`; no se editan a mano.
@@ -102,7 +104,7 @@ uv run romper.py --verificar        # ¿ya quedó?     --revelar · --restaurar
 uv run mundo/reiniciar.py           # respalda lo tuyo y deja pipeline/ como venía en el kit
 ```
 
-### Los comandos del autor (desde `apps/taller-ai/kits/vision-mundo/`)
+### Los comandos del autor (desde `apps/arma-tu-servidor/kits/vision-mundo/`)
 
 ```bash
 python3 herramientas/arma_kit.py                  # regenera los seis; no toca lo que dice «autor»
@@ -814,7 +816,7 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 
 - Hace: Un renglón por pieza, y las métricas de golpe, nunca a medias.
 - Entra: `renglon`: diccionario de la pieza
-- Sale: nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`
+- Sale: nada. Agrega a `piezas.jsonl` el renglón con su `"hora"` (`time.time()`) y reemplaza `soldadura.prom`
 - Prueba: dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo
 - Error típico: escribir directo sobre el .prom: quien lo recoge lo lee a la mitad
 

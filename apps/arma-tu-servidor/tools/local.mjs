@@ -11,7 +11,7 @@ import { ROOT } from './datos.mjs';
 const arg = (k) => process.argv.includes(k);
 const PUERTO = arg('--puerto') ? Number(process.argv[process.argv.indexOf('--puerto') + 1]) : 4173;
 const DIST = join(ROOT, 'dist');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.xml': 'application/xml', '.pdf': 'application/pdf' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.xml': 'application/xml', '.pdf': 'application/pdf', '.zip': 'application/zip' };
 
 if (arg('--construir') || !existsSync(join(DIST, 'index.html'))) {
   console.log('Construyendo el sitio (≈ 1 min)…');
@@ -36,6 +36,6 @@ servidor.on('error', (e) => {
 });
 servidor.listen(PUERTO, 'localhost', () => {
   const url = `http://localhost:${PUERTO}`;
-  console.log(`Arma tu servidor, en tu Mac: ${url}\nProyectos de visión: ${url}/proyectos/\nPara apagarlo: Control + C`);
+  console.log(`Arma tu servidor, en tu Mac: ${url}\nProyectos de visión: ${url}/proyectos/\nVisión industrial: ${url}/vision/\nPara apagarlo: Control + C`);
   if (!arg('--sin-abrir') && process.platform === 'darwin') spawn('open', [url], { stdio: 'ignore' });
 });

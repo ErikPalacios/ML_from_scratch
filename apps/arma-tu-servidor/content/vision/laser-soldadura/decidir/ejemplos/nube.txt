@@ -1,0 +1,3 @@
+interp dice:        [5. 7. 9.]  <- el 7 del centro es inventado
+el más cercano a:   [0.5 2.  0.2]
+sin inventar:       [ 5. nan  9.]

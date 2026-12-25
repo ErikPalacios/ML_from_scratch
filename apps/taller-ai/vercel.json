@@ -32,6 +32,46 @@
       ],
       "destination": "/mudanza.html?a=/$1",
       "permanent": false
+    },
+    {
+      "source": "/vision-industrial/base-1/",
+      "destination": "https://armaservidor.trueml.app/vision/base/imagen/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/base-2/",
+      "destination": "https://armaservidor.trueml.app/vision/base/servicio/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/laser-ver/",
+      "destination": "https://armaservidor.trueml.app/vision/laser-soldadura/ver/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/laser-decidir/",
+      "destination": "https://armaservidor.trueml.app/vision/laser-soldadura/decidir/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/laser-conectar/",
+      "destination": "https://armaservidor.trueml.app/vision/laser-soldadura/conectar/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/laser-planta/",
+      "destination": "https://armaservidor.trueml.app/vision/laser-soldadura/a-la-planta/",
+      "permanent": true
+    },
+    {
+      "source": "/vision-industrial/",
+      "destination": "https://armaservidor.trueml.app/vision/",
+      "permanent": true
+    },
+    {
+      "source": "/kits/vision-industrial-:id.zip",
+      "destination": "https://armaservidor.trueml.app/kits/vision-industrial-:id.zip",
+      "permanent": true
     }
   ],
   "headers": [

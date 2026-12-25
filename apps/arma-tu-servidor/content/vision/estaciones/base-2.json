@@ -1,0 +1,1105 @@
+{
+ "id": "base-2",
+ "titulo": "Un programa que no se cae",
+ "nav": "Un programa que no se cae",
+ "pregunta": "¿Qué le contestas a una máquina que no espera, cuando la cámara se calla o la red se corta? Escribes nueve funciones y te llevas un servicio que mide, contesta y vuelve solo.",
+ "version": "2026-12-25",
+ "mapa": {
+  "resumen": "En la estación 1 hiciste un medidor. Aquí lo pones a trabajar: una banda trae placas, el PLC (la computadora que manda en la máquina) pide medir cada una y tu programa contesta por la red. Tiene que hacerlo todo el día, y en un día se suelta un cable, se apaga el PLC y llega una placa que no se deja medir. Escribes el <b>esqueleto</b>: el ciclo, los plazos, el diálogo con el PLC y un «no pude medir» que no se esconde. En <a href=\"/proyectos/laser-soldadura/\">el láser que mide soldaduras</a> cambia lo que se mide, y el esqueleto es el mismo. <b>La cámara, las placas y el PLC son simulados</b>; la red entre los dos programas es Modbus TCP de verdad, dentro de tu compu. Nada se ha probado con una cámara, un PLC ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
+  "entra": [
+   "una orden del PLC: «mide la pieza 7»",
+   "cinco fotos de esa placa, conforme van llegando",
+   "la tolerancia, la guarda y la dirección del PLC, en <code>config.toml</code>"
+  ],
+  "sale": [
+   "una respuesta por pieza, siempre: OK, NG o SIN MEDIDA",
+   "un latido, para que el PLC sepa que tu programa sigue vivo",
+   "<code>pipeline/servicio.py</code> y <code>pipeline/enlace_plc.py</code>: el esqueleto que usan los proyectos que siguen"
+  ],
+  "escala": [
+   {
+    "que": "Quién pide",
+    "ref": "un PLC, cuando la pieza cruza un sensor de luz",
+    "taller": "un PLC de mentiras en otra terminal: pide otra 2 segundos después de terminar la anterior"
+   },
+   {
+    "que": "Las fotos de una pieza",
+    "ref": "3,000 en 3 segundos",
+    "taller": "5 en un cuarto de segundo"
+   },
+   {
+    "que": "Lo que espera el PLC",
+    "ref": "5.5 segundos en el kit del láser",
+    "taller": "2 segundos (un supuesto de este kit)"
+   },
+   {
+    "que": "Sin latido",
+    "ref": "al segundo, la banda se detiene",
+    "taller": "lo mismo: 1 segundo"
+   },
+   {
+    "que": "Lo que se contesta",
+    "ref": "pasa, no pasa o no pude medir, con cinco medidas",
+    "taller": "lo mismo, con una medida: el ancho"
+   }
+  ]
+ },
+ "conceptos": [
+  {
+   "id": "plc",
+   "termino": "PLC",
+   "en": "Programmable logic controller",
+   "def": "La computadora que manda en la máquina: lee sensores y mueve motores. Repite su programa muchas veces por segundo, sin pantalla ni ventanas, durante años.",
+   "analogia": "El director de una obra de teatro. Tú eres quien hace un solo papel: entras cuando te da la señal, y si te quedas callado, la obra sigue sin ti.",
+   "importa": "Tu programa no mueve nada. Mide y contesta; el PLC decide qué hacer con la placa.",
+   "trampa": "Pensar que el PLC te va a esperar. Tiene su propio plazo: si no contestas, aparta la pieza y sigue."
+  },
+  {
+   "id": "registro",
+   "termino": "Registro",
+   "en": "Holding register",
+   "def": "Una casilla numerada dentro del PLC. Guarda un entero de 16 bits: de 0 a 65,535, sin decimales. Otros equipos lo leen con signo; los dos lados se ponen de acuerdo.",
+   "analogia": "Los casilleros de una recepción: cada uno tiene número, y los dos lados saben qué se deja en cuál.",
+   "importa": "Aquí todo el trato cabe en 12 casillas. Quién escribe en cada una se acuerda antes de programar.",
+   "trampa": "Mandar 50.17. No cabe: viaja como 50,170 micras. Y lo que no se midió no puede ir como 0, porque 0 parece una medida."
+  },
+  {
+   "id": "modbus",
+   "termino": "Modbus TCP: cliente y servidor",
+   "en": "Modbus TCP, client, server",
+   "def": "Un protocolo sencillo para leer y escribir registros por la red. El servidor (el PLC) los tiene y espera; el cliente (tu programa) pregunta.",
+   "analogia": "Una ventanilla: el servidor está sentado ahí todo el día; el cliente llega, pide y se va con su respuesta.",
+   "importa": "Lo hablan muchísimos equipos industriales. Con dos operaciones, leer varios y escribir varios, te alcanza.",
+   "trampa": "Creer que es seguro porque está en la fábrica. No pide contraseña: quien llegue a esa red puede escribir. Por eso va separada de la oficina."
+  },
+  {
+   "id": "latido",
+   "termino": "Latido",
+   "en": "Heartbeat",
+   "def": "Un número que cambias a cada rato para que el otro lado sepa que sigues ahí. Si deja de cambiar, piensa que tu programa se murió.",
+   "analogia": "El velador que marca su reloj en cada ronda. Nadie lee la hora con cuidado; lo que se nota es que falte una marca.",
+   "importa": "Un programa trabado no puede avisar que se trabó. Lo delata el silencio.",
+   "trampa": "Escribir siempre un 1. El registro guarda el último valor aunque tú ya no existas: un 1 de hace una hora se ve igual que uno de ahora."
+  },
+  {
+   "id": "saludo",
+   "termino": "Saludo de cuatro tiempos",
+   "en": "Four-phase handshake",
+   "def": "Un intercambio en el que cada lado confirma: piden, contestas, confirman y avisas que puedes con otra. Nadie avanza sin ver la señal del otro.",
+   "analogia": "Pasar un vaso lleno: «¿lo tienes?», «lo tengo», y solo entonces lo sueltas.",
+   "importa": "Los dos programas corren cada uno a su ritmo. Sin confirmación, uno lee a medias o dos veces.",
+   "trampa": "Quitar el último paso porque «parece que sobra». Sin él, tu resultado viejo sigue puesto cuando llega la siguiente pieza."
+  },
+  {
+   "id": "aviso",
+   "termino": "El aviso va al final",
+   "en": "Write data first, flag last",
+   "def": "Primero escribes los datos y, en otro viaje, la señal de que están listos. Quien ve la señal ya puede confiar en lo demás.",
+   "analogia": "En un restaurante, la campana suena cuando el plato ya está en la barra, no cuando lo están sirviendo.",
+   "importa": "El PLC puede leer en cualquier instante, también a la mitad de tus escrituras.",
+   "trampa": "Probarlo y ver que «funciona». El error solo sale cuando el PLC lee justo en medio: muy de vez en cuando."
+  },
+  {
+   "id": "cola",
+   "termino": "Cola",
+   "en": "Queue, buffer",
+   "def": "Donde las fotos esperan su turno. La cámara mete por un lado y tú sacas por el otro, cada quien a su ritmo.",
+   "analogia": "La fila del banco: la gente llega cuando llega y la caja atiende cuando puede.",
+   "importa": "<code>cam.siguiente()</code> saca la que sigue, o da <code>None</code> si todavía no hay. «No hay» no quiere decir «ya no va a haber».",
+   "trampa": "Tratar el primer <code>None</code> como el final. La foto que faltaba llega 50 milésimas después."
+  },
+  {
+   "id": "plazo",
+   "termino": "Plazo",
+   "en": "Timeout",
+   "def": "Lo más que esperas algo antes de darlo por perdido. Se mide con un reloj que nunca retrocede: <code>time.monotonic()</code>.",
+   "analogia": "Quedaste de verte a las 8. A las 8:20 te vas: no sabes qué pasó, pero esperar más no ayuda.",
+   "importa": "Sin plazo, un cable suelto deja a tu programa esperando para siempre, y desde afuera parece que está trabajando.",
+   "trampa": "Usar <code>time.time()</code>. Ésa es la hora del reloj de pared, y la compu la corrige sola: puede brincar en cualquier dirección."
+  },
+  {
+   "id": "generador",
+   "termino": "Generador y yield",
+   "en": "Generator",
+   "def": "Una función que entrega resultados de uno en uno. En cada <code>yield</code> se queda en pausa, y sigue cuando le piden el siguiente.",
+   "analogia": "Una despachadora de boletos: da uno cada vez que jalas, no te avienta el rollo completo.",
+   "importa": "Así puedes latir entre foto y foto. Con una lista tendrías que esperar a que llegaran todas.",
+   "trampa": "Olvidar que está en pausa mientras usas la foto. Ese rato es tuyo, no de la cámara."
+  },
+  {
+   "id": "guarda",
+   "termino": "Tolerancia y guarda",
+   "en": "Tolerance, guard band",
+   "def": "Tolerancia: cuánto se puede alejar la pieza de su medida. Guarda: lo que le quitas a la tolerancia porque tu medidor también se equivoca.",
+   "analogia": "Tu báscula falla por medio kilo y tu maleta debe pesar menos de 23. Si marca 22.8 no la mandas: la dejas en 22.5.",
+   "importa": "Con guarda, casi ninguna pieza mala pasa por un error tuyo. A cambio, apartas algunas buenas que quedaron en la orilla.",
+   "trampa": "Aumentar la tolerancia para que «no aparte tanto». La del plano no es tuya: la puso quien diseñó la pieza."
+  },
+  {
+   "id": "tres",
+   "termino": "Tres respuestas, no dos",
+   "en": "OK / NG / no measurement",
+   "def": "OK: la medí y cumple. NG (del inglés <i>no good</i>): la medí y no puedo asegurar que cumple. SIN MEDIDA: no la pude medir. El PLC solo deja pasar el OK.",
+   "analogia": "Un laboratorio contesta positivo, negativo o «muestra insuficiente». La tercera no es un negativo.",
+   "importa": "NG manda a revisar la pieza; SIN MEDIDA manda a revisar el medidor. Son personas distintas.",
+   "trampa": "Juntarlas en «mala». Cuando el cable se suelte, vas a buscar durante horas un defecto que no existe."
+  },
+  {
+   "id": "nan-pasa",
+   "termino": "El nan que se cuela",
+   "en": "NaN comparison",
+   "def": "<code>nan</code> dice «aquí no hay número». Toda comparación de orden con él da falso: ni es mayor que el límite, ni menor.",
+   "analogia": "Preguntas en la puerta «¿alguien pesa más de 100 kilos?» y nadie contesta, porque no hay nadie.",
+   "importa": "«Si se pasa del límite, recházala» deja pasar a la pieza que nadie midió.",
+   "trampa": "Confiar en que un <code>nan</code> va a tronar en algún lado. No truena: solo da falso."
+  },
+  {
+   "id": "excepcion",
+   "termino": "Excepción, y dónde atraparla",
+   "en": "Exception handling",
+   "def": "Un error que interrumpe la función y sube hasta que alguien lo atrapa con <code>try</code> y <code>except</code>. Si nadie lo atrapa, el programa termina.",
+   "analogia": "Una alarma que suena en el piso 3: si nadie la atiende ahí, baja al 2, al 1, y al final evacúan el edificio.",
+   "importa": "Alrededor de una pieza se atrapa todo, porque el PLC necesita una respuesta. Alrededor del servicio solo se atrapa la red.",
+   "trampa": "Un <code>except:</code> con <code>pass</code>. El error desaparece y tú te quedas sin saber que existió."
+  },
+  {
+   "id": "mediana",
+   "termino": "Mediana",
+   "en": "Median",
+   "def": "El valor de en medio cuando los ordenas todos. Si son pares, es el promedio de los dos de en medio.",
+   "analogia": "Cinco personas dicen cuánto mide la mesa y una se confunde de mesa. La de en medio ni se entera.",
+   "importa": "De cinco fotos, una puede salir mal medida. El promedio se mueve con ella; la mediana no.",
+   "trampa": "Creer que arregla todo. Si tres de cinco están mal, la de en medio también puede estar mal."
+  },
+  {
+   "id": "estado",
+   "termino": "Máquina de estados",
+   "en": "State machine",
+   "def": "Un programa que siempre está en uno de unos cuantos estados, y que solo cambia por razones conocidas.",
+   "analogia": "Un semáforo: verde, amarillo o rojo. Nunca «entre dos», y siempre sabes cuál sigue.",
+   "importa": "En cada momento puedes contestar «¿qué está haciendo?». Y el PLC también, porque el estado está en un registro.",
+   "trampa": "Repartirlo en banderas sueltas: <code>midiendo=True</code>, <code>lista=True</code>. Un día las dos son ciertas y nadie sabe qué significa."
+  },
+  {
+   "id": "una-vez",
+   "termino": "La misma orden no es otra orden",
+   "en": "Duplicate request",
+   "def": "Una orden se queda puesta hasta que el PLC la quita. Verla dos veces no quiere decir que pidió dos piezas.",
+   "analogia": "El letrero de «Toque el timbre» sigue ahí después de que lo tocaste. No es que quieran que lo toques otra vez.",
+   "importa": "Medir dos veces la misma placa corre la cuenta: la respuesta de una acaba pegada a otra.",
+   "trampa": "Arreglarlo con una pausa de medio segundo. Funciona en tu escritorio y falla el día que el PLC va lento."
+  },
+  {
+   "id": "reintento",
+   "termino": "Reintentar, y qué no",
+   "en": "Retry",
+   "def": "Volver a intentar después de un rato algo que falló por fuera: la red, el PLC apagado. Un error de tu código no se arregla repitiéndolo.",
+   "analogia": "Si suena ocupado, marcas en un rato. Si el número está mal, marcar mil veces no sirve.",
+   "importa": "La máquina se apaga y se prende. Tu programa tiene que volver solo, sin que alguien vaya a reiniciarlo.",
+   "trampa": "Atrapar <code>Exception</code> «por si acaso»: tu <code>TypeError</code> se repite cada 2 segundos y el servicio parece vivo."
+  },
+  {
+   "id": "bitacora",
+   "termino": "Bitácora",
+   "en": "Log",
+   "def": "Los renglones que tu programa va dejando: la hora, qué pasó y con qué pieza. Es lo único que queda cuando ya nadie estaba viendo.",
+   "analogia": "El cuaderno de una enfermera de guardia: quien llega en la mañana sabe qué pasó en la noche.",
+   "importa": "Con la del servicio y la del PLC, lado a lado, se ven fallas que ninguna enseña sola.",
+   "trampa": "Escribir solo «error». Pon qué pieza, qué error y qué vas a hacer."
+  }
+ ],
+ "precalculos": {
+  "intro": "Siete cuentas cortas para hacer a mano antes de programar. Casi todas son de tiempo: quién espera a quién, y cuánto.",
+  "cuentas": [
+   {
+    "id": "cada-cuanto",
+    "pregunta": "El PLC aguanta 1 segundo sin latido. ¿Cada cuánto lates?",
+    "formula": "lo que aguanta ÷ los latidos que quieres que quepan (5)",
+    "ref": {
+     "cuenta": "1 s ÷ 2",
+     "valor": "0.5 s: si se atrasa uno, ya estás en la orilla"
+    },
+    "taller": {
+     "cuenta": "1 s ÷ 5",
+     "valor": "0.2 s"
+    },
+    "decide": "Con 0.2 s se pueden perder tres seguidos y todavía llegas a tiempo. Latir mil veces por segundo no agrega nada: solo llena la red.",
+    "conceptos": [
+     "latido"
+    ],
+    "confirma": "El paso 6: el ciclo late cada 0.2 s cuando no hay nada que hacer."
+   },
+   {
+    "id": "vuelta",
+    "pregunta": "¿Cada cuánto le da la vuelta el contador del latido?",
+    "formula": "65,536 números ÷ latidos por segundo (los 5 de la cuenta anterior)",
+    "ref": {
+     "cuenta": "65,536 ÷ 10 por segundo",
+     "valor": "6,554 s: 1.8 horas"
+    },
+    "taller": {
+     "cuenta": "65,536 ÷ 5 por segundo",
+     "valor": "13,107 s: 3.6 horas"
+    },
+    "decide": "Varias veces al día el número pasa de 65,535 a 0. Por eso el PLC pregunta «¿es distinto?» y no «¿es mayor?».",
+    "conceptos": [
+     "latido",
+     "registro"
+    ],
+    "confirma": "El paso 1: la prueba empieza en 65,534 para que veas la vuelta."
+   },
+   {
+    "id": "micras",
+    "pregunta": "¿Cómo viaja 50.17 mm en un registro?",
+    "formula": "milímetros × 1,000, redondeado",
+    "ref": {
+     "cuenta": "un cordón de soldadura de 1.56 mm de alto × 1,000",
+     "valor": "1,560"
+    },
+    "taller": {
+     "cuenta": "50.17 × 1,000",
+     "valor": "50,170"
+    },
+    "decide": "Lo más que cabe son 65.534 mm: el 65,535 está apartado para «no se pudo medir». Por eso el largo, que en el láser es de 300 mm, viaja en décimas: 3,000.",
+    "conceptos": [
+     "registro"
+    ],
+    "confirma": "El paso 2: al entregar 50.02 mm, el registro 15 dice 50020."
+   },
+   {
+    "id": "callada",
+    "pregunta": "Se suelta el cable después de la segunda foto. ¿Cuándo te enteras?",
+    "formula": "fotos que llegaron × lo que tarda cada una + el silencio que aguantas",
+    "ref": {
+     "cuenta": "si se suelta antes de la primera: 0 + 0.5",
+     "valor": "0.50 s"
+    },
+    "taller": {
+     "cuenta": "2 × 0.05 + 0.5",
+     "valor": "0.60 s"
+    },
+    "decide": "El PLC espera 2 s, así que alcanzas a contestar SIN MEDIDA. Si tu silencio fuera de 3 s, el PLC se cansaría antes que tú.",
+    "conceptos": [
+     "plazo",
+     "cola"
+    ],
+    "confirma": "El paso 3: el <code>TimeoutError</code> sale cerca de los 0.60 s."
+   },
+   {
+    "id": "aprieta",
+    "pregunta": "Tolerancia de 0.20 y un medidor que puede fallar por 0.02. ¿Hasta dónde aceptas?",
+    "formula": "tolerancia − incertidumbre",
+    "ref": {
+     "cuenta": "el socavado de una soldadura: 0.50 − 0.05",
+     "valor": "0.45 mm"
+    },
+    "taller": {
+     "cuenta": "0.20 − 0.02",
+     "valor": "0.18 mm"
+    },
+    "decide": "Una placa de 50.19 está dentro del plano y tú la apartas. Es el precio de no dejar pasar una de 50.21 que mediste como 50.19.",
+    "conceptos": [
+     "guarda"
+    ],
+    "confirma": "El paso 4: 50.17 pasa y 50.19 no."
+   },
+   {
+    "id": "alcanza",
+    "pregunta": "¿Alcanzas a contestar antes de que el PLC se canse?",
+    "formula": "fotos × tiempo entre fotos + tus cuentas, contra el plazo del PLC",
+    "ref": {
+     "cuenta": "3,000 fotos en 3 s, contra 5.5 s de plazo",
+     "valor": "sobran 2.5 s para las cuentas"
+    },
+    "taller": {
+     "cuenta": "5 × 0.05 = 0.25 s, más unos 0.08 en medir, hablar con el PLC y dibujar las fotos simuladas",
+     "valor": "0.33 s, contra 2 s de plazo"
+    },
+    "decide": "Si medir tardara más que ese plazo, todas tus respuestas llegarían tarde, aunque estuvieran bien. Por eso el plazo se acuerda por escrito.",
+    "conceptos": [
+     "plazo",
+     "saludo"
+    ],
+    "confirma": "El paso 7: compara la hora de «pide la pieza 1» con la de tu bitácora; es el mismo segundo, o el que sigue."
+   },
+   {
+    "id": "reintentos",
+    "pregunta": "El PLC se apaga 6 segundos. ¿Cuántas veces lo intentas?",
+    "formula": "lo que dura el corte ÷ la espera entre intentos",
+    "ref": {
+     "cuenta": "una noche apagado: 8 horas ÷ 2 s",
+     "valor": "14,400 renglones en la bitácora"
+    },
+    "taller": {
+     "cuenta": "6 s ÷ 2 s",
+     "valor": "3 intentos"
+    },
+    "decide": "Sin espera serían miles por segundo: una compu al 100 % y una bitácora ilegible. Con esperas muy largas, la línea se queda parada de más.",
+    "conceptos": [
+     "reintento",
+     "bitacora"
+    ],
+    "confirma": "El paso 7: cuenta los renglones «se cortó» de tu bitácora."
+   }
+  ]
+ },
+ "mundo": {
+  "resumen": "Un kit con dos programas que se hablan por la red dentro de tu compu: un PLC de mentiras, que pide piezas, y tu servicio, que las mide. Tú escribes las cuatro funciones del diálogo en <code>pipeline/enlace_plc.py</code> y las cinco del servicio en <code>pipeline/servicio.py</code>. La cámara es la simulada de la estación 1, ahora en vivo: las fotos llegan cada 0.05 s. El segundo sin latido es el mismo del programa de PLC del proyecto del láser. El plazo de 2 s, la guarda de 0.02 mm y el ritmo de las fotos son supuestos.",
+  "trae": [
+   {
+    "que": "El PLC de mentiras",
+    "detalle": "<code>uv run correr.py plc_base</code>, en su propia terminal. Es un servidor Modbus TCP de verdad: pide piezas, vigila tu latido y escribe qué hizo con cada una."
+   },
+   {
+    "que": "El PLC de papel",
+    "detalle": "<code>mundo/espia.py</code>: lo usan las pruebas. No hay red; anota cada lectura y cada escritura, en orden."
+   },
+   {
+    "que": "La cámara en vivo",
+    "detalle": "<code>mundo/camara_base.py</code>, la de la estación 1, con una cola de fotos y un cable que se puede soltar."
+   },
+   {
+    "que": "Lo de la estación 1",
+    "detalle": "<code>pipeline/imagen.py</code> y <code>medidor.py</code> ya vienen resueltos. Si quieres usar los tuyos, copia tu <code>imagen.py</code> encima."
+   },
+   {
+    "que": "Las pruebas y las pistas",
+    "detalle": "<code>verificar.py</code> tiene 14 revisiones: 9 de tus funciones y 5 del programa completo. <code>pista.py</code> da tres pistas por función, de una en una."
+   },
+   {
+    "que": "Las manos y las fallas",
+    "detalle": "<code>romper.py</code> descompone algo; <code>uv run correr.py manos</code> es lo que haría un técnico: apretar el cable, cambiar la lámpara o el bloque, o pedir que ajusten el PLC."
+   }
+  ],
+  "tu_pipeline": [
+   {
+    "archivo": "pipeline/enlace_plc.py",
+    "hace": "El trato con el PLC: latir, leer la orden, entregar y esperar el enterado (pasos 1 y 2). Conectarse, leer y escribir registros ya viene escrito."
+   },
+   {
+    "archivo": "pipeline/servicio.py",
+    "hace": "Las fotos con plazo (paso 3), la decisión (4), una pieza (5), el ciclo (6) y los reintentos (7). Entre los dos archivos son unos 60 renglones tuyos."
+   },
+   {
+    "archivo": "pipeline/config.toml",
+    "hace": "La tolerancia, la guarda, y el host y el puerto del PLC. No lo cambias al construir; al romper, a veces sí."
+   }
+  ],
+  "requisitos": [
+   "la estación 1, <a href=\"/vision/base/imagen/\">La imagen es una tabla de números</a>, o al menos haberla leído: aquí se usan sus funciones",
+   "una Mac o un Linux (en Windows, con WSL2; ahí no se ha probado)",
+   "<code>uv</code>: <code>brew install uv</code>, o <a href=\"https://docs.astral.sh/uv/getting-started/installation/\">sus otras formas de instalarlo</a>",
+   "las mismas librerías de la estación 1; si no la hiciste, unos 93 MB libres e internet la primera vez",
+   "dos terminales abiertas a la vez, y el puerto 5020 libre"
+  ],
+  "sustituciones": [
+   {
+    "nube": "Un PLC en el gabinete de la máquina",
+    "local": "<code>plc_base.py</code>, un servidor Modbus TCP en tu compu",
+    "diferencia": "El de verdad repite su programa a un ritmo fijo y además mueve la banda. Éste solo hace el saludo, y revisa tu latido entre pieza y pieza."
+   },
+   {
+    "nube": "El puerto 502 y la dirección del PLC, por ejemplo 192.168.10.20",
+    "local": "127.0.0.1, puerto 5020",
+    "diferencia": "El 502 es el puerto estándar de Modbus TCP. Aquí se usa otro para no chocar con nada ni pedir permisos."
+   },
+   {
+    "nube": "Un cable de red de 20 metros junto a motores",
+    "local": "dos programas en la misma compu",
+    "diferencia": "Aquí un viaje tarda menos de una milésima y casi nunca se pierde. Allá se atrasa, y a veces se corta."
+   },
+   {
+    "nube": "Una cámara industrial con su programa de adquisición",
+    "local": "fotos dibujadas, una cada 0.05 s",
+    "diferencia": "La de verdad no te espera: si te atrasas, las fotos se juntan y al final se pierden, y ella las cuenta. La simulada sí te espera y nunca pierde: ese caso solo lo ven las pruebas."
+   }
+  ],
+  "arranque": "unzip vision-industrial-base-2.zip && cd vision-industrial-base-2\nuv run correr.py plc_base --segundos 5"
+ },
+ "guiado": [
+  {
+   "n": 0,
+   "id": "mundo",
+   "titulo": "El kit y un PLC que no te cree",
+   "objetivo": "Bajar el kit, prender el PLC de mentiras y ver por qué detiene la banda.",
+   "conceptos": [
+    "plc"
+   ],
+   "explica": "El kit trae la cámara de la estación 1, tus funciones de imagen ya resueltas y un PLC de mentiras. En una planta, al programa que mide con la cámara le dicen <b>la visión</b>: es el tuyo. El <b>PLC</b> es la computadora que manda en la máquina.<br><br>\n\nAl prenderlo dice <code>banda DETENIDA: la visión no late o no está lista</code>. <b>Latir</b> es avisarle a cada rato que sigues ahí, y todavía nadie lo hace. Los dos programas se hablan por la red con <b>Modbus TCP</b>, un lenguaje sencillo para leer y escribir números dentro del PLC. Todo eso lo ves con calma en el paso 1.<br><br>\n\nEn <code>pipeline/enlace_plc.py</code> hay cuatro funciones vacías y en <code>pipeline/servicio.py</code>, cinco.",
+   "codigo": [],
+   "comandos": [
+    {
+     "code": "uv run correr.py plc_base --segundos 5",
+     "nota": "La hora va a ser la tuya. A los 5 segundos se apaga solo.",
+     "donde": "mac",
+     "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:46:20  banda DETENIDA: la visión no late o no está lista"
+    },
+    {
+     "code": "uv run verificar.py mundo",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ mundo el kit está completo y el PLC de mentiras contesta por Modbus TCP\n\n1/1 en verde · 0.1 s"
+    },
+    {
+     "code": "uv run verificar.py",
+     "nota": "Es lo esperado con el kit recién bajado. <code>mundo</code> y <code>conexion</code> ya pasan porque no usan nada tuyo. La última línea te dice por dónde seguir.",
+     "donde": "mac",
+     "salida": "✗ latir todavía está vacía\n    escríbela en pipeline/enlace_plc.py: Escribe un número que cambia siempre, para que el PLC sepa que sigues ahí.\n    pista: uv run pista.py latir\n✗ orden todavía está vacía\n✗ entregar todavía está vacía\n✗ enterado todavía está vacía\n✗ pasar todavía está vacía\n✗ decidir_ancho todavía está vacía\n✗ una espera a latir, que todavía no pasa: termina ésa primero\n✗ ciclo espera a latir, que todavía no pasa: termina ésa primero\n✗ no_te_caigas todavía está vacía\n✓ mundo el kit está completo y el PLC de mentiras contesta por Modbus TCP\n✓ conexion el host y el puerto de config.toml llevan al PLC de mentiras\n✗ turno espera a latir, que todavía no pasa: termina ésa primero\n✗ sin-camara espera a latir, que todavía no pasa: termina ésa primero\n✗ sin-red espera a latir, que todavía no pasa: termina ésa primero\n\n2/14 en verde · 0.1 s\nSigue con: latir"
+    }
+   ],
+   "verifica": "El PLC dice <code>banda DETENIDA</code> y sale <code>✓ mundo</code>.",
+   "ojo": "si dice <code>El puerto 5020 ya está ocupado</code>, dejaste otro PLC prendido en otra terminal: ahí, Ctrl+C. Si dice <code>command not found: uv</code>, instálalo y abre otra terminal."
+  },
+  {
+   "n": 1,
+   "id": "latido",
+   "titulo": "Late y lee la orden",
+   "objetivo": "Decirle al PLC que sigues ahí y saber qué pieza quiere que midas.",
+   "conceptos": [
+    "plc",
+    "registro",
+    "modbus",
+    "latido"
+   ],
+   "explica": "En la estación 1 mediste placas a tu ritmo. En una línea no es así: manda el <b>PLC</b>, la computadora que lee los sensores y mueve la banda. Él avisa cuándo hay una placa enfrente, y tú contestas. A tu programa, que corre solo todo el día, se le dice <b>servicio</b>.<br><br>\n\nSe hablan por la red con <b>Modbus TCP</b>, y el trato es muy simple. Dentro del PLC hay casillas numeradas, los <b>registros</b>, y en cada una cabe un entero de 0 a 65,535. Unas las escribe él y tú las lees; otras, al revés. El dibujo es el trato completo. El PLC es el <b>servidor</b>, el que tiene los registros y espera; tú eres el <b>cliente</b>, el que llama.<br><br>\n\nLo primero es demostrar que tu programa sigue vivo. No basta con escribir un 1: el registro guarda lo último que le pusiste aunque tu programa ya no exista. Por eso escribes un número que <b>cambia</b>, el <b>latido</b>. Si pasa un segundo sin cambiar, el PLC detiene la banda: prefiere pararse que dejar pasar placas sin medir. Esa parada cuida las placas, no las manos: de las personas se encargan el paro de emergencia y el relé de seguridad.<br><br>\n\nLo segundo es leer la orden: ¿pide algo?, ¿qué pieza? Son dos registros juntos y se leen en <b>un solo viaje</b>. Si los lees en dos, el PLC puede cambiar de pieza entre uno y otro, y tú mides una creyendo que es la otra.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-2/figuras/registros.svg",
+     "alt": "Lista de registros. Los que escribe el PLC: 0 PIDE, 1 PIEZA y 2 ENTERADO. Los que escribe tu programa: 10 LATIDO, 11 ESTADO, 12 RES_PIEZA, 13 RESULTADO y del 14 al 18 las medidas.",
+     "pie": "ESTADO vale 0 si tu programa no está listo, 1 si está listo, 2 si está midiendo y 3 cuando hay resultado. Los números de registro los eligió este kit; en una planta los eligen quienes programan los dos lados."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: hablar con los registros",
+     "code": "plc.leer(3, 2)              # [40, 7]: dos números, desde el registro 3. Siempre es una lista\nplc.escribir(20, 5)         # deja un 5 en el registro 20\nplc.escribir(20, 5, 6, 7)   # un solo viaje: 5 en el 20, 6 en el 21 y 7 en el 22\n\nminuto = (59 + 1) % 60      # 0: el residuo le da la vuelta al reloj",
+     "nota": "<code>leer</code> y <code>escribir</code> ya vienen en la clase <code>Enlace</code>; adentro de ella se llaman <code>self.leer</code> y <code>self.escribir</code>. Se escribe en <code>pipeline/enlace_plc.py</code>: borra el <code>raise NotImplementedError</code> de cada función y pon la tuya. Los nombres de los registros están hasta arriba de ese archivo: usa <code>PIDE</code> y no un 0."
+    }
+   ],
+   "funciones": [
+    "latir",
+    "orden"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 1",
+     "nota": "Estas pruebas no usan la red: le hablan a un PLC «de papel» (<code>mundo/espia.py</code>) que anota cada viaje.",
+     "donde": "mac",
+     "salida": "✓ latir cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0; no toca otro registro\n✓ orden con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0; con un PLC que cambia de pieza justo después de cada lectura, da la pieza de la orden que leyó\n\n2/2 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run correr.py plc_base --segundos 20",
+     "nota": "Ahora sí, por la red. Abre <b>dos terminales</b> en la carpeta del kit. En la primera prende el PLC y, antes de que se apague, pasa a la segunda. La salida que ves aquí es la de todo el rato.",
+     "donde": "mac",
+     "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:46:25  banda DETENIDA: la visión no late o no está lista\n04:46:26  banda andando\n04:46:26  pide la pieza 1\n04:46:28  pieza 1: se aparta: no hubo respuesta\n04:46:30  banda DETENIDA: la visión no late o no está lista",
+     "titulo": "terminal 1 · el PLC"
+    },
+    {
+     "code": "uv run --python \">=3.11\" --with numpy,pymodbus==3.17.0 python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\", \"mundo\"]\nimport time\nfrom enlace_plc import ESTADO, LISTA, Enlace\n\nplc = Enlace(\"127.0.0.1\", 5020)\nplc.escribir(ESTADO, LISTA)\nvista = \"nada\"\nfor _ in range(15):                        # 3 segundos, un latido cada 0.2\n    plc.latir()\n    if (pieza := plc.orden()) != vista:    # := guarda el valor y lo compara, en un renglón\n        print(time.strftime(\"%H:%M:%S\"), \" la orden cambió a\", pieza)\n        vista = pieza\n    time.sleep(0.2)\nprint(time.strftime(\"%H:%M:%S\"), \" dejo de latir, sin avisar\")\nEOF",
+     "nota": "Pega todo, desde <code>uv</code> hasta <code>EOF</code>. Compara las dos salidas con el reloj: en cuanto lates, la banda anda y el PLC pide la pieza 1. Nadie la mide, así que a los 2 segundos la aparta. Dejas de latir y, un segundo después, se da cuenta y detiene la banda.",
+     "donde": "mac",
+     "salida": "04:46:26  la orden cambió a None\n04:46:26  la orden cambió a 1\n04:46:28  la orden cambió a None\n04:46:29  dejo de latir, sin avisar",
+     "titulo": "terminal 2 · tu programa"
+    }
+   ],
+   "verifica": "Las dos pruebas pasan, y en la terminal del PLC ves <code>banda andando</code> y luego <code>banda DETENIDA</code>.",
+   "ojo": "esto le habla a un PLC de mentiras, en tu propia compu. Nunca lo corras contra un PLC de verdad sin quien lo programa: escribir en un registro puede mover una máquina.",
+   "en_pagina": {
+    "conceptos": [
+     "plc",
+     "registro",
+     "modbus",
+     "latido"
+    ],
+    "precalculos": [
+     "vuelta",
+     "cada-cuanto"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "id": "saludo",
+   "titulo": "Entrega el resultado y espera el enterado",
+   "objetivo": "Contestarle al PLC de modo que nunca lea un resultado a medias ni uno viejo.",
+   "conceptos": [
+    "saludo",
+    "aviso",
+    "registro"
+   ],
+   "explica": "Tu programa y el PLC corren cada uno a su ritmo, y el PLC puede leer en cualquier momento, también cuando vas a la mitad. Para no pisarse usan un <b>saludo de cuatro tiempos</b>: él pide, tú contestas, él dice «enterado» y tú avisas que puedes con otra. Es el dibujo.<br><br>\n\nEl orden importa. Si escribes <code>ESTADO = 3</code> («hay resultado») antes que los datos, por un instante el aviso ya está y los datos todavía son los de la pieza anterior. Al revés no hay problema. Por eso primero van <b>los datos, y al final el aviso</b>, en dos viajes. ¿Y todo en uno solo? Cabría, pero Modbus no promete que el PLC vea cambiar todas las casillas al mismo tiempo; con el aviso aparte, no importa. Al limpiar es igual: primero borras y hasta el final pones <code>ESTADO = 1</code>, «listo para otra».<br><br>\n\nEl PLC hace lo mismo de su lado: antes de pedir borra su enterado viejo y pone el número de pieza, y hasta el último escribe <code>PIDE</code>.<br><br>\n\nEl resultado es una de tres respuestas, y viaja como número: <code>OK</code> (pasa) es 1; <code>NG</code> (no pasa, del inglés <i>no good</i>) es 2, y <code>SIN MEDIDA</code> (no la pude medir) es 3. El 0 quiere decir «todavía nada». La tabla ya está en <code>CODIGO</code>.<br><br>\n\nFalta un detalle: en un registro solo caben enteros de 0 a 65,535. Los milímetros viajan como <b>micras</b>: 50.17 mm son 50,170. ¿Y lo que no se midió? No puede ir como 0, porque 0 parece una medida. Se aparta un número que nunca será una medida real, el 65,535, y se llama <code>NO_HAY</code>. Un negativo chiquito, como −0.003, es un cero con ruido: sí se midió, y viaja como 0. Lo que se pasa se topa en 65,534; si no, daría la vuelta, como en <code>uint8</code>.<br><br>\n\nLo que entregas es una <code>Medida</code>, una cajita con cinco números que ya viene hecha en <code>servicio.py</code>. Hoy solo llenas <code>ancho</code>. Los otros cuatro son del láser que mide soldaduras y se quedan en <code>nan</code>: largo y alto del cordón (la tira de metal que deja la soldadura), socavado (la zanjita que queda a su orilla) y poro (un hoyito).",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-2/figuras/saludo.svg",
+     "alt": "Cuatro flechas entre el PLC y tu programa. 1: el PLC borra ENTERADO, pone PIEZA en 7 y al final PIDE en 1. 2: tu programa escribe los datos y al final ESTADO en 3. 3: el PLC pone PIDE en 0 y ENTERADO en 1. 4: tu programa borra y al final pone ESTADO en 1.",
+     "pie": "El saludo completo de una pieza. Naranja: escribe el PLC. Azul: escribes tú."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: que quepa en una casilla",
+     "code": "import math\n\nround(2.0049 * 1000), int(2.0049 * 1000)     # (2005, 2004): int corta, round redondea\nmin(max(-12, 0), 99)                           # 0: piso en 0 y techo en 99\nmin(max(250, 0), 99)                           # 99\nmath.isfinite(float(\"nan\"))                    # False: pregúntalo antes de redondear, porque round(nan) truena",
+     "nota": "Conviene escribir una función chiquita, adentro de <code>entregar</code>, que reciba el número y por cuánto multiplicarlo."
+    }
+   ],
+   "funciones": [
+    "entregar",
+    "enterado"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 2",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ entregar los valores en su registro y en su unidad, redondeados; que el último registro que se escribe sea `ESTADO`; que un nan viaje como `NO_HAY` = 65535 y no truene; que un negativo o uno muy grande no den la vuelta\n✓ enterado sin confirmación no toca nada y da `False`; con ella deja `RES_PIEZA` y `RESULTADO` en 0, `ESTADO` en `LISTA` y da `True`; el PLC de papel (`mundo/espia.py`) revisa el orden: `ESTADO` se escribe al último\n\n2/2 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run correr.py plc_base --segundos 20",
+     "nota": "Otra vez dos terminales. Al final la banda se detiene porque el programa de la segunda se despide y ya no está lista.",
+     "donde": "mac",
+     "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:46:45  banda DETENIDA: la visión no late o no está lista\n04:46:46  banda andando\n04:46:46  pide la pieza 1\n04:46:46  pieza 1: pasa\n04:46:46  banda DETENIDA: la visión no late o no está lista",
+     "titulo": "terminal 1 · el PLC"
+    },
+    {
+     "code": "uv run --python \">=3.11\" --with numpy,pymodbus==3.17.0 python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\", \"mundo\"]\nimport time\nfrom enlace_plc import ESTADO, LISTA, Enlace\nfrom servicio import Medida\n\nplc = Enlace(\"127.0.0.1\", 5020)\nplc.escribir(ESTADO, LISTA)\nwhile (pieza := plc.orden()) is None:\n    plc.latir()\n    time.sleep(0.1)\nplc.entregar(pieza, \"OK\", Medida(ancho=50.02))\nprint(\"al entregar:   \", plc.leer(ESTADO, 8))\nwhile not plc.enterado():\n    plc.latir()\n    time.sleep(0.005)\nprint(\"ya enterado:   \", plc.leer(ESTADO, 8))\nplc.cerrar()\nEOF",
+     "nota": "Son los registros 11 al 18. Al entregar: 3 (hay resultado), pieza 1, código 1 (OK), el alto sin medir, 50020 micras de ancho y tres medidas más que no hay. Ya enterado, <code>ESTADO</code> regresa a 1 y la pieza y el código quedan en 0. El ancho viejo se queda, y no estorba: sin código, nadie lo lee.",
+     "donde": "mac",
+     "salida": "al entregar:    [3, 1, 1, 65535, 50020, 65535, 65535, 65535]\nya enterado:    [1, 0, 0, 65535, 50020, 65535, 65535, 65535]",
+     "titulo": "terminal 2 · tu programa"
+    }
+   ],
+   "verifica": "Las dos pruebas pasan y el PLC dice <code>pieza 1: pasa</code>.",
+   "ojo": "si escribes el aviso primero, los registros quedan iguales al final y todo parece bien. La prueba lo nota porque revisa el <b>orden</b> de tus viajes, no solo cómo acabó.",
+   "en_pagina": {
+    "conceptos": [
+     "saludo",
+     "aviso"
+    ],
+    "precalculos": [
+     "micras"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "id": "fotos",
+   "titulo": "Pasa las fotos, con un límite de tiempo",
+   "objetivo": "Entregar las fotos conforme llegan y darte cuenta si la cámara se calló.",
+   "conceptos": [
+    "cola",
+    "plazo",
+    "generador"
+   ],
+   "explica": "Hasta ahora pedías una foto y ahí estaba. Una cámara en vivo no es así: las fotos llegan cuando llegan y hacen <b>cola</b>. <code>cam.siguiente()</code> te da la que sigue, o <code>None</code> si todavía no hay. Entonces esperas tantito y vuelves a preguntar.<br><br>\n\n¿Y si nunca llega? Se soltó el cable, por ejemplo. Sin un límite, tu programa se queda preguntando para siempre. Le pones un <b>plazo</b> (en inglés, <i>timeout</i>): si pasa medio segundo sin una foto nueva, avisas con <code>TimeoutError</code>, el error de Python para «me cansé de esperar».<br><br>\n\n¿Desde cuándo cuenta el reloj? Desde que te pones a esperar <b>cada</b> foto. Si contara desde la primera, una pieza larga siempre se pasaría. Y si contara desde que entregaste la anterior, le echarías a la cámara la culpa de lo que tú te tardas en medir.<br><br>\n\nLa función es un <b>generador</b>: en lugar de juntar las cinco fotos y regresarlas, entrega una con <code>yield</code> y se queda en pausa hasta que le pidan otra. En el paso 5 aprovechas esa pausa para latir.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-2/figuras/plazo.svg",
+     "alt": "Línea de tiempo en segundos. Dos fotos llegan a los 0.05 y 0.10. Después hay medio segundo de silencio y a los 0.60 sale TimeoutError.",
+     "pie": "Los tiempos calculados del segundo caso de abajo. En la corrida salió casi igual."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: un generador y un plazo",
+     "code": "import time\n\ndef cuenta(hasta):\n    for n in range(1, hasta + 1):\n        yield n * n              # entrega uno y se queda aquí, en pausa\n\nfor x in cuenta(3):              # 1, 4, 9: uno por vuelta\n    print(x)\n\nempece = time.monotonic()        # segundos de un reloj que nunca va para atrás\nwhile not llego_el_camion():     # solo para leer: esta función no existe\n    if time.monotonic() - empece > 600:\n        print(\"diez minutos: me voy a pie\")\n        break\n    time.sleep(0.002)",
+     "nota": "El <code>sleep</code> chiquito importa: sin él, tu programa pregunta millones de veces y ocupa un núcleo completo de la compu para no hacer nada. Y si duermes de más, cada foto te llega un poco tarde. Tú no te vas callado: avisas con <code>raise TimeoutError(\"…\")</code>."
+    }
+   ],
+   "funciones": [
+    "pasar"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py pasar",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ pasar entrega cinco de cinco; con el cable suelto en la tercera entrega dos y avisa en menos de 1 segundo; el plazo vuelve a empezar con cada foto; si tú tardas 0.6 s en usar una foto, eso no es una cámara callada\n\n1/1 en verde · 2.2 s"
+    },
+    {
+     "code": "uv run --python \">=3.11\" --with numpy,pymodbus==3.17.0 python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\", \"mundo\"]\nimport time\nfrom camara_base import CamaraEnVivo\nfrom mundo import leer_config\nfrom servicio import pasar\n\ncam = CamaraEnVivo(leer_config())\nfor caso, corte in {\"cámara sana\": None, \"el cable se suelta\": 2}.items():\n    cam.poner(50.0, se_corta_en=corte)      # 5 fotos, una cada 0.05 s; con corte=2 solo llegan 2\n    print(caso)\n    t = time.monotonic()\n    try:\n        for foto in pasar(cam, 5):\n            print(f\"  {time.monotonic() - t:.2f} s  foto de {foto.shape}\")\n    except TimeoutError as e:\n        print(f\"  {time.monotonic() - t:.2f} s  TimeoutError: {e}\")\nEOF",
+     "nota": "Los tiempos cambian unas centésimas de una corrida a otra. Lo que no debe cambiar: el error sale medio segundo después de la última foto, y dice cuántas llegaron.",
+     "donde": "mac",
+     "salida": "cámara sana\n  0.05 s  foto de (160, 1440)\n  0.10 s  foto de (160, 1440)\n  0.15 s  foto de (160, 1440)\n  0.20 s  foto de (160, 1440)\n  0.26 s  foto de (160, 1440)\nel cable se suelta\n  0.05 s  foto de (160, 1440)\n  0.10 s  foto de (160, 1440)\n  0.61 s  TimeoutError: llegaron 2 de 5 fotos y la cámara se quedó callada"
+    }
+   ],
+   "verifica": "Con la cámara sana salen cinco fotos; con el cable suelto, dos y un <code>TimeoutError</code> cerca de los 0.60 s.",
+   "ojo": "no uses <code>time.time()</code> para medir plazos. Es la hora del reloj de pared: la compu la corrige por internet, y un ajuste a media espera te da un plazo falso.",
+   "en_pagina": {
+    "conceptos": [
+     "cola",
+     "plazo",
+     "generador"
+    ],
+    "precalculos": [
+     "callada"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "id": "decidir",
+   "titulo": "Decide, con tu «no pude medir»",
+   "objetivo": "Convertir un ancho en una de tres respuestas y explicar por qué.",
+   "conceptos": [
+    "guarda",
+    "tres",
+    "nan-pasa"
+   ],
+   "explica": "El plano dice 50.00 ± 0.20 mm. Parece fácil: si se aleja más de 0.20, no pasa. Pero tu medidor también se equivoca. Si mides 50.19, la placa podría ser de 50.21, y ésa ya no cumple. Por eso le quitas a la <b>tolerancia</b> lo que tú puedes fallar, aquí 0.02. A esa franja se le llama <b>guarda</b>: aceptas hasta 0.18.<br><br>\n\nLa mitad importante es la otra. Antes de «¿está bien?» va «¿de verdad la medí?». Si el ancho es <code>nan</code>, o es 0, o la cámara perdió fotos, no hay nada que comparar. La respuesta es <code>SIN MEDIDA</code>, que no es lo mismo que <code>NG</code>. NG quiere decir «la medí, y no puedo asegurar que cumple»: se revisa la pieza. SIN MEDIDA quiere decir «no sé»: se revisa el medidor. En los dos casos la placa se aparta.<br><br>\n\nAquí está la trampa más cara de la estación. Con <code>nan</code>, <code>nan &gt; 0.18</code> da falso. Si tu código dice «si se pasa del límite, NG; si no, OK», la placa que nadie midió sale <b>OK</b>. Por eso el orden de las preguntas es: primero si hay medida, luego si faltaron fotos y al final los límites.<br><br>\n\nJunto con la respuesta regresas las <b>causas</b>, una lista de frases en español. Las va a leer alguien a las 3 de la mañana que no tiene tu código.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-2/figuras/guarda.svg",
+     "alt": "Recta con la zona OK de 49.82 a 50.18, una franja angosta de guarda a cada lado y NG más allá de 49.80 y 50.20. 50.17 cae en OK y 50.19 en la guarda.",
+     "pie": "En la franja de guarda también se contesta NG. Los 0.02 mm son la <code>incertidumbre</code> de <code>config.toml</code>. En la estación 1 tu medidor se corrió menos de 0.005 mm con la cámara simulada; el resto es margen, y es un supuesto de este kit."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: el orden de las preguntas",
+     "code": "import math\n\ndef puede_subir(altura, minimo):          # la fila de un juego mecánico\n    if not math.isfinite(altura):\n        return \"NO SE\", [\"la regla no dio ningún número\"]\n    if altura < minimo:\n        return \"NO\", [f\"mide {altura:.2f} m y se piden {minimo:.2f}\"]\n    return \"SI\", []\n\nfloat(\"nan\") < 1.20                       # False: sin la primera pregunta, saldría \"SI\"",
+     "nota": "Es la misma forma con otra cuenta. Los números del límite no van escritos en tu función: llegan en <code>cfg</code>, que sale de <code>config.toml</code>."
+    }
+   ],
+   "funciones": [
+    "decidir_ancho"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py decidir_ancho",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ decidir_ancho 50.00 pasa; 50.17 pasa y 50.19 no (tolerancia 0.20 menos guarda 0.02); nan, 0 o una foto perdida dan SIN MEDIDA; la causa del NG trae la medida con dos decimales y contra qué se comparó; con otra pieza en cfg también acierta\n\n1/1 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run --python \">=3.11\" --with numpy,pymodbus==3.17.0 python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\", \"mundo\"]\nfrom mundo import leer_config\nfrom servicio import Medida, decidir_ancho\n\ncfg = leer_config()\nfor ancho in (50.0, 50.17, 50.19, 49.8, float(\"nan\")):\n    print(f\"{ancho:>6.2f}\", *decidir_ancho(Medida(ancho=ancho), cfg))\nprint(\" 50.00 y una foto perdida:\", *decidir_ancho(Medida(ancho=50.0), cfg, perdidos=1))\nEOF",
+     "nota": "La de 49.80 está justo en la orilla del plano, y también se aparta: del lado angosto hay la misma guarda.",
+     "donde": "mac",
+     "salida": " 50.00 OK []\n 50.17 OK []\n 50.19 NG ['ancho 50.19: se aleja 0.19 de 50.00 y solo se acepta 0.18']\n 49.80 NG ['ancho 49.80: se aleja 0.20 de 50.00 y solo se acepta 0.18']\n   nan SIN MEDIDA ['no se pudo medir el ancho']\n 50.00 y una foto perdida: SIN MEDIDA ['fotos perdidas: 1']"
+    }
+   ],
+   "verifica": "50.17 da OK, 50.19 da NG y <code>nan</code> da SIN MEDIDA.",
+   "ojo": "si tu función aprueba el <code>nan</code>, no le agregues un caso especial al final. Voltea el orden: primero pregunta si hay medida.",
+   "en_pagina": {
+    "conceptos": [
+     "guarda",
+     "tres",
+     "nan-pasa"
+    ],
+    "precalculos": [
+     "aprieta"
+    ]
+   }
+  },
+  {
+   "n": 5,
+   "id": "una",
+   "titulo": "Mide una pieza sin que nada la tumbe",
+   "objetivo": "Juntar las piezas y garantizar que el PLC siempre recibe una respuesta.",
+   "conceptos": [
+    "excepcion",
+    "mediana",
+    "tres"
+   ],
+   "explica": "Ya tienes todo por separado: fotos, medidas, decisión y entrega. <code>una</code> los junta para <b>una</b> placa. Son cinco fotos; de cada una sacas el ancho con <code>medir_ancho</code>, la que hiciste en la estación 1. Te da dos números: el ancho y su error, o sea cuánto dudar de él según lo que difieren los renglones de la foto entre sí. Si el error pasa de <code>error_max</code> (0.01 mm), esa foto no cuenta. De las que quedan tomas la <b>mediana</b>, la de en medio: así una foto mala no mueve el resultado.<br><br>\n\nÁrmala por partes: escribe un pedazo, corre su prueba, y el mensaje te dice qué sigue.<br><br>\n\nDos detalles. Late después de cada foto, porque medir también toma tiempo. Y si ninguna foto sirvió, deja el ancho en <code>nan</code>: una lista vacía no tiene mediana.<br><br>\n\nLo difícil es lo que puede salir mal: el cable se suelta, llega basura, hay una división entre cero que nadie vio. Cuando algo así pasa, Python interrumpe la función y avisa con una <b>excepción</b>. Si nadie la atrapa, tu programa se muere a media pieza y el PLC se queda esperando.<br><br>\n\nLa solución empieza por ser pesimista. La primera línea ya dice «SIN MEDIDA» y solo cambia si <b>todo</b> salió bien. Lo que puede tronar va dentro de un <code>try</code>; el <code>except</code> guarda qué error fue; y la entrega va <b>después</b>, afuera, para que corra en los dos casos. Si empiezas con «OK» y algo truena antes de decidir, apruebas una pieza que nadie midió.<br><br>\n\nSeguro te han dicho que no atrapes todos los errores. Es buen consejo, y éste es el caso raro en que no aplica: alrededor de una pieza, contestar algo siempre es mejor que callarse. Pero usa <code>except Exception</code>, no un <code>except:</code> a secas: ése también se traga tu Ctrl+C, y el programa sigue como si nada.",
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: pesimista desde el principio",
+     "code": "import numpy as np\n\ndef califica(examen, entregar):\n    nota, causas = \"SIN NOTA\", []              # lo peor, desde el principio\n    try:\n        nota = examen.revisa()                 # aquí puede tronar lo que sea\n    except Exception as e:\n        causas = [f\"error: {type(e).__name__}: {e}\"]     # el tipo y el texto\n    entregar(nota)                             # afuera del try: corre en los dos casos\n    return nota, causas\n\nnp.median([10, 11, 50])                        # 11.0; el promedio sería 23.7",
+     "nota": "<code>perdidos()</code> cuenta las fotos que la cámara perdió en <b>todo el día</b>. Para saber cuántas faltaron en esta pieza, anota la cuenta al empezar y réstala al final."
+    }
+   ],
+   "funciones": [
+    "una"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py una",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ una buena, ancha, sin placa, y una cámara que truena a media pieza: las cuatro se entregan, y la que tronó dice qué error fue; late con cada foto; las fotos dudosas (error > `error_max`) no cuentan; solo cuentan las perdidas de esta pieza; Ctrl+C sí la detiene\n\n1/1 en verde · 0.6 s"
+    },
+    {
+     "code": "uv run --python \">=3.11\" --with numpy,pymodbus==3.17.0 python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\", \"mundo\"]\nfrom camara_base import CamaraEnVivo\nfrom enlace_plc import RESULTADO\nfrom espia import enlace_espia\nfrom mundo import leer_config\nfrom servicio import Medidor, pasar\n\ncfg = leer_config()\ncam, plc = CamaraEnVivo(cfg), enlace_espia()       # enlace_espia: un PLC de papel, sin red\nins = Medidor(cfg, cam.px, plc)\nfor caso, ancho, corte in ((\"buena\", 50.0, None), (\"ancha\", 50.4, None), (\"sin placa\", None, None), (\"cable suelto\", 50.0, 2)):\n    cam.poner(ancho, se_corta_en=corte)\n    resultado, causas, m = ins.una(1, pasar(cam, 5))\n    print(f\"{caso:<13}{m.ancho:7.3f} mm  código {plc.leer(RESULTADO)[0]}  {resultado} {causas}\")\nEOF",
+     "nota": "Todavía sin red: es el PLC de papel. Son cuatro piezas y cuatro respuestas, también cuando no hay placa y cuando se suelta el cable. Los anchos son de placas simuladas.",
+     "donde": "mac",
+     "salida": "buena         50.002 mm  código 1  OK []\nancha         50.398 mm  código 2  NG ['ancho 50.40: se aleja 0.40 de 50.00 y solo se acepta 0.18']\nsin placa        nan mm  código 3  SIN MEDIDA ['no se pudo medir el ancho']\ncable suelto     nan mm  código 3  SIN MEDIDA ['error: TimeoutError: llegaron 2 de 5 fotos y la cámara se quedó callada']"
+    }
+   ],
+   "verifica": "Los cuatro casos se entregan, y el del cable suelto dice <code>TimeoutError</code> en sus causas.",
+   "ojo": "escribe <code>if error &lt;= tope: cuenta</code> y no <code>if error &gt; tope: continue</code>. Con <code>nan</code> las dos comparaciones dan falso, pero solo la primera deja fuera a la foto mala.",
+   "en_pagina": {
+    "conceptos": [
+     "excepcion",
+     "mediana"
+    ]
+   }
+  },
+  {
+   "n": 6,
+   "id": "ciclo",
+   "titulo": "Escribe el ciclo",
+   "objetivo": "Atender una pieza tras otra, sin medir dos veces la misma y sin dejar de latir.",
+   "conceptos": [
+    "estado",
+    "una-vez",
+    "bitacora",
+    "latido"
+   ],
+   "explica": "El programa se la pasa en uno de cuatro <b>estados</b>: espera una orden, mide, entrega y espera el enterado. Luego vuelve a empezar. Medir y entregar ya los hace <code>una</code>: aquí no los repitas. A un programa así se le llama <b>máquina de estados</b>, y su ventaja es que siempre puedes decir qué está haciendo.<br><br>\n\nEsperar no es dormirse. En cada vuelta preguntas «¿ya hay orden?», duermes 5 milésimas de segundo y preguntas otra vez. A eso se le dice <b>sondeo</b> (<i>polling</i>): preguntar cada tanto. Sin la pausa sería <i>busy waiting</i>, que ocupa un núcleo completo para no hacer nada. Y mientras preguntas, sigues latiendo: cada 0.2 segundos basta, porque el PLC aguanta uno.<br><br>\n\nHay dos trampas. La primera: después de entregar, la orden <b>sigue puesta</b> hasta que el PLC la quita. Si vuelves al principio sin esperar el enterado, ves la misma orden y mides dos veces la misma placa. La segunda es lo contrario: esperar el enterado para siempre. Si el PLC se cansó y ya pide <b>otra</b> pieza, ese número distinto también te dice que terminó con la anterior. Ojo: <code>None</code> no es otra pieza. El PLC quita la orden un instante antes de poner el enterado; si <code>orden()</code> da <code>None</code>, sigue esperando. En esa espera puedes latir en cada vuelta: dura unas milésimas.<br><br>\n\nDespués de cada pieza deja un renglón con <code>logging.info(…)</code>: el número, el resultado y las causas. Esos renglones son la <b>bitácora</b>, lo único que queda cuando ya nadie estaba viendo, y con ellos vas a encontrar fallas en «Algo se descompuso».<br><br>\n\n<code>seguir()</code> parece un adorno y no lo es: es la manera de decirle a tu programa que termine. Un ciclo que nadie puede detener tampoco se puede probar.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-2/figuras/estados.svg",
+     "alt": "Cuatro cajas en círculo: espera una orden, mide, entrega y espera enterado. PIDE lleva de la primera a la segunda, y ENTERADO de la última a la primera.",
+     "pie": "Las cajas son lo que hace tu programa; las flechas, la razón para cambiar. En «espera enterado», una orden con otro número también te regresa al principio."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: hacer algo cada tanto sin dejar de atender",
+     "code": "import time\n\nultimo = 0.0\nwhile hay_funcion():\n    if time.monotonic() - ultimo > 60:      # cada minuto, y sin detener lo demás\n        barrer()\n        ultimo = time.monotonic()\n    cliente = ventanilla.mira()\n    if cliente is None:\n        time.sleep(0.005)\n        continue                             # regresa al while; lo de abajo no corre\n    atiende(cliente)",
+     "nota": "Un <code>time.sleep(60)</code> haría lo mismo, pero en ese minuto no atenderías a nadie. Fíjate en los paréntesis: <code>mira</code> es la función y <code>mira()</code> es su respuesta."
+    }
+   ],
+   "funciones": [
+    "ciclo"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py ciclo",
+     "nota": "Esta prueba sí usa la red: prende un PLC de mentiras en un puerto libre y le pide piezas a tu ciclo.",
+     "donde": "mac",
+     "salida": "✓ ciclo contra el PLC de mentiras: tres piezas, cada una medida una sola vez y anotada con su número y su resultado; sin órdenes, y mientras espera el enterado, late al menos cada 0.5 s; si el PLC pide otra sin confirmar, no se queda atorada; termina cuando `seguir()` dice que no\n\n1/1 en verde · 2.9 s"
+    },
+    {
+     "code": "uv run verificar.py turno sin-camara",
+     "nota": "Ya puedes correr la línea completa con tus ocho funciones: la cámara, tus medidas y el PLC. Son las revisiones del paso 7, pero no necesitan lo que falta. La mayor parte del tiempo se va en repetir antes las pruebas de las que dependen.",
+     "donde": "mac",
+     "salida": "✓ turno tres placas (50.00, 50.40 y 49.95 mm) por el ciclo completo: pasa, se aparta, pasa\n✓ sin-camara el cable de la cámara se suelta a media pieza: sale SIN MEDIDA, se aparta y la siguiente sí se mide\n\n2/2 en verde · 7.7 s"
+    }
+   ],
+   "verifica": "<code>ciclo</code>, <code>turno</code> y <code>sin-camara</code> salen en verde.",
+   "ojo": "si mides cada pieza dos veces, no lo tapes con un <code>sleep</code> más largo. Funciona hasta el día en que el PLC se tarda más que tu pausa.",
+   "en_pagina": {
+    "conceptos": [
+     "estado",
+     "una-vez",
+     "bitacora"
+    ],
+    "precalculos": [
+     "alcanza"
+    ]
+   }
+  },
+  {
+   "n": 7,
+   "id": "red",
+   "titulo": "El servicio vuelve solo cuando se corta la red",
+   "objetivo": "Que el servicio sobreviva a que apaguen el PLC, sin esconder tus propios errores.",
+   "conceptos": [
+    "reintento",
+    "bitacora",
+    "excepcion"
+   ],
+   "explica": "A media jornada alguien apaga el PLC para cambiar una pieza. Tu programa intenta latir, no hay nadie y truena con <code>ConnectionError</code>. ¿Quién lo vuelve a prender? Él mismo: <code>no_te_caigas</code> corre el trabajo, y si se corta, lo anota, espera 2 segundos y vuelve a empezar desde la conexión.<br><br>\n\n¿Y si se apaga a media medida? <code>una</code> atrapa ese error, pero al entregar vuelve a tronar, afuera del <code>try</code>. Está bien: ya no hay a quién contestarle, y ese error sí sube hasta aquí.<br><br>\n\nAquí <b>no</b> se atrapa todo, al revés que en el paso anterior. Una red cortada se arregla sola con el tiempo; un <code>TypeError</code>, no: es un error tuyo, y repetirlo cada 2 segundos solo lo esconde. En Python, <code>ConnectionError</code> y <code>TimeoutError</code> son de la familia <code>OSError</code>, los errores de lo que está afuera de tu programa. Atrapas esa familia y nada más.<br><br>\n\nEn la <b>bitácora</b> también van los cortes, con <code>logging.warning</code>. Anotar cada uno es lo que te deja contestar mañana «¿a qué hora se fue la red y cuánto tardó en volver?».<br><br>\n\nCon esto el servicio está completo: <code>uv run correr.py servicio</code>. La parte de abajo de <code>servicio.py</code>, que conecta todo, ya viene escrita. Léela: son unos treinta renglones y ahora los entiendes todos. En la última estación del láser lo vas a poner como servicio de Linux, para que además arranque solo al prender la computadora.",
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: familias de errores",
+     "code": "issubclass(ConnectionError, OSError)      # True\nissubclass(TimeoutError, OSError)         # True\nissubclass(TypeError, OSError)            # False\n\nimport logging\ntry:\n    open(\"no-existe.txt\")\nexcept OSError as e:                       # FileNotFoundError también es de esta familia\n    logging.warning(\"no se pudo abrir: %s\", e)",
+     "nota": "Ojo con lo último: un archivo que no existe también es <code>OSError</code>. Atrapar una familia siempre trae primos; por eso cada corte se anota con su texto."
+    }
+   ],
+   "funciones": [
+    "no_te_caigas"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py no_te_caigas",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ no_te_caigas un trabajo que truena con `ConnectionError`, luego con `TimeoutError`, y después sale bien; entre un intento y otro espera, y anota qué se cortó; un `TypeError` no se esconde: sí truena\n\n1/1 en verde · 0.3 s"
+    },
+    {
+     "code": "uv run correr.py plc_base",
+     "nota": "Prende el PLC y, en la otra terminal, el servicio. Cuando pasen tres piezas, detén el PLC con Ctrl+C, cuenta hasta cinco y préndelo otra vez con el mismo comando: desde <code>^C</code> es la segunda vez.",
+     "donde": "mac",
+     "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:47:05  banda DETENIDA: la visión no late o no está lista\n04:47:07  banda andando\n04:47:07  pide la pieza 1\n04:47:07  pieza 1: pasa\n04:47:09  pide la pieza 2\n04:47:09  pieza 2: se aparta\n04:47:11  pide la pieza 3\n04:47:12  pieza 3: pasa\n^C\nel PLC contesta en 127.0.0.1, puerto 5020\n04:47:18  banda DETENIDA: la visión no late o no está lista\n04:47:19  banda andando\n04:47:19  pide la pieza 1\n04:47:19  pieza 1: pasa\n04:47:21  pide la pieza 2\n04:47:22  pieza 2: se aparta\n04:47:24  pide la pieza 3\n04:47:24  pieza 3: pasa\n04:47:26  banda DETENIDA: la visión no late o no está lista",
+     "titulo": "terminal 1 · el PLC"
+    },
+    {
+     "code": "uv run correr.py servicio",
+     "nota": "No tocaste esta terminal. El PLC se apagó, tu servicio anotó el corte, lo intentó tres veces y siguió midiendo. Puede que a ti te salgan dos «se cortó» y no tres: a veces tu programa tarda hasta 2 segundos en darse cuenta. Se detiene con Ctrl+C. Las placas simuladas miden 50.00, 50.40 y 49.95 mm, y se repiten. El texto de las causas es el que tú escribiste.",
+     "donde": "mac",
+     "salida": "2026-12-25 04:47:07,125 conectada\n2026-12-25 04:47:07,472 pieza 1: OK \n2026-12-25 04:47:09,838 pieza 2: NG ancho 50.39: se aleja 0.39 de 50.00 y solo se acepta 0.18\n2026-12-25 04:47:12,218 pieza 3: OK \n2026-12-25 04:47:13,421 se cortó: el PLC no contesta: leer el registro 0. Intento otra vez en 2.0 s\n2026-12-25 04:47:15,434 se cortó: no contesta el PLC en 127.0.0.1:5020. Intento otra vez en 2.0 s\n2026-12-25 04:47:17,446 se cortó: no contesta el PLC en 127.0.0.1:5020. Intento otra vez en 2.0 s\n2026-12-25 04:47:19,459 conectada\n2026-12-25 04:47:19,842 pieza 1: OK \n2026-12-25 04:47:22,222 pieza 2: NG ancho 50.40: se aleja 0.40 de 50.00 y solo se acepta 0.18\n2026-12-25 04:47:24,599 pieza 3: OK \n2026-12-25 04:47:26,183 detenida",
+     "titulo": "terminal 2 · tu programa"
+    },
+    {
+     "code": "uv run verificar.py",
+     "nota": "Recortada: arriba salen también tus nueve funciones.",
+     "donde": "mac",
+     "salida": "…\n✓ mundo el kit está completo y el PLC de mentiras contesta por Modbus TCP\n✓ conexion el host y el puerto de config.toml llevan al PLC de mentiras\n✓ turno tres placas (50.00, 50.40 y 49.95 mm) por el ciclo completo: pasa, se aparta, pasa\n✓ sin-camara el cable de la cámara se suelta a media pieza: sale SIN MEDIDA, se aparta y la siguiente sí se mide\n✓ sin-red el PLC se apaga y vuelve: el servicio reconecta solo y sigue midiendo\n\n14/14 en verde · 9.5 s"
+    }
+   ],
+   "verifica": "<code>uv run verificar.py</code> termina en 14/14, y el servicio vuelve solo después de apagar y prender el PLC.",
+   "ojo": "si tu servicio dice «se cortó» para siempre con el PLC prendido, no es la red: compara el puerto que imprime el PLC con el de <code>pipeline/config.toml</code>.",
+   "en_pagina": {
+    "conceptos": [
+     "reintento"
+    ],
+    "precalculos": [
+     "reintentos"
+    ]
+   }
+  }
+ ],
+ "solo": {
+  "reglas": [
+   "Empieza con <code>uv run mundo/reiniciar.py</code>: guarda lo tuyo en <code>.respaldo/</code> y deja las nueve funciones vacías otra vez.",
+   "Solo con <code>OBJETIVOS.md</code> y las pruebas. Ni los pasos guiados, ni pistas, ni tu respaldo. Anota cuánto tardas.",
+   "<b>Los últimos cuatro no se escriben.</b> <code>conexion</code> pasa desde el principio; los otros tres corren la línea completa y se ponen en verde solos cuando tus funciones están bien. <code>verificar.py</code> cuenta 14 porque suma <code>mundo</code>.",
+   "<b>El reto, al final: apaga el PLC tres veces.</b> En una terminal, <code>uv run correr.py plc_base</code>; en la otra, <code>uv run correr.py servicio</code>. Con el servicio corriendo, detén el PLC con Ctrl+C y préndelo otra vez, tres veces: una rápida, una de 10 segundos y una mientras mide una pieza. En la tercera, déjalo apagado unos 3 segundos. Para atinarle, cuenta 2 segundos y un poquito más desde el renglón de la pieza anterior: medir dura un tercio de segundo. Le atinaste si el corte dice <code>escribir el registro 11</code> o <code>12</code>. Al servicio no lo toques.",
+   "En <code>BITACORA.md</code> anota, para cada vez: a qué hora se cortó, a qué hora dice <code>conectada</code> y cuánto pasó entre que prendiste el PLC y que tu programa volvió. Una pregunta: en la de 10 segundos, ¿por qué tu programa vuelve en unos 2 segundos o menos después de que prendes el PLC? En la rápida puede tardar hasta unos 4. Pista: si el corte agarra una pregunta a medias, tu programa espera 2 segundos antes de darse cuenta, y luego otros 2 antes de volver a intentar."
+  ],
+  "objetivos": [
+   {
+    "n": 1,
+    "objetivo": "Latir con un número que siempre cambia, también al dar la vuelta.",
+    "check": "latir"
+   },
+   {
+    "n": 2,
+    "objetivo": "Leer la orden en un solo viaje, también cuando la pieza es la 0.",
+    "check": "orden"
+   },
+   {
+    "n": 3,
+    "objetivo": "Entregar el resultado en micras, con el aviso al final.",
+    "check": "entregar"
+   },
+   {
+    "n": 4,
+    "objetivo": "Limpiar y pedir otra solo cuando el PLC confirma.",
+    "check": "enterado"
+   },
+   {
+    "n": 5,
+    "objetivo": "Entregar las fotos una por una, con un plazo que vuelve a empezar en cada una.",
+    "check": "pasar"
+   },
+   {
+    "n": 6,
+    "objetivo": "Decidir OK, NG o SIN MEDIDA, con guarda y con sus causas.",
+    "check": "decidir_ancho"
+   },
+   {
+    "n": 7,
+    "objetivo": "Medir una pieza y contestar siempre, truene lo que truene.",
+    "check": "una"
+   },
+   {
+    "n": 8,
+    "objetivo": "El ciclo: una medida por orden, y latidos mientras esperas.",
+    "check": "ciclo"
+   },
+   {
+    "n": 9,
+    "objetivo": "Volver solo cuando se corta la red, sin esconder tus errores.",
+    "check": "no_te_caigas"
+   },
+   {
+    "n": 10,
+    "objetivo": "La dirección y el puerto de tu configuración son los del PLC.",
+    "check": "conexion"
+   },
+   {
+    "n": 11,
+    "objetivo": "Tres placas por la línea completa: pasa, se aparta, pasa.",
+    "check": "turno"
+   },
+   {
+    "n": 12,
+    "objetivo": "El cable se suelta a media pieza y la siguiente sí se mide.",
+    "check": "sin-camara"
+   },
+   {
+    "n": 13,
+    "objetivo": "El PLC se apaga y vuelve, y el servicio también.",
+    "check": "sin-red"
+   }
+  ]
+ },
+ "fallas": [
+  {
+   "id": "cable-suelto",
+   "titulo": "El cable de la cámara se suelta a media pieza",
+   "tipo": "mundo",
+   "historia": "Desde que pusieron una máquina nueva junto a la banda, no pasa ni una placa. El arranque sale limpio, y la pantalla de la cámara se ve bien cuando la banda está quieta.",
+   "sintoma": "<code>turno</code>: «la placa 1, de 50.00 mm: debía ser «pasa» y el PLC anotó «se aparta»; tu programa dijo SIN MEDIDA». También caen <code>sin-camara</code> y <code>sin-red</code>.",
+   "hipotesis": [
+    "las placas sí vienen mal",
+    "la cámara deja de mandar fotos a media pieza",
+    "el plazo de la cámara es muy corto"
+   ],
+   "confirma": {
+    "code": "uv run correr.py servicio &\nuv run correr.py plc_base --piezas 3\nkill %1",
+    "nota": "Los dos programas en una sola terminal: el <code>&amp;</code> deja al servicio en segundo plano y <code>kill %1</code> lo apaga al final. Tu terminal agrega un par de renglones con el número del proceso. Si tu servicio arrancó primero, antes sale un «se cortó»: es normal, a los 2 segundos vuelve. Tu propia causa lo dice: llegaron 2 de 5 fotos. No es NG: ninguna placa se midió. Y siempre se corta en el mismo lugar, así que no es una foto que se atrasó.",
+    "donde": "mac",
+    "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:47:33  banda DETENIDA: la visión no late o no está lista\n2026-12-25 04:47:33,962 conectada\n04:47:33  banda andando\n04:47:33  pide la pieza 1\n2026-12-25 04:47:34,638 pieza 1: SIN MEDIDA error: TimeoutError: llegaron 2 de 5 fotos y la cámara se quedó callada\n04:47:34  pieza 1: se aparta\n04:47:36  pide la pieza 2\n2026-12-25 04:47:37,358 pieza 2: SIN MEDIDA error: TimeoutError: llegaron 2 de 5 fotos y la cámara se quedó callada\n04:47:37  pieza 2: se aparta\n04:47:39  pide la pieza 3\n2026-12-25 04:47:40,074 pieza 3: SIN MEDIDA error: TimeoutError: llegaron 2 de 5 fotos y la cámara se quedó callada\n04:47:40  pieza 3: se aparta"
+   },
+   "arreglo": "Aprieta el cable: <code>uv run correr.py manos cable</code>. Fíjate en lo que hizo bien tu programa: apartar placas buenas sale caro, pero dejar pasar una mala que nadie midió sale peor. Para evitarlo: un conector con tornillos, el cable sujeto cerca de la cámara, y una alerta cuando haya varios SIN MEDIDA seguidos.",
+   "concepto": "tres",
+   "check": "turno"
+  },
+  {
+   "id": "lampara",
+   "titulo": "La lámpara de atrás ya casi no alumbra",
+   "tipo": "mundo",
+   "historia": "Después del corte de luz de anoche el servicio ya no quiso arrancar. El PLC está prendido, la red contesta y la banda no se mueve.",
+   "sintoma": "<code>turno</code>: «el servicio ni siquiera arranca: el bloque no se dejó medir: no se puede sacar la escala». Las tres revisiones de la línea en rojo; <code>conexion</code> sigue en verde.",
+   "hipotesis": [
+    "el corte de luz dañó la red",
+    "el bloque no está en su lugar",
+    "a la foto le falta luz"
+   ],
+   "confirma": {
+    "code": "uv run correr.py servicio\nuv run correr.py foto --bloque",
+    "nota": "El fondo marca 31 y sano marca 200. El bloque sí está: son los números de alrededor de 12, entre las columnas 300 y 1,100. Con tan poco contraste, tu función de la estación 1 prefiere decir <code>nan</code>.",
+    "donde": "mac",
+    "salida": "no arranca: el bloque no se dejó medir: no se puede sacar la escala\n1 foto de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/bloque-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz        31   31   31   13   14   12   10   12   10   11   13   12   30   29   31"
+   },
+   "arreglo": "Cambia la lámpara: <code>uv run correr.py manos lampara</code>. La lámpara ya era vieja, y al volver la luz prendió con la décima parte de su brillo. Tu servicio lo notó al arrancar porque lo primero que hace es medir el bloque. Que el servicio se niegue a arrancar está bien: sin escala, todo lo que dijera sería inventado.",
+   "concepto": "excepcion",
+   "check": "turno"
+  },
+  {
+   "id": "otro-bloque",
+   "titulo": "El bloque patrón no era el de 40 mm",
+   "tipo": "mundo",
+   "historia": "Hoy ninguna placa pasa, y calidad dice que con el calibrador están perfectas. El servicio arrancó sin quejarse.",
+   "sintoma": "<code>turno</code>: «tu programa dijo NG (ancho 52.64: se aleja 2.64 de 50.00 y solo se acepta 0.18)».",
+   "hipotesis": [
+    "las placas vienen anchas",
+    "la escala está mal",
+    "la tolerancia está muy cerrada"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor",
+    "nota": "Es el medidor de la estación 1, que viene en el kit. Las tres placas conocidas se corren lo mismo en proporción, 5.3 %, y casi no brincan: eso es la escala, no las placas. Y 40 ÷ 38 = 1.053.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              0.21 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 317, 1122)\nescala              49.714 µm por píxel\nplaca de 49.70 mm   se corre +2622.8 µm y brinca   4.8 µm\nplaca de 50.00 mm   se corre +2637.4 µm y brinca   2.8 µm\nplaca de 50.30 mm   se corre +2654.5 µm y brinca   2.4 µm"
+   },
+   "arreglo": "Pon el bloque correcto: <code>uv run correr.py manos bloque</code>. Compara con la falla del cable: allá tu programa dijo «no sé» y aquí está <b>seguro</b> de un número equivocado. SIN MEDIDA protege de lo que no pudiste medir, no de una regla mal marcada.",
+   "concepto": "guarda",
+   "check": "turno"
+  },
+  {
+   "id": "plazo-corto",
+   "titulo": "El PLC espera solo 0.2 segundos",
+   "tipo": "mundo",
+   "historia": "Anoche alguien le hizo ajustes a la máquina para que la línea fuera más rápida. Hoy el empujador tira todas las placas, y en tu bitácora casi todas dicen OK.",
+   "sintoma": "<code>turno</code>: 3 de 3 placas mal. «El PLC anotó «se aparta: no hubo respuesta»; tu programa dijo OK, 50.00 mm».",
+   "hipotesis": [
+    "el servicio no contesta",
+    "el servicio contesta tarde",
+    "el PLC lee otro registro"
+   ],
+   "confirma": {
+    "code": "uv run correr.py servicio &\nuv run correr.py plc_base --piezas 3\nkill %1",
+    "nota": "Los dos programas en una sola terminal: el <code>&amp;</code> deja al servicio en segundo plano y <code>kill %1</code> lo apaga al final. Tu terminal agrega un par de renglones con el número del proceso. Si tu servicio arrancó primero, antes sale un «se cortó»: es normal, a los 2 segundos vuelve. Lee la pieza 1 de arriba para abajo: el PLC la pide, la aparta y, un instante después, tu bitácora dice OK. Tu respuesta sí salió, pero tarde. Medir toma unos 0.33 s, y el PLC ya no espera ni eso. La pieza 3 no alcanza a salir en tu bitácora porque el servicio se apaga antes.",
+    "donde": "mac",
+    "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:47:28  banda DETENIDA: la visión no late o no está lista\n2026-12-25 04:47:28,958 conectada\n04:47:28  banda andando\n04:47:28  pide la pieza 1\n04:47:29  pieza 1: se aparta: no hubo respuesta\n2026-12-25 04:47:29,287 pieza 1: OK \n04:47:31  pide la pieza 2\n04:47:31  pieza 2: se aparta: no hubo respuesta\n2026-12-25 04:47:31,502 pieza 2: NG ancho 50.39: se aleja 0.39 de 50.00 y solo se acepta 0.18\n04:47:33  pide la pieza 3\n04:47:33  pieza 3: se aparta: no hubo respuesta"
+   },
+   "arreglo": "Habla con quien programa el PLC para que regrese su plazo a 2 segundos: <code>uv run correr.py manos plazo</code>. Ninguna de las dos bitácoras, sola, enseña esta falla: hay que ponerlas lado a lado. Los plazos de los dos lados se escriben en el mismo documento que los registros.",
+   "concepto": "plazo",
+   "check": "turno"
+  },
+  {
+   "id": "puerto-ajeno",
+   "titulo": "El puerto del PLC quedó en 5021",
+   "tipo": "config",
+   "historia": "Copiaron la configuración de otra línea para ahorrar tiempo. El servicio está prendido y dice que lo vuelve a intentar, una y otra vez, desde hace una hora.",
+   "sintoma": "<code>conexion</code>: «no contesta el PLC en 127.0.0.1:5021. El PLC está prendido, pero ahí no». <code>turno</code> pasa, porque usa su propio puerto.",
+   "hipotesis": [
+    "el PLC está apagado",
+    "la red está cortada",
+    "la dirección o el puerto no son ésos"
+   ],
+   "confirma": {
+    "code": "uv run correr.py plc_base --segundos 1\ngrep -A 2 plc pipeline/config.toml",
+    "nota": "El PLC dice en qué puerto contesta, y tu configuración dice a cuál llamas. No son el mismo.",
+    "donde": "mac",
+    "salida": "el PLC contesta en 127.0.0.1, puerto 5020\n04:47:40  banda DETENIDA: la visión no late o no está lista\n[plc]\nhost = \"127.0.0.1\"\npuerto = 5021"
+   },
+   "arreglo": "Pon <code>puerto = 5020</code> en <code>pipeline/config.toml</code>. Tu servicio reintentaba bien, pero hay cosas que el tiempo no arregla: si lleva muchos intentos seguidos, alguien tiene que ir a ver.",
+   "concepto": "reintento",
+   "check": "conexion"
+  },
+  {
+   "id": "tolerancia-abierta",
+   "titulo": "La tolerancia quedó en 0.5 mm",
+   "tipo": "config",
+   "historia": "Es el mejor día de la línea: no se ha apartado una sola placa. Pero el cliente acaba de regresar tres porque no entran en su lugar.",
+   "sintoma": "<code>turno</code>: «la placa 2, de 50.40 mm: debía ser «se aparta» y el PLC anotó «pasa»; tu programa dijo OK, 50.40 mm».",
+   "hipotesis": [
+    "el medidor mide de menos",
+    "alguien cambió el límite",
+    "la guarda no se está restando"
+   ],
+   "confirma": {
+    "code": "uv run verificar.py turno\ngrep tolerancia pipeline/config.toml",
+    "nota": "La medida está bien: 50.40. Lo que cambió es contra qué se compara: 0.5 en lugar de 0.20.",
+    "donde": "mac",
+    "salida": "✗ turno 1 de 3 placas mal. la placa 2, de 50.40 mm: debía ser «se aparta» y el PLC anotó «pasa»; tu programa dijo OK, 50.40 mm\n\n0/1 en verde · 6.8 s\ntolerancia_ancho = 0.5 # mm para arriba o para abajo. Se usa desde «Un programa que no se cae»\nincertidumbre = 0.02   # mm: banda de guarda que se le resta a la tolerancia"
+   },
+   "arreglo": "Regresa <code>tolerancia_ancho = 0.20</code> en <code>pipeline/config.toml</code>. En la máquina nada se puso en rojo: todo pasa, que es justo lo que alguien quería ver. Se descubre pasando de vez en cuando una placa mala conocida, y se evita con la configuración en Git, para saber quién cambió qué y cuándo.",
+   "concepto": "guarda",
+   "check": "turno"
+  }
+ ],
+ "listo": [
+  "<code>uv run verificar.py</code> dice 14/14 y las nueve funciones las escribiste tú.",
+  "Apagaste el PLC tres veces y tu servicio volvió solo las tres.",
+  "Puedes explicar por qué <code>ESTADO</code> se escribe al final, y qué pasa si no.",
+  "Sabes decir dónde se atrapan todos los errores, dónde solo algunos, y por qué.",
+  "Encontraste al menos una falla escondida, y sabes decir qué medida te la enseñó."
+ ],
+ "repaso": {
+  "memo": "<b>Late, contesta siempre y vuelve a empezar.</b> El PLC manda: pide, espera un rato y, si no contestas, aparta la pieza. Tu latido es un número que cambia. El saludo tiene cuatro tiempos, y el aviso va después de los datos. Todo lo que esperas tiene un plazo. La respuesta empieza en «SIN MEDIDA» y solo cambia si todo salió bien. Primero preguntas si hay medida y luego si cumple, con la guarda restada. Alrededor de una pieza atrapas todo, porque alguien espera tu respuesta; alrededor del servicio atrapas solo la red, para no esconder tus errores.",
+  "trampa": "Lo que parece cierto y no lo es: que un programa callado está trabajando, que «no se pasó del límite» quiere decir que está bien, que si los registros quedaron correctos el orden no importa, y que atrapar todos los errores hace más fuerte a un servicio.",
+  "entrevista": [
+   {
+    "q": "Tu servicio de visión se cuelga a media línea. ¿Cómo se entera la máquina?",
+    "a": "Por el latido: escribo un contador que cambia varias veces por segundo, y si el PLC lo ve quieto más de un segundo, detiene la banda. No sirve escribir un 1 fijo, porque el registro conserva el último valor aunque mi programa ya no exista. El que vigila es el PLC, no yo: un programa colgado no puede avisar."
+   },
+   {
+    "q": "¿Cómo evitas que el PLC lea un resultado a medias?",
+    "a": "Con un saludo de cuatro tiempos y el orden de las escrituras: primero los datos y, en otro viaje, el aviso. El PLC solo lee cuando ve el aviso y confirma; yo limpio y al final aviso que estoy disponible. Además mando el número de pieza junto con el resultado, para que compruebe que hablo de la que pidió."
+   },
+   {
+    "q": "La cámara falla a media pieza. ¿Qué contestas?",
+    "a": "«Sin medida», que es distinto de «mala». La pieza se aparta igual, pero el motivo manda a revisar el medidor y no el producto. En el código, el resultado empieza en «sin medida» y solo cambia si todo salió bien, así que cualquier error cae del lado seguro para la calidad."
+   },
+   {
+    "q": "¿Dónde pondrías un except Exception y dónde no?",
+    "a": "Lo pongo en la frontera donde alguien espera una respuesta sí o sí, como el proceso de una pieza, y ahí guardo el tipo y el texto del error. En el ciclo de reintentos no: ahí solo atrapo los errores de red, que se arreglan con tiempo. Un TypeError debe tronar para que alguien lo corrija."
+   },
+   {
+    "q": "En tu bitácora todas las piezas dicen OK y la máquina las rechaza todas. ¿Por dónde empiezas?",
+    "a": "Pongo las dos bitácoras lado a lado, por hora y número de pieza. Si el PLC dice que no hubo respuesta y mi OK sale un instante después, llego tarde: comparo cuánto tardo en medir contra el plazo del PLC. Si llegué a tiempo, reviso que los dos leamos los mismos registros con el mismo significado."
+   }
+  ]
+ },
+ "prompts": {
+  "claude_md": "kits/vision-industrial-base-2/CLAUDE.md",
+  "guiado": "content/vision/estaciones/base-2/prompts/guiado.md",
+  "solo": "content/vision/estaciones/base-2/prompts/solo.md",
+  "romper_ayuda": "content/vision/estaciones/base-2/prompts/romper-ayuda.md",
+  "romper_solo": "content/vision/estaciones/base-2/prompts/romper-solo.md"
+ }
+}

@@ -78,9 +78,11 @@ const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
 // «Proyectos de visión»: aquí, sin WebGL, se revisan los textos y la imagen de respaldo; la escena, con tools/proyectos-captura.mjs --revisar
 const PROYECTOS = ['/proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `/proyectos/${id}/`)];
 const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO, ...PROYECTOS];
+// «Visión industrial»: tiene su propio diseño (sin barra, sin tema claro y sin inglés); aquí solo se revisa que quepa y que no haya errores
+const VISION_I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), PAGES_VISION = ['/vision/', ...Object.keys(VISION_I.estaciones).map((k) => `/vision/${k}/`)];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
-const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 let offline = false;
 const server = createServer((req, res) => {
@@ -1891,6 +1893,11 @@ for (const p of PAGES) for (const [label, args] of VIEWS) {
   const ok = v && v.a.wide === 0 && v.b.wide === 0 && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
   console.log(`${marca(ok)} ${p.padEnd(28)} ${label.padEnd(11)} ${v ? `ancho ${v.a.scrollWidth}/${v.a.innerWidth}, abierto ${v.b.scrollWidth}/${v.b.innerWidth}${v.b.wide ? ' · ' + v.b.sample.join(' ') : ''}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
   if (SHOT) await run(['--url', BASE + p, '--wait', '1500', ...args, '--shot', join(SHOT, `${p === '/' ? 'portada' : 'simulador'}-${label.replace(' ', '-')}.png`), '--full']);
+}
+for (const p of PAGES_VISION) for (const [label, args] of [['1440', ['--webgl', '--width', '1440', '--height', '900']], ['1024', ['--webgl', '--width', '1024', '--height', '768']], ['375', ['--webgl', '--width', '375', '--height', '812', '--mobile']]]) {
+  if (!quiero('industrial')) continue;
+  const v = await run(['--url', BASE + p, '--wait', '1200', ...args], OVERFLOW), ok = v && v.a.scrollWidth <= v.a.innerWidth && v.b.scrollWidth <= v.b.innerWidth && !v.erroresConsola;
+  console.log(`${marca(ok)} ${p.padEnd(36)} ${label.padEnd(5)} ${v ? `ancho ${v.b.scrollWidth}/${v.b.innerWidth}${v.erroresConsola ? ' · ' + v.erroresConsola.join(' ') : ''}` : 'sin resultado'}`);
 }
 for (const p of PAGES) {
   if (!quiero('base')) continue;

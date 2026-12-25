@@ -2282,16 +2282,37 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
   ok(n > 500 && !rotos.length, `los ${n} enlaces e imágenes de los proyectos y las portadas existen${rotos.length ? `: ${rotos.length} rotos, ${rotos.slice(0, 4).join(' · ')}` : ''}`);
 }
 
-// «Prográmalo tú»: solo en los proyectos que ya están en el Dojo, dos veces por página; en inglés dice que el Dojo está en español
+// «Prográmalo tú»: solo en los proyectos que ya están en /vision/, dos veces por página; en inglés dice que las estaciones están en español
 {
   const I = JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')), mal = [];
   for (const id of I.orden) for (const l of ['', 'en/']) {
-    const h = readFileSync(new URL(`../dist/${l}proyectos/${id}/index.html`, import.meta.url), 'utf8'), d = (I.dojo || {})[id], n = (h.match(/class="proy-dojo"/g) || []).length;
+    const h = readFileSync(new URL(`../dist/${l}proyectos/${id}/index.html`, import.meta.url), 'utf8'), d = (I.programa || {})[id], n = (h.match(/class="proy-dojo"/g) || []).length;
     if (n !== (d ? 2 : 0)) mal.push(`${l}${id}: ${n} bloques`);
     if (d && (!h.includes(`href="${d.inicio}"`) || !h.includes(`href="${d.proyecto}"`))) mal.push(`${l}${id}: falta un enlace`);
-    if (d && l && !/only in Spanish/.test(h)) mal.push(`${l}${id}: no avisa que el Dojo está en español`);
+    if (d && l && !/only in Spanish/.test(h)) mal.push(`${l}${id}: no avisa que está en español`);
   }
-  ok(!mal.length, `«Prográmalo tú» lleva a la primera estación del Dojo${mal.length ? `: ${mal.join(' · ')}` : ''}`);
+  ok(!mal.length, `«Prográmalo tú» lleva a la primera estación${mal.length ? `: ${mal.join(' · ')}` : ''}`);
+}
+
+// «Visión industrial» (/vision/): cada enlace, archivo y ancla existe, no se pide nada a otro sitio, y el código completo que se lee es el de la solución
+{
+  const D = new URL('../dist/', import.meta.url), I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), est = Object.keys(I.estaciones), mal = []; let n = 0;
+  for (const r of ['', ...est.map((k) => `${k}/`)]) {
+    const h = readFileSync(new URL(`vision/${r}index.html`, D), 'utf8'), ids = [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    for (const [, u] of h.matchAll(/(?:href|src|poster|data-src|data-marco-src)="\/([^"#?]*)/g)) { const f = u.replace(/^v\/[^/]+\//, ''); n++; if (!existsSync(new URL(f.endsWith('/') || !f ? `${f}index.html` : f, D))) mal.push(`/vision/${r} → /${u}`); }
+    for (const [, a] of h.matchAll(/href="#([^"]+)"/g)) if (!ids.includes(a)) mal.push(`/vision/${r} → #${a}`);
+    if (new Set(ids).size !== ids.length) mal.push(`/vision/${r}: ids repetidos`);
+    if (/__BUILD__|undefined|\[object|NaN/.test(h.replace(/<(pre|script)[\s\S]*?<\/\1>/g, ''))) mal.push(`/vision/${r}: quedó un hueco del generador`);
+    for (const [, u] of h.matchAll(/<(?:link rel="(?:stylesheet|preload|icon)"|script|img|video|source|iframe)[^>]*(?:href|src)="(https?:[^"]+)/g)) mal.push(`/vision/${r}: pide ${u}`);
+  }
+  ok(est.length === 6 && n > 100 && !mal.length, `Visión industrial: los ${n} enlaces y archivos de las ${est.length} estaciones existen${mal.length ? `: ${mal.length} mal, ${mal.slice(0, 4).join(' · ')}` : ''}`);
+  const { cargarEstacion } = await import('./estaciones.mjs'), limpio = (x) => x.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'), pega = [];
+  for (const k of est) {
+    const [p, s] = k.split('/'), e = cargarEstacion(I.programa[p].find((x) => x.id === s).estacion), h = readFileSync(new URL(`vision/${k}/index.html`, D), 'utf8');
+    I.estaciones[k].escribes.forEach((a, i) => { const m = h.match(new RegExp(`id="arch-${i}"[\\s\\S]*?data-version="listo"[^>]*><code>([\\s\\S]*?)</code></pre>`)), q = (x) => x.replace(/\s+/g, ''); if (!m || q(limpio(m[1])) !== q(readFileSync(`${e.solucion}/pipeline/${a}`, 'utf8'))) pega.push(`${k}: ${a}`); });
+    const z = readFileSync(new URL(`kits/${e.slug}.zip`, D)); if (z.readUInt32LE(0) !== 0x04034b50 || z.length < 20000) pega.push(`${e.slug}.zip`);
+  }
+  ok(!pega.length, `Visión industrial: el código que se lee es el de la solución, completo, y los seis kits se bajan${pega.length ? `: ${pega.join(' · ')}` : ''}`);
 }
 
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);

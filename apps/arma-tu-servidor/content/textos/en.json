@@ -13198,8 +13198,8 @@
     "dojo": {
       "titulo": "Now write it yourself",
       "boton": "Program it yourself (in Spanish)",
-      "que": "Here you see the finished code. In the **Dojo** you write it yourself, starting from an empty function, and every function has a test that tells you what is missing. There are six stations: two on the basics and four on this project. From the third one on, your code moves this same scene. The camera, the laser and the parts are simulated. **The Dojo is only in Spanish for now.**",
-      "saltar": "Already measuring in a photo with numpy, and already talked to a PLC? [Start at station 3, the first one of this project]({url})."
+      "que": "Here you see the finished code. In the **vision stations** you write it yourself, starting from an empty function, and every function has a test that tells you what is missing. There are six stations: two that start from zero and four on this project. In those four, your code moves this same scene. The camera, the laser and the parts are simulated. **The stations are only in Spanish for now.**",
+      "saltar": "Already measuring in a photo with numpy, and already talked to a PLC? [Go straight to this project]({url})."
     },
     "casos": "Cases",
     "casos_tabla": "All the cases in a table",

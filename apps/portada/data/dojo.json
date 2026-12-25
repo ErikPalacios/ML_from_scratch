@@ -526,69 +526,6 @@
           "url": "https://dojo.trueml.app/agentes/topes/"
         }
       ]
-    },
-    {
-      "id": "vision-industrial",
-      "nombre": "Visión industrial",
-      "patron": "Visión en la línea",
-      "url": "https://dojo.trueml.app/vision-industrial/",
-      "total": 6,
-      "estaciones": [
-        {
-          "num": 1,
-          "id": "base-1",
-          "titulo": "La imagen es una tabla de números",
-          "etapa": "datos",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/base-1/",
-          "sensei": "imagenes"
-        },
-        {
-          "num": 2,
-          "id": "base-2",
-          "titulo": "Un programa que no se cae",
-          "etapa": "api",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/base-2/",
-          "sensei": "fallas-red"
-        },
-        {
-          "num": 3,
-          "id": "laser-ver",
-          "titulo": "El láser: ver",
-          "etapa": "datos",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/laser-ver/",
-          "sensei": "imagenes"
-        },
-        {
-          "num": 4,
-          "id": "laser-decidir",
-          "titulo": "El láser: decidir",
-          "etapa": "modelo",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/laser-decidir/",
-          "sensei": "ruido"
-        },
-        {
-          "num": 5,
-          "id": "laser-conectar",
-          "titulo": "El láser: conectar",
-          "etapa": "api",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/laser-conectar/",
-          "sensei": "red"
-        },
-        {
-          "num": 6,
-          "id": "laser-planta",
-          "titulo": "El láser: a la planta",
-          "etapa": "monitoreo",
-          "lista": true,
-          "url": "https://dojo.trueml.app/vision-industrial/laser-planta/",
-          "sensei": "e12-monitoreo"
-        }
-      ]
     }
   ]
 }

@@ -83,6 +83,8 @@ def calibrar(cam, perfil=None, bases=(-2.0, 0.0, 2.0)):
         fila = perfil(base)
         for x, f, cima in vertices(fila):
             y = (x - (len(fila) - 1) / 2) * cam.o.px        # posición aproximada: basta para saber cuál diente es
+            if abs(y) > (DIENTES - 1.5) * PASO / 2:         # más allá del peine, una esquina es ruido o es su orilla
+                continue
             y = round(y / PASO) * PASO if cima else (np.floor(y / PASO) + 0.5) * PASO
             px.append((x, f))
             mm.append((y, base + ALTO if cima else base))

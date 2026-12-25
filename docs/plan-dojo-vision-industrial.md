@@ -1,5 +1,7 @@
 # Plan: rama «Visión industrial» del Dojo
 
+> **Desde el 2026-12-25 las estaciones viven en Arma tu servidor**, en https://armaservidor.trueml.app/vision/, con su propio diseño. Las rutas `apps/taller-ai/...` y las direcciones del Dojo de este documento son las del piloto. Dónde está hoy cada cosa: `docs/plan-vision-rediseno.md`, «Rediseño 1: lo que quedó».
+
 Estado: **propuesta, 2026-12-24**. Nada está construido. Marcas: **[código]** = ya existe y corre; **[por verificar]** = se confirma en la fase 0; **[por medir]** = no hay cifra todavía.
 
 ## 1. La meta

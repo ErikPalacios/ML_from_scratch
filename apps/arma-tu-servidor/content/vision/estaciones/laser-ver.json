@@ -1,0 +1,1242 @@
+{
+  "id": "laser-ver",
+  "titulo": "El láser: ver",
+  "nav": "El láser: ver",
+  "pregunta": "¿Cómo mide alturas una cámara que solo ve luz? Escribes ocho funciones, desde una función vacía, y ves en 3D cómo tu código convierte una línea de láser en la forma de una soldadura.",
+  "version": "2026-12-25",
+  "mapa": {
+    "resumen": "Aquí empieza el primer proyecto completo: <a href=\"/proyectos/laser-soldadura/\">un láser que mide soldaduras</a>. Un láser pinta una línea roja sobre la pieza y una cámara la mira de lado. Donde la pieza sube, la línea se dobla. En esta estación escribes las cuentas que dicen <b>cuánto</b> se dobla, un sensor simulado que dibuja la foto con todo y sus defectos, y la función que encuentra la línea con fracciones de píxel. Y por primera vez <b>tu código mueve una escena en 3D</b>: cada función que terminas agrega algo a lo que ves. <b>La cámara, el láser y las piezas son simulados</b>. Nada se ha probado con una cámara, un PLC ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
+    "entra": [
+      "las medidas de la óptica: ángulo, lente, campo y tamaño del píxel, en <code>config.toml</code>",
+      "la forma de una pieza simulada: su altura en cada punto",
+      "una foto de 160 × 1440 con una línea de luz que tiembla"
+    ],
+    "sale": [
+      "la fila de la línea en cada una de las 1,440 columnas, con decimales",
+      "<code>nan</code> en las columnas donde no se sabe: línea tapada, muy débil o repetida por un reflejo",
+      "<code>geometria.py</code>, <code>sensor_sim.py</code>, <code>pico.py</code> y <code>sombra()</code>: lo que usan las tres estaciones que siguen"
+    ],
+    "escala": [
+      {
+        "que": "Las fotos",
+        "ref": "3,000 por pieza de 300 mm, una cada 0.1 mm",
+        "taller": "para verlas, 150 de una placa de 60 mm, una cada 0.4 mm y a cámara lenta"
+      },
+      {
+        "que": "La prisa",
+        "ref": "1,000 fotos por segundo, sin esperar a nadie",
+        "taller": "tu función contra el reloj: menos de 1.5 ms por foto, en un solo núcleo"
+      },
+      {
+        "que": "Lo que vale una fila",
+        "ref": "0.082 mm de altura",
+        "taller": "lo mismo: es la misma óptica"
+      },
+      {
+        "que": "El error de un punto",
+        "ref": "no se ha medido con una cámara de verdad",
+        "taller": "23 µm, medidos en el simulador"
+      },
+      {
+        "que": "La pieza verdadera",
+        "ref": "nadie la sabe: se compara contra un bloque conocido",
+        "taller": "el simulador la sabe, y el visor te la dibuja en blanco"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Diez cuentas cortas para hacer a mano antes de programar. Con ellas ya puedes discutir el diseño de una celda.",
+    "cuentas": [
+      {
+        "id": "fila",
+        "pregunta": "¿Cuánta altura vale una fila de la foto?",
+        "formula": "(milímetros a lo ancho ÷ columnas) ÷ seno del ángulo",
+        "ref": {
+          "cuenta": "con la cámara a 20°: 0.0472 ÷ 0.342",
+          "valor": "0.138 mm: ve menos fino"
+        },
+        "taller": {
+          "cuenta": "68 ÷ 1,440 = 0.0472; 0.0472 ÷ 0.5736",
+          "valor": "0.0823 mm"
+        },
+        "decide": "Entre más inclinada la cámara, más fino mide la altura. Pero también hay más sombra: por eso no se pone a 80°.",
+        "conceptos": [
+          "triangulacion"
+        ],
+        "confirma": "El paso 1: es <code>fila_mm</code>, y la prueba la revisa."
+      },
+      {
+        "id": "lejos",
+        "pregunta": "¿A qué distancia va la cámara?",
+        "formula": "focal × (1 + 1 ÷ aumento), con aumento = ancho del sensor ÷ campo",
+        "ref": {
+          "cuenta": "para ver el doble, 136 mm: 25 × (1 + 1 ÷ 0.0365)",
+          "valor": "709 mm: casi el doble de lejos"
+        },
+        "taller": {
+          "cuenta": "1,440 × 0.00345 = 4.968 mm; ÷ 68 = 0.0731; 25 × (1 + 13.69)",
+          "valor": "367 mm"
+        },
+        "decide": "Dónde va el soporte de la cámara. Con 367 mm también queda lejos de las chispas.",
+        "conceptos": [
+          "aumento"
+        ],
+        "confirma": "El paso 1: es <code>distancia</code>."
+      },
+      {
+        "id": "tres-mm",
+        "pregunta": "La pieza sube 3 mm. ¿Cuántas filas se mueve la línea?",
+        "formula": "altura ÷ lo que vale una fila",
+        "ref": {
+          "cuenta": "cordón normal: 1.5 ÷ 0.0823",
+          "valor": "18 filas"
+        },
+        "taller": {
+          "cuenta": "3 ÷ 0.0823 = 36.4; con perspectiva, un poco más",
+          "valor": "36.7 filas"
+        },
+        "decide": "Si te sale 3 o 300, algo está en la unidad equivocada. La diferencia entre 36.4 y 36.7 es la perspectiva: 0.02 mm.",
+        "conceptos": [
+          "perspectiva"
+        ],
+        "confirma": "El paso 2: la prueba pide 36.7."
+      },
+      {
+        "id": "tapado",
+        "pregunta": "Una zanja tiene 2 mm de hondo. ¿Cuánto de su fondo no ve la cámara?",
+        "formula": "profundidad × tangente del ángulo",
+        "ref": {
+          "cuenta": "donde falta soldadura hay 4 mm: 4 × 0.700",
+          "valor": "2.8 mm sin medir"
+        },
+        "taller": {
+          "cuenta": "2 × tan 35° = 2 × 0.700",
+          "valor": "1.4 mm: 14 fotos seguidas"
+        },
+        "decide": "A un hoyo más angosto que su sombra no se le ve el fondo. No es un error de tu código: es geometría.",
+        "conceptos": [
+          "sombra"
+        ],
+        "confirma": "El paso 3: la prueba hace esa zanja y cuenta los perfiles tapados."
+      },
+      {
+        "id": "nivel",
+        "pregunta": "¿Cuánto brilla la línea sobre un acero común?",
+        "formula": "255 × parte que se llena × (exposición ÷ 100) × (reflectancia ÷ 0.3)",
+        "ref": {
+          "cuenta": "sobre un acero que regresa la mitad: 255 × 0.34 × 0.5",
+          "valor": "43 niveles"
+        },
+        "taller": {
+          "cuenta": "255 × 0.34 × 1 × 1",
+          "valor": "87 niveles, en el centro de la campana y sin grano"
+        },
+        "decide": "Sin grano, podría brillar casi el triple antes de llenarse. Con grano hay mucho menos lugar: el píxel más brillante de cada columna anda por 102, porque el máximo se queda con el grano que le tocó de más, y desde unos 125 µs ya se llenan 5 de cada 100 columnas.",
+        "conceptos": [
+          "reflectancia",
+          "moteado"
+        ],
+        "confirma": "El paso 8: <code>uv run correr.py placa</code> dice 102."
+      },
+      {
+        "id": "se-llena",
+        "pregunta": "Alguien sube la exposición de 100 a 600 µs. ¿Qué nivel sale?",
+        "formula": "nivel × (exposición nueva ÷ la de antes), con tope en 255",
+        "ref": {
+          "cuenta": "87 × 2, con 200 µs",
+          "valor": "174 sin grano; con grano ya se llenan 30 de cada 100 columnas"
+        },
+        "taller": {
+          "cuenta": "87 × 6 = 522",
+          "valor": "255: no cabe, se corta"
+        },
+        "decide": "522 y 900 se ven iguales: 255. Por eso una línea llena no avisa cuando cambia la luz.",
+        "conceptos": [
+          "linea-llena"
+        ],
+        "confirma": "La falla de la exposición, en Romper."
+      },
+      {
+        "id": "ritmo",
+        "pregunta": "¿Alcanza la cámara a la banda?",
+        "formula": "pide: velocidad ÷ distancia entre fotos. Da: 1,000,000 ÷ lo más lento entre leer y exponer",
+        "ref": {
+          "cuenta": "con el sensor completo, 1,080 filas: 187 + 4,238 = 4,425 µs",
+          "valor": "226 por segundo, como dice la ficha"
+        },
+        "taller": {
+          "cuenta": "pide 100 ÷ 0.1 = 1,000; leer: 187 + 160 × 3.924 = 815 µs",
+          "valor": "da 1,227: alcanza"
+        },
+        "decide": "Cuántas filas lees. De ahí sale que solo se use una franja de 160. Ojo: la tabla de la ficha termina en 240 filas, con 886 fotos por segundo. El 1,227 sigue la misma recta, pero no viene en la ficha: mídelo en tu cámara antes de prometerlo.",
+        "conceptos": [
+          "franja",
+          "a-la-vez"
+        ],
+        "confirma": "El paso 5: <code>uv run correr.py geometria</code>."
+      },
+      {
+        "id": "piso",
+        "pregunta": "¿Qué error deja la luz del láser, aunque la cámara sea perfecta?",
+        "formula": "contraste × longitud de onda ÷ (2π × seno de lo que abre el lente × seno del ángulo). El contraste aquí es 1: el grano más marcado",
+        "ref": {
+          "cuenta": "con el lente más cerrado, a f/8",
+          "valor": "43 µm: el doble"
+        },
+        "taller": {
+          "cuenta": "0.66 µm ÷ (6.283 × 0.0085 × 0.5736)",
+          "valor": "21.5 µm"
+        },
+        "decide": "El lente se deja abierto, a f/4. Y si el grano manda, una cámara con más píxeles no lo arregla.",
+        "conceptos": [
+          "piso"
+        ],
+        "confirma": "El paso 5: es <code>moteado()</code>."
+      },
+      {
+        "id": "punta",
+        "pregunta": "Los niveles de las filas 3, 4 y 5 son 100, 200 y 180. ¿Dónde está la punta?",
+        "formula": "k + (a − c) ÷ (2 × (a − 2b + c))",
+        "ref": {
+          "cuenta": "con 100, 200 y 100: 4 + 0 ÷ (−400)",
+          "valor": "4.00: vecinos iguales, punta en medio"
+        },
+        "taller": {
+          "cuenta": "4 + (100 − 180) ÷ (2 × (100 − 400 + 180)) = 4 + (−80 ÷ −240)",
+          "valor": "4.33"
+        },
+        "decide": "Que tu fórmula tiene bien los signos: la punta se corre hacia el vecino que brilla más.",
+        "conceptos": [
+          "subpixel"
+        ],
+        "confirma": "El paso 6: mete esos tres números en una foto chiquita."
+      },
+      {
+        "id": "promedio",
+        "pregunta": "Las filas 10, 11 y 12 traen 20, 100 y 80 de luz. ¿Dónde está la línea?",
+        "formula": "suma de (luz × fila) ÷ suma de luz",
+        "ref": {
+          "cuenta": "si no quitas 5 de fondo: 25, 105 y 85",
+          "valor": "11.28: se jala hacia el centro"
+        },
+        "taller": {
+          "cuenta": "(200 + 1,100 + 960) ÷ 200",
+          "valor": "11.30"
+        },
+        "decide": "Que primero se quita el fondo. El fondo pesa igual en todas las filas y jala el promedio al centro de la ventana.",
+        "conceptos": [
+          "gravedad"
+        ],
+        "confirma": "El paso 7: la prueba lo hace con siete filas."
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "triangulacion",
+      "termino": "Triangulación láser",
+      "en": "Laser triangulation",
+      "def": "Medir altura con una luz y una cámara puestas en ángulo. Si la pieza sube, el punto de luz se mueve en la foto, y de cuánto se movió sale cuánto subió.",
+      "analogia": "Alumbra la pared con una lámpara desde arriba y mira de lado: si pones un libro bajo la luz, la mancha cambia de lugar.",
+      "importa": "Es todo el truco del proyecto. La cámara no sabe de alturas; el ángulo se las convierte en filas.",
+      "trampa": "Poner la cámara justo arriba, junto al láser. Sin ángulo, la línea no se mueve y no hay medida."
+    },
+    {
+      "id": "aumento",
+      "termino": "Aumento",
+      "en": "Magnification",
+      "def": "Cuánto mide algo en el sensor entre lo que mide en la pieza. Aquí 0.0731: un milímetro de pieza ocupa 0.0731 mm de sensor.",
+      "analogia": "La escala de un mapa: 1 cm del papel son tantos kilómetros.",
+      "importa": "Con él y la focal sale la distancia a la que va la cámara.",
+      "trampa": "Pensar que siempre es mayor que 1. En casi toda cámara de fábrica la imagen es más chica que la pieza."
+    },
+    {
+      "id": "cuna",
+      "termino": "Cuña de Scheimpflug",
+      "en": "Scheimpflug wedge",
+      "def": "Una pieza que inclina el lente contra el sensor, aquí 5.96 grados, para que toda la línea quede enfocada aunque la cámara la mire de lado.",
+      "analogia": "Para leer un letrero acostado sobre la mesa sin que se borre lo de lejos, inclinarías también el vidrio con que lo miras.",
+      "importa": "Sin ella, lo alto y lo bajo salen borrosos. El kit ya la calcula en <code>self.cuna</code>; el sensor simulado la da por puesta.",
+      "trampa": "Cerrar el lente para enfocar todo. Funciona, pero entra menos luz y el grano del láser crece."
+    },
+    {
+      "id": "clase",
+      "termino": "Clase del láser",
+      "en": "Laser class",
+      "def": "El número de la etiqueta que dice cuánto daño puede hacer un láser. La 3B va, a grandes rasgos, de 5 a 500 mW: lastima el ojo si le llega el haz o su reflejo en metal.",
+      "analogia": "Como el número de un fusible: no dice si algo está roto, dice con qué se debe trabajar.",
+      "importa": "La clase manda qué protección lleva: tapas, letreros, lentes de protección hechos para ese color de láser, y a quién se deja entrar. En un láser de línea también cuenta cuánto se abre la luz, así que no calcules la clase tú: léela en la etiqueta.",
+      "trampa": "Confiarse porque «es una rayita roja». El metal brillante la refleja a donde no la esperas."
+    },
+    {
+      "id": "perspectiva",
+      "termino": "Perspectiva",
+      "en": "Perspective",
+      "def": "Lo que está más cerca de la cámara se ve más grande. Al subir, la pieza se acerca al lente, y cada milímetro ocupa un poquito más de foto.",
+      "analogia": "Un poste cercano tapa un edificio lejano.",
+      "importa": "A 3 mm de alto cambia un cuarto de fila: 0.02 mm. Es poco, pero siempre jala hacia el mismo lado.",
+      "trampa": "Quitarla promediando. No es azar: se quita con la calibración de la estación que sigue."
+    },
+    {
+      "id": "sombra",
+      "termino": "Sombra de la cámara",
+      "en": "Occlusion",
+      "def": "Un pedazo que la luz sí toca, pero la cámara no ve, porque algo más alto se atraviesa en su línea de vista.",
+      "analogia": "En el cine, la persona alta de adelante no apaga la pantalla: solo te tapa un pedazo a ti.",
+      "importa": "Junto a un borde alto o dentro de un poro no hay dato. Hay que decirlo con <code>nan</code>, no rellenarlo.",
+      "trampa": "Creer que más ángulo es siempre mejor: mide más fino, pero tapa más."
+    },
+    {
+      "id": "reflectancia",
+      "termino": "Reflectancia",
+      "en": "Reflectance",
+      "def": "Cuánta luz manda la pieza hacia la cámara, comparada con una superficie blanca mate, que vale 1. Aquí, un acero común vale 0.3; la franja oscura junto al cordón, 0.14; una escama brillante, 1.3.",
+      "analogia": "Una camisa blanca y una negra bajo el mismo foco.",
+      "importa": "En la misma foto hay partes que brillan casi diez veces más que otras, y una sola exposición tiene que servir para todas.",
+      "trampa": "Creer que no puede pasar de 1. Este número (completo se llama factor de reflectancia) compara con un blanco mate, y un metal brilloso puede mandar a la cámara más luz que él: la junta en una sola dirección. Estos valores son supuestos: en tu línea se miden."
+    },
+    {
+      "id": "linea-llena",
+      "termino": "Línea llena",
+      "en": "Saturation",
+      "def": "Cuando en el píxel ya no cabe más luz se queda en 255, sea la que sea. En «La imagen es una tabla de números» lo llamaste píxel lleno.",
+      "analogia": "Un vaso lleno bajo la llave: ves que está lleno, no cuánta agua se tiró.",
+      "importa": "El centro todavía se puede encontrar, pero ya no sabes si sobra poca luz o mucha.",
+      "trampa": "Subir la exposición «para que se vea bien». Una foto bonita en la pantalla no es lo mismo que una foto que mide."
+    },
+    {
+      "id": "moteado",
+      "termino": "Moteado (el grano)",
+      "en": "Speckle",
+      "def": "Manchitas claras y oscuras que aparecen cuando un láser pega en algo rugoso. No es polvo ni una falla de la cámara: es la luz sumándose y restándose.",
+      "analogia": "Las olas de dos piedras en un estanque: en unos puntos se juntan y suben, en otros se cancelan.",
+      "importa": "Es lo que más estorba para encontrar la línea. Aquí el nivel de un píxel varía cerca de 57 %.",
+      "trampa": "Tomar otra foto y promediar. Si nada se movió, el grano real sale casi igual. El simulado sí cambia en cada foto."
+    },
+    {
+      "id": "piso",
+      "termino": "El piso del moteado",
+      "en": "Speckle limit",
+      "def": "El error que deja el grano más marcado, aunque la cámara fuera perfecta. Depende de la luz, del lente y del ángulo. Aquí, 21.5 µm por punto.",
+      "analogia": "Medir un cable peludo con un calibrador muy fino: el que limita es el cable.",
+      "importa": "Te dice cuándo dejar de pulir el código y mejor abrir el lente o cambiar el ángulo.",
+      "trampa": "Pensar que es por foto o por pieza. Es por punto: si promedias muchos puntos vecinos, baja."
+    },
+    {
+      "id": "franja",
+      "termino": "Franja de filas",
+      "en": "Region of interest (ROI)",
+      "def": "Leer solo una parte del sensor. Esta cámara tarda por cada fila que lee, así que leer 160 en vez de 1,080 la hace cinco veces más rápida.",
+      "analogia": "En un libro de mil páginas, leer solo el capítulo que necesitas.",
+      "importa": "160 filas dan 13 mm de altura y 1,227 fotos por segundo.",
+      "trampa": "Pedir más filas «por si acaso». Cada fila cuesta 4 µs en todas las fotos."
+    },
+    {
+      "id": "a-la-vez",
+      "termino": "Leer y exponer a la vez",
+      "en": "Overlapped readout",
+      "def": "Mientras la cámara entrega la foto anterior, ya junta luz para la que sigue. El ritmo lo pone la más lenta de las dos cosas, no la suma.",
+      "analogia": "Lavar trastes entre dos: uno lava mientras el otro seca. Manda el más lento.",
+      "importa": "La exposición puede crecer hasta unos 795 µs sin frenar nada, porque leer ya tarda 815.",
+      "trampa": "Darlo por hecho. En esta cámara se activa con <code>TriggerOverlap = ReadOut</code>; en <code>Off</code> ignora el disparo que llega mientras lee."
+    },
+    {
+      "id": "subpixel",
+      "termino": "Fracción de píxel",
+      "en": "Subpixel",
+      "def": "Encontrar algo entre dos píxeles usando cuánta luz le tocó a cada vecino. La fila 80.3 existe aunque la foto solo tenga la 80 y la 81.",
+      "analogia": "Si oyes una bocina más fuerte que la otra, sabes hacia qué lado estás sin medir con cinta.",
+      "importa": "Una fila son 82 µm. Para medir en centésimas de milímetro hay que partirla.",
+      "trampa": "Creer que con cualquier fórmula ganas. Con grano, la de tres píxeles casi no ayuda."
+    },
+    {
+      "id": "gravedad",
+      "termino": "Centro de gravedad",
+      "en": "Center of gravity",
+      "def": "Un promedio de filas en el que cada una pesa según su luz.",
+      "analogia": "El punto donde equilibras una regla con pesas de distinto tamaño encima.",
+      "importa": "Usa siete píxeles y el grano de unos compensa el de otros: 23 µm contra 52 de la parábola, en el simulador.",
+      "trampa": "No quitar antes el fondo, o usar una ventana tan ancha que meta otra luz."
+    },
+    {
+      "id": "ventana",
+      "termino": "Ventana",
+      "en": "Window",
+      "def": "Los píxeles alrededor del más brillante que sí se usan: aquí, 3 a cada lado, 7 en total.",
+      "analogia": "Para oír a alguien en una fiesta te acercas: ni tan lejos que oigas a todos, ni tan pegado que pierdas palabras.",
+      "importa": "Muy angosta, le hace caso al grano. Muy ancha, mete fondo y reflejos.",
+      "trampa": "Olvidar la orilla: si el pico está en la fila 1, la ventana se sale de la foto."
+    },
+    {
+      "id": "dudoso",
+      "termino": "Columna dudosa",
+      "en": "Ambiguous peak",
+      "def": "Una columna con dos luces separadas. Una es la línea y otra un reflejo, y la foto sola no dice cuál es cuál.",
+      "analogia": "Dos personas contestan al mismo nombre: no le das el paquete a la que gritó más fuerte.",
+      "importa": "Un hueco honesto se nota y se arregla. Una altura inventada se vuelve una soldadura de 4 mm que no existe.",
+      "trampa": "Quedarte con la más brillante: el reflejo de un metal pulido puede brillar más que la línea."
+    },
+    {
+      "id": "vectorizar",
+      "termino": "Vectorizar",
+      "en": "Vectorization",
+      "def": "Pedirle a numpy la misma cuenta para todas las columnas de una vez, en lugar de recorrerlas con un <code>for</code> de Python.",
+      "analogia": "Sellar una hoja con un sello de 1,440 letras, en vez de letra por letra.",
+      "importa": "A 1,000 fotos por segundo tienes un milisegundo para cada una.",
+      "trampa": "Empezar por ahí. Primero que esté bien con un <code>for</code>; luego, que sea rápido y dé lo mismo."
+    },
+    {
+      "id": "conocida",
+      "termino": "Pieza conocida",
+      "en": "Reference artifact",
+      "def": "Algo cuya medida ya sabes, que se mide a cada rato para saber si el medidor sigue bien. Aquí, un bloque de 3 mm.",
+      "analogia": "Pesar de vez en cuando una pesa de un kilo en la báscula del mercado.",
+      "importa": "Una cámara que cambió de ángulo puede dar fotos muy buenas y números malos. La pieza conocida la delata.",
+      "trampa": "Usarla solo el día de la instalación."
+    }
+  ],
+  "mundo": {
+    "resumen": "Un kit con una cámara, un láser y piezas simuladas, y un visor en 3D que dibuja lo que tu código dice. Tú escribes ocho funciones; lo que las junta ya viene. De la <a href=\"https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html\">ficha de una cámara de verdad</a> (Teledyne FLIR, Blackfly S BFS-U3-16S2, vista el 24 de diciembre de 2026) salen el tamaño del píxel, las 1,440 columnas, los electrones que le caben y la velocidad. Son supuestos: el ángulo, el lente, la potencia y el grueso de la línea del láser, la reflectancia de los metales, el grano, los 20 µs entre exposiciones y las piezas.",
+    "trae": [
+      {
+        "que": "El visor",
+        "detalle": "<code>python3 visor/servidor.py --abrir</code>, en su propia terminal. Trae la celda en 3D, lo que ve la cámara, una lupa y el perfil. No necesita internet. Es para aprender: en una planta no se instala."
+      },
+      {
+        "que": "Lo que ya sabes ver",
+        "detalle": "<code>uv run correr.py ver</code> pasa una placa de 60 mm con dos defectos y la dibuja con las funciones que ya terminaste."
+      },
+      {
+        "que": "El instrumento de la celda",
+        "detalle": "<code>uv run correr.py placa</code> toma fotos de una placa de prueba y dice brillo, columnas llenas, huecos, altura del bloque y ritmo."
+      },
+      {
+        "que": "Las pruebas y las pistas",
+        "detalle": "<code>verificar.py</code> tiene 14 revisiones: 8 de tus funciones y 6 más. <code>pista.py</code> da tres pistas por función, de una en una."
+      },
+      {
+        "que": "Las manos y las fallas",
+        "detalle": "<code>romper.py</code> descompone algo; <code>uv run correr.py manos</code> es lo que haría un técnico: cambiar el láser, limpiar la ventana, tapar un reflejo o regresar la cámara a su marca."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/geometria.py",
+        "hace": "Las cuentas de la óptica (paso 1), de milímetros a la foto (2), y los límites: grano y ritmo (5)."
+      },
+      {
+        "archivo": "pipeline/pieza.py",
+        "hace": "Solo <code>sombra</code> (paso 3). Las piezas simuladas ya vienen hechas."
+      },
+      {
+        "archivo": "pipeline/sensor_sim.py",
+        "hace": "Cuatro huecos en <code>cuadro</code> (paso 4): dibujar la línea como la ve el sensor."
+      },
+      {
+        "archivo": "pipeline/pico.py",
+        "hace": "<code>parabola</code> (paso 6) y <code>extraer</code> (paso 7): encontrar la línea. Entre los cuatro archivos son unos 50 renglones tuyos."
+      },
+      {
+        "archivo": "pipeline/config.toml",
+        "hace": "Los números de la óptica, la banda y la cámara. No lo cambias al construir; al romper, a veces sí. La dirección del PLC es para la estación «conectar»."
+      }
+    ],
+    "requisitos": [
+      "la estación <a href=\"/vision/base/imagen/\">La imagen es una tabla de números</a>, o al menos haberla leído: aquí se usan <code>uint8</code>, <code>nan</code> y la fracción de píxel. «Un programa que no se cae» no hace falta todavía",
+      "una Mac o un Linux (en Windows, con WSL2; ahí no se ha probado)",
+      "<code>uv</code>: <code>brew install uv</code>, o <a href=\"https://docs.astral.sh/uv/getting-started/installation/\">sus otras formas de instalarlo</a>",
+      "las mismas librerías de las estaciones anteriores; si no las hiciste, unos 93 MB libres e internet la primera vez",
+      "un navegador que dibuje 3D (Chrome, Safari o Firefox de estos años), dos terminales y el puerto 8137 libre"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Una cámara industrial con cuña y lente de 25 mm",
+        "local": "<code>sensor_sim.py</code>, que dibuja la foto",
+        "diferencia": "El lente de verdad deforma las orillas y se mueve con el calor. El simulado es perfecto."
+      },
+      {
+        "nube": "Un láser de línea. Aquí lo tratamos como clase 3B; la de verdad la dice su etiqueta",
+        "local": "una campana de luz con grano al azar",
+        "diferencia": "El grano de verdad casi no cambia de una foto a otra si nada se mueve. El simulado cambia siempre."
+      },
+      {
+        "nube": "Placas soldadas",
+        "local": "<code>pieza.py</code>: un cordón, sus ondas y los defectos que le pidas",
+        "diferencia": "Un cordón real trae óxido, escoria y chispas pegadas. Éste solo trae lo que alguien escribió."
+      },
+      {
+        "nube": "Un encoder, el sensor que cuenta cuánto avanzó la banda, que dispara cada 0.1 mm",
+        "local": "un <code>for</code> que avanza la pieza",
+        "diferencia": "Aquí ningún disparo se pierde por un cable. La cuenta de si la cámara alcanza sí es la misma."
+      }
+    ],
+    "arranque": "unzip vision-industrial-laser-ver.zip && cd vision-industrial-laser-ver\npython3 visor/servidor.py --abrir"
+  },
+  "guiado": [
+    {
+      "id": "mundo",
+      "titulo": "El kit y la celda en 3D",
+      "objetivo": "Prender el visor, ver una pieza buena y una mala, y saber qué te toca escribir.",
+      "conceptos": [
+        "triangulacion"
+      ],
+      "explica": "El kit trae <b>el visor</b>: una página que se abre en tu propia compu y dibuja la celda en 3D. Lo que se mueve ahí lo dice tu programa, y si mides mal, se ve mal. Se prende con <code>python3 visor/servidor.py --abrir</code> y se queda ocupando esa terminal. Todo lo demás lo corres en otra, dentro de la misma carpeta.<br><br>\n\nPara que sepas a dónde vas, el kit trae grabado el programa ya terminado: <code>python3 visor/demos/demo.py</code>. Vas a ver una pieza buena que pasa y una mala que se aparta. Las cuatro estaciones del láser construyen eso; en ésta haces la parte de <b>ver</b>.<br><br>\n\nAquí hay ocho funciones tuyas, en cuatro archivos de <code>pipeline/</code>. Todo es simulado. Y aun con una cámara de verdad, este programa solo mide: <b>nunca protege a una persona</b>. De eso se encargan el paro, la puerta y el relé de seguridad.",
+      "comandos": [
+        {
+          "code": "python3 visor/servidor.py --abrir",
+          "nota": "Déjalo prendido toda la estación. Si tu compu no tiene <code>python3</code>, usa <code>uv run python3 visor/servidor.py --abrir</code>.",
+          "donde": "mac",
+          "salida": "Visor listo: http://localhost:8137\nDéjalo abierto y corre tu programa en otra terminal. Para cerrarlo: Ctrl + C.",
+          "titulo": "terminal 1 · el visor"
+        },
+        {
+          "code": "python3 visor/demos/demo.py",
+          "nota": "Mira el visor mientras corre. Es una grabación del programa resuelto, no lo tuyo. <b>Cordón</b> es la tira de metal que deja la soldadura; <b>socavado</b>, la zanjita que a veces queda a su orilla; <b>poro</b>, un hoyito. NG quiere decir que la pieza no pasa. La guarda es un margen que se le quita al límite: la ves en la estación que sigue.",
+          "donde": "mac",
+          "salida": "Se está viendo «demo» en http://localhost:8137. Dura 25 segundos.\n  OK\n  NG: socavado 0.74 > 0.45 (límite 0.50 menos la guarda); poro 1.70 > 1.15 (límite 1.20 menos la guarda)",
+          "titulo": "terminal 2 · la demostración"
+        },
+        {
+          "code": "uv run verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo el kit está completo y el visor trae su página\n\n1/1 en verde · 0.0 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run verificar.py",
+          "nota": "Es lo esperado con el kit recién bajado. Las que dicen «espera a» usan otra función que todavía falta. La última línea te dice por dónde seguir.",
+          "donde": "mac",
+          "salida": "✗ optica faltan los huecos 1, 2 y 3 de Optica: ángulo, aumento y distancia\n    escríbela en pipeline/geometria.py: Las cuentas de la triangulación, desde la configuración. Solo escribes los cuatro huecos.\n    pista: uv run pista.py optica\n✗ a_pixel todavía está vacía\n✗ sombra todavía está vacía\n✗ cuadro espera a optica, que todavía no pasa: termina ésa primero\n✗ moteado todavía está vacía\n✗ perfiles_max todavía está vacía\n✗ parabola todavía está vacía\n✗ extraer todavía está vacía\n✓ mundo el kit está completo y el visor trae su página\n✗ rapido espera a extraer, que todavía no pasa: termina ésa primero\n✗ luz espera a optica, que todavía no pasa: termina ésa primero\n✗ huecos espera a optica, que todavía no pasa: termina ésa primero\n✗ altura espera a optica, que todavía no pasa: termina ésa primero\n✗ ritmo espera a perfiles_max, que todavía no pasa: termina ésa primero\n\n1/14 en verde · 0.0 s\nSigue con: optica",
+          "titulo": "terminal 2"
+        }
+      ],
+      "verifica": "El visor se abrió en tu navegador y, en otra terminal dentro de la misma carpeta, sale <code>✓ mundo</code>.",
+      "ojo": "si dice que el puerto 8137 está ocupado, dejaste otro visor prendido en otra terminal: ahí, Ctrl+C.",
+      "codigo": [],
+      "n": 0
+    },
+    {
+      "id": "triangulo",
+      "titulo": "Las cuentas del triángulo",
+      "objetivo": "Pasar de las medidas de la óptica a cuánta altura vale una fila de la foto.",
+      "conceptos": [
+        "triangulacion",
+        "aumento",
+        "cuna",
+        "clase"
+      ],
+      "explica": "El láser cae a plomo sobre la placa y pinta una línea. La cámara no la mira desde arriba: la mira <b>inclinada 35 grados</b>. Si la pieza sube 3 mm, la línea sube con ella, y de lado eso se ve. Es el dibujo. A esto se le llama <b>triangulación</b>.<br><br>\n\nA la altura le decimos <code>z</code>: 0 es la cara de la placa. La cámara no ve los 3 mm completos: ve la parte que queda de lado a su mirada, <code>z × sen 35°</code>. Por eso el seno aparece en todas las cuentas de esta estación.<br><br>\n\nLo segundo es la escala. En la pieza caben 68 mm a lo ancho; en el sensor, 1,440 píxeles de 0.00345 mm, casi 5 mm. Lo del sensor entre lo de la pieza es el <b>aumento</b>, 0.0731. De ahí sale a qué distancia va la cámara, con la fórmula del lente delgado: <code>focal × (1 + 1 ÷ aumento)</code>. La <b>focal</b>, 25 mm, es el número que viene grabado en el lente.<br><br>\n\nLo que buscas al final es <code>fila_mm</code>: cuánta altura vale brincar una fila. La cámara ve a lo ancho 0.0472 mm por píxel. A lo alto ve lo mismo, pero lo que ve está encogido por el seno: hay que dividir entre él.<br><br>\n\nEsta función está <b>empezada</b>: hay cuatro huecos marcados y lo demás ya viene escrito. Llena uno y borra su <code>raise</code>. Entre lo escrito está <code>f_px</code>, la focal contada en píxeles, que usas en el paso 2. No es 25 ÷ 0.00345: para enfocar de cerca, el lente se separa un poco del sensor, y queda en 25 × 1.0731 ÷ 0.00345 = 7,776.<br><br>\n\nCon un láser de verdad: no mires el haz ni su reflejo en el metal, y revisa la clase que dice la etiqueta del equipo. La clase manda qué protección lleva.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/triangulo.svg",
+          "alt": "Un láser vertical toca la cara de la placa y un punto 3 mm más arriba. El lente está a 367 mm, inclinado 35 grados. Entre sus dos líneas de vista hay 1.72 mm: z por el seno de 35 grados.",
+          "pie": "La pieza sube 3 mm y la cámara solo ve 1.72 de lado. El dibujo no está a escala."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: el mismo triángulo con otros números",
+          "code": "import math\n\nmath.sin(30)                        # -0.988: tomó el 30 como radianes\nmath.sin(math.radians(30))          # 0.5\n\nancho_sensor = 1000 * 0.005         # 5 mm: 1,000 píxeles de 0.005\nancho_sensor / 100                  # 0.05: el aumento si caben 100 mm\n(100 / 1000) / 0.5                  # 0.2 mm de altura por fila, con la cámara a 30°",
+          "nota": "Con 30 grados y 100 mm de campo. Los tuyos salen de <code>config.toml</code>: no los escribas a mano en el código."
+        }
+      ],
+      "funciones": [
+        "optica"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 1",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ optica con la configuración del proyecto, cada una por su nombre: aumento 0.0731, distancia 367 mm, `px` 47.2 µm y `fila_mm` 82.3 µm\n\n1/1 en verde · 0.0 s"
+        }
+      ],
+      "verifica": "La prueba da por buenas las seis cuentas, cada una por su nombre.",
+      "ojo": "un ángulo en grados metido directo a <code>math.sin</code> no truena: da −0.43 y una altura negativa. Si ves un signo raro, empieza por ahí.",
+      "en_pagina": {
+        "conceptos": [
+          "triangulacion",
+          "aumento",
+          "cuna",
+          "clase"
+        ],
+        "precalculos": [
+          "fila",
+          "lejos"
+        ]
+      },
+      "n": 1
+    },
+    {
+      "id": "a-pixel",
+      "titulo": "De milímetros a la foto",
+      "objetivo": "Decir en qué columna y en qué fila cae un punto de la pieza, y verlo moverse en 3D.",
+      "conceptos": [
+        "perspectiva"
+      ],
+      "explica": "Ahora la cuenta completa: das un punto de la pieza, <code>y</code> a lo ancho y <code>z</code> de alto, y dices dónde cae en la foto. Se usa el modelo más sencillo de una cámara, el de <b>agujero</b>: toda la luz pasa por un solo punto, el centro del lente. Un lente de verdad además deforma un poco las orillas.<br><br>\n\nCon ese modelo, lo que mide algo en la foto es <code>focal en píxeles × tamaño ÷ lejanía</code>. A lo ancho el tamaño es <code>y</code>; a lo alto, <code>z × sen</code>, lo del paso anterior.<br><br>\n\nLa lejanía no es fija. La cámara está arriba, así que cuando la pieza sube, <b>se le acerca</b> <code>z × cos</code>. Lo cercano se ve más grande: es la <b>perspectiva</b>.<br><br>\n\nFalta una costumbre de las imágenes: la fila 0 está <b>arriba</b>. Si la pieza sube, el número de fila baja. Por eso a lo ancho se suma y a lo alto se resta.<br><br>\n\nEn cuanto pase su prueba, corre <code>ver</code> y mira el visor. En el panel 1 está la línea, doblada por el cordón, donde tú dijiste. Los colores que trae la placa a los lados del cordón son acero quemado por el calor, no medidas tuyas.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/visor-linea.svg",
+          "alt": "El visor con la celda en 3D: láser rojo, campo de la cámara en azul y la placa con su cordón. A la derecha, la línea roja que sube en el centro. Todavía no hay nube de puntos.",
+          "pie": "Captura del visor en este paso. La línea está donde la puso <code>a_pixel</code>; la nube dice 0 mm porque todavía nadie la mide."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: de cerca se ve más grande",
+          "code": "f = 1000                 # focal en píxeles\nf * 2 / 500              # 4.0: algo de 2 mm, a 500 mm\nf * 2 / 400              # 5.0: lo mismo, más cerca\n\ncentro = (100 - 1) / 2   # 49.5: en 100 filas, el centro queda entre la 49 y la 50\ncentro - 4.0             # 45.5: subió, así que la fila es menor",
+          "nota": "Los píxeles se cuentan desde 0: por eso el centro es (filas − 1) ÷ 2 y no filas ÷ 2."
+        }
+      ],
+      "funciones": [
+        "a_pixel"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 2",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ a_pixel (0, 0) cae en el centro (719.5, 79.5); subir la pieza baja el número de fila; 3 mm arriba son 36.7 filas; lo más cerca de la cámara se ve más grande\n\n1/1 en verde · 0.0 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py ver",
+          "nota": "La placa tarda unos 6 segundos en pasar. Lo que falta por escribir no sale, y te lo dice. Al final el visor avisa que nadie contestó: está bien, contestar es de la estación que sigue.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   solo la línea, donde la pone tu a_pixel()\nsombra: todavía no: falta sombra()\nnube:   todavía no: falta parabola() o extraer()",
+          "titulo": "terminal 2 · mira el visor"
+        }
+      ],
+      "verifica": "La prueba pasa y en el visor la línea se dobla <b>hacia arriba</b> donde está el cordón.",
+      "ojo": "si la línea se dobla hacia abajo, sumaste donde va la resta. Compara la pieza en 3D con el panel 1: el cordón es un bulto, no una zanja.",
+      "en_pagina": {
+        "conceptos": [
+          "perspectiva"
+        ],
+        "precalculos": [
+          "tres-mm"
+        ]
+      },
+      "n": 2
+    },
+    {
+      "id": "sombra",
+      "titulo": "Lo que la cámara no ve",
+      "objetivo": "Marcar los puntos que quedan tapados por algo más alto.",
+      "conceptos": [
+        "sombra"
+      ],
+      "explica": "El láser llega desde arriba y entra a cualquier zanja. La cámara no: mira inclinada, y el borde de la zanja <b>le tapa</b> una parte del fondo. Ahí la luz existe, pero no sale en la foto. Es la <b>sombra</b>.<br><br>\n\nEn esta celda la cámara mira desde el lado que <b>ya pasó</b>. La tabla <code>z</code> tiene un renglón por foto, un <b>perfil</b> (el corte de la pieza en ese lugar), y el tiempo corre hacia abajo. Lo que tapa a un punto está en un renglón menor.<br><br>\n\n¿Cuánto debe sobresalir algo para tapar? La línea de vista va subiendo conforme se aleja del punto. A una distancia <code>d</code> ya subió <code>d ÷ tan 35°</code>. Si ahí hay algo más alto que eso, tapa. Se revisa con el vecino, con el de atrás, con el que sigue… hasta que la vista ya va más alto que toda la pieza.<br><br>\n\nAquí conviene el único <code>for</code> del paso: uno sobre <b>cuántos renglones atrás</b> miras. Cada vuelta compara la tabla completa contra ella misma, corrida.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/sombra.svg",
+          "alt": "Corte de una zanja de 2 mm de hondo. La línea de vista de la cámara baja inclinada, roza el borde y toca el fondo a 1.4 mm de la pared. Entre la pared y ese punto queda la sombra.",
+          "pie": "La luz del láser sí llega al fondo. Lo sombreado no lo ve la cámara."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: comparar una lista con ella misma, corrida",
+          "code": "z = np.array([5, 1, 1, 4])\nz[:-1], z[1:]                    # ([5, 1, 1], [1, 1, 4]): el de atrás y el de ahora\nz[:-1] > z[1:]                   # [ True False False]\n\nm = np.zeros(4, bool)\nm[1:] |= z[:-1] > z[1:]          # [False  True False False]\nm[2:] |= z[:-2] > z[2:]          # [False  True  True False]: |= agrega sin borrar lo de antes",
+          "nota": "Aquí solo se ve quién es más alto. A tu función le falta que la línea de vista sube con cada renglón."
+        }
+      ],
+      "funciones": [
+        "sombra"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 3",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ sombra una zanja de 2 mm de hondo tapa 1.4 mm (2 × tan 35°); a más ángulo, más sombra; una placa plana no tapa nada\n\n1/1 en verde · 1.2 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py ver --poro",
+          "nota": "Solo los 5 mm donde la placa trae un poro, un hoyo de 1.4 mm de hondo, y muy despacio. Fíjate en el panel 1: a la mitad de la pasada, la línea se rompe en un pedacito del cordón.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   solo la línea, donde la pone tu a_pixel()\nsombra: ya se nota\nnube:   todavía no: falta parabola() o extraer()",
+          "titulo": "terminal 2 · mira el visor"
+        }
+      ],
+      "verifica": "Pasa la prueba, y en el visor viste la línea romperse al cruzar el poro.",
+      "ojo": "si tapas del lado contrario, la prueba lo dice. Piensa en el orden del tiempo: el renglón 0 fue el primero en pasar y ya va adelante, del lado de la cámara.",
+      "en_pagina": {
+        "conceptos": [
+          "sombra"
+        ],
+        "precalculos": [
+          "tapado"
+        ]
+      },
+      "n": 3
+    },
+    {
+      "id": "foto",
+      "titulo": "La foto, con su grano",
+      "objetivo": "Dibujar la línea como la vería el sensor: con su grueso, su brillo y su grano.",
+      "conceptos": [
+        "reflectancia",
+        "linea-llena",
+        "moteado"
+      ],
+      "explica": "¿Para qué escribir una cámara de mentiras? Porque en ella <b>sabes la verdad</b>. Con una de verdad nunca sabrías si tu medida falló por el código o por la pieza. En la última estación viene <code>pipeline/camara_real.py</code>: con una cámara de verdad, ése ocupa el lugar de éste, con las mismas funciones. No se ha probado con una.<br><br>\n\nEn cada columna, la línea no es un punto: es una <b>campana</b> de luz: unas tres filas de grueso, que se desvanecen hacia los lados. Tú dices tres cosas: <b>dónde</b> va el centro (tu <code>a_pixel</code>), <b>qué forma</b> tiene y <b>cuánto brilla</b>.<br><br>\n\nCuánto brilla sale de una cuenta de partida, que no es una medición: supone un láser de 15 mW, y con 100 µs y un acero común (<b>reflectancia</b> 0.3) se llena 0.34 de lo que cabe en el píxel. A «lo que cabe» también le dicen <b>pozo</b>. Con el doble de exposición, el doble; con la mitad de reflectancia, la mitad. Lo que pasa de 255 se corta: es la <b>línea llena</b> de la segunda figura.<br><br>\n\nY el <b>moteado</b>. La luz de un láser sale toda al mismo compás. Al rebotar en un metal rugoso, unas partes se suman y otras se cancelan, y queda un grano de manchitas claras y oscuras. El simulador lo pinta multiplicando cada píxel por un número al azar; ese <code>grano</code> ya viene escrito. También vienen los primeros renglones de <code>cuadro</code>: corrigen qué parte de la pieza ve cada columna, por la perspectiva. Empieza en el hueco 1. Al final sumas el fondo: los niveles que la foto ya tenía ahí.<br><br>\n\nEl sensor también tiene ruido propio. Un píxel de 102 niveles junta unos 4,265 electrones (en esta cámara caben 10,662), y el azar de contarlos es de su raíz, 65: un 1.5 %. Contra el 57 % del grano no se nota, así que el simulador no lo dibuja.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/campana.svg",
+          "alt": "Niveles de una columna, de la fila 74 a la 85. Sin grano es una campana suave de 87 niveles. Con grano, los puntos suben y bajan: 53, 100, 45 y 117.",
+          "pie": "Una columna de una placa plana, con 100 µs. El píxel más brillante está en la fila 81, y la línea de verdad pasa por la 79.5."
+        },
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/llena.svg",
+          "alt": "La misma clase de columna con 600 µs: cuatro píxeles seguidos en 255 y una meseta plana en lugar de punta.",
+          "pie": "Con 600 µs. La punta se perdió: los cuatro píxeles dicen lo mismo."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: una campana",
+          "code": "r = np.array([8, 9, 10, 11, 12])          # filas\nnp.exp(-0.0), np.exp(-0.5), np.exp(-2.0)    # (1.0, 0.607, 0.135)\nd = r - 10                                # [-2 -1  0  1  2]: a qué distancia está cada fila del centro\nd ** 2 / 2                                # [2.  0.5 0.  0.5 2. ]\n\nnp.array([300.0]).astype(np.uint8)        # da la vuelta: 44, o un aviso, según la máquina\nnp.array([300.0]).clip(0, 255).astype(np.uint8)   # [255]",
+          "nota": "La campana es <code>exp</code> de menos eso: vale 1 en el centro y baja igual a los dos lados. Ésta tiene un ancho de 1 fila. La tuya mide <code>o.sigma</code>, 1.18: la distancia se divide entre él antes de elevarla al cuadrado. El tope con <code>clip</code> ya viene escrito."
+        }
+      ],
+      "funciones": [
+        "cuadro"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 4",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ cuadro la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %\n\n1/1 en verde · 0.4 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py ver",
+          "nota": "Ahora la foto es la tuya. Mira la lupa, el panel 2: la línea limpia de antes ya tiene grano.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   la tuya, con su grano\nsombra: ya se nota\nnube:   todavía no: falta parabola() o extraer()",
+          "titulo": "terminal 2 · mira el visor"
+        }
+      ],
+      "verifica": "Pasa la prueba, y en la lupa del visor la línea se ve granulada.",
+      "ojo": "<code>senal_ref</code> no son niveles: es la parte del píxel que se llena, de 0 a 1. Falta multiplicarla por 255.",
+      "en_pagina": {
+        "conceptos": [
+          "reflectancia",
+          "linea-llena",
+          "moteado"
+        ],
+        "precalculos": [
+          "nivel",
+          "se-llena"
+        ]
+      },
+      "n": 4
+    },
+    {
+      "id": "limites",
+      "titulo": "Los dos límites: la luz y la prisa",
+      "objetivo": "Calcular qué tan fino puede medir este diseño, y si la cámara alcanza a la banda.",
+      "conceptos": [
+        "piso",
+        "franja",
+        "a-la-vez"
+      ],
+      "explica": "Son dos funciones cortas, y las dos contestan preguntas que se hacen <b>antes de comprar</b>.<br><br>\n\n<b>¿Qué tan fino puede medir?</b> El grano pone un piso que no se baja con más píxeles. Hay una fórmula para calcularlo (Dorsch, 1994, citada por <a href=\"https://arxiv.org/pdf/1401.1946\">Arold y otros</a>): <code>C × longitud de onda ÷ (2π × sen u × sen θ)</code>. <b>C</b> es el contraste, qué tan marcado es el grano, de 0 a 1. Aquí usamos 1, el peor caso, y por eso no sale en tu función. θ es el ángulo de la cámara, el de 35 grados. <b>u</b> es otro, muy chico: el que se abre desde la pieza hasta la orilla del lente. Como es tan chico, su seno se saca con una división: medio diámetro del lente ÷ distancia. Un lente más abierto junta más luz de lados distintos y el grano se hace más fino.<br><br>\n\nQué tan abierto está el lente lo dice el <b>número f</b>: diámetro = focal ÷ número f. Con 25 mm a f/4, son 6.25 mm, y sen u = 3.125 ÷ 367 = 0.0085.<br><br>\n\nOjo: el simulador no usa esta fórmula. Pinta el grano a su manera, con un contraste de 0.6. En el paso 7 te va a salir un error de 23 µm, muy cerca de estos 21.5, y es <b>casualidad</b>: no son la misma cuenta.<br><br>\n\n<b>¿Alcanza a la banda?</b> Un sensor, el <b>encoder</b>, cuenta cuánto avanza la banda y dispara la cámara cada 0.1 mm: a esta velocidad, cada 1,000 µs. La cámara hace dos cosas a la vez: entrega la foto anterior y junta luz para la que sigue. Manda la más lenta. Hay que pedírselo: en esta cámara el ajuste se llama <code>TriggerOverlap</code> y debe estar en <code>ReadOut</code>. Entregar tarda 187 µs fijos más 3.924 por cada fila; los dos números salen de ajustar una recta a la tabla de la <a href=\"https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html\">ficha de Teledyne FLIR</a> (vista el 24 de diciembre de 2026). Los 20 µs entre una exposición y otra son un supuesto.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/tiempo.svg",
+          "alt": "Dos líneas de tiempo con un disparo cada 1,000 µs. Con 160 filas, leer tarda 815 y alcanza. Con 400 filas tarda 1,757: el disparo de los 1,000 llega mientras todavía lee, y se pierde.",
+          "pie": "La banda dispara cada 0.1 mm, o sea cada 1,000 µs. Si la cámara sigue leyendo, esa foto no existe."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: cuántas por segundo",
+          "code": "1e6 / 500                    # 2000.0: si cada una tarda 500 µs\n1e6 / max(500, 800)          # 1250.0: dos cosas a la vez, manda la de 800\n\ndef saluda(nombre=None):\n    return nombre or \"nadie\"\nsaluda(), saluda(\"Ana\")      # ('nadie', 'Ana'): usa lo que pasaste o, si no, lo de siempre",
+          "nota": "Son microsegundos: un segundo tiene un millón."
+        }
+      ],
+      "funciones": [
+        "moteado",
+        "perfiles_max"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 5",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ moteado 21.5 µm con la configuración; al abrir el lente (número f menor) baja\n✓ perfiles_max 1,227 con 160 filas; con 400 filas, 569; con exposición de 2,000 µs manda la exposición: 495\n\n2/2 en verde · 0.0 s"
+        },
+        {
+          "code": "uv run correr.py geometria",
+          "nota": "La ficha completa de tu diseño, con tus funciones. Busca el <b>rango</b>: 160 filas alcanzan para 13 mm de altura. Una pieza de +6 mm cae en la fila 5.6, casi en la orilla. La cuña es la del paso 1.",
+          "donde": "mac",
+          "salida": "aumento                    0.0731\ndistancia lente-línea      367 mm\nun píxel a lo ancho        47.2 µm\nuna fila, en altura        82.3 µm\nrango de altura            13.2 mm\nmoteado, por punto         21.5 µm\ncuña Scheimpflug           5.96 grados\nz = -6, 0, +6 mm caen en   filas [151.4, 79.5, 5.6]\nperfiles pedidos           1000 por segundo\nperfiles que da la cámara  1227 por segundo con 160 filas"
+        }
+      ],
+      "verifica": "El moteado da 21.5 µm, y la cámara da 1,227 perfiles por segundo contra los 1,000 que pide la banda.",
+      "ojo": "hay dos senos distintos. El del lente es chico, 0.0085; el de la cámara, 0.57. Si usas dos veces el de la cámara, el piso te sale de 0.3 µm: demasiado bueno para ser cierto.",
+      "en_pagina": {
+        "conceptos": [
+          "piso",
+          "franja",
+          "a-la-vez"
+        ],
+        "precalculos": [
+          "ritmo",
+          "piso"
+        ]
+      },
+      "n": 5
+    },
+    {
+      "id": "parabola",
+      "titulo": "Entre dos píxeles",
+      "objetivo": "Encontrar la punta de la línea con decimales, y descubrir por qué no alcanza.",
+      "conceptos": [
+        "subpixel",
+        "moteado"
+      ],
+      "explica": "La forma más simple de encontrar la línea es quedarte con el píxel más brillante de cada columna. Pero brinca de fila en fila, y cada fila son 82 µm.<br><br>\n\nLos vecinos saben más. Si el de abajo brilla más que el de arriba, la punta está un poco hacia abajo. La <b>parábola</b> hace justo eso: pasa una curva por los tres puntos y te dice dónde está su punta. Es una fórmula de un renglón, y la probaste en la cuenta a mano.<br><br>\n\nAhora míralo en el visor. Primero, el píxel solo <b>con el grano apagado</b>: la línea sale como escalera, un escalón por fila. Con un láser de verdad el grano no se apaga; el visor lo permite para que veas un error a la vez. Luego, con su grano: la escalera desaparece y queda una línea <b>nerviosa</b>, porque el píxel más brillante lo decide la suerte. Los escalones siguen ahí, revueltos.<br><br>\n\nY tu parábola, con grano, <b>casi no mejora</b>. No está mal hecha. Sin grano baja el error de 24 a 2 µm; con grano, de 60 a 52. Usa tres píxeles, y si los tres vienen sucios, la punta sale sucia. En el paso que sigue se arregla.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/parabola.svg",
+          "alt": "Tres puntos: fila 3 con 100, fila 4 con 200 y fila 5 con 180. La parábola que pasa por los tres tiene su punta en la fila 4.33.",
+          "pie": "El vecino de abajo brilla más que el de arriba, y la punta se corre hacia él."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: sacar un vecino en cada columna",
+          "code": "img = np.array([[10, 80], [90, 30], [40, 20]], dtype=np.uint8)   # 3 filas × 2 columnas\nk = img.argmax(0)                 # [1 0]: la fila del más brillante, por columna\ni = np.arange(2)                  # [0 1]: las columnas\nimg[k, i]                         # [90 80]\n\nnp.uint8(40) - np.uint8(90)       # 206, con un aviso: dio la vuelta\nnp.float32(40) - np.float32(90)   # -50.0",
+          "nota": "Con <code>img[k, i]</code> se toma una fila distinta en cada columna, sin <code>for</code>. La segunda columna tiene su pico en la fila 0: ahí no hay vecino de arriba. En esta función se resuelve recorriendo <code>k</code> con <code>clip</code>, para que siempre tenga sus dos vecinos. En el paso 7 la respuesta va a ser otra: <code>nan</code>."
+        }
+      ],
+      "funciones": [
+        "parabola"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 6",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ parabola sin grano, el error baja de 24 µm a 2 µm; con grano se queda en 52 µm; una columna plana no divide entre cero\n\n1/1 en verde · 0.0 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py ver --receta pixel --sin-grano",
+          "nota": "La escalera limpia. Mira la lupa.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   la tuya, sin grano\nsombra: ya se nota\nnube:   con el píxel más brillante, sin fracciones",
+          "titulo": "terminal 2 · mira el visor"
+        },
+        {
+          "code": "uv run correr.py ver --receta pixel",
+          "nota": "Lo mismo, con su grano: línea nerviosa. Fíjate también en la nube de puntos, la pieza dibujada con las medidas: sale rasposa.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   la tuya, con su grano\nsombra: ya se nota\nnube:   con el píxel más brillante, sin fracciones",
+          "titulo": "terminal 2 · mira el visor"
+        },
+        {
+          "code": "uv run correr.py ver --receta parabola",
+          "nota": "La tuya. Compara la lupa y la nube con las de antes: mejora poco.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   la tuya, con su grano\nsombra: ya se nota\nnube:   con parabola()",
+          "titulo": "terminal 2 · mira el visor"
+        }
+      ],
+      "verifica": "Pasa la prueba, y viste la escalera sin grano, la línea nerviosa con grano y lo poco que mejora la parábola.",
+      "ojo": "resta en decimales. En <code>uint8</code>, 40 − 90 da 206 y la punta sale en otra parte de la foto.",
+      "en_pagina": {
+        "conceptos": [
+          "subpixel"
+        ],
+        "precalculos": [
+          "punta"
+        ]
+      },
+      "n": 6
+    },
+    {
+      "id": "extraer",
+      "titulo": "El centro de la línea, o nada",
+      "objetivo": "Encontrar la línea con siete píxeles, decir «no sé» cuando toca, y hacerlo en menos de 1.5 ms.",
+      "conceptos": [
+        "gravedad",
+        "ventana",
+        "dudoso",
+        "vectorizar"
+      ],
+      "explica": "El <b>centro de gravedad</b> usa siete píxeles: el más brillante y tres a cada lado. Es un promedio de filas en el que cada una pesa según su luz. Con más píxeles, lo que el grano sube en uno lo compensa otro.<br><br>\n\nAntes se quita el <b>fondo</b>. El sensor nunca marca cero: hay unos 3 niveles de ruido, y restamos 5 para tener margen. Lo que quede negativo se vuelve cero, porque un peso negativo no quiere decir nada.<br><br>\n\nLa otra mitad del trabajo es saber <b>cuándo no contestar</b>. Tres preguntas por columna. ¿Hay línea? Si lo más brillante no llega a <code>UMBRAL</code> = 14 niveles, no. ¿Cabe la ventana? Si el pico está en una de las tres primeras o tres últimas filas, no. ¿Hay <b>una sola</b>? Es la segunda figura: borras lo que está a 7 filas o menos del pico y ves si queda otra luz. Si llega a la cuarta parte del pico, y también a 14 niveles, la columna es <b>dudosa</b>. En las tres, la fila es <code>nan</code>.<br><br>\n\n¿Por qué no quedarte con la más brillante? Porque el reflejo de un metal pulido puede brillar más que la línea. Esta regla no es perfecta: si la línea es tan débil que no llega a la cuarta parte del reflejo, no se entera y le cree al reflejo. En el simulador, con un reflejo de 220 niveles, pasa en 7 de cada 100 columnas de acero común y en 6 de cada 10 de la franja oscura junto al cordón. Por eso los reflejos se quitan en la celda, no con código.<br><br>\n\nHazla en dos vueltas. Primero con un <code>for</code> sobre las columnas, claro y lento, hasta que <code>extraer</code> pase. Uno así tardó 4.6 ms por foto en una Mac con chip M4. Luego quítale el <code>for</code> hasta que pase <code>rapido</code>. La banda te da 1 ms por foto; la prueba acepta hasta 1.5 para no reprobar a una compu lenta. Guarda la lenta en otra parte: si la rápida da distinto, ya sabes a cuál creerle.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/recetas.svg",
+          "alt": "Cuatro lupas del mismo pedazo de línea. Píxel sin grano: escalera limpia. Píxel más brillante con grano: línea que brinca. Parábola: brinca casi igual. Centro de gravedad: línea suave.",
+          "pie": "El mismo pedazo de la placa con cada receta, en capturas del visor. En verde, lo que dijo la función."
+        },
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/dos-picos.svg",
+          "alt": "Niveles de una columna con dos luces: un reflejo de 220 en la fila 30 y la línea, de 139, en la fila 80. Se borran siete filas a cada lado del reflejo y queda la otra.",
+          "pie": "El reflejo brilla más que la línea. Quedan 139, más de la cuarta parte de 220: dudosa."
+        }
+      ],
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "ejemplo: un promedio con pesos, por columna",
+          "code": "filas = np.array([[4, 7], [5, 8], [6, 9]])           # 3 filas a mirar × 2 columnas\nluz = np.array([[0., 10.], [50., 10.], [50., 20.]])\n(luz * filas).sum(0) / luz.sum(0)                    # [5.5  8.25]\n\nfila = np.array([80.1, 80.4, 79.9])\nfila[np.array([False, True, False])] = np.nan        # [80.1  nan 79.9]",
+          "nota": "Con <code>.sum(0)</code> sumas hacia abajo y te queda un número por columna. Para guardar un <code>nan</code>, <code>fila</code> tiene que ser de decimales; la división ya los da."
+        },
+        {
+          "lang": "python",
+          "path": "ejemplo: borrar en una copia",
+          "code": "copia = img.copy()\ncopia[2:6, 0] = 0          # borra las filas 2 a 5 de la columna 0\ncopia[-1:3, 0]             # vacío: un índice negativo cuenta desde el final. Usa max(0, …)",
+          "nota": "Borra en la copia, no en la foto que te dieron: alguien más la va a usar."
+        }
+      ],
+      "funciones": [
+        "extraer"
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py --paso 7",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ extraer 25 µm o menos con grano; sin línea, nan; en la primera y la última fila, nan. Con otra línea a más de `LEJOS` = 7 filas del pico, que llegue a `PARTE` = 0.25 de su brillo y pase de `UMBRAL`: dudoso y nan\n✓ rapido `extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas. A 1,000 fotos por segundo hay 1 ms; el resto es margen para una compu lenta\n\n2/2 en verde · 0.0 s",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py pico",
+          "nota": "La misma rampa medida con las tres recetas. El «error típico» es la raíz del promedio de los errores al cuadrado. El tiempo cambia de una compu a otra: éste es de una Mac con chip M4.",
+          "donde": "mac",
+          "salida": "error típico de altura, en µm      sin moteado   con moteado\n  píxel más brillante                 24.0          60.0\n  parábola                             2.0          52.4\n  centro de gravedad                   0.3          23.3\nextraer(): 0.27 ms por perfil, 3744 perfiles por segundo en un núcleo",
+          "titulo": "terminal 2"
+        },
+        {
+          "code": "uv run correr.py ver",
+          "nota": "La nube completa, con la receta buena.",
+          "donde": "mac",
+          "salida": "Al final el visor dice «Nadie contestó»: es cierto, decidir es de la estación que sigue.\nfoto:   la tuya, con su grano\nsombra: ya se nota\nnube:   con extraer()",
+          "titulo": "terminal 2 · mira el visor"
+        }
+      ],
+      "verifica": "Pasan <code>extraer</code> y <code>rapido</code>, y en el visor la nube se ve lisa.",
+      "ojo": "para saber si hay otra luz, borra <b>siete</b> filas a cada lado, no tres. Con tres, a veces la orilla de la misma línea parece otra, y pierdes 1 o 2 de cada 100 columnas buenas.",
+      "en_pagina": {
+        "conceptos": [
+          "gravedad",
+          "ventana",
+          "dudoso",
+          "vectorizar"
+        ],
+        "precalculos": [
+          "promedio"
+        ]
+      },
+      "n": 7
+    },
+    {
+      "id": "celda",
+      "titulo": "La celda completa, en números",
+      "objetivo": "Revisar que la luz, los huecos, la altura y el ritmo estén bien antes de medir una pieza.",
+      "conceptos": [
+        "conocida",
+        "linea-llena"
+      ],
+      "explica": "Ya no escribes funciones. Aquí se juntan las ocho y se le pregunta a la celda si está sana. Es lo que harías al llegar a la planta cada mañana.<br><br>\n\n<code>placa</code> le toma 20 fotos a una placa plana de acero común, y luego otra con un bloque de 3 mm encima. Dice cuatro cosas. <b>Luz</b>: cuánto brilla la línea y cuántas columnas están llenas. <b>Huecos</b>: cuántas columnas se quedaron sin medida, y si están regadas o siempre en el mismo lugar. <b>Altura</b>: cuánto mide el bloque. <b>Ritmo</b>: si la cámara alcanza a la banda.<br><br>\n\nEl bloque sale de 3.02 y no de 3.00. No es ruido: es la <b>perspectiva</b> del paso 2. Aquí se convierte con <code>filas × fila_mm</code>, que la ignora. En la estación que sigue la quitas con una calibración.<br><br>\n\nQuédate con una idea para romper: el número que salva es el del <b>bloque</b>. Una foto oscura o con columnas sin medida se nota. Si falta siempre el mismo pedazo, algo tapa o refleja ahí. Si todo baja parejo, es la ventana sucia o el láser cansado: limpia primero, que es lo barato. Una cámara que cambió de ángulo puede dar una foto muy buena y alturas malas, y una <b>pieza conocida</b> la delata.<br><br>\n\nAntes de meter las manos a una celda, la máquina se detiene y se bloquea, y lo hace el personal autorizado. Que la banda esté quieta no cuenta.",
+      "figuras": [
+        {
+          "svg": "content/vision/estaciones/laser-ver/figuras/visor-nube.svg",
+          "alt": "El visor con las ocho funciones: la nube de puntos dibuja el cordón en naranja sobre la placa turquesa, y el perfil medido se encima con el real.",
+          "pie": "Captura del visor al terminar. La nube de color la dibujaron tus medidas."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "uv run verificar.py",
+          "nota": "Las cuatro últimas corren la celda completa con tus funciones.",
+          "donde": "mac",
+          "salida": "✓ optica con la configuración del proyecto, cada una por su nombre: aumento 0.0731, distancia 367 mm, `px` 47.2 µm y `fila_mm` 82.3 µm\n✓ a_pixel (0, 0) cae en el centro (719.5, 79.5); subir la pieza baja el número de fila; 3 mm arriba son 36.7 filas; lo más cerca de la cámara se ve más grande\n✓ sombra una zanja de 2 mm de hondo tapa 1.4 mm (2 × tan 35°); a más ángulo, más sombra; una placa plana no tapa nada\n✓ cuadro la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %\n✓ moteado 21.5 µm con la configuración; al abrir el lente (número f menor) baja\n✓ perfiles_max 1,227 con 160 filas; con 400 filas, 569; con exposición de 2,000 µs manda la exposición: 495\n✓ parabola sin grano, el error baja de 24 µm a 2 µm; con grano se queda en 52 µm; una columna plana no divide entre cero\n✓ extraer 25 µm o menos con grano; sin línea, nan; en la primera y la última fila, nan. Con otra línea a más de `LEJOS` = 7 filas del pico, que llegue a `PARTE` = 0.25 de su brillo y pase de `UMBRAL`: dudoso y nan\n✓ mundo el kit está completo y el visor trae su página\n✓ rapido `extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas. A 1,000 fotos por segundo hay 1 ms; el resto es margen para una compu lenta\n✓ luz una placa de prueba: brillo entre 40 y 250, menos de 5 % de columnas llenas y un fondo de menos de 8 niveles\n✓ huecos en esa placa se pierde menos de 2 % de las columnas\n✓ altura un escalón de 3 mm mide 3.0 ± 0.1 con tu geometría (la perspectiva deja 0.02; la estación que sigue la quita)\n✓ ritmo la cámara da al menos los perfiles que pide la banda: velocidad ÷ pulso\n\n14/14 en verde · 0.5 s"
+        },
+        {
+          "code": "uv run correr.py placa",
+          "nota": "Compara con estos números cuando algo se rompa. La foto queda en <code>mis_fotos/placa.png</code>.",
+          "donde": "mac",
+          "salida": "exposición          100 µs\nbrillo de la línea  102 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
+        },
+        {
+          "code": "uv run correr.py placa --refleja 0.35",
+          "nota": "Una placa que regresa un tercio de la luz. Todavía se mide, pero ya no llega a los 40 niveles que pide la revisión <code>luz</code>. Es el arranque del reto de «Ahora solo».",
+          "donde": "mac",
+          "salida": "exposición          100 µs\nbrillo de la línea  37 niveles\ncolumnas llenas     0.0%\nfondo               3 niveles\nhuecos              0.5% de las columnas\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> dice 14/14, y sabes decir de memoria los cuatro números de una celda sana.",
+      "ojo": "que todo esté en verde quiere decir que <b>el simulador</b> está sano. En una línea de verdad faltarían el lente, la temperatura, la vibración y el humo.",
+      "en_pagina": {
+        "conceptos": [
+          "conocida"
+        ],
+        "precalculos": []
+      },
+      "codigo": [],
+      "n": 8
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>uv run mundo/reiniciar.py</code>: guarda lo tuyo en <code>.respaldo/</code> y deja las ocho funciones vacías otra vez.",
+      "Solo con <code>OBJETIVOS.md</code>, las pruebas y el visor. Ni los pasos guiados, ni pistas, ni tu respaldo. Anota cuánto tardas. Todo es simulado, y este programa mide: nunca protege a una persona.",
+      "<b>Los últimos cuatro no se escriben.</b> Corren la celda completa y se ponen en verde solos cuando tus funciones están bien. <code>verificar.py</code> cuenta 14 porque suma <code>mundo</code>.",
+      "<b>El reto, al final: elige la exposición para una placa opaca.</b> Mañana entra un lote que regresa un tercio de la luz, y con 100 µs no llega a los 40 niveles. Prueba con <code>uv run correr.py placa --refleja 0.35 --exposicion 200</code>, y con otros valores. Pero en la misma banda siguen pasando placas normales, así que cada valor lo pruebas también sin <code>--refleja</code>. Esos números no cambian tu <code>config.toml</code>.",
+      "Escoge <b>uno</b> y defiéndelo en <code>BITACORA.md</code> con cuatro números: el brillo y las columnas llenas de cada placa. Piensa qué te cuesta más: quedarte con poca luz de reserva en la opaca, o llenar columnas en la normal. No hay una sola respuesta buena; hay respuestas con números y sin números.",
+      "Dos preguntas más. ¿Hasta qué exposición puedes subir sin que la banda pierda una sola foto, y de dónde sale ese número? Y con la banda a 100 mm/s, ¿cuánto avanza la pieza mientras la foto está abierta? Compáralo con los 0.1 mm que hay entre foto y foto."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "Las cuentas de la óptica: aumento, distancia, y lo que vale un píxel a lo ancho y a lo alto.",
+        "check": "optica"
+      },
+      {
+        "n": 2,
+        "objetivo": "De un punto de la pieza a su columna y su fila, con perspectiva.",
+        "check": "a_pixel"
+      },
+      {
+        "n": 3,
+        "objetivo": "Marcar lo que la cámara no ve.",
+        "check": "sombra"
+      },
+      {
+        "n": 4,
+        "objetivo": "Dibujar la línea como la ve el sensor: lugar, forma, brillo y grano.",
+        "check": "cuadro"
+      },
+      {
+        "n": 5,
+        "objetivo": "El piso de error que pone la luz del láser.",
+        "check": "moteado"
+      },
+      {
+        "n": 6,
+        "objetivo": "Cuántos perfiles por segundo da la cámara.",
+        "check": "perfiles_max"
+      },
+      {
+        "n": 7,
+        "objetivo": "La punta de la línea con tres píxeles. Ojo con las restas entre niveles.",
+        "check": "parabola"
+      },
+      {
+        "n": 8,
+        "objetivo": "El centro de la línea con siete píxeles, y «no sé» donde no se puede.",
+        "check": "extraer"
+      },
+      {
+        "n": 9,
+        "objetivo": "Lo mismo, en menos de 1.5 ms por foto. En la línea hay 1 ms; el resto es margen para una compu lenta.",
+        "check": "rapido"
+      },
+      {
+        "n": 10,
+        "objetivo": "La línea brilla lo suficiente y casi ninguna columna está llena.",
+        "check": "luz"
+      },
+      {
+        "n": 11,
+        "objetivo": "En una placa sana se pierde menos del 2 % de las columnas.",
+        "check": "huecos"
+      },
+      {
+        "n": 12,
+        "objetivo": "Un bloque de 3 mm mide 3.0 ± 0.1.",
+        "check": "altura"
+      },
+      {
+        "n": 13,
+        "objetivo": "La cámara alcanza a la banda.",
+        "check": "ritmo"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "laser-cansado",
+      "titulo": "El láser ya casi no alumbra",
+      "tipo": "mundo",
+      "historia": "La celda lleva tres años trabajando. La ventana de la cámara se limpia cada mañana; lo demás, nadie lo ha tocado. Primero se perdían puntos sueltos; hoy a la nube le falta más de la mitad, y los agujeros cambian de lugar en cada foto.",
+      "sintoma": "<code>luz</code>: «la línea brilla 12 niveles y pide al menos 40». También cae <code>huecos</code>: «están regados, sin un lugar fijo».",
+      "hipotesis": [
+        "la ventana de la cámara está sucia",
+        "el láser alumbra menos",
+        "alguien bajó la exposición"
+      ],
+      "confirma": {
+        "code": "uv run correr.py placa\nuv run correr.py placa --exposicion 1000",
+        "nota": "La exposición sigue en 100 µs, así que nadie la movió. Los huecos no tienen lugar fijo: no es una gota, es falta de luz en toda la línea. Una ventana sucia pareja se vería igual, pero la historia dice que se limpia cada mañana; si no lo dijera, limpiarla sería lo primero. Con diez veces más exposición vuelve el brillo de siempre: llega la décima parte. Pero mira el último renglón: la cámara ya no alcanza a la banda.",
+        "donde": "mac",
+        "salida": "exposición          100 µs\nbrillo de la línea  12 niveles\ncolumnas llenas     0.0%\nfondo               3 niveles\nhuecos              62.3% de las columnas (regados, sin un lugar fijo)\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png\nexposición          1000 µs\nbrillo de la línea  102 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 980 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
+      },
+      "arreglo": "Cambia el láser: <code>uv run correr.py manos laser</code>. Es un cambio de mentiras: en una celda real se detiene y se bloquea la máquina, se apaga el láser, y lo hace personal autorizado. Subir la exposición «arregla» la foto. Con 1,000 µs rompe el ritmo. Con 400 no rompe nada, y eso es peor: nadie se entera de que el láser se está acabando. Para que no te sorprenda, anota el brillo de cada mañana: cuando un láser se cansa, suele bajar poco a poco.",
+      "concepto": "reflectancia",
+      "check": "luz"
+    },
+    {
+      "id": "linea-llena",
+      "titulo": "La exposición quedó en 600 µs",
+      "tipo": "config",
+      "historia": "Alguien subió un número «para que la línea se vea bonita» en la pantalla. Las alturas salen bien y nadie se ha quejado. Mañana entra un lote de acero más brillante.",
+      "sintoma": "<code>luz</code>: «98% de las columnas están llenas y se acepta menos de 5 %». La altura y los huecos, en verde.",
+      "hipotesis": [
+        "el lote nuevo refleja más",
+        "cambiaron el láser por uno más potente",
+        "la exposición no es la de siempre"
+      ],
+      "confirma": {
+        "code": "uv run correr.py placa\ngrep -n exposicion pipeline/config.toml",
+        "nota": "El primer renglón ya lo dice: 600 µs. El bloque sigue midiendo 3.02, y por eso nadie se quejó. Compara esos 600 con el <code>senal_ref</code> del mismo archivo, que está dicho para 100.",
+        "donde": "mac",
+        "salida": "exposición          600 µs\nbrillo de la línea  255 niveles\ncolumnas llenas     98.0%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png\n11:exposicion = 600       # µs"
+      },
+      "arreglo": "Regresa <code>exposicion</code> a <code>100</code> en <code>pipeline/config.toml</code>. La medida no estaba mal; lo que se perdió es el aviso. Con todo en 255, el láser podría cansarse a la mitad y tu número seguiría en 255. Para que no se repita: que quien cambie la configuración corra <code>placa</code> y guarde los dos resultados.",
+      "concepto": "linea-llena",
+      "check": "luz"
+    },
+    {
+      "id": "reflejo",
+      "titulo": "Un metal brillante mete una segunda línea",
+      "tipo": "mundo",
+      "historia": "El fin de semana cambiaron una guía de la banda por una nueva, de acero inoxidable. Desde el lunes a todas las piezas les falta el mismo pedazo, justo sobre el cordón.",
+      "sintoma": "<code>huecos</code>: «se pierde 10.2% de las columnas», siempre las mismas, y ahí hay una luz fuerte en la fila 30.",
+      "hipotesis": [
+        "algo tapa la vista de la cámara",
+        "hay otra luz en ese pedazo",
+        "la pieza viene rota ahí"
+      ],
+      "confirma": {
+        "code": "uv run correr.py placa",
+        "nota": "Dos pistas en el mismo renglón. El hueco tiene lugar fijo, y ahí lo más brillante está en la fila 30, lejos de la línea, que pasa por la 79 o la 80. No falta luz: sobra una. Abre <code>mis_fotos/placa.png</code> y la ves. Con la placa plana, todas las columnas deberían tener su luz en la misma fila.",
+        "donde": "mac",
+        "salida": "exposición          100 µs\nbrillo de la línea  109 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              10.2% de las columnas (columnas 600 a 759: ahí lo más brillante vale 220 y está en la fila 30)\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
+      },
+      "arreglo": "Tapa el metal que brilla: <code>uv run correr.py manos reflejo</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Tu función hizo bien en decir «no sé», pero no es perfecta: donde el grano apaga la línea buena, solo ve el reflejo y le cree. En este simulador pasa en 7 de cada 100 de esas columnas, y ahí reporta 4 mm de altura que no existen. Por eso el reflejo se quita, no se filtra.",
+      "concepto": "dudoso",
+      "check": "huecos"
+    },
+    {
+      "id": "salpicadura",
+      "titulo": "Una gota de metal pegada en la ventana de la cámara",
+      "tipo": "mundo",
+      "historia": "A la nube de puntos le falta una franja recta de punta a punta. Cambiaron de lote, de operador y hasta de banda, y la franja sigue en el mismo lugar.",
+      "sintoma": "<code>huecos</code>: «se pierde 8.3% de las columnas», de la 620 a la 739, y ahí no hay luz, puro fondo.",
+      "hipotesis": [
+        "un reflejo confunde a la función",
+        "algo tapa siempre esas columnas",
+        "el sensor tiene columnas muertas"
+      ],
+      "confirma": {
+        "code": "uv run correr.py placa",
+        "nota": "El hueco también tiene lugar fijo, como en un reflejo. La diferencia es el brillo: 5 niveles es puro fondo. No hay dos luces, no hay ninguna. Y no depende de la pieza, porque la placa de prueba está limpia.",
+        "donde": "mac",
+        "salida": "exposición          100 µs\nbrillo de la línea  97 niveles\ncolumnas llenas     1.1%\nfondo               3 niveles\nhuecos              8.3% de las columnas (columnas 620 a 739: ahí no hay luz, puro fondo de 5 niveles o menos)\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
+      },
+      "arreglo": "Limpia la ventana: <code>uv run correr.py manos ventana</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Si después de limpiar siguiera igual, tocaría pensar en el sensor. En una celda de soldadura la ventana es una pieza de desgaste: se revisa y se cambia, y protege a un lente más caro que ella. Cada cuánto, lo dice tu línea.",
+      "concepto": "sombra",
+      "check": "huecos"
+    },
+    {
+      "id": "camara-girada",
+      "titulo": "La cámara se giró 5 grados",
+      "tipo": "mundo",
+      "historia": "Un montacargas rozó la celda el jueves. La foto se ve limpia, no falta un solo punto, y todos los cordones salen un poco más bajos que la semana pasada.",
+      "sintoma": "<code>altura</code>: «el bloque de 3 mm te dio 2.63737 mm». Luz, huecos y ritmo, en verde.",
+      "hipotesis": [
+        "el bloque no es el de 3 mm",
+        "la cámara cambió de ángulo",
+        "alguien cambió el campo en la configuración"
+      ],
+      "confirma": {
+        "code": "uv run correr.py placa\ngrep -n \"angulo\\|campo\\|focal\" pipeline/config.toml",
+        "nota": "La configuración es la de siempre, y la foto no tiene un solo defecto. Haz la división: 2.64 ÷ 3.02 = 0.874. Y sen 30° ÷ sen 35° = 0.872. La cámara está a 30 y tu cuenta usa 35.",
+        "donde": "mac",
+        "salida": "exposición          100 µs\nbrillo de la línea  103 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 2.64 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png\n4:angulo = 35.0          # grados entre el plano del láser y el eje de la cámara\n5:focal = 25.0           # mm\n7:campo = 68.0           # mm de ancho que caben en la imagen"
+      },
+      "arreglo": "Regresa la cámara a su marca: <code>uv run correr.py manos camara</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Si quieres confirmar la causa, pon 30 en <code>config.toml</code>: el bloque vuelve a medir 3.03. Pero regrésalo a 35: el soporte flojo se va a volver a mover. Se aprieta, se marca con pintura para ver si gira, y el bloque se mide en cada arranque. Aquí nada en la foto la delata, porque el simulador supone el caso difícil: cambió el ángulo y la cámara sigue apuntando a la línea. Si solo se tuerce en su soporte, la línea brinca: con medio grado, unas 68 filas; con un poco más ya se sale de la franja. Por eso se vigilan dos cosas: en qué fila cae la placa plana y cuánto mide el bloque.",
+      "concepto": "conocida",
+      "check": "altura"
+    },
+    {
+      "id": "franja-ancha",
+      "titulo": "Alguien pidió 400 filas en vez de 160",
+      "tipo": "config",
+      "historia": "Pidieron ver más alto por si llega una pieza doblada, y alguien lo cambió en la configuración. La foto se ve muy bien. Pero el encoder, el sensor que cuenta cuánto avanzó la banda, contó 3,000 disparos y del otro lado llegaron menos fotos.",
+      "sintoma": "<code>ritmo</code>: «la cámara da 569 perfiles por segundo y la banda pide 1,000». Todo lo demás, en verde.",
+      "hipotesis": [
+        "la banda va más rápido que antes",
+        "la cámara lee más filas",
+        "la exposición es muy larga"
+      ],
+      "confirma": {
+        "code": "uv run correr.py geometria\ngrep -n \"filas\\|exposicion\\|velocidad\" pipeline/config.toml",
+        "nota": "El último renglón lo dice completo: 569, con 400 filas. La banda pide los mismos 1,000 de siempre y la exposición sigue en 100. Leer 400 filas son 187 + 400 × 3.924 = 1,757 µs, y hay un disparo cada 1,000.",
+        "donde": "mac",
+        "salida": "aumento                    0.0731\ndistancia lente-línea      367 mm\nun píxel a lo ancho        47.2 µm\nuna fila, en altura        82.3 µm\nrango de altura            32.9 mm\nmoteado, por punto         21.5 µm\ncuña Scheimpflug           5.96 grados\nz = -6, 0, +6 mm caen en   filas [271.4, 199.5, 125.6]\nperfiles pedidos           1000 por segundo\nperfiles que da la cámara  569 por segundo con 400 filas\n10:filas = 400            # solo se lee esta franja: menos filas, más perfiles por segundo\n11:exposicion = 100       # µs\n22:velocidad = 100.0      # mm/s"
+      },
+      "arreglo": "Regresa <code>filas</code> a <code>160</code> en <code>pipeline/config.toml</code>. Con 400 ves 33 mm de altura en vez de 13, pero la cámara pierde uno de cada dos disparos y la pieza saldría a la mitad de su largo. Si de verdad hace falta ver más alto, se habla con quien maneja la banda: menos velocidad o más distancia entre fotos.",
+      "concepto": "franja",
+      "check": "ritmo"
+    }
+  ],
+  "listo": [
+    "<code>uv run verificar.py</code> dice 14/14 y las ocho funciones las escribiste tú.",
+    "Viste en el visor las tres formas de la línea: escalera, nerviosa y suave, y sabes decir de dónde sale cada una.",
+    "Puedes explicar con un dibujo por qué el ángulo de la cámara da la altura, y qué pierdes si lo aumentas.",
+    "Sabes distinguir, sin ver la pieza, un reflejo, una ventana sucia y un láser cansado.",
+    "Elegiste una exposición para la placa opaca y la defendiste con números."
+  ],
+  "repaso": {
+    "memo": "<b>El ángulo convierte altura en filas, y la luz decide qué tan fino las lees.</b> Un milímetro que sube la pieza se ve como <code>sen θ</code> milímetros de lado. Más ángulo mide más fino y tapa más. La línea se encuentra entre dos píxeles con un promedio pesado por la luz: siete píxeles aguantan el grano, tres no. Donde no hay línea, donde hay dos o donde la ventana no cabe, la respuesta es <code>nan</code>. La cámara lee y expone a la vez, y manda la más lenta. Para saber si la celda está sana hacen falta cuatro números: brillo, huecos, ritmo y un bloque conocido.",
+    "trampa": "Lo que parece cierto y no lo es: que una foto bonita mide bien, que la luz más fuerte de la columna es la línea, que una fórmula más elegante gana aunque la foto venga sucia, que promediar fotos de una pieza quieta quita el grano del láser y que, si la foto se ve bien, la cámara sigue en su lugar.",
+    "entrevista": [
+      {
+        "q": "¿Cómo mides altura con una cámara y un láser?",
+        "a": "Pongo un láser de línea a plomo y la cámara inclinada, por ejemplo a 35 grados. Si la pieza sube, la línea se corre en la foto. Con el campo y el número de columnas sé cuánto vale un píxel a lo ancho, y entre el seno del ángulo me da cuánta altura vale una fila. Después lo corrijo con una calibración, porque la perspectiva y el lente mueven esa cuenta."
+      },
+      {
+        "q": "¿Por qué centro de gravedad y no una parábola?",
+        "a": "Porque el error grande lo pone el moteado del láser. Lo medí en un simulador: sin grano la parábola es excelente, 2 micras; con grano se queda en 52, y el centro de gravedad con siete píxeles baja a 23. La parábola usa tres píxeles y no tiene con qué compensar. Antes de decidir en una línea lo repetiría con fotos de esa cámara."
+      },
+      {
+        "q": "En una columna aparecen dos líneas. ¿Qué haces?",
+        "a": "No adivino. Marco la columna como dudosa y regreso nan, porque el reflejo puede ser más brillante que la línea. Si pasa siempre en las mismas columnas, el problema no es de software: hay un metal que brilla, y se tapa o se mueve. Y vigilo qué parte de las columnas sale dudosa, porque es un buen aviso."
+      },
+      {
+        "q": "La cámara no alcanza el ritmo de la banda. ¿Qué mueves primero?",
+        "a": "Veo cuál de los dos tiempos manda. Si es la lectura, leo menos filas: el ancho no cuenta, y con 160 filas en vez de 400 pasé de 569 a 1,227 perfiles por segundo en la cuenta. Si es la exposición, la bajo y compenso con más luz. Bajar la velocidad de la banda es lo último, porque eso lo paga toda la planta."
+      },
+      {
+        "q": "Las fotos se ven perfectas, pero las alturas salen 12 % bajas. ¿Qué sospechas?",
+        "a": "La geometría, no la imagen. Primero veo si la placa plana cae en la fila de siempre. Si el ángulo de la cámara cambió, todo se escala por el cociente de los senos: de 35 a 30 grados son 0.87. Lo confirmo midiendo un bloque de altura conocida. No lo arreglo en la configuración: regreso la cámara, aprieto el soporte y dejo esa revisión en cada arranque."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/vision-industrial-laser-ver/CLAUDE.md",
+    "guiado": "content/vision/estaciones/laser-ver/prompts/guiado.md",
+    "solo": "content/vision/estaciones/laser-ver/prompts/solo.md",
+    "romper_ayuda": "content/vision/estaciones/laser-ver/prompts/romper-ayuda.md",
+    "romper_solo": "content/vision/estaciones/laser-ver/prompts/romper-solo.md"
+  }
+}

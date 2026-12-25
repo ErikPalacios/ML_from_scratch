@@ -1,0 +1,4 @@
+sin lectura:      NO SÉ ['la báscula no está lista']
+báscula apagada:  NO SÉ ['la báscula no está lista']
+1,030 g:          MAL ['sobran 30 g y el límite es 20']
+1,010 g:          BIEN []

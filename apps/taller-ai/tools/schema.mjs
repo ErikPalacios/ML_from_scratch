@@ -47,15 +47,12 @@ export const obj = (fields) => (v, p) => {
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const id = str({ re: ID });
-// el nombre de un check de verificar.py: un id, o el nombre de la función que escribe la persona (leer_pgm)
-const check = str({ re: /^[a-z0-9]+([-_][a-z0-9]+)*$/ });
 const txt = str();
 const corto = str({ max: 220 });
 
 const nota = str({ empty: true });
 const comando = obj({
   code: txt,
-  'titulo?': txt,   // cuando se usan dos terminales a la vez: «terminal 1 · el PLC»
   nota,
   'salida?': nullable(str({ empty: true })),   // null = todavía no se corre; texto = salida real recortada
   'donde?': oneOf('mac', 'contenedor', 'navegador', 'gpu', 'propia', 'jetson', 'mac-jetson'),   // gpu (rentada), propia (tu GPU NVIDIA) y jetson: corren en ese equipo; mac-jetson: en la Mac, con la Jetson o su microSD (su salida puede faltar: null)
@@ -113,7 +110,7 @@ export const estacion = obj({
     requisitos: arr(txt, { min: 1 }),
     sustituciones: arr(obj({ nube: txt, local: txt, diferencia: txt }), { min: 1 }),
     'arranque?': txt,                              // los comandos para levantar el kit recién descomprimido
-    'python?': oneOf('python', 'python3', '.venv/bin/python', 'uv run'),   // cómo se llama Python en el kit: python con venv activado, python3 sin venv, .venv/bin/python con un venv del kit sin activar, uv run si cada script dice sus librerías
+    'python?': oneOf('python', 'python3', '.venv/bin/python'),   // cómo se llama Python en el kit: python con venv activado, python3 sin venv, .venv/bin/python con un venv del kit sin activar
   }),
   guiado: arr(obj({
     n: int(0, 30),
@@ -123,8 +120,6 @@ export const estacion = obj({
     conceptos: arr(id, { min: 1 }),
     explica: txt,                                   // la explicación rápida del paso, en el momento en que se usa
     codigo: arr(codigo),
-    'figuras?': arr(obj({ svg: txt, alt: txt, pie: txt }), { min: 1, max: 3 }),   // dibujos del paso, debajo de la explicación: la ruta del .svg (se mete en la página: usa los colores de TrueML y cambia con el tema), qué se ve (para quien no lo ve, y para GUION.md) y su pie
-    'funciones?': arr(check, { min: 1 }),              // las que escribe la persona en este paso: su contrato, sus pistas y su referencia salen del kit (tools/funciones.mjs)
     comandos: arr(comando),
     verifica: txt,                                  // cómo sabes que el paso quedó (lo mismo que revisa verificar.py)
     'ojo?': txt,                                    // la trampa típica de este paso
@@ -137,7 +132,7 @@ export const estacion = obj({
   }), { min: 4 }),
   solo: obj({
     reglas: arr(txt, { min: 1 }),
-    objetivos: arr(obj({ n: int(1, 30), objetivo: txt, check, 'pista?': txt }), { min: 4 }),
+    objetivos: arr(obj({ n: int(1, 30), objetivo: txt, check: id, 'pista?': txt }), { min: 4 }),
   }),
   fallas: arr(obj({
     id,

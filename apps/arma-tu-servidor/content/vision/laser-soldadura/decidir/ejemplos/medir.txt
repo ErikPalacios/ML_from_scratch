@@ -1,0 +1,3 @@
+máximo: 4.0   percentil 99: 1.5
+la más honda, sin filtrar: 0.8
+la más honda, filtrada:    0.4

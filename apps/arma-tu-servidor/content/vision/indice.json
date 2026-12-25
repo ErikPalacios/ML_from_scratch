@@ -1,0 +1,146 @@
+{
+ "nota": "Lo que tools/vision.mjs necesita y no está en la estación: el orden, los archivos en el orden en que se leen (los que escribes y los que ya vienen) y qué enseña la escena en cada paso. «base» no tiene escena 3D.",
+ "nombre": "Visión industrial",
+ "bajada": "Seis sistemas que miran piezas en una línea. Míralos en 3D, ármalos y prográmalos.",
+ "programa": {
+  "base": [
+   {
+    "id": "imagen",
+    "estacion": "base-1",
+    "titulo": "La imagen es una tabla de números",
+    "corto": "La imagen",
+    "texto": "Mides el ancho de una placa solo con numpy, con su error en milímetros.",
+    "lee": {"id": "imagenes", "titulo": "Una foto, vista por un modelo"}
+   },
+   {
+    "id": "servicio",
+    "estacion": "base-2",
+    "titulo": "Un programa que no se cae",
+    "corto": "El programa",
+    "texto": "Un ciclo que atiende a la máquina aunque falle la cámara o la red.",
+    "lee": {"id": "fallas-red", "titulo": "Timeouts, reintentos e idempotencia"}
+   }
+  ],
+  "laser-soldadura": [
+   {
+    "id": "ver",
+    "estacion": "laser-ver",
+    "titulo": "Ver",
+    "texto": "Encuentras la línea del láser en cada foto, con fracciones de píxel.",
+    "lee": {"id": "imagenes", "titulo": "Una foto, vista por un modelo"}
+   },
+   {
+    "id": "decidir",
+    "estacion": "laser-decidir",
+    "titulo": "Decidir",
+    "texto": "Pasas a milímetros, mides el cordón y lo comparas con la norma.",
+    "lee": {"id": "ruido", "titulo": "Ruido, muestras y pruebas A/B"}
+   },
+   {
+    "id": "conectar",
+    "estacion": "laser-conectar",
+    "titulo": "Conectar",
+    "texto": "Disparas con el encoder y te pones de acuerdo con el PLC.",
+    "lee": {"id": "red", "titulo": "Cómo viaja un mensaje: IP, puertos y DNS"}
+   },
+   {
+    "id": "a-la-planta",
+    "estacion": "laser-planta",
+    "titulo": "A la planta",
+    "texto": "Lo dejas como un servicio que arranca solo y se revisa cada mañana.",
+    "lee": {"id": "e12-monitoreo", "titulo": "Monitoreo, drift y reentrenamiento"}
+   }
+  ]
+ },
+ "estaciones": {
+  "base/imagen": {"escribes": ["imagen.py"], "vienen": ["medidor.py", "config.toml"]},
+  "base/servicio": {"escribes": ["enlace_plc.py", "servicio.py"], "vienen": ["imagen.py", "medidor.py", "config.toml"]},
+  "laser-soldadura/ver": {
+   "escribes": ["geometria.py", "pieza.py", "sensor_sim.py", "pico.py"],
+   "vienen": ["config.toml"],
+   "portada": {"vista": "celda", "etiquetas": ["laser", "camara"]},
+   "pasos": {
+    "mundo": {"vista": "celda", "etiquetas": ["banda", "placas"]},
+    "triangulo": {"vista": "optica", "accion": "triangulo", "etiquetas": ["laser", "camara"]},
+    "a-pixel": {"vista": "optica", "accion": "cuentas", "etiquetas": ["laser", "camara"]},
+    "sombra": {"vista": "linea", "accion": "oclusion", "etiquetas": ["placas"]},
+    "foto": {"vista": "sensor", "accion": "enchufe"},
+    "limites": {"vista": "nube", "accion": "ritmo"},
+    "parabola": {"vista": "sensor", "accion": "pico"},
+    "extraer": {"vista": "sensor", "accion": "pico"},
+    "celda": {"vista": "linea", "accion": "arranque", "etiquetas": ["patron"]}
+   },
+   "fallas": {"vista": "sensor", "accion": "sucia"}
+  },
+  "laser-soldadura/decidir": {
+   "escribes": ["calibra.py", "mide.py", "norma.py"],
+   "vienen": ["geometria.py", "sensor_sim.py", "pico.py", "pieza.py", "config.toml"],
+   "medios": {"calibra.py": {"medio": "vision-laser-decidir-calibra", "de": ["homografia", "peine"], "titulo": "Para qué se calibra"}},
+   "portada": {"vista": "linea", "accion": "defecto", "etiquetas": ["placas"]},
+   "pasos": {
+    "mundo": {"vista": "optica", "accion": "triangulo", "etiquetas": ["laser", "camara"]},
+    "a-mm": {"vista": "optica", "accion": "cuentas", "etiquetas": ["laser", "camara"]},
+    "homografia": {"vista": "linea", "accion": "calibrar", "etiquetas": ["patron"]},
+    "peine": {"vista": "linea", "accion": "calibrar", "etiquetas": ["patron"]},
+    "nube": {"vista": "nube", "accion": "encoder", "etiquetas": ["placas"]},
+    "placa": {"vista": "nube", "accion": "medir", "etiquetas": ["placas"]},
+    "poros": {"vista": "linea", "accion": "defecto"},
+    "medir": {"vista": "linea", "accion": "defecto"},
+    "norma": {"vista": "salida", "accion": "rechazo", "etiquetas": ["empujador"]},
+    "lote": {"vista": "optica", "accion": "movida", "etiquetas": ["camara"]}
+   },
+   "fallas": {"vista": "optica", "accion": "movida", "etiquetas": ["camara"]}
+  },
+  "laser-soldadura/conectar": {
+   "escribes": ["sensor_sim.py", "disparo.py", "metricas.py", "inspecciona.py", "celda_sim.py", "plc/celda.st"],
+   "vienen": ["enlace_plc.py", "calibra.py", "mide.py", "norma.py", "geometria.py", "pico.py", "pieza.py", "config.toml"],
+   "portada": {"vista": "celda", "etiquetas": ["encoder", "plc"]},
+   "pasos": {
+    "mundo": {"vista": "celda", "accion": "sensores", "etiquetas": ["fotocelda", "encoder"]},
+    "posiciones": {"vista": "nube", "accion": "encoder", "etiquetas": ["encoder"]},
+    "largo": {"vista": "nube", "accion": "patina", "etiquetas": ["encoder"]},
+    "guardar": {"vista": "gabinete", "etiquetas": ["computo"]},
+    "latiendo": {"vista": "salida", "accion": "segura", "etiquetas": ["torreta"]},
+    "una": {"vista": "nube", "accion": "medir", "etiquetas": ["placas"]},
+    "celda": {"vista": "salida", "accion": "rechazo", "etiquetas": ["empujador"]},
+    "st": {"vista": "gabinete", "etiquetas": ["plc"]},
+    "junto": {"vista": "salida", "accion": "rechazo", "etiquetas": ["empujador"]}
+   },
+   "fallas": {"vista": "nube", "accion": "perdidos"}
+  },
+  "laser-soldadura/a-la-planta": {
+   "escribes": ["grr.py", "arranque.py", "planta.py", "despliegue/vision-soldadura.service"],
+   "vienen": [
+    "camara_real.py",
+    "inspecciona.py",
+    "enlace_plc.py",
+    "metricas.py",
+    "celda_sim.py",
+    "plc/celda.st",
+    "disparo.py",
+    "calibra.py",
+    "mide.py",
+    "norma.py",
+    "geometria.py",
+    "pico.py",
+    "pieza.py",
+    "sensor_sim.py",
+    "config.toml"
+   ],
+   "portada": {"vista": "gabinete", "etiquetas": ["computo", "plc"]},
+   "pasos": {
+    "mundo": {"vista": "celda", "etiquetas": ["torreta", "gabinete"]},
+    "rr": {"vista": "nube", "accion": "rr", "etiquetas": ["placas"]},
+    "revisar": {"vista": "linea", "accion": "arranque", "etiquetas": ["patron"]},
+    "pendiente": {"vista": "celda", "etiquetas": ["pantalla", "torreta"]},
+    "ciclo": {"vista": "salida", "accion": "segura", "etiquetas": ["torreta"]},
+    "detener": {"vista": "gabinete", "etiquetas": ["computo"]},
+    "servicio": {"vista": "gabinete", "etiquetas": ["computo"]},
+    "entrega": {"vista": "gabinete", "accion": "version", "etiquetas": ["computo"]}
+   },
+   "fallas": {"vista": "optica", "accion": "mantto", "etiquetas": ["camara"]}
+  }
+ },
+ "base": {"titulo": "Desde cero", "acento": "#DFE3F2"},
+ "arreglar": "Cuando sepas qué se descompuso, arréglalo. Si es un número, corrígelo en <code>pipeline/config.toml</code>. Si es algo de la celda, usa las manos: <code>uv run correr.py manos</code> te dice qué puedes hacer. A veces toca repetir un comando que ya usaste, como calibrar. Antes de tocar nada, di qué medida te convenció."
+}

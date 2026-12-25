@@ -88,7 +88,7 @@ const EQUIPO = {
 const pendiente = (q) => `<p class="d-pendiente"><b>Salida pendiente.</b> ${q.txt}: aquí va su salida real cuando se haga la primera sesión. Ningún número de este paso se inventa.</p>`;
 const comando = (c, lbl = 'terminal') => {
   const q = EQUIPO[c.donde];
-  return (q ? codigo(c.code, q.lbl, 'bash') : codigo(c.code, c.titulo || (c.donde && c.donde !== 'mac' ? c.donde : lbl))) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (q && c.salida == null ? pendiente(q) : salida(c.salida));
+  return (q ? codigo(c.code, q.lbl, 'bash') : codigo(c.code, c.donde && c.donde !== 'mac' ? c.donde : lbl)) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '') + (q && c.salida == null ? pendiente(q) : salida(c.salida));
 };
 
 // El prompt para pegar en Claude Code: el botón del resumen lo copia entero sin abrir el bloque (mismo botón que el código).
@@ -110,41 +110,20 @@ const concepto = (c, conId = true) => `<details class="d-k"${conId ? ` id="k-${c
 // Un colapsable cerrado dentro de un paso (los conceptos o los precálculos que se usan ahí) o en el arranque.
 const sub = (t, body) => `<details class="d-arreglo d-sub"><summary>${esc(t)} <i aria-hidden="true">↓</i></summary><div>${body}</div></details>`;
 
-// Una función que escribe la persona: su contrato a la vista, y cerradas las tres pistas y la de referencia.
-// Los textos vienen del kit (taller/funciones.json, con `código` entre acentos graves) y no traen HTML.
-const PISTA = ['la idea', 'los pasos', 'casi el código'];
-const conCodigo = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
-function funcion(f) {
-  const lang = f.archivo.endsWith('.py') ? 'python' : 'text';
-  return `<div class="d-card d-funcion" id="fn-${f.id}"><span class="d-lbl">Escribe tú · pipeline/${esc(f.archivo)}</span><h3><code>${esc(f.firma)}</code></h3>
-        <p class="d-txt">${conCodigo(f.hace)}</p>
-        <dl>${[['Entra', f.entra], ['Sale', f.sale], ['Su prueba', f.prueba], ['Error típico', f.error]].map(([t, d]) => `<div><dt>${t}</dt><dd>${conCodigo(d)}</dd></div>`).join('')}</dl>
-        ${codigo(`uv run verificar.py ${f.id}`, 'terminal')}
-        ${f.pistas.map((p, i) => sub(`Pista ${i + 1}: ${PISTA[i]}`, `<p class="d-txt">${conCodigo(p)}</p>`)).join('\n        ')}
-        ${sub('Compara con la de referencia (cuando tu prueba ya pase)', codigo(f.referencia, `pipeline/${f.archivo}`, lang))}
-      </div>`;
-}
-
-// Un dibujo del paso (SVG en la página, con los colores del tema) y su pie.
-const figura = (f) => `<figure class="d-fig"><div role="img" aria-label="${esc(f.alt)}">${f.dibujo}</div><figcaption>${f.pie}</figcaption></figure>`;
-
 // extra: las tarjetas que la página mete en el paso (conceptos y precálculos, cerradas) y los comandos del paso 0
 // que no son de arranque (van antes de los del paso).
 function paso(p, idx, abierto, extra = {}) {
-  const { conceptos = [], precalculos = [], cmds0 = [], antes = false } = extra;
-  // Los conceptos y las cuentas del paso, cerrados. En una estación donde el código lo escribe la persona van antes del código:
-  // son lo que hay que saber para escribirlo.
-  const estudio = [conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
-    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : ''].filter(Boolean).join('\n      ');
+  const { conceptos = [], precalculos = [], cmds0 = [] } = extra;
   return `<details class="d-paso" id="paso-${p.id}"${abierto ? ' open' : ''}><summary>
       <span class="d-circ">${p.n}</span><span class="d-paso-t"><span>${esc(p.titulo)}</span><span>${p.objetivo}</span></span><span class="d-pm" aria-hidden="true"></span>
     </summary><div class="d-paso-body">
       ${chips(p.conceptos, idx)}
       <p class="d-txt">${p.explica}</p>
-      ${(p.figuras || []).map((f) => figura(f) + '\n      ').join('')}${antes ? estudio + '\n      ' : ''}${cmds0.map((c) => comando(c) + '\n      ').join('')}${p.codigo.map((c) => codigo(c.code, c.path || c.lang) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '')).join('\n      ')}
-      ${(p.funciones || []).map((f) => funcion(f) + '\n      ').join('')}${p.comandos.map((c) => comando(c)).join('\n      ')}
+      ${cmds0.map((c) => comando(c) + '\n      ').join('')}${p.codigo.map((c) => codigo(c.code, c.path || c.lang) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '')).join('\n      ')}
+      ${p.comandos.map((c) => comando(c)).join('\n      ')}
       ${[listo(p.verifica, p.ojo),
-    antes ? '' : estudio,
+    conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
+    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : '',
     p.contraste ? contraste(p.contraste) : ''].filter(Boolean).join('\n      ')}
     </div></details>`;
 }
@@ -176,17 +155,6 @@ function hero({ volver, volverTxt, pill, h1, lead, tiles, botones, etapaIdx, num
   <div class="d-hero-mark">${marcaHero(etapaIdx, num, tituloEstacion)}</div>
 </section>`;
 }
-
-// En una rama con escena, el repaso termina con el paso que sigue: la siguiente estación o, en la última, ver el sistema completo.
-const siguienteDe = (e) => {
-  const r = e.linea.rama; if (!r?.escena) return '';
-  const s = e.linea.estaciones.find((x) => x.num === e.num + 1);
-  return `<div class="d-btns">${s ? `<a class="d-btn" href="/${e.linea.id}/${s.id}/">Sigue la estación ${s.num}: ${esc(s.titulo)} →</a>` : `<a class="d-btn" href="${esc(r.escena.url)}" target="_blank" rel="noopener">Era la última. Mira el sistema completo en 3D ↗</a>`}<a class="d-btn d-btn2" href="/${e.linea.id}/">Todas las estaciones</a></div>
-  `;
-};
-
-// `escena` en ramas.json: qué es simulado, a la vista desde el hero, y el regreso a su escena 3D en Arma tu servidor.
-const avisoEscena = (r) => (r?.escena ? `<p class="d-nota d-escena">${esc(r.escena.aviso)} <a href="${esc(r.escena.url)}" target="_blank" rel="noopener">${esc(r.escena.texto)} ↗</a></p>` : '');
 
 const pie = `<footer class="d-wrap d-foot">
   <p>© ${new Date().getFullYear()} Erik Palacios · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a> · <a href="${PORTADA}">TrueML</a> · <a href="https://github.com/ErikPalacios/ML_from_scratch/issues/new">Reportar un error</a></p>
@@ -251,8 +219,8 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       ${chips(x.conceptos, idx)}
       <details class="d-ver"><summary>Ver la cuenta</summary><div class="d-ver-body">
         <div class="d-escalas">
-          <div class="d-esc"><span class="d-lbl">${esc(e.linea.rama?.cuentas?.[0] || e.linea.escala)}</span><span>${x.ref.cuenta}</span><strong>${x.ref.valor}</strong></div>
-          <div class="d-esc d-esc-dojo"><span class="d-lbl">${esc(e.linea.rama?.cuentas?.[1] || e.linea.escalaDojo || 'En el dojo')}</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
+          <div class="d-esc"><span class="d-lbl">${esc(e.linea.escala)}</span><span>${x.ref.cuenta}</span><strong>${x.ref.valor}</strong></div>
+          <div class="d-esc d-esc-dojo"><span class="d-lbl">${esc(e.linea.escalaDojo || 'En el dojo')}</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
         </div>
         <p class="d-decide"><b>Qué decides con esto. </b>${x.decide}</p>
         ${x.comprueba ? comando(x.comprueba, 'terminal · compruébalo en el kit') : ''}
@@ -363,7 +331,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   <div class="d-rondas">
     <span></span><span class="d-eje">Construir</span><span class="d-eje">Romper</span>
     <span class="d-eje d-eje-v">Con ayuda</span>
-    ${ronda(1, 'Construir con ayuda', e.escribe ? `Con el Guiado de abajo, pasos 1 a ${e.guiado.at(-1).n}: tú escribes cada función; Claude pregunta, da pistas y revisa. Empieza aquí.` : `Con el Guiado de abajo: construyen juntos los pasos 1 a ${e.guiado.at(-1).n}. Empieza aquí.`, e.prompt.guiado, ['#guiado', 'Ir al Guiado'])}
+    ${ronda(1, 'Construir con ayuda', `Con el Guiado de abajo: construyen juntos los pasos 1 a ${e.guiado.at(-1).n}. Empieza aquí.`, e.prompt.guiado, ['#guiado', 'Ir al Guiado'])}
     ${ronda(3, 'Romper con ayuda', 'Una falla real; Claude te guía con preguntas.', e.prompt.romper_ayuda, ['#romper', 'Ir a Romper'])}
     <span class="d-eje d-eje-v">Solo</span>
     ${ronda(2, 'Construir solo', 'Rehaces todo desde el esqueleto, solo con los objetivos de Solo.', e.prompt.solo, ['#solo', 'Ir a Solo'])}
@@ -374,10 +342,10 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     guiado: `<section class="d-sec" id="guiado">
   ${titulo('Guiado', 'paso a paso')}
   <p class="d-p">¿Aún no levantas el ambiente? <a href="#arranque">Ve al arranque</a>.</p>
-  <p class="d-p">${e.escribe ? 'Aquí el código lo escribes tú. Cada función trae su contrato, su prueba y tres pistas cerradas, de menos a más. La de referencia también está, cerrada: ábrela para comparar cuando la tuya ya pase. Cada salida es la que salió al correr el kit en una carpeta limpia.' : 'El código que ves es el de la solución de referencia, y cada salida es la que salió al correr el kit en una carpeta limpia.'}</p>
+  <p class="d-p">El código que ves es el de la solución de referencia, y cada salida es la que salió al correr el kit en una carpeta limpia.</p>
   <p class="d-nota"><b>Precálculos. </b>${e.precalculos.intro} Cada uno está dentro del paso donde se usa.</p>
   <div class="d-pasos">
-    ${e.guiado.slice(1).map((p, i) => { const r = reparto.get(p.id); return paso(p, idx, i === 0, { conceptos: r.conceptos.map((c) => k.get(c)), precalculos: r.precalculos.map((x) => precalc.get(x)), cmds0: r.delPaso0.map((j) => p0.comandos[j]), antes: e.escribe }); }).join('\n    ')}
+    ${e.guiado.slice(1).map((p, i) => { const r = reparto.get(p.id); return paso(p, idx, i === 0, { conceptos: r.conceptos.map((c) => k.get(c)), precalculos: r.precalculos.map((x) => precalc.get(x)), cmds0: r.delPaso0.map((j) => p0.comandos[j]) }); }).join('\n    ')}
   </div>
 </section>`,
     solo: `<section class="d-sec" id="solo">
@@ -394,7 +362,6 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     ${codigo([['--mostrar', 'con ayuda: Claude sabe cuál es'], ['', 'solo: escondida, ni Claude la sabe'], ['--verificar', '¿ya quedó?'], ['--revelar', 'me rindo'], ['--restaurar', 'deshacer']]
       .map(([a, c]) => `${`${py} romper.py ${a}`.padEnd(py.length + 23)}# ${c}`).join('\n'), 'romper.py', 'bash')}
   </div>
-  ${e.linea.rama?.arreglar ? `<p class="d-p">${e.linea.rama.arreglar}</p>` : ''}
   <details class="d-catalogo"><summary><span><span class="d-cat-t">Catálogo de fallas <em>(spoilers)</em></span><span class="d-txt">El catálogo de abajo trae las respuestas. Ábrelo después de romper, para repasar.</span></span><span class="d-cat-b">Abrir el catálogo</span></summary>
     <div class="d-fallas">
       ${fallas}
@@ -416,7 +383,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       ${e.repaso.entrevista.map((x) => `<details class="d-qa"><summary>${esc(x.q)}</summary><p>${x.a}</p></details>`).join('\n      ')}
     </div>
   </div>
-  ${siguienteDe(e)}<p class="d-nota">Versión del contenido: ${esc(e.versionTxt)}.</p>
+  <p class="d-nota">Versión del contenido: ${esc(e.versionTxt)}.</p>
 </section>`,
     sigue: `<section class="d-sec" id="sigue">
   <div class="d-btns"><a class="d-btn" href="${e.url}#repaso">El repaso de la estación</a><a class="d-btn d-btn2" href="${e.url}#ruta">Volver a la estación</a></div>
@@ -431,7 +398,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   const L = e.linea.corto, inicio = `/${e.linea.id}/`;
   // En una rama, el hero dice dónde corre la estación y, si la rama tiene ruta sin GPU, cómo entra en ella.
   const sLinea = e.linea.tipo === 'rama' ? e.linea.estaciones.find((s) => s.num === e.num) : null, sg = e.linea.rama?.sin_gpu;
-  const corre = sLinea ? `<div class="d-hero-corre"><span class="d-rama-donde d-donde-${sLinea.donde}">Corre en: ${DONDE[sLinea.donde]}</span>${sg ? `<a class="d-hero-singpu" href="${inicio}#caso">${sg.estaciones.includes(e.num) ? `Sin rentar GPU · ruta ${sg.estaciones.join(' → ')}` : sLinea.donde === 'mac' ? `Sin GPU, opcional: se suma a la ruta ${sg.estaciones.join(' → ')}` : `Fuera de la ruta sin GPU (${sg.estaciones.join(' → ')})`}</a>` : ''}</div>${avisoEscena(e.linea.rama)}` : '';
+  const corre = sLinea ? `<div class="d-hero-corre"><span class="d-rama-donde d-donde-${sLinea.donde}">Corre en: ${DONDE[sLinea.donde]}</span>${sg ? `<a class="d-hero-singpu" href="${inicio}#caso">${sg.estaciones.includes(e.num) ? `Sin rentar GPU · ruta ${sg.estaciones.join(' → ')}` : sLinea.donde === 'mac' ? `Sin GPU, opcional: se suma a la ruta ${sg.estaciones.join(' → ')}` : `Fuera de la ruta sin GPU (${sg.estaciones.join(' → ')})`}</a>` : ''}</div>` : '';
   return `${modo === 'proyecto' ? `${barra({ ruta: `/ ${L} · ${e.num} · proyecto con kit`, indice })}
 ${hero({ volver: e.url + '#ruta', volverTxt: e.titulo, pill: `${L} · Estación ${e.num} · Proyecto con kit`, h1: 'El proyecto con kit', lead: e.mundo.resumen, etapaIdx: e.etapaIdx, num: e.num, tituloEstacion: e.titulo,
     botones: empezar, corre })}
@@ -794,6 +761,8 @@ ${bloqueT(LB, 'portada')}
   <div class="d-puertas">
   ${ents.map(puerta).join('\n  ')}
   </div>
+  <!-- Visión industrial vive en Arma tu servidor (apps/arma-tu-servidor, /vision/), con su propio diseño -->
+  <a class="d-card d-viene" href="https://armaservidor.trueml.app/vision/"><span class="d-lbl">En su propia página</span><h3>Visión industrial</h3><p class="d-txt">¿Lo tuyo son las cámaras en una fábrica? Programa desde cero un láser que mide soldaduras, con la máquina en 3D al lado de tu código.</p><span class="d-ir">Abrir Visión industrial →</span></a>
 </section>
 
 <section class="d-wrap d-sec d-sec-sola" id="comparar">
@@ -928,15 +897,12 @@ ${bloqueT(LB, `rama-${r.id}`)}
 <section class="d-sec" id="caso">
   ${titulo(`Qué es ${x.codigo || 'el caso'}`, 'el caso de referencia')}
   <p class="d-p"><strong>${esc(r.caso.nombre)}.</strong> ${esc(r.caso.resumen)}</p>
-  ${avisoEscena(r)}
   ${r.cifras ? cifras(r.cifras) : ''}
   ${r.teoria ? `<a class="d-card d-viene" href="${esc(r.teoria.url)}" target="_blank" rel="noopener"><span class="d-lbl">La teoría</span><h3>${esc(r.teoria.nombre)}</h3><p class="d-txt">${esc(r.teoria.texto)}</p><span class="d-ir">Abrir ${esc(r.teoria.nombre)} ↗</span></a>` : ''}
   ${r.cambia ? `<div class="d-card d-cambia"><h3>Lo que cambia contra clasificación de imágenes</h3><ul>${r.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
   ${r.sin_equipo ? `<div class="d-rama-sin"><span class="d-lbl">Sin este equipo</span><p class="d-txt">${esc(r.sin_equipo.texto)}</p></div>` : ''}
   ${r.sin_gpu ? `<div class="d-rama-sin"><span class="d-lbl">Sin rentar GPU</span><div class="d-rama-ruta">${r.sin_gpu.estaciones.map((n) => `<b>${n}</b>`).join('<i aria-hidden="true">→</i>')}</div><p class="d-txt">${esc(r.sin_gpu.texto)}</p></div>` : ''}
-  ${r.proyectos ? `<div class="d-sub-t"><h3>${esc(r.proyectos.titulo)}</h3><p class="d-txt">${esc(r.proyectos.texto)}</p></div>
-  <div class="d-grid2">${r.proyectos.lista.map((y) => `<a class="d-card d-viene" href="${esc(y.url)}" target="_blank" rel="noopener"><span class="d-lbl">${esc(y.estado)}</span><h3>${esc(y.nombre)}</h3><p class="d-txt">${esc(y.texto)}</p><span class="d-ir">Verlo en 3D ↗</span></a>`).join('')}</div>` : ''}
-  ${r.cuentas ? '' : `<p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>`}
+  <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>
 </section>
 </div>
 

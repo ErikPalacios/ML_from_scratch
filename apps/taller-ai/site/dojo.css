@@ -211,25 +211,6 @@ details[open] > summary .d-mas i, .d-arreglo[open] summary i { transform: rotate
 .d-paso-body .d-txt { max-width: 820px; }
 @media (max-width: 600px) { .d-paso > summary { padding: 16px; gap: 12px; } .d-paso-body { padding: 0 16px 18px; } }
 
-/* una función que escribe la persona (rama «Visión industrial») */
-.d-funcion { box-shadow: inset 0 0 0 1.5px var(--tm-line, var(--tm-chip)); background: transparent; padding: 18px 20px; scroll-margin-top: 130px; }
-.d-funcion h3 { font: 700 15px/1.45 var(--mono); overflow-wrap: anywhere; }
-.d-funcion h3 code { background: none; padding: 0; font: inherit; }
-.d-funcion dl { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.d-funcion dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; font: 14px/1.5 var(--sans); }
-.d-funcion dt { font-weight: 700; color: var(--tm-ink3); }
-.d-funcion dd { margin: 0; color: var(--tm-ink2); overflow-wrap: anywhere; }
-/* un dibujo dentro de un paso: SVG en línea que toma los colores del tema */
-.d-fig { margin: 4px 0; max-width: 520px; display: flex; flex-direction: column; gap: 8px; }
-.d-fig svg { display: block; width: 100%; height: auto; }
-.d-fig figcaption { font: 14px/1.5 var(--sans); color: var(--tm-ink3); }
-.d-fig text { font: 500 13px var(--sans); fill: var(--tm-ink2); }
-.d-fig .n { font: 600 13px var(--mono); } .d-fig .q { fill: var(--tm-ink3); } .d-fig .f { font-weight: 700; fill: var(--tm-ink); }
-.d-fig .eje { stroke: var(--tm-lead); stroke-width: 1; fill: none; } .d-fig .guia { stroke: var(--tm-lead); stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
-.d-fig .a { stroke: var(--tm-acc); } .d-fig .b { stroke: var(--tm-warn); } .d-fig .l { stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.d-fig .pa { fill: var(--tm-acc); stroke: var(--tm-card); stroke-width: 2; } .d-fig .pb { fill: var(--tm-warn); stroke: var(--tm-card); stroke-width: 2; }
-@media (max-width: 600px) { .d-funcion { padding: 16px; } .d-funcion dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
-
 /* solo */
 .d-reglas { background: var(--navy); border-radius: 20px; padding: 22px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 28px; font: 14px/1.55 var(--sans); color: #C9D0EE; }
 .d-reglas p { margin: 0; }

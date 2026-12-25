@@ -21,7 +21,7 @@ export async function cargarProyectos(ROOT, solo = null) {
     const kit = {}, dk = join(dir, id, 'kit');
     const andar = (sub) => { for (const f of readdirSync(join(dk, sub))) { if (/^(\.|__pycache__|node_modules|datos_generados)/.test(f)) continue; const r = sub ? `${sub}/${f}` : f; if (statSync(join(dk, r)).isDirectory()) andar(r); else if (statSync(join(dk, r)).size < 400000) kit[r] = join(dk, r); } };
     if (existsSync(dk)) andar('');
-    lista.push({ id, dojo: (indice.dojo || {})[id] || null, num: lista.length + 1, es: JSON.parse(leer(id, 'es.json')), en: existsSync(join(dir, id, 'en.json')) ? JSON.parse(leer(id, 'en.json')) : null, hechos: JSON.parse(leer(id, 'hechos.json')), kit,
+    lista.push({ id, programa: (indice.programa || {})[id] || null, num: lista.length + 1, es: JSON.parse(leer(id, 'es.json')), en: existsSync(join(dir, id, 'en.json')) ? JSON.parse(leer(id, 'en.json')) : null, hechos: JSON.parse(leer(id, 'hechos.json')), kit,
       portada: existsSync(join(dir, id, 'portada.webp')) ? join(dir, id, 'portada.webp') : null, motor: await import(pathToFileURL(join(ROOT, 'motor', 'proyectos', `${id}.mjs`)).href) });
   }
   return { indice, lista };
@@ -33,7 +33,7 @@ export const inicialDe = (t) => Object.fromEntries(t.juega.controles.map((c) => 
 
 // colores de sintaxis, al construir: comentarios, cadenas, números y palabras clave (Python, YAML, texto estructurado, bash)
 const CLAVES = { python: 'def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|yield|lambda|None|True|False|async|await|global|pass|break|continue|is|assert', st: 'PROGRAM|END_PROGRAM|VAR|VAR_INPUT|VAR_OUTPUT|END_VAR|IF|THEN|ELSIF|ELSE|END_IF|FOR|TO|DO|END_FOR|CASE|OF|END_CASE|FUNCTION_BLOCK|END_FUNCTION_BLOCK|TRUE|FALSE|AND|OR|NOT|AT|ARRAY|MOD', yaml: 'true|false|null', bash: 'sudo|cd|export|if|then|fi|for|do|done', cpp: 'void|int|float|bool|const|constexpr|static|return|if|else|for|while|volatile|unsigned|struct|include|define|auto|true|false', toml: 'true|false', texto: '' };
-function colorear(txt, leng, esc) {
+export function colorear(txt, leng, esc) {
   const com = leng === 'st' ? String.raw`\(\*[\s\S]*?\*\)|\/\/[^\n]*` : leng === 'cpp' ? String.raw`\/\/[^\n]*|\/\*[\s\S]*?\*\/` : leng === 'texto' ? String.raw`(?!)` : String.raw`#[^\n]*`;
   const cad = leng === 'python' ? String.raw`"""[\s\S]*?"""|f?"(?:\\.|[^"\\\n])*"|f?'(?:\\.|[^'\\\n])*'` : leng === 'texto' ? '(?!)' : String.raw`"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'`;
   const re = new RegExp(`(${cad})|(${com})|\\b(${CLAVES[leng] || '(?!)'})\\b|\\b(\\d[\\d_.]*)\\b`, 'g'); let o = '', i = 0;
@@ -84,9 +84,9 @@ export function paginaProyecto(P, todos, c) {
   const tarjeta = (id, cl, e, html, titulo) => { vistas.push([id, titulo]); return `<section class="proy-t ${cl}" id="${id}" ${escena(e)} aria-labelledby="${id}-t">${html}</section>`; };
   const h = (id, x, n = '', nivel = 3) => `<h${nivel} id="${id}-t">${n ? `<span class="proy-n">${n}</span>` : ''}${inline(x)}</h${nivel}>`;
   const cab = (id, k) => `<header class="proy-cab" id="${id}"><p class="eyebrow">${esc(S.partes[k].n)}</p><h2>${esc(S.partes[k].t)}</h2><p>${esc(S.partes[k].l)}</p></header>`;
-  // el proyecto que ya se programa en el Dojo lo dice dos veces: al abrir y al terminar. El Dojo está solo en español
+  // el proyecto que ya se programa en /vision/ lo dice dos veces: al abrir y al terminar. Esas estaciones están solo en español
   const es = LANG === 'es' ? '' : ' hreflang="es"';
-  const dojo = P.dojo ? `<div class="proy-dojo"><p>${inline(S.dojo.que)}</p><p><a class="btn btn--primario" href="${esc(P.dojo.inicio)}"${es} rel="noopener">${esc(S.dojo.boton)} →</a></p><p class="proy-dojo__s">${inline(S.dojo.saltar.replace('{url}', P.dojo.proyecto))}</p></div>` : '';
+  const dojo = P.programa ? `<div class="proy-dojo"><p>${inline(S.dojo.que)}</p><p><a class="btn btn--primario" href="${esc(P.programa.inicio)}"${es}>${esc(S.dojo.boton)} →</a></p><p class="proy-dojo__s">${inline(S.dojo.saltar.replace('{url}', P.programa.proyecto))}</p></div>` : '';
   const out = [];
   out.push(tarjeta('inicio', 'proy-t--inicio', { modo: 'vivo', ...t.intro.escena }, `<p class="eyebrow"><a href="/proyectos/">← ${esc(S.titulo)}</a></p><h1 id="inicio-t">${inline(t.titulo)}</h1><p class="bajada">${inline(t.linea)}</p>${parrafos(t.intro.parrafos)}<dl class="proy-datos">${t.intro.datos.map((d) => `<div><dt>${inline(d.que)}</dt><dd>${inline(d.valor)}</dd></div>`).join('')}</dl>${dojo}<p class="proy-baja">${esc(S.baja)}</p>`, t.titulo));
   out.push(cab('p-idea', 'idea'));

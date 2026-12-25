@@ -13198,8 +13198,8 @@
     "dojo": {
       "titulo": "Ahora escríbelo tú",
       "boton": "Prográmalo tú",
-      "que": "Aquí ves el código terminado. En el **Dojo** lo escribes tú, desde una función vacía, y cada función tiene una prueba que te dice qué le falta. Son seis estaciones: dos de base y cuatro de este proyecto. Desde la tercera, esta misma escena se mueve con tu código. La cámara, el láser y las piezas son simulados.",
-      "saltar": "¿Ya mides en una foto con numpy y ya hablaste con un PLC? [Empieza en «El láser: ver»]({url})."
+      "que": "Aquí ves el código terminado. En **Visión industrial** lo escribes tú, desde una función vacía, y cada función tiene una prueba que te dice qué le falta. Son seis estaciones: dos para empezar desde cero y cuatro de este proyecto. En las cuatro, esta misma escena se mueve con tu código. La cámara, el láser y las piezas son simulados.",
+      "saltar": "¿Ya mides en una foto con numpy y ya hablaste con un PLC? [Empieza directo en este proyecto]({url})."
     },
     "casos": "Casos",
     "casos_tabla": "Todos los casos en una tabla",

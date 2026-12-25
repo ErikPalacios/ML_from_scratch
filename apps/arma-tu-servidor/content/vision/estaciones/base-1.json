@@ -1,0 +1,1109 @@
+{
+ "id": "base-1",
+ "titulo": "La imagen es una tabla de números",
+ "nav": "La imagen es una tabla",
+ "pregunta": "¿Cómo sacas una medida en milímetros de una foto, sin OpenCV y sabiendo cuánto te equivocas? Escribes once funciones con numpy y te llevas un medidor de anchos.",
+ "version": "2026-12-25",
+ "mapa": {
+  "resumen": "Aquí empieza todo. Antes de medir una soldadura con un láser, mides algo más sencillo: el ancho de una placa de acero. La placa pasa sobre una banda, una cámara la mira de frente y una lámpara la alumbra por detrás. A todo ese lugar (cámara, lámpara y banda) en la planta se le dice <b>la celda</b>. Tú escribes las once funciones que convierten la foto en milímetros. Los seis proyectos usan las mismas ideas: luz, ruido, borrón, orillas, escala y error. El primero al que vas a llegar es <a href=\"/proyectos/laser-soldadura/\">la inspección de soldadura con láser</a>, que puedes ver en 3D. <b>La cámara, la lámpara y las placas son simuladas</b>: nada de esto se ha probado con una cámara ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
+  "entra": [
+   "una foto en grises de 160 × 1440 píxeles, en un archivo .pgm",
+   "la foto de un bloque que mide 40.000 mm",
+   "la velocidad de la banda y la exposición de la cámara, en <code>config.toml</code>"
+  ],
+  "sale": [
+   "<code>pipeline/imagen.py</code>: once funciones tuyas, cada una con su prueba en verde",
+   "el ancho de una placa en milímetros, con su error",
+   "cuánto se corre y cuánto brinca tu medidor, medido contra tres placas conocidas"
+  ],
+  "escala": [
+   {
+    "que": "La cámara",
+    "ref": "mira una línea de láser sobre la soldadura: 1,440 columnas en 68 mm",
+    "taller": "las mismas 1,440 columnas en 68 mm, pero mira de frente una placa a contraluz"
+   },
+   {
+    "que": "Las fotos",
+    "ref": "3,000 por pieza, en 3 segundos",
+    "taller": "una basta para medir; tomas 16 para conocer el ruido"
+   },
+   {
+    "que": "El tamaño de un píxel",
+    "ref": "0.047 mm a lo ancho",
+    "taller": "0.047 mm, y lo compruebas con un bloque"
+   },
+   {
+    "que": "La respuesta",
+    "ref": "pasa, no pasa o no pude medir, al PLC",
+    "taller": "un ancho con su error, o «no pude medir». El PLC es la computadora que manda en la máquina; llega en la estación 2"
+   }
+  ]
+ },
+ "conceptos": [
+  {
+   "id": "pixel",
+   "termino": "Píxel y nivel",
+   "en": "Pixel, gray level",
+   "def": "Cada casilla de la foto es un píxel. Guarda un número, su nivel: cuánta luz le llegó. Aquí va de 0 (negro) a 255 (lo más claro que cabe).",
+   "analogia": "Una charola de hielos bajo la lluvia: cada hueco junta su agua. Al final solo anotas qué tan lleno quedó cada uno.",
+   "importa": "Toda la visión empieza aquí: orillas, medidas y defectos son cuentas con esos números.",
+   "trampa": "Pensar que el nivel es «el color de la cosa». Es la luz que llegó: si cambias la lámpara, cambia el número y la pieza es la misma."
+  },
+  {
+   "id": "contraluz",
+   "termino": "Contraluz",
+   "en": "Backlight",
+   "def": "La lámpara va detrás de la pieza. El fondo sale claro y la pieza, negra: se ve su silueta.",
+   "analogia": "Una persona parada frente a una ventana: no le ves la cara, pero sí el contorno.",
+   "importa": "Para medir un contorno es de lo más limpio: no importa si el metal brilla o está rayado.",
+   "trampa": "Querer ver la superficie. A contraluz no hay rayones ni letras: solo orillas."
+  },
+  {
+   "id": "fila-columna",
+   "termino": "Fila y columna",
+   "en": "Row, column",
+   "def": "Un píxel se pide como foto[fila, columna]. La fila 0 está arriba y la columna 0, a la izquierda. Los dos cuentan desde 0.",
+   "analogia": "Un asiento de cine: primero la fila, luego el número.",
+   "importa": "Numpy, OpenCV y PyTorch guardan las imágenes así: primero el alto, luego el ancho.",
+   "trampa": "Escribir foto[x, y], como en una gráfica. Va al revés: primero lo vertical. Con una foto cuadrada ni siquiera truena."
+  },
+  {
+   "id": "bytes",
+   "termino": "Bytes y encabezado",
+   "en": "Bytes, header",
+   "def": "Un archivo es una fila de bytes: números de 0 a 255. El encabezado son los primeros, que dicen cómo leer los demás.",
+   "analogia": "Un paquete con etiqueta: primero lees qué trae y de qué tamaño; luego lo abres.",
+   "importa": "Las cámaras industriales también mandan bytes seguidos. Si te equivocas por uno, toda la foto sale corrida.",
+   "trampa": "Creer que cada formato se lee igual. El .pgm guarda los píxeles tal cual; el .png y el .jpg los comprimen."
+  },
+  {
+   "id": "uint8",
+   "termino": "uint8: el número que da la vuelta",
+   "en": "8-bit unsigned integer, overflow",
+   "def": "Un entero que ocupa un byte: de 0 a 255, sin negativos ni decimales. Si te pasas, da la vuelta: 200 + 100 da 44.",
+   "analogia": "El cuentakilómetros de un carro viejo: después de 999,999 sigue 000,000.",
+   "importa": "Las fotos llegan así porque ocupan poco. Las cuentas se hacen con decimales (<code>float64</code>).",
+   "trampa": "Restar dos píxeles sin convertirlos: 12 − 200 da 68. El resultado parece normal, y por eso nadie lo nota."
+  },
+  {
+   "id": "vista-copia",
+   "termino": "Vista contra copia",
+   "en": "View vs. copy",
+   "def": "Si pides un pedazo de tabla con rangos, como 0:2, numpy no lo copia: te da una vista, una ventana a los mismos números. Una copia ya es otra tabla.",
+   "analogia": "Compartir el enlace de un documento o mandar un PDF. Con el enlace, lo que edites lo ven todos.",
+   "importa": "Las vistas ahorran memoria. Pero si alguien cambia el pedazo, también cambia la foto original.",
+   "trampa": "Descubrirlo tarde: la foto «se ensucia sola» en otra parte del programa, lejos de donde está el error."
+  },
+  {
+   "id": "lleno",
+   "termino": "Píxel lleno",
+   "en": "Saturated pixel, clipping",
+   "def": "Llegó tanta luz que el número ya no puede subir: se queda en 255. Aquí contamos como lleno de 250 en adelante.",
+   "analogia": "Una cubeta que se desborda: sabes que cayó mucha agua, pero no cuánta.",
+   "importa": "Un píxel lleno perdió información, y ninguna cuenta la recupera. Si está junto a la orilla, corre la medida.",
+   "trampa": "Pensar que más luz siempre es mejor. Arriba de cierto punto la foto se ve bonita y mide mal."
+  },
+  {
+   "id": "contraste",
+   "termino": "Contraste y percentil",
+   "en": "Contrast, percentile",
+   "def": "Contraste: cuántos niveles separan lo claro de lo oscuro. El percentil 95 es el valor que supera al 95 % de los píxeles.",
+   "analogia": "Para saber qué tan alto es un grupo sin que te engañe un gigante, no mides al más alto: mides al que le gana a 95 de cada 100.",
+   "importa": "Con poco contraste la orilla se pierde en el ruido. Los percentiles 5 y 95 dicen lo claro y lo oscuro sin que un píxel malo decida.",
+   "trampa": "Usar el máximo y el mínimo: basta un píxel muerto en 0 para que el contraste parezca enorme."
+  },
+  {
+   "id": "ruido",
+   "termino": "Ruido",
+   "en": "Noise",
+   "def": "Lo que cambia un mismo píxel de una foto a otra, aunque nada se mueva. Se mide con la desviación típica: qué tanto se alejan los valores de su promedio.",
+   "analogia": "Pésate cinco veces seguidas: la báscula no da siempre lo mismo, y tú no cambiaste.",
+   "importa": "Es el piso de lo que puedes ver: una diferencia más chica que el ruido no se distingue en una sola foto.",
+   "trampa": "Medir la desviación de toda la foto. Eso mide el dibujo (lo claro contra lo oscuro), no el ruido."
+  },
+  {
+   "id": "n-menos-1",
+   "termino": "Por qué n − 1",
+   "en": "Sample standard deviation (ddof=1)",
+   "def": "Con pocas muestras, el promedio sale de ellas mismas y queda demasiado cerca de todas. Dividir entre n − 1 corrige la varianza.",
+   "analogia": "Calificar un examen con las respuestas de quienes lo presentaron: siempre parecen acertar un poco de más.",
+   "importa": "Con 2 fotos la corrección es enorme; con 160 casi no se nota. En numpy es <code>ddof=1</code>.",
+   "trampa": "Olvidar que numpy divide entre n si no le dices nada. <code>np.std</code> a secas te da un ruido más chico que el real."
+  },
+  {
+   "id": "promediar",
+   "termino": "Promediar fotos",
+   "en": "Frame averaging",
+   "def": "Sumar varias fotos de lo mismo y dividir. La escena se queda y el ruido baja con la raíz de cuántas son: 16 fotos lo dejan en la cuarta parte.",
+   "analogia": "Varias personas calculan el peso de una caja a ojo. Unas se pasan, otras se quedan cortas; el promedio anda más cerca.",
+   "importa": "Es la forma más barata de limpiar una foto, si la pieza no se mueve.",
+   "trampa": "Promediar con la pieza en movimiento: cambias ruido por una orilla embarrada."
+  },
+  {
+   "id": "borron",
+   "termino": "Exposición y borrón",
+   "en": "Exposure time, motion blur",
+   "def": "Exposición: el tiempo que la cámara junta luz para una foto, en microsegundos (µs). Borrón: los píxeles que avanza la pieza en ese tiempo.",
+   "analogia": "La foto de un perro corriendo de noche: el perro sale embarrado, el sillón no.",
+   "importa": "La exposición decide dos cosas a la vez: cuánta luz entra y cuánto se mueve la pieza. El borrón se calcula antes de comprar nada: velocidad × tiempo ÷ lo que mide un píxel.",
+   "trampa": "Subir la exposición para arreglar una foto oscura. Arregla la luz y echa a perder el filo. Y en una pantalla, cuatro píxeles de borrón entre 1,440 no se notan."
+  },
+  {
+   "id": "interpolar",
+   "termino": "Interpolar",
+   "en": "Linear interpolation, sub-pixel",
+   "def": "Calcular un valor entre dos que sí conoces, imaginando una recta entre ellos. Así una orilla puede caer en la columna 190.13.",
+   "analogia": "A las 3:00 había 20 °C y a las 4:00, 24 °C. A las 3:30 dirías que 22: nadie lo midió, pero es razonable.",
+   "importa": "Un píxel mide 47 µm. Sin fracciones, ésa sería tu mejor medida posible; con fracciones, el error baja a unas cuantas µm.",
+   "trampa": "Creer que la recta es la verdad. La orilla real es una curva suave, y esa diferencia deja un error chico que el paso 5 te enseña a ver."
+  },
+  {
+   "id": "media-altura",
+   "termino": "Orilla a media altura",
+   "en": "Half-maximum edge",
+   "def": "La orilla está donde la luz pasa por la mitad entre lo claro y lo oscuro. No en un número fijo.",
+   "analogia": "El borde de una sombra: no hay una línea exacta, así que todos se ponen de acuerdo en «donde va a la mitad».",
+   "importa": "Si la lámpara se debilita, lo claro baja y la mitad baja con él: la orilla queda donde estaba.",
+   "trampa": "Dejar escrito un 128. Funciona hoy; con la lámpara a media fuerza, la orilla se corre o desaparece."
+  },
+  {
+   "id": "no-se",
+   "termino": "nan: «no pude medir»",
+   "en": "NaN, not a number",
+   "def": "Un valor especial que dice «aquí no hay número». Cualquier cuenta con nan da nan, y toda comparación da falso, menos «es distinto».",
+   "analogia": "En un formato, dejar el espacio en blanco en vez de poner 0. El 0 es una respuesta; el blanco dice que no la hay.",
+   "importa": "Un medidor honesto dice «no sé» cuando no pudo. Si inventa un número, alguien lo va a creer.",
+   "trampa": "Preguntar <code>x &lt;= 0</code> para descartar lo malo: con nan da falso y el nan se cuela."
+  },
+  {
+   "id": "escala",
+   "termino": "Bloque patrón y escala",
+   "en": "Gauge block, scale",
+   "def": "Un bloque patrón es una pieza de medida conocida, con certificado. Le tomas foto y divides: milímetros entre píxeles. Ésa es la escala.",
+   "analogia": "En una foto antigua hay una regla junto al objeto: con ella sabes de qué tamaño es todo lo demás.",
+   "importa": "La cámara solo sabe de píxeles. El bloque es lo único que los une con los milímetros.",
+   "trampa": "Usar cualquier bloque del cajón. Si no es el que crees, todas tus medidas salen mal por igual, y nada truena."
+  },
+  {
+   "id": "duda",
+   "termino": "La duda del promedio",
+   "en": "Standard error of the mean",
+   "def": "Cuánto puede cambiar un promedio por el puro azar: la desviación entre la raíz de cuántas medidas promediaste.",
+   "analogia": "Con una sola encuesta sabes poco; con cien, el promedio ya casi no se mueve, aunque cada persona opine distinto.",
+   "importa": "Cada foto te da 160 renglones, o sea 160 medidas. El promedio duda 12.6 veces menos que uno solo.",
+   "trampa": "Leerla como «mi error total». Solo cuenta el azar: si todos los renglones se equivocan para el mismo lado, no lo ve."
+  },
+  {
+   "id": "sesgo",
+   "termino": "Sesgo y dispersión",
+   "en": "Bias, spread",
+   "def": "Sesgo: cuánto se corre el medidor en promedio, siempre para el mismo lado. Dispersión: cuánto brinca de una medida a otra.",
+   "analogia": "Tiro al blanco: todos los tiros juntos pero lejos del centro es sesgo. Regados alrededor del centro es dispersión.",
+   "importa": "Se arreglan distinto: el sesgo, calibrando; la dispersión, con mejor luz o más medidas.",
+   "trampa": "Juntarlos en un solo «error». Pierdes la pista de qué arreglar."
+  }
+ ],
+ "precalculos": {
+  "intro": "Nueve cuentas cortas para hacer a mano antes de programar. Si las haces primero, sabrás si lo que imprime tu programa tiene sentido.",
+  "cuentas": [
+   {
+    "id": "peso",
+    "pregunta": "¿Cuánto pesa una foto?",
+    "formula": "filas × columnas × bytes por píxel",
+    "ref": {
+     "cuenta": "160 × 1,440 × 1 byte, por 3,000 fotos de cada pieza",
+     "valor": "691 MB por pieza"
+    },
+    "taller": {
+     "cuenta": "160 × 1,440 × 1 byte",
+     "valor": "230,400 bytes"
+    },
+    "decide": "Si el archivo pesa casi lo mismo que tu cuenta, los píxeles están ahí sin comprimir. Lo que sobra es el encabezado.",
+    "conceptos": [
+     "bytes",
+     "pixel"
+    ],
+    "comprueba": {
+     "code": "wc -c mis_fotos/placa-01.pgm",
+     "nota": "230,432 − 230,400 = 32 bytes: el encabezado. Cuéntalos en el paso 1: 3 + 16 + 9 + 4.",
+     "donde": "mac",
+     "salida": "  230432 mis_fotos/placa-01.pgm"
+    }
+   },
+   {
+    "id": "vuelta",
+    "pregunta": "¿Cuánto da 200 + 100 en uint8?",
+    "formula": "la suma, menos 256 si se pasa de 255",
+    "ref": {
+     "cuenta": "200 + 100 − 256",
+     "valor": "44"
+    },
+    "taller": {
+     "cuenta": "100 − 200 + 256",
+     "valor": "156"
+    },
+    "decide": "Antes de sumar o restar píxeles, conviértelos a decimales. Un promedio de 22 donde esperabas 150 viene de aquí.",
+    "conceptos": [
+     "uint8"
+    ],
+    "comprueba": {
+     "code": "uv run --with numpy python3 -W ignore -c \"import numpy as np; a, b = np.array([200, 100], np.uint8); print(a + b, b - a)\"",
+     "nota": "Con <code>-W ignore</code> se calla el aviso de numpy. Con dos números sueltos sí avisa; con tablas completas, no dice nada.",
+     "donde": "mac",
+     "salida": "44 156"
+    }
+   },
+   {
+    "id": "raiz",
+    "pregunta": "¿Cuántas fotos promedias para bajar el ruido a la cuarta parte?",
+    "formula": "ruido de una foto (aquí, 2.4 niveles) ÷ raíz de cuántas promedias",
+    "ref": {
+     "cuenta": "para bajarlo a la mitad: raíz de 4",
+     "valor": "4 fotos"
+    },
+    "taller": {
+     "cuenta": "2.4 niveles ÷ raíz de 16",
+     "valor": "0.6 niveles"
+    },
+    "decide": "Cada vez cuesta más: para bajar otra vez a la mitad necesitas 64 fotos. En una banda en movimiento ni siquiera puedes: por eso se empieza por la luz.",
+    "conceptos": [
+     "promediar",
+     "ruido"
+    ],
+    "confirma": "El paso 2: «el fondo ya promediado» sale en 0.60."
+   },
+   {
+    "id": "mm-px",
+    "pregunta": "¿Cuánto mide un píxel?",
+    "formula": "milímetros que caben a lo ancho (68) ÷ columnas (1,440)",
+    "ref": {
+     "cuenta": "68 mm ÷ 1,440",
+     "valor": "0.0472 mm"
+    },
+    "taller": {
+     "cuenta": "68 mm ÷ 1,440",
+     "valor": "0.0472 mm, o 47.2 µm"
+    },
+    "decide": "Es la escala «de diseño»: la que esperas. La de verdad la mides con el bloque, y si no se parecen, algo se movió.",
+    "conceptos": [
+     "escala"
+    ],
+    "confirma": "El paso 5: con el bloque salen 47.219 µm."
+   },
+   {
+    "id": "corre",
+    "pregunta": "¿Cuántos píxeles se embarra la orilla?",
+    "formula": "velocidad × exposición ÷ lo que mide un píxel",
+    "ref": {
+     "cuenta": "100 mm/s × 0.0001 s = 0.01 mm; ÷ 0.0472",
+     "valor": "0.21 píxeles"
+    },
+    "taller": {
+     "cuenta": "lo mismo, con 2,000 µs",
+     "valor": "4.24 píxeles"
+    },
+    "decide": "Con 0.21 la orilla casi no lo nota. Con 4.24 ya es una rampa.",
+    "conceptos": [
+     "borron"
+    ],
+    "confirma": "El paso 3, con tu función."
+   },
+   {
+    "id": "tope",
+    "pregunta": "¿Cuánta exposición aguantas?",
+    "formula": "borrón que aceptas (medio píxel) × lo que mide un píxel ÷ velocidad (100 mm/s)",
+    "ref": {
+     "cuenta": "0.5 × 0.0472 mm ÷ 100 mm/s",
+     "valor": "236 µs"
+    },
+    "taller": {
+     "cuenta": "lo mismo, con la banda a 200 mm/s",
+     "valor": "118 µs"
+    },
+    "decide": "Si a la foto le falta luz y ya llegaste al tope, la solución no es más exposición: es una lámpara más fuerte. El medio píxel es el límite que pone este kit; en tu planta lo decides tú.",
+    "conceptos": [
+     "borron"
+    ],
+    "confirma": "El paso 3: 236 µs dan 0.50 píxeles."
+   },
+   {
+    "id": "fraccion",
+    "pregunta": "Un píxel vale 12 y el que sigue, 200. ¿Dónde pasa por 106?",
+    "formula": "lo que falta para llegar al nivel ÷ lo que brinca",
+    "ref": {
+     "cuenta": "(106 − 12) ÷ (200 − 12) = 94 ÷ 188",
+     "valor": "0.5: justo a la mitad"
+    },
+    "taller": {
+     "cuenta": "de 197 a 119 no lo cruza; de 119 a 21, sí: 13 ÷ 98",
+     "valor": "0.13 después de la columna 190"
+    },
+    "decide": "Con esa fracción mides más fino que un píxel. En <code>uint8</code>, 12 − 200 da 68 y la cuenta sale mal sin avisar.",
+    "conceptos": [
+     "interpolar",
+     "uint8"
+    ],
+    "confirma": "El paso 4: la fila 80 empieza en 190.13."
+   },
+   {
+    "id": "raiz-160",
+    "pregunta": "¿Cuánto duda el promedio de 160 renglones?",
+    "formula": "lo que varían los renglones (1.28 µm) ÷ raíz de cuántos son",
+    "ref": {
+     "cuenta": "1.28 µm ÷ raíz de 160",
+     "valor": "0.10 µm"
+    },
+    "taller": {
+     "cuenta": "con 40 renglones: 1.28 ÷ 6.3",
+     "valor": "0.20 µm"
+    },
+    "decide": "Leer más renglones es casi gratis. Pero solo baja el azar: no arregla una escala equivocada.",
+    "conceptos": [
+     "duda"
+    ],
+    "confirma": "El paso 5: los renglones varían 1.28 µm y el error que imprime es ± 0.0001 mm."
+   },
+   {
+    "id": "otro",
+    "pregunta": "Si el bloque mide 38 mm y tú crees que mide 40, ¿cuánto se equivocan tus medidas?",
+    "formula": "lo que crees ÷ lo que es",
+    "ref": {
+     "cuenta": "una placa de 50 mm × 40 ÷ 38",
+     "valor": "52.6 mm: 5.3 % de más"
+    },
+    "taller": {
+     "cuenta": "una placa de 49.7 mm × 40 ÷ 38",
+     "valor": "52.3 mm"
+    },
+    "decide": "El programa no puede notarlo solo. Por eso, además del bloque, se miden placas que ya conoces.",
+    "conceptos": [
+     "escala",
+     "sesgo"
+    ],
+    "confirma": "«Algo se descompuso»: una de las fallas se ve así."
+   }
+  ]
+ },
+ "mundo": {
+  "resumen": "Un kit con una cámara simulada: una placa de acero pasa sobre una banda, a contraluz, y la cámara le toma fotos de 160 × 1440. Tú escribes <code>pipeline/imagen.py</code>. El programa que junta todo, las pruebas y las fallas ya vienen. Dos datos de la cámara son de una de verdad: las 1,440 columnas y los 10,662 electrones que caben en cada píxel (fichas de Teledyne FLIR, Blackfly S BFS-U3-16S2, vistas el 24 de diciembre de 2026). El ruido que agrega leer el sensor es, a propósito, unas ocho veces el de esa ficha. El lente, la lámpara y las placas son supuestos.",
+  "trae": [
+   {
+    "que": "La cámara simulada",
+    "detalle": "<code>mundo/camara_base.py</code> dibuja la placa con su ruido, su borrón y su luz. <code>mundo/estado.json</code> dice cómo está hoy la celda: no lo abras, ahí se esconden las fallas."
+   },
+   {
+    "que": "El que toma fotos",
+    "detalle": "<code>uv run correr.py foto</code> guarda la foto en <code>mis_fotos/</code> dos veces: en .png para que la veas y en .pgm para tu programa."
+   },
+   {
+    "que": "El medidor",
+    "detalle": "<code>pipeline/medidor.py</code> llama a tus once funciones: revisa la luz, saca la escala, mide tres placas conocidas y dice cuánto se equivoca. Ya viene escrito."
+   },
+   {
+    "que": "Las pruebas y las pistas",
+    "detalle": "<code>verificar.py</code> tiene 16 revisiones: 11 de tus funciones y 5 del programa completo. <code>pista.py</code> da tres pistas por función, de una en una."
+   },
+   {
+    "que": "Las manos y las fallas",
+    "detalle": "<code>romper.py</code> descompone algo; <code>uv run correr.py manos</code> es lo que haría un técnico: cambiar la lámpara, limpiar el vidrio, regresar la cámara o buscar el bloque correcto."
+   },
+   {
+    "que": "Para tu celular",
+    "detalle": "<code>uv run mundo/convierte.py foto.jpg</code> pasa una foto tuya a .pgm de grises. Es para el reto de «Ahora solo»."
+   }
+  ],
+  "tu_pipeline": [
+   {
+    "archivo": "pipeline/imagen.py",
+    "hace": "Once funciones, unos 70 renglones: leer y recortar (paso 1), luz y ruido (paso 2), borrón (paso 3), orillas (paso 4), milímetros (paso 5) y qué tan bueno es el medidor (paso 6)."
+   },
+   {
+    "archivo": "pipeline/config.toml",
+    "hace": "Los números de la celda: campo, exposición, velocidad. Trae también los de las estaciones que siguen. No lo cambias al construir; al romper, a veces sí."
+   },
+   {
+    "archivo": "pipeline/medidor.py",
+    "hace": "Ya viene escrito. Léelo al final: así se usan juntas tus funciones."
+   }
+  ],
+  "requisitos": [
+   "una Mac o un Linux (en Windows, con WSL2; ahí no se ha probado)",
+   "<code>uv</code>, que instala Python y las librerías por ti: <code>brew install uv</code>, o <a href=\"https://docs.astral.sh/uv/getting-started/installation/\">sus otras formas de instalarlo</a>",
+   "unos 93 MB libres para las librerías, e internet la primera vez",
+   "un editor de texto, y algo de Python y numpy"
+  ],
+  "sustituciones": [
+   {
+    "nube": "Una cámara industrial con su lente",
+    "local": "<code>camara_base.py</code>, que dibuja la foto",
+    "diferencia": "El lente de verdad deforma un poco las esquinas y se calienta. El simulado no."
+   },
+   {
+    "nube": "Una lámpara plana detrás de la pieza",
+    "local": "un número: 200 niveles de fondo, parejo",
+    "diferencia": "Una lámpara real alumbra más en el centro que en las orillas, y envejece."
+   },
+   {
+    "nube": "Un bloque patrón con certificado",
+    "local": "un ancho escrito en el simulador",
+    "diferencia": "El bloque real tiene su propia tolerancia, y se dilata con la temperatura."
+   },
+   {
+    "nube": "El calibrador o la máquina de medición de calidad",
+    "local": "tres placas de las que sabes la verdad",
+    "diferencia": "En la planta nadie te dice la verdad: la mide otro instrumento, que también se equivoca un poco."
+   }
+  ],
+  "arranque": "unzip vision-industrial-base-1.zip && cd vision-industrial-base-1\nuv run correr.py foto"
+ },
+ "guiado": [
+  {
+   "n": 0,
+   "id": "mundo",
+   "titulo": "El kit y la primera foto",
+   "objetivo": "Bajar el kit, tomar una foto con la cámara simulada y ver sus números.",
+   "conceptos": [
+    "pixel",
+    "contraluz"
+   ],
+   "explica": "El kit trae la cámara, las pruebas y el medidor. <code>pipeline/imagen.py</code> llega con once funciones vacías: ésas son tuyas. <code>uv run</code> lee qué librerías pide cada programa y las instala la primera vez; por eso el primer comando tarda más que los demás. No hay ambiente que activar.",
+   "codigo": [],
+   "comandos": [
+    {
+     "code": "uv run correr.py foto",
+     "nota": "Así debe salir: la placa es la parte negra, de la columna 190 a la 1,249. Abre el .png con doble clic.",
+     "donde": "mac",
+     "salida": "1 foto de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/placa-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz       200  201   12   13   14   12   10   12   10   11   13   12   11  196  201"
+    },
+    {
+     "code": "uv run verificar.py mundo",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ mundo el kit está completo y la cámara simulada entrega una foto de 160 × 1440\n\n1/1 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run verificar.py",
+     "nota": "Es lo esperado con el kit recién bajado: todo vacío, menos <code>mundo</code>. La última línea te dice por dónde seguir.",
+     "donde": "mac",
+     "salida": "✗ leer_pgm todavía está vacía\n    escríbela en pipeline/imagen.py: Lee un archivo .pgm y regresa la foto como tabla de filas × columnas.\n    pista: uv run pista.py leer_pgm\n✗ recortar todavía está vacía\n✗ revisar_luz todavía está vacía\n✗ ruido todavía está vacía\n✗ promediar todavía está vacía\n✗ borron todavía está vacía\n✗ cruces todavía está vacía\n✗ bordes espera a cruces, que todavía no pasa: termina ésa primero\n✗ escala todavía está vacía\n✗ medir_ancho espera a bordes, que todavía no pasa: termina ésa primero\n✗ juzgar todavía está vacía\n✓ mundo el kit está completo y la cámara simulada entrega una foto de 160 × 1440\n✗ luz espera a revisar_luz, que todavía no pasa: termina ésa primero\n✗ nitidez espera a borron, que todavía no pasa: termina ésa primero\n✗ camara espera a cruces, que todavía no pasa: termina ésa primero\n✗ placas espera a cruces, que todavía no pasa: termina ésa primero\n\n1/16 en verde · 0.0 s\nSigue con: leer_pgm"
+    }
+   ],
+   "verifica": "Sale <code>✓ mundo</code> y en <code>mis_fotos/placa-01.png</code> ves un rectángulo negro sobre fondo claro.",
+   "ojo": "si dice <code>command not found: uv</code>, instálalo y abre otra terminal. Si no encuentra <code>correr.py</code>, no estás en la carpeta del kit: <code>cd vision-industrial-base-1</code>."
+  },
+  {
+   "n": 1,
+   "id": "tabla",
+   "titulo": "Lee la foto y recórtala",
+   "objetivo": "Abrir el archivo byte por byte, convertirlo en una tabla y sacar un pedazo.",
+   "conceptos": [
+    "pixel",
+    "contraluz",
+    "fila-columna",
+    "bytes",
+    "uint8",
+    "vista-copia"
+   ],
+   "explica": "Una foto en grises es una tabla de números. Cada casilla es un <b>píxel</b> y guarda cuánta luz le llegó: 0 es negro y 255 es lo más claro que cabe. Aquí la lámpara está <b>detrás</b> de la placa (contraluz), así que el fondo sale claro y el acero, negro. El dibujo es un pedacito real de tu foto, justo en la orilla izquierda de la placa.<br><br>\n\nLa cámara te da un archivo <b>.pgm</b>, el formato de imagen más sencillo que hay: unas palabras que dicen de qué tamaño es la foto y, enseguida, un byte por píxel. Como cada número ocupa un byte, su tipo en numpy es <code>uint8</code>: un entero de 0 a 255. No necesitas OpenCV para abrirlo, y así ves que no hay magia.<br><br>\n\nAbre <code>pipeline/imagen.py</code> en tu editor. Cada función trae un renglón <code>raise NotImplementedError</code>: bórralo y escribe ahí la tuya. Guarda, corre su prueba y lee el mensaje: te dice qué dio y qué debía dar.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/tabla.svg",
+     "alt": "Tabla de 4 filas (78 a 81) y 7 columnas (188 a 194). Las dos primeras columnas valen cerca de 200, la tercera cerca de 120 y las demás entre 24 y 10.",
+     "pie": "Filas 78 a 81 y columnas 188 a 194 de <code>placa-01.pgm</code>. En la fila 78, la luz baja de 192 a 22 en dos columnas: ésa es la orilla."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "text",
+     "path": "así empieza placa-01.pgm",
+     "code": "P5                   qué tipo de archivo es\n# foto simulada      un comentario: se ignora\n1440 160             primero las columnas, luego las filas\n255                  el nivel más alto que puede traer\n(y aquí siguen 230,400 bytes, uno por píxel, fila tras fila)",
+     "nota": "Las explicaciones de la derecha no vienen en el archivo. Las palabras se separan con espacios o con saltos de renglón: para el formato es lo mismo. Después del 255 hay <b>un solo</b> separador."
+    },
+    {
+     "lang": "python",
+     "path": "ejemplo: bytes y números",
+     "code": "import numpy as np\n\ndatos = b\"AB 7\\n\\x0a\\x14\\x1e\\x28\"        # 5 bytes de texto y 4 números\ndatos[0:1]                               # b\"A\": un pedazo de un byte\ndatos[0]                                 # 65: con un solo índice te da el número\ndatos[2:3].isspace()                     # True: el tercero es un espacio\nnp.frombuffer(datos, np.uint8, 4, 5)     # [10 20 30 40]: 4 números, a partir del byte 5",
+     "nota": "<code>frombuffer</code> no copia: lee los bytes donde están y no deja modificarlos. Si la vas a cambiar, sácale copia."
+    },
+    {
+     "lang": "python",
+     "path": "ejemplo: vista contra copia",
+     "code": "tabla = np.arange(12).reshape(3, 4)      # 3 filas × 4 columnas\nvista = tabla[0:2, 1:3]                  # filas 0 y 1, columnas 1 y 2: la última no entra\nvista[0, 0] = 99\ntabla[0, 1]                              # 99: también cambió la original\ntabla[0:9].shape                         # (3, 4): pediste 9 filas, hay 3, y no avisó",
+     "nota": "Las dos sorpresas de este ejemplo son justo las que revisa la prueba de <code>recortar</code>."
+    }
+   ],
+   "funciones": [
+    "leer_pgm",
+    "recortar"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 1",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ leer_pgm abre un PGM de 3 × 5 con un comentario y uno que mandó la cámara; avisa con `ValueError` si el archivo no es P5 de 8 bits\n✓ recortar recorta y compara número por número; cambia el recorte y revisa que la foto original no cambie; con índices fuera de la foto avisa con `ValueError`\n\n2/2 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nfrom imagen import leer_pgm, recortar\n\nfoto = leer_pgm(\"mis_fotos/placa-01.pgm\")\nprint(foto.shape, foto.dtype, f\"{foto.size:,} píxeles\")\nprint(recortar(foto, 78, 82, 186, 196))\nEOF",
+     "nota": "Usa tus dos funciones con la foto que tomaste al arrancar. Pega todo, desde <code>uv</code> hasta <code>EOF</code>: la terminal le pasa a Python lo que está en medio.",
+     "donde": "mac",
+     "salida": "(160, 1440) uint8 230,400 píxeles\n[[196 201 194 192 122  22  13  10  10  10]\n [200 199 201 194 117  21  13  13  11  11]\n [197 195 205 197 119  21  13  12  12  14]\n [200 197 200 190 119  24  10  12  13  11]]"
+    }
+   ],
+   "verifica": "Las dos pruebas pasan y ves la orilla en los números: de unos 200 a unos 10, en dos o tres columnas.",
+   "ojo": "si tu foto sale de 1440 × 160, volteaste el tamaño: el archivo dice primero las columnas y numpy pide primero las filas.",
+   "en_pagina": {
+    "conceptos": [
+     "pixel",
+     "contraluz",
+     "fila-columna",
+     "bytes",
+     "vista-copia"
+    ],
+    "precalculos": [
+     "peso"
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "id": "luz",
+   "titulo": "Revisa la luz y el ruido",
+   "objetivo": "Saber si la foto sirve antes de medir con ella, y cuánto baila cada píxel.",
+   "conceptos": [
+    "lleno",
+    "contraste",
+    "ruido",
+    "n-menos-1",
+    "promediar",
+    "uint8"
+   ],
+   "explica": "Medir con una foto mala da un número malo, y ese número se ve igual que uno bueno. Por eso primero se revisan dos cosas. ¿Hay píxeles <b>llenos</b>, donde ya no cupo más luz? ¿Hay suficiente <b>contraste</b>, o sea distancia entre lo claro y lo oscuro? Lo claro es el <b>percentil 95</b>: el valor que supera al 95 % de los píxeles. Lo oscuro, el percentil 5. Así, un píxel descompuesto no decide por todos.<br><br>\n\nLuego está el <b>ruido</b>. Toma 16 fotos sin mover nada y mira siempre el mismo píxel: no sale el mismo número. La luz llega en granitos (fotones) y a veces caen unos más, a veces unos menos; además, leer el sensor agrega un poco. Por eso el fondo claro baila más que la placa oscura: donde llega más luz, el azar mueve más niveles.<br><br>\n\nPara medirlo, compara cada píxel <b>consigo mismo</b> entre fotos, nunca con sus vecinos. Lo que mides es la <b>desviación</b>: qué tanto se alejan los valores de su promedio. Vas a tener una por cada píxel y necesitas una sola. Pero las desviaciones no se promedian directo: se promedia su cuadrado, la <b>varianza</b>, y hasta el final se saca la raíz.<br><br>\n\nY si promedias las 16 fotos, los de más se cancelan con los de menos. La escena queda y el ruido baja.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/ruido.svg",
+     "alt": "Los 16 valores del píxel de la fila 80 y la columna 50, entre 196 y 203, y una línea en su promedio, 199.19.",
+     "pie": "Un mismo píxel del fondo (fila 80, columna 50) en 16 fotos seguidas. Nada se movió."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: el eje de las fotos",
+     "code": "fotos = np.array([[[10, 50]], [[12, 50]], [[14, 50]]])   # 3 fotos de 1 fila × 2 columnas\nfotos.shape                      # (3, 1, 2): foto, fila, columna\nfotos.mean(axis=0)               # [[12. 50.]]: junta las fotos y deja la forma de una\n\nnp.std([7, 9, 11])               # 1.63: divide entre n\nnp.std([7, 9, 11], ddof=1)       # 2.0: divide entre n − 1",
+     "nota": "A mano: el promedio es 9; las distancias, −2, 0 y 2; sus cuadrados suman 8. Entre 2 (que es n − 1) da 4, y su raíz es 2."
+    }
+   ],
+   "funciones": [
+    "revisar_luz",
+    "ruido",
+    "promediar"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 2",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ revisar_luz una foto hecha a mano: mitad en 20, mitad en 220, con 10 % en 255\n✓ ruido dos fotos de dos píxeles, [10, 50] y [10, 54], dan 2.0; 30 fotos con ruido conocido de 3 niveles sobre una escena con claros y oscuros\n✓ promediar dos fotos de 200 y 100 dan 150, y de 201 y 100, 150.5; 16 fotos bajan el ruido a la cuarta parte\n\n3/3 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run correr.py foto --fotos 16",
+     "nota": "La primera es la misma de antes; las otras 15 solo cambian en el ruido.",
+     "donde": "mac",
+     "salida": "16 fotos de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/placa-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz       200  201   12   13   14   12   10   12   10   11   13   12   11  196  201"
+    },
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nfrom pathlib import Path\nfrom imagen import leer_pgm, promediar, recortar, revisar_luz, ruido\n\nfotos = [leer_pgm(r) for r in sorted(Path(\"mis_fotos\").glob(\"placa-*.pgm\"))]\nquemados, contraste = revisar_luz(fotos[0])\nprint(f\"{len(fotos)} fotos · {quemados:.1%} llenos · contraste {contraste:.0f}\")\nprint(\"un mismo píxel en las 16:\", [int(f[80, 50]) for f in fotos])\nprint(f\"ruido del fondo: {ruido([recortar(f, 0, 160, 0, 150) for f in fotos]):.2f} niveles\")\nprint(f\"ruido de la placa: {ruido([recortar(f, 0, 160, 400, 1000) for f in fotos]):.2f} niveles\")\nfondo = recortar(promediar(fotos), 0, 160, 0, 150)\nprint(f\"el fondo ya promediado: {fondo.std():.2f} niveles\")\nEOF",
+     "nota": "En el último renglón sí vale comparar vecinos: ese pedazo es puro fondo y el simulador lo pinta parejo. Con una lámpara de verdad no lo sería. Estos números son del simulador.",
+     "donde": "mac",
+     "salida": "16 fotos · 0.0% llenos · contraste 192\nun mismo píxel en las 16: [198, 196, 196, 203, 199, 199, 198, 197, 196, 198, 202, 200, 202, 200, 200, 203]\nruido del fondo: 2.42 niveles\nruido de la placa: 1.17 niveles\nel fondo ya promediado: 0.60 niveles"
+    }
+   ],
+   "verifica": "El fondo tiene unos 2.4 niveles de ruido y, con 16 fotos promediadas, unos 0.6: la cuarta parte.",
+   "ojo": "si <code>promediar</code> te da 22 en vez de 150, sumaste en <code>uint8</code>: 200 + 100 dio la vuelta y quedó en 44.",
+   "en_pagina": {
+    "conceptos": [
+     "lleno",
+     "contraste",
+     "ruido",
+     "n-menos-1",
+     "promediar",
+     "uint8"
+    ],
+    "precalculos": [
+     "vuelta",
+     "raiz"
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "id": "borron",
+   "titulo": "Calcula el borrón",
+   "objetivo": "Saber cuántos píxeles se embarra la orilla antes de tomar la foto.",
+   "conceptos": [
+    "borron"
+   ],
+   "explica": "La placa va sobre una banda y no se detiene para la foto. Mientras la cámara junta luz, la placa avanza. Si avanza varios píxeles, su orilla se reparte entre todos ellos: eso es el <b>borrón</b>.<br><br>\n\nSe calcula con una cuenta de secundaria: distancia es velocidad por tiempo, y luego se pasa a píxeles. Lo único que cuida uno son las unidades. La banda va en milímetros por <b>segundo</b> y la exposición viene en <b>micro</b>segundos.<br><br>\n\nDe aquí sale una decisión de todos los días. Con poca exposición la foto sale nítida pero oscura; con mucha, clara pero embarrada. Si te falta luz, primero se busca una lámpara más fuerte o un destello, y al final se toca la exposición.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/borron.svg",
+     "alt": "Dos curvas de luz contra columna en la orilla izquierda. Con 100 microsegundos baja de 197 a 21 en dos columnas. Con 2,000 baja poco a poco, entre las columnas 187 y 193.",
+     "pie": "La misma orilla en la fila 80, con la banda a 100 mm/s. En la foto de 2,000 µs se bajó la lámpara para que entrara la misma luz: lo único que cambia es el borrón."
+    }
+   ],
+   "codigo": [],
+   "funciones": [
+    "borron"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py borron",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ borron 100 mm/s y 100 µs a 0.0472 mm por píxel son 0.21 píxeles; con 2,000 µs, 4.24\n\n1/1 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nfrom imagen import borron\n\nfor us in (100, 236, 1000, 2000):\n    print(f\"{us:>5} µs  {borron(100, us, 68 / 1440):.2f} píxeles\")\nEOF",
+     "nota": "El kit acepta hasta medio píxel. Es su límite, no una norma: en tu planta lo decides según lo que tengas que medir.",
+     "donde": "mac",
+     "salida": "  100 µs  0.21 píxeles\n  236 µs  0.50 píxeles\n 1000 µs  2.12 píxeles\n 2000 µs  4.24 píxeles"
+    }
+   ],
+   "verifica": "Con 100 µs te da 0.21 píxeles y con 2,000, 4.24.",
+   "ojo": "si te da 211,765, dejaste la exposición en microsegundos. Un resultado absurdo casi siempre es una unidad.",
+   "en_pagina": {
+    "conceptos": [
+     "borron"
+    ],
+    "precalculos": [
+     "mm-px",
+     "corre",
+     "tope"
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "id": "orillas",
+   "titulo": "Encuentra las orillas entre dos píxeles",
+   "objetivo": "Decir en qué columna, con decimales, empieza y termina la placa. O decir que no se pudo.",
+   "conceptos": [
+    "interpolar",
+    "media-altura",
+    "no-se",
+    "uint8"
+   ],
+   "explica": "Toma un solo renglón de la foto. La luz vale unos 200, baja a unos 12 donde empieza la placa y vuelve a subir donde termina. ¿En qué columna está la orilla? Una buena respuesta es: donde la luz va <b>a la mitad</b> entre lo claro y lo oscuro. Aquí, cerca de 106.<br><br>\n\nCasi nunca hay un píxel que valga justo 106. En la fila 80, la columna 190 vale 119 y la 191, 21. El 106 está en medio de las dos, más cerca de la primera. Traza una recta entre ellas y mira dónde pasa por 106: en 190.13. A eso se le llama <b>interpolar</b>, y es lo que te deja medir más fino que un píxel.<br><br>\n\n<code>cruces</code> encuentra todos los lugares donde un renglón pasa por un nivel. <code>bordes</code> decide si eso es una placa: tiene que haber <b>exactamente dos</b> cruces, buen contraste y un principio claro. Si hay cuatro, tal vez sea una mancha, y no sabes cuáles son los buenos. Entonces no adivinas: regresas <code>nan</code>, que quiere decir «no pude medir».",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/cruce.svg",
+     "alt": "Cuatro píxeles de la fila 80: 197, 119, 21 y 13, unidos con rectas. Una línea horizontal en 106 corta la recta entre 119 y 21, en la columna 190.13.",
+     "pie": "Columnas 189 a 192 de la fila 80. El punto naranja es la orilla: ningún píxel la trae escrita, la calculas tú."
+    }
+   ],
+   "codigo": [
+    {
+     "lang": "python",
+     "path": "ejemplo: vecinos, lugares y qué hace un nan",
+     "code": "m = np.array([False, False, True, True, False])\nm[:-1]                            # [False False  True  True]: todos menos el último\nm[1:]                             # [False  True  True False]: todos menos el primero\nnp.flatnonzero([False, True, False, True])   # [1 3]: en qué lugares hay un True\n\nx = float(\"nan\")\nx <= 0, x > 0, x == x             # (False, False, False): ni siquiera es igual a sí mismo\nnp.isfinite([1.0, x, 3.0])        # [ True False  True]: así se separan los buenos",
+     "nota": "Pon <code>m[:-1]</code> encima de <code>m[1:]</code>: cada valor queda junto a su vecino. Así comparas 1,440 píxeles de una vez, sin un <code>for</code>."
+    }
+   ],
+   "funciones": [
+    "cruces",
+    "bordes"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 4",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ cruces [0, 0, 100, 100] cruza 50 en 1.5; los cruces salen de izquierda a derecha, suba o baje; una línea pareja no cruza; una línea `uint8` da lo mismo\n✓ bordes una placa de orillas conocidas, también con un píxel caliente y uno muerto; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)\n\n2/2 en verde · 0.0 s"
+    },
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nfrom imagen import bordes, leer_pgm\n\nfoto = leer_pgm(\"mis_fotos/placa-01.pgm\")\nfor fila in (0, 80, 159):\n    izq, der = bordes(foto[fila])\n    print(f\"fila {fila:>3}: de {izq:.2f} a {der:.2f} = {der - izq:.2f} píxeles\")\nEOF",
+     "nota": "Tres renglones, tres anchos casi iguales. Lo que cambia es el ruido.",
+     "donde": "mac",
+     "salida": "fila   0: de 190.09 a 1248.87 = 1058.78 píxeles\nfila  80: de 190.13 a 1248.85 = 1058.72 píxeles\nfila 159: de 190.14 a 1248.85 = 1058.72 píxeles"
+    }
+   ],
+   "verifica": "La fila 80 empieza en 190.13 y termina en 1248.85.",
+   "ojo": "no dejes un número fijo, como 128, para partir. El día que la lámpara se debilite, tu orilla se corre con ella. La mitad se calcula en cada renglón.",
+   "en_pagina": {
+    "conceptos": [
+     "interpolar",
+     "media-altura",
+     "no-se"
+    ],
+    "precalculos": [
+     "fraccion"
+    ]
+   }
+  },
+  {
+   "n": 5,
+   "id": "milimetros",
+   "titulo": "Pasa de píxeles a milímetros",
+   "objetivo": "Sacar la escala con un bloque de medida conocida, y dar el ancho con su duda.",
+   "conceptos": [
+    "escala",
+    "duda",
+    "no-se"
+   ],
+   "explica": "Ya sabes que la placa ocupa 1,058.7 píxeles. ¿Y eso cuántos milímetros son? La cámara no lo sabe. Se lo dices tú, con un <b>bloque patrón</b>: una pieza que mide 40.000 mm porque lo dice su certificado. Le tomas foto, ves cuántos píxeles ocupa y divides.<br><br>\n\n¿Por qué no usar 68 ÷ 1,440, si ya lo calculaste? Porque ésa es la escala de diseño, la del plano. La cámara de verdad quedó un poco más cerca o más lejos, y alguien la va a mover un día al limpiar.<br><br>\n\nLuego mides renglón por renglón. Son 160 medidas en una sola foto: el promedio es mejor que cualquiera de ellas, y lo que difieren entre sí te dice cuánto dudar de él. Si más de la mitad de los renglones no se dejó medir, el promedio no vale: regresas <code>nan</code>.<br><br>\n\nFíjate en el resultado de abajo. Dice 49.9926 ± 0.0001 mm, y la placa mide 50.0000. Se equivoca por 7 µm y presume que duda 0.1 µm. No es un error tuyo. La duda solo cuenta el <b>azar</b>, y aquí hay algo más: tu recta entre dos píxeles no es igual a la orilla de verdad, que es una curva. Según en qué parte del píxel caiga la orilla, te pasas o te quedas corto. Aquí la placa pone unos 4 de esos 7 µm. Los otros 3 vienen del bloque: su foto trae su propio error y la escala lo hereda. Como la placa está derecha, los 160 renglones caen en el mismo lugar y se equivocan igual. Promediarlos no lo quita.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/fase.svg",
+     "alt": "Curva del error de una foto según cuánto se movió la placa, de 0 a 1 píxel. Va de −4.3 µm en 0 a +2.7 en 0.5 y regresa a −4.6 en 1.",
+     "pie": "Una placa de 50 mm, movida de a décimo de píxel y medida con la escala exacta. El error va y viene unas cuantas micras, mientras cada foto jura que duda 0.1 µm. Medido con el simulador."
+    }
+   ],
+   "codigo": [],
+   "funciones": [
+    "escala",
+    "medir_ancho"
+   ],
+   "comandos": [
+    {
+     "code": "uv run verificar.py --paso 5",
+     "nota": "",
+     "donde": "mac",
+     "salida": "✓ escala 800 píxeles y 40 mm dan 0.05; con 0, negativo o nan avisa con `ValueError`\n✓ medir_ancho placas de 49.7, 50.0 y 50.3 mm a ± 0.02, aunque falten unos renglones; si más de la mitad de los renglones no se deja medir, (nan, nan)\n\n2/2 en verde · 0.1 s"
+    },
+    {
+     "code": "uv run correr.py foto --bloque",
+     "nota": "El bloque es más angosto que la placa: empieza después de la columna 200.",
+     "donde": "mac",
+     "salida": "1 foto de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/bloque-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz       200  201  200   13   14   12   10   12   10   11   13   12  198  196  201"
+    },
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nimport numpy as np\nfrom imagen import bordes, escala, leer_pgm, medir_ancho\n\nbloque, placa = (leer_pgm(f\"mis_fotos/{x}-01.pgm\") for x in (\"bloque\", \"placa\"))\npx, duda = medir_ancho(bloque, 1.0)              # con 1 mm por píxel, el ancho sale en píxeles\nmm_por_px = escala(px, 40.0)\nprint(f\"el bloque ocupa {px:.2f} píxeles (± {duda:.3f}): cada uno vale {mm_por_px * 1000:.3f} µm\")\nancho, error = medir_ancho(placa, mm_por_px)\nprint(f\"la placa mide {ancho:.4f} mm (± {error:.4f})\")\nanchos = [(der - izq) * mm_por_px * 1000 for izq, der in map(bordes, placa)]\nprint(f\"de un renglón a otro varía {np.std(anchos, ddof=1):.2f} µm\")\nEOF",
+     "nota": "El truco del 1.0: si le dices que cada píxel vale 1 mm, el ancho sale en píxeles. Así usas la misma función para el bloque y para la placa. El último renglón compara los 160 renglones entre sí: 1.28 µm ÷ raíz de 160 es la duda de arriba.",
+     "donde": "mac",
+     "salida": "el bloque ocupa 847.11 píxeles (± 0.002): cada uno vale 47.219 µm\nla placa mide 49.9926 mm (± 0.0001)\nde un renglón a otro varía 1.28 µm"
+    }
+   ],
+   "verifica": "Un píxel vale 47.219 µm, casi lo mismo que los 47.222 de diseño, y la placa sale en 49.99 mm.",
+   "ojo": "<code>if ancho_px &lt;= 0</code> parece correcto y deja pasar un <code>nan</code>. Tu escala sería <code>nan</code> y todo lo que midas después, también.",
+   "en_pagina": {
+    "conceptos": [
+     "escala",
+     "duda"
+    ],
+    "precalculos": [
+     "raiz-160"
+    ]
+   }
+  },
+  {
+   "n": 6,
+   "id": "juzgar",
+   "titulo": "Di qué tan bueno es tu medidor",
+   "objetivo": "Medir placas que ya conoces y separar cuánto se corre de cuánto brinca.",
+   "conceptos": [
+    "sesgo",
+    "n-menos-1",
+    "duda"
+   ],
+   "explica": "Hay una sola forma honrada de saber si un medidor sirve: darle piezas de las que ya sabes la medida, varias veces y en varios lugares. Con eso contestas dos preguntas distintas. ¿Se corre siempre para el mismo lado? Eso es el <b>sesgo</b>. ¿Cuánto brinca de una vez a otra? Eso es la <b>dispersión</b>.<br><br>\n\nSe separan porque se arreglan distinto. El medidor A del dibujo se corre 110 µm y casi no brinca: calíbralo y queda muy bien. El B, en promedio, acierta, pero cada medida suelta puede fallar por 60: calibrarlo no le hace nada.<br><br>\n\nDespués corre el medidor completo. <code>pipeline/medidor.py</code> ya viene escrito y solo llama a tus funciones: saca la escala con el bloque y mide tres placas conocidas, ocho veces cada una, en lugares distintos. Al cambiar de lugar, el error del paso 5 cambia de signo y se vuelve dispersión. Lo que queda corrido viene sobre todo de la foto del bloque, que es una sola: la escala carga con su error.<br><br>\n\nLa revisión <code>camara</code> compara esa escala con la de diseño: el <b>campo</b>, los 68 mm que caben a lo ancho de la foto, entre las 1,440 columnas.",
+   "figuras": [
+    {
+     "svg": "content/vision/estaciones/base-1/figuras/sesgo.svg",
+     "alt": "Dos renglones de puntos junto a una línea en 50.00 mm. Los cuatro puntos de A están juntos, cerca de 50.11. Los cuatro de B están regados entre 49.94 y 50.07.",
+     "pie": "Dos medidores y una placa de 50.00 mm. Son números inventados para el ejemplo."
+    }
+   ],
+   "codigo": [],
+   "funciones": [
+    "juzgar"
+   ],
+   "comandos": [
+    {
+     "code": "uv run --with numpy python3 - <<'EOF'\nimport sys; sys.path[:0] = [\"pipeline\"]\nfrom imagen import juzgar\n\nfor nombre, medidas in {\"A\": [50.11, 50.10, 50.12, 50.11], \"B\": [49.94, 50.07, 50.03, 49.96]}.items():\n    sesgo, dispersion = juzgar(medidas, 50.0)\n    print(f\"medidor {nombre}: se corre {sesgo * 1000:+.0f} µm y brinca {dispersion * 1000:.0f} µm\")\nEOF",
+     "nota": "Los dos medidores del dibujo, con tu función.",
+     "donde": "mac",
+     "salida": "medidor A: se corre +110 µm y brinca 8 µm\nmedidor B: se corre +0 µm y brinca 61 µm"
+    },
+    {
+     "code": "uv run correr.py medidor",
+     "nota": "Tu medidor completo, con la celda sana. El contraste dice 193 y en el paso 2 decía 192 porque son dos fotos: ésta es la del bloque; aquélla, la de la placa. Todo es del simulador: con una cámara de verdad habría que medirlo otra vez.",
+     "donde": "mac",
+     "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              0.21 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 296, 1143)\nescala              47.219 µm por píxel\nplaca de 49.70 mm   se corre   -2.6 µm y brinca   4.5 µm\nplaca de 50.00 mm   se corre   -3.8 µm y brinca   2.7 µm\nplaca de 50.30 mm   se corre   -2.6 µm y brinca   2.2 µm"
+    },
+    {
+     "code": "uv run verificar.py --paso 6",
+     "nota": "Las cuatro últimas revisan la celda entera, no una función. En «Algo se descompuso» son tus instrumentos.",
+     "donde": "mac",
+     "salida": "✓ juzgar [10.1, 10.2, 10.3] contra 10 da 0.2 y 0.1\n✓ luz en la foto del bloque, menos de 1 % de píxeles llenos y más de 100 niveles de contraste\n✓ nitidez con la velocidad y la exposición de config.toml, el borrón no pasa de medio píxel\n✓ camara la escala medida con el bloque se parece a la de diseño (campo ÷ columnas) a ± 0.5 %\n✓ placas tres placas conocidas, 8 fotos de cada una: el sesgo no pasa de 0.02 mm ni la dispersión de 0.01 mm\n\n5/5 en verde · 0.5 s"
+    }
+   ],
+   "verifica": "<code>uv run verificar.py</code> termina en 16/16, y el medidor se corre menos de 5 µm.",
+   "ojo": "no juntes las dos en un solo «error». Un sesgo de 50 µm y una dispersión de 50 µm piden arreglos opuestos.",
+   "en_pagina": {
+    "conceptos": [
+     "sesgo"
+    ],
+    "precalculos": [
+     "otro"
+    ]
+   }
+  }
+ ],
+ "solo": {
+  "reglas": [
+   "Empieza con <code>uv run mundo/reiniciar.py</code>: guarda lo tuyo en <code>.respaldo/</code> y deja las once funciones vacías otra vez.",
+   "Solo con <code>OBJETIVOS.md</code> y las pruebas. Ni los pasos guiados, ni pistas, ni tu respaldo. Anota cuánto tardas.",
+   "<b>Las últimas cuatro no se escriben.</b> Revisan la celda completa y se ponen en verde solas cuando tus funciones están bien. <code>verificar.py</code> cuenta 16 porque suma <code>mundo</code>, que solo dice que el kit está completo.",
+   "<b>El reto, al final: mide algo tuyo con el celular.</b> Sobre una hoja blanca y con luz pareja, toma dos fotos desde arriba, <b>con el celular en la misma posición y a la misma distancia</b>: una de una tarjeta oscura del tamaño de las de banco (85.60 mm de largo, por la norma ISO/IEC 7810) y otra de una cosa oscura de orillas rectas, igual de plana. Mejor una credencial vieja que tu tarjeta del banco; la foto no sale de tu compu. Acuesta las dos cosas: su lado largo va a lo ancho de la foto, porque tu programa solo mide a lo ancho.",
+   "Pásalas con <code>uv run mundo/convierte.py ~/Downloads/tarjeta.jpg</code> (en iPhone, antes: Ajustes → Cámara → Formatos → «Más compatible»). Los dos archivos deben quedar con las mismas filas; si no, giraste el celular y la escala ya no sirve. También sale un .png y una tablita de números: con ellos ves de qué fila a qué fila recortar.",
+   "Recorta con tu función: que quede una sola pieza, con hoja blanca a los dos lados y sin las puntas redondas de la tarjeta. La pieza debe ocupar entre el 5 y el 95 % del ancho del recorte, porque <code>bordes</code> saca lo claro y lo oscuro de esos percentiles. Si te sale <code>nan</code>, casi siempre es una sombra o la orilla de la hoja: tu función vio más de dos orillas y no adivinó. La tarjeta te da la escala; con ella mides la otra cosa. Compara con una regla y anota la diferencia.",
+   "Una pregunta para la bitácora: si mides así una <b>moneda</b>, sale como una quinta parte más chica. ¿Por qué? Piensa qué ve cada renglón. El reto no se califica, y solo se ha probado con imágenes dibujadas, no con un celular."
+  ],
+  "objetivos": [
+   {
+    "n": 1,
+    "objetivo": "Leer un .pgm y regresar la foto como tabla de filas × columnas.",
+    "check": "leer_pgm"
+   },
+   {
+    "n": 2,
+    "objetivo": "Recortar una parte de la foto, en una copia, y avisar si el recorte no cabe.",
+    "check": "recortar"
+   },
+   {
+    "n": 3,
+    "objetivo": "Decir qué parte de los píxeles está llena y cuánto contraste hay.",
+    "check": "revisar_luz"
+   },
+   {
+    "n": 4,
+    "objetivo": "Medir cuánto cambia un píxel de una foto a otra.",
+    "check": "ruido"
+   },
+   {
+    "n": 5,
+    "objetivo": "Promediar varias fotos sin que los números den la vuelta.",
+    "check": "promediar"
+   },
+   {
+    "n": 6,
+    "objetivo": "Calcular cuántos píxeles avanza la pieza durante la exposición.",
+    "check": "borron"
+   },
+   {
+    "n": 7,
+    "objetivo": "Encontrar, con decimales, dónde pasa un renglón por un nivel.",
+    "check": "cruces"
+   },
+   {
+    "n": 8,
+    "objetivo": "Dar las dos orillas de la placa, o <code>nan</code> si no hay exactamente dos.",
+    "check": "bordes"
+   },
+   {
+    "n": 9,
+    "objetivo": "Sacar los milímetros por píxel con un bloque conocido.",
+    "check": "escala"
+   },
+   {
+    "n": 10,
+    "objetivo": "Dar el ancho en milímetros y la duda de su promedio.",
+    "check": "medir_ancho"
+   },
+   {
+    "n": 11,
+    "objetivo": "Separar el sesgo de la dispersión.",
+    "check": "juzgar"
+   },
+   {
+    "n": 12,
+    "objetivo": "La foto del bloque, con buena luz: ni llena ni apagada.",
+    "check": "luz"
+   },
+   {
+    "n": 13,
+    "objetivo": "El borrón de la celda, abajo de medio píxel.",
+    "check": "nitidez"
+   },
+   {
+    "n": 14,
+    "objetivo": "La escala medida, igual a la de diseño a ± 0.5 %.",
+    "check": "camara"
+   },
+   {
+    "n": 15,
+    "objetivo": "Tres placas conocidas, dentro de 0.02 mm de sesgo y 0.01 de dispersión.",
+    "check": "placas"
+   }
+  ]
+ },
+ "fallas": [
+  {
+   "id": "lampara-vieja",
+   "titulo": "La lámpara de atrás ya casi no alumbra",
+   "tipo": "mundo",
+   "historia": "La celda lleva dos años sin mantenimiento. El medidor se fue poniendo delicado, y desde ayer contesta «no sé» en todo.",
+   "sintoma": "<code>luz</code> en rojo: «entre lo claro y lo oscuro solo hay 22 niveles. Falta luz». También <code>camara</code> y <code>placas</code>, porque ningún renglón se dejó medir.",
+   "hipotesis": [
+    "la exposición está muy corta",
+    "la lámpara perdió fuerza",
+    "algo tapa el lente"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor",
+    "nota": "El contraste bajó de 193 a 22, sin píxeles llenos. El renglón cruza dos veces: la placa se ve, pero con menos de 30 niveles <code>bordes</code> no se arriesga. La exposición en <code>config.toml</code> sigue en 100.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 22 niveles\nruido               1.3 niveles en una foto; con 16 promediadas, 0.3\nborrón              0.21 píxeles\norillas del bloque  0 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 296, 1143); de lo oscuro a lo claro hay 27 niveles, y bordes pide 30\n\nHasta aquí se pudo: el bloque no se dejó medir, así que no hay escala. Mira la foto: mis_fotos/bloque-01.png"
+   },
+   "arreglo": "Cambia la lámpara: <code>uv run correr.py manos lampara</code>. Subir la exposición a 1,000 µs también devuelve la luz, pero deja 2.12 píxeles de borrón y <code>nitidez</code> se pone en rojo. Para que no te sorprenda, anota el contraste cada día: muchas lámparas van bajando antes de fallar, aunque algunas sí se apagan de golpe.",
+   "concepto": "contraste",
+   "check": "luz"
+  },
+  {
+   "id": "vidrio-sucio",
+   "titulo": "Una mancha en el vidrio de la lámpara",
+   "tipo": "mundo",
+   "historia": "Ayer en la noche cambiaron un sensor de la banda. Hoy el medidor no da una sola medida, y nadie tocó el programa.",
+   "sintoma": "<code>camara</code> y <code>placas</code> en rojo: «0 de 160 renglones con dos orillas; el de en medio cruza 4 veces». <code>luz</code> sigue en verde.",
+   "hipotesis": [
+    "la cámara se movió",
+    "hay otra cosa oscura en la foto, además de la placa",
+    "la lámpara falla"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor",
+    "nota": "Cuatro cruces, en las columnas 45, 75, 296 y 1143. Las dos últimas son el bloque. Entre la 45 y la 75 hay algo de 30 píxeles que no debería estar: míralo en <code>mis_fotos/bloque-01.png</code>.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              0.21 píxeles\norillas del bloque  0 de 160 renglones con dos orillas; el de en medio cruza 4 veces (columnas 45, 75, 296, 1143)\n\nHasta aquí se pudo: el bloque no se dejó medir, así que no hay escala. Mira la foto: mis_fotos/bloque-01.png"
+   },
+   "arreglo": "Limpia el vidrio: <code>uv run correr.py manos limpiar</code>. Fíjate en lo que hizo bien tu función: con cuatro orillas no adivinó. Si hubiera tomado las dos primeras, la «placa» mediría 1.4 mm y nadie sabría por qué.",
+   "concepto": "no-se",
+   "check": "placas"
+  },
+  {
+   "id": "foto-quemada",
+   "titulo": "La exposición quedó en 1,000 µs",
+   "tipo": "config",
+   "historia": "Dos placas que calidad había aprobado con el calibrador, aquí salieron grandes. El de la noche dice que la pantalla «ya se ve mejor».",
+   "sintoma": "<code>luz</code>: «41% de los píxeles están llenos». <code>nitidez</code>: 2.1 píxeles de borrón. <code>placas</code>: la de 49.70 se corre +0.052 mm.",
+   "hipotesis": [
+    "el bloque no es el correcto",
+    "alguien subió la exposición",
+    "la lámpara nueva es más fuerte"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor\ngrep exposicion pipeline/config.toml",
+    "nota": "El ruido en 0.0 es la pista rara: el fondo entero está pegado en 255 y ya no se mueve. Un ruido de cero no es una cámara perfecta, es una cámara llena.",
+    "donde": "mac",
+    "salida": "luz                 41.4% de píxeles llenos, contraste de 245 niveles\nruido               0.0 niveles en una foto; con 16 promediadas, 0.0\nborrón              2.12 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 298, 1141)\nescala              47.397 µm por píxel\nplaca de 49.70 mm   se corre  +52.3 µm y brinca   4.3 µm\nplaca de 50.00 mm   se corre  +51.2 µm y brinca   5.9 µm\nplaca de 50.30 mm   se corre  +52.8 µm y brinca  10.0 µm\nexposicion = 1000       # µs"
+   },
+   "arreglo": "Regresa <code>exposicion = 100</code> en <code>pipeline/config.toml</code>. El fondo se cortó en 255, así que la mitad entre claro y oscuro ya no cae en la orilla: todo se ve unos 3 píxeles más angosto. En el bloque de 40 mm eso pesa más que en una placa de 50; por eso la escala sale grande de más, y las placas también. Para evitarlo, revisa la luz en cada arranque y guarda quién cambió la configuración y cuándo.",
+   "concepto": "lleno",
+   "check": "luz"
+  },
+  {
+   "id": "exposicion-larga",
+   "titulo": "Lámpara débil, compensada con 2,000 µs de exposición",
+   "tipo": "config",
+   "historia": "Los anchos salen bien y la foto tiene buen contraste. Pero en la misma foto ya nadie distingue el barreno más chico de la placa.",
+   "sintoma": "Solo <code>nitidez</code> en rojo: «la placa se corre 4.2 píxeles durante la foto y solo se acepta 0.5». Todo lo demás, en verde.",
+   "hipotesis": [
+    "la cámara está desenfocada",
+    "la banda va más rápido",
+    "la exposición es muy larga"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor\ngrep -E \"^(exposicion|velocidad)\" pipeline/config.toml",
+    "nota": "El contraste es el de siempre con 20 veces más exposición. Entonces la lámpara da 20 veces menos luz: son dos cosas descompuestas, no una. Las placas brincan menos que con la celda sana, pero no es una ventaja: una orilla embarrada es casi una recta, y ahí interpolar falla poco. Lo chico ya se perdió.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              4.24 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 296, 1143)\nescala              47.221 µm por píxel\nplaca de 49.70 mm   se corre   -1.7 µm y brinca   0.3 µm\nplaca de 50.00 mm   se corre   -1.5 µm y brinca   0.2 µm\nplaca de 50.30 mm   se corre   -1.6 µm y brinca   0.2 µm\nexposicion = 2000       # µs\nvelocidad = 100.0      # mm/s"
+   },
+   "arreglo": "Son dos arreglos: <code>uv run correr.py manos lampara</code> y <code>exposicion = 100</code> en <code>pipeline/config.toml</code>. Si solo regresas la exposición, se pone en rojo <code>luz</code>. El ancho no lo nota porque las dos orillas se embarran igual y su mitad queda en su lugar; un barreno chico o una ranura angosta sí se pierden.",
+   "concepto": "borron",
+   "check": "nitidez"
+  },
+  {
+   "id": "camara-movida",
+   "titulo": "La cámara quedó más lejos",
+   "tipo": "mundo",
+   "historia": "El sábado limpiaron la celda. El lunes todo mide bien, pero la foto de hoy y la del viernes no se ven iguales, y el cliente pidió saber por qué.",
+   "sintoma": "Solo <code>camara</code> en rojo: «con el bloque de 40 mm, un píxel vale 48.61 µm y de diseño son 47.22: +2.9%». Las placas salen bien.",
+   "hipotesis": [
+    "el bloque no es el de 40 mm",
+    "la cámara está más lejos que antes",
+    "cambiaron el lente"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor",
+    "nota": "La escala subió 2.9 % y las placas conocidas siguen bien. Eso descarta al bloque: con un bloque equivocado, las placas saldrían mal. Lo que cambió es cuánto cabe en la foto, por la distancia o por el lente. Eso ya se ve en la celda: el lente es el mismo y la cámara no está en su marca.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              0.21 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 308, 1131)\nescala              48.615 µm por píxel\nplaca de 49.70 mm   se corre   +6.1 µm y brinca   4.5 µm\nplaca de 50.00 mm   se corre   +4.3 µm y brinca   3.8 µm\nplaca de 50.30 mm   se corre   +2.9 µm y brinca   3.4 µm"
+   },
+   "arreglo": "Regresa la cámara a su marca: <code>uv run correr.py manos camara</code>. Hoy no mide mal, porque la escala se saca con el bloque en cada arranque. Pero con una escala guardada de ayer todo saldría 2.9 % chico. Una cámara que se movió sola se va a volver a mover: revisa el tornillo.",
+   "concepto": "escala",
+   "check": "camara"
+  },
+  {
+   "id": "otro-bloque",
+   "titulo": "El bloque patrón no era el de 40 mm",
+   "tipo": "mundo",
+   "historia": "El cliente regresó un lote: dice que las placas vienen angostas. Aquí todas midieron 50 y fracción, y el medidor se calibró en la mañana, como siempre.",
+   "sintoma": "<code>placas</code>: «la placa certificada de 49.70 mm se corre +2.623 mm». <code>camara</code>: la escala, +5.3 %.",
+   "hipotesis": [
+    "la cámara se movió",
+    "el bloque de la calibración no mide lo que creemos",
+    "una función divide al revés"
+   ],
+   "confirma": {
+    "code": "uv run correr.py medidor",
+    "nota": "Las tres placas se corren lo mismo en proporción, 5.3 %, y casi no brincan: puro sesgo. Y 40 ÷ 38 = 1.053. Si la cámara se hubiera movido, las placas saldrían bien.",
+    "donde": "mac",
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 193 niveles\nruido               2.4 niveles en una foto; con 16 promediadas, 0.6\nborrón              0.21 píxeles\norillas del bloque  160 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 317, 1122)\nescala              49.714 µm por píxel\nplaca de 49.70 mm   se corre +2622.8 µm y brinca   4.8 µm\nplaca de 50.00 mm   se corre +2637.4 µm y brinca   2.8 µm\nplaca de 50.30 mm   se corre +2654.5 µm y brinca   2.4 µm"
+   },
+   "arreglo": "Pon el bloque correcto: <code>uv run correr.py manos bloque</code>. El programa no podía notarlo solo: divide entre lo que le dicen. Lo delatan las placas certificadas. Un bloque patrón se usa con su número de serie y su certificado a la mano.",
+   "concepto": "sesgo",
+   "check": "placas"
+  }
+ ],
+ "listo": [
+  "<code>uv run verificar.py</code> dice 16/16 y las once funciones las escribiste tú.",
+  "Puedes explicar por qué 12 − 200 da 68 y qué le hace eso a una orilla.",
+  "Calculas el borrón de una celda con su velocidad, su exposición y su escala, sin correr nada.",
+  "Sabes por qué tu foto dice ± 0.0001 mm y se equivoca por 0.007.",
+  "Encontraste al menos una falla escondida midiendo, no adivinando."
+ ],
+ "repaso": {
+  "memo": "<b>Primero la luz, luego la orilla, al final los milímetros.</b> Una foto es una tabla de filas × columnas con niveles de 0 a 255. Antes de medir: ¿hay píxeles llenos?, ¿hay contraste?, ¿cuánto borrón? La orilla está a media altura entre lo claro y lo oscuro, con fracciones de píxel. Un bloque conocido da los milímetros por píxel. Promediar baja el azar con la raíz de n, pero no quita lo que siempre se equivoca igual. Eso solo se ve midiendo piezas conocidas: sesgo y dispersión, por separado. Y si no hay exactamente dos orillas, la respuesta es «no pude medir».",
+  "trampa": "Lo que parece cierto y no lo es: que más luz siempre ayuda, que un error de ± 0.0001 mm quiere decir que aciertas, que un ruido de cero es una buena cámara, y que si nada truena, la medida está bien.",
+  "entrevista": [
+   {
+    "q": "¿Cómo mides con una cámara algo más fino que un píxel?",
+    "a": "La orilla no cae en un píxel: la luz baja a lo largo de dos o tres. Busco dónde cruza la mitad entre lo claro y lo oscuro e interpolo entre los dos píxeles vecinos. Hay que decir el límite: la interpolación deja un error que depende de en qué parte del píxel cae la orilla. En mi simulador era de hasta unos 6 µm con píxeles de 47."
+   },
+   {
+    "q": "Tu medidor dice 49.993 ± 0.0001 mm y la pieza mide 50.000. ¿Qué pasó?",
+    "a": "El ± es el error estándar del promedio: solo cuenta el azar entre renglones. No ve lo que les pasa a todos por igual, como la escala o el error de interpolar. Para conocer el error de verdad mido piezas patrón, varias veces y en varias posiciones, y reporto sesgo y dispersión por separado."
+   },
+   {
+    "q": "La foto sale oscura. ¿Subes la exposición?",
+    "a": "Primero calculo el borrón: velocidad × exposición ÷ milímetros por píxel. Si con más exposición me paso del límite, la solución es más luz, una lámpara más fuerte o un destello, y no más tiempo. También reviso si la lámpara se fue debilitando: subir la exposición solo lo esconde."
+   },
+   {
+    "q": "¿Por qué tu función regresa nan y no 0, o la última medida buena?",
+    "a": "Porque «no pude medir» es una respuesta distinta de «mide 0». Un 0 o una medida vieja parecen válidos y alguien los usa. El nan obliga a decidir qué hacer con esa pieza; por ejemplo, apartarla."
+   },
+   {
+    "q": "Todas tus medidas salen 5 % grandes, y muy parejas. ¿Por dónde empiezas?",
+    "a": "Es puro sesgo y en proporción, así que sospecho de la escala, no del ruido. Mido placas conocidas. Si también salen grandes, vuelvo a calibrar. Si con eso se corrige, la escala era vieja: la cámara se movió. Si sigue igual, el bloque no mide lo que creo. Y si las conocidas salen bien, la escala está bien, y quizá las piezas sí son grandes."
+   }
+  ]
+ },
+ "prompts": {
+  "claude_md": "kits/vision-industrial-base-1/CLAUDE.md",
+  "guiado": "content/vision/estaciones/base-1/prompts/guiado.md",
+  "solo": "content/vision/estaciones/base-1/prompts/solo.md",
+  "romper_ayuda": "content/vision/estaciones/base-1/prompts/romper-ayuda.md",
+  "romper_solo": "content/vision/estaciones/base-1/prompts/romper-solo.md"
+ }
+}
