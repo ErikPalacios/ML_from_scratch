@@ -221,3 +221,11 @@ La rama está declarada (`content/ramas.json`, 6 estaciones «próximamente»), 
 3. El reto con un celular de verdad: solo se probó con imágenes dibujadas.
 4. URSim: no se tocó. Es del robot, y bajar la imagen pide permiso.
 5. Una cámara, un láser, un encoder y un PLC físicos; Windows; Linux en x86; Safari y Firefox. `muerto_us` = 20 µs es un supuesto.
+
+### Al publicar (para las sesiones del piloto)
+
+La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industrial/ (BUILD fb4fca894d95) y el kit del láser en Arma (BUILD 10a72870724f).
+
+- **Vercel solo construye una app si el último commit la cambia** (compara con su primer padre). Si el último commit solo trae documentos, o es una integración de `main` que solo trajo documentos, el Dojo sale como «Canceled by Ignored Build Step» y no se publica. Integra `main` antes de tu commit con los archivos del Dojo, o usa como primer padre el `main` anterior. Se revisa con `gh api repos/ErikPalacios/ML_from_scratch/commits/<sha>/status`.
+- El apartado «Piloto N: lo que quedó» va en un commit aparte, después de ver la página en vivo.
+- Al cerrar la fase 0 había 21 GB libres en la Mac.
