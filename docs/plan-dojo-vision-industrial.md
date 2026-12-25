@@ -429,3 +429,42 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 2. En `laser-decidir`, los mensajes para Claude Code están publicados con `@@TITULO@@`, `@@QUE_CONSTRUYO@@` y `@@RETO@@` sin llenar. Se encontró aquí y no se tocó.
 3. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 4. Que una persona haga la estación y tome el tiempo. Después de los últimos arreglos nadie la volvió a resolver desde cero.
+
+## Piloto 6: lo que quedó (2026-12-25)
+
+`laser-planta`, «El láser: a la planta», está publicada en [dojo.trueml.app/vision-industrial/laser-planta/](https://dojo.trueml.app/vision-industrial/laser-planta/): página completa (8 pasos, del 0 al 7; 18 conceptos, 8 cuentas a mano, 6 figuras, 6 fallas), kit con 6 partes por escribir y el examen de planta. Con ella el piloto tiene sus seis estaciones. **La cámara, la banda y las piezas son simuladas, y el PLC es de software.** Nada se probó con una cámara, un láser, un PLC físico ni una línea de verdad; la página lo dice.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia | 11 de 11 en verde y 1 opcional sin revisar. Lo hizo un subagente, como alumno, sin pistas: cuatro partes a la primera, `ciclo` a la segunda y `servicio` a la tercera. Leyó también algunas pruebas |
+| Dos fallas y dos exámenes al azar, el mismo alumno | Las dos fallas cerradas; los dos exámenes, a la primera respuesta |
+| El examen, con sus diez sorpresas | Las diez, completas: respuesta equivocada, entregar sin contestar, entregar sin arreglar, arreglar y entregar |
+| El servicio en Linux, con systemd en Docker | Las cinco pruebas de `prueba_linux.sh`, con la solución de referencia. Volvió a latir 4.8 s después de `kill -9` y a los 2.7 s de regresar de versión, sin red. En otra corrida: 5.2 y 2.5 |
+| Soluciones equivocadas | 58, todas reprobadas por su prueba |
+| Las 6 fallas | Cada una pone en rojo su check y no acusa a ninguna función. El arreglo de la página cierra las seis |
+| La página | A 375, 768, 1024 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `8fec0dbea7ec`, commit `0da8ff45`), y el kit que se baja de ahí es el mismo |
+
+### Lo que falló en la revisión y se arregló
+
+- **El R&R no era cruzado.** En el kit de Arma cada pieza cae en tres lugares propios, y `rr` calcula un R&R donde los tres montajes son los mismos para todas las piezas. En el Dojo ya es así: socavado 2.6 % de la tolerancia, ancho 4.5 %. El kit de Arma no se tocó.
+- **La bitácora traía un renglón que systemd no escribe:** morir por SIGTERM cuenta como salida limpia.
+- **Una prueba rechazaba un archivo válido:** `--script` no hace falta, uv lee solo las librerías que pide un `.py`.
+- **Una trampa que ninguna prueba veía:** un motivo como «tiene 27.4 horas» cambia solo y `ciclo` llena la bitácora. Ya la atrapa la prueba de `pendiente`.
+- La página explica ahora los cuatro cuadrados medios uno por uno, las opciones de `uv` y por qué en Linux hay un reinicio de más al encender: el programa arranca antes que el PLC.
+
+### Lo que hay que saber
+
+- **`ProtectSystem=strict` no hace nada en Docker sin `SYS_ADMIN`, y no avisa.** Se volvió a medir y está en el paso 6.
+- `luz` y `vidrio` ya son dos claves del mundo del láser: el láser cansado y la ventana sucia eran la misma. Se repitieron las pruebas de `laser-ver`, `laser-decidir` y `laser-conectar`, y pasan.
+- La estación corre en tiempo real. Con la Mac muy ocupada, `linea` falló una vez a media pieza; repetida, salió bien. La página lo avisa.
+- **Una falla sin explicar.** Con el kit bajado del sitio, `version` salió en rojo 1 de 40 veces, y no se guardó el mensaje. No se pudo repetir. Tampoco falló el apagado: 150 avisos SIGTERM en momentos al azar salieron con 143 y `ESTADO` en 0. Si vuelve a pasar, copia el mensaje antes de correrla otra vez.
+- El contenedor se borró al terminar. `visionparos-pg` y `registry` siguen corriendo.
+
+### Lo que falta
+
+1. Una cámara, un láser, un PLC físico y un R&R con piezas y manos de verdad.
+2. El kit en Windows (WSL2) y en un Linux que no sea el de Docker.
+3. Que una persona haga la estación y tome el tiempo. Después de los últimos arreglos nadie la volvió a resolver desde cero.
+4. **En Arma tu servidor:** `grr.py` del láser sigue con cada pieza en sus propios tres lugares. El de `lamina-acero` está bien: cada montaje es el mismo para toda la placa.
