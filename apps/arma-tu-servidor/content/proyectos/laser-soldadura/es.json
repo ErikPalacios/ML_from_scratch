@@ -422,11 +422,11 @@
    "como": [
     "Separa en canaletas distintas la corriente de la nave y las señales.",
     "Monta el contactor del motor abajo, junto al relé que lo va a mandar.",
-    "Pon un fusible por ramal: láser, cámara, PLC y salidas.",
+    "Pon un fusible por ramal: PLC, sus salidas, sensores, relé, lo que el relé corta, computadora y pantalla.",
     "Conecta a tierra la placa, la puerta y el arco.",
     "Etiqueta los dos extremos de cada cable antes de meterlo."
    ],
-   "comprueba": "Sin corriente, jalas cada riel y cada módulo y nada se mueve. Cada etiqueta coincide con el diagrama eléctrico.",
+   "comprueba": "Sin corriente, jalas cada riel y cada módulo y nada se mueve. Cada etiqueta coincide con [el diagrama eléctrico](/proyectos/laser-soldadura/cableado/).",
    "escena": {
     "vista": "gabinete",
     "etiquetas": [
@@ -454,7 +454,7 @@
    ],
    "como": [
     "De la cámara a la computadora: cable USB industrial, con tornillos en los dos lados.",
-    "Del encoder a la cámara y al PLC: cable blindado, con la malla a tierra de un solo lado.",
+    "Del encoder a la cámara y al PLC: cable blindado, con la malla a tierra a la entrada del gabinete.",
     "De la fotocelda al PLC, y del PLC a la torreta.",
     "De la computadora al PLC: cable de red. De la computadora a la pantalla: video.",
     "Pasa todo por la canaleta del arco, lejos del cable del motor.",

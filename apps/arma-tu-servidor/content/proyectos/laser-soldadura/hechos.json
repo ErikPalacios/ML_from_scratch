@@ -1071,5 +1071,237 @@
   "que_en": "How much the line widens at the edge of the range, without the wedge and at f/4",
   "calculo": "aumento² × desenfoque ÷ (f × (1 + aumento)) = 0.0731² × 5.4 mm ÷ (4 × 1.073) = 6.7 µm, entre 3.45 µm por píxel; desenfoque = 6.6 mm × cos 35°",
   "calculo_en": "magnification² × defocus ÷ (f-number × (1 + magnification)) = 0.0731² × 5.4 mm ÷ (4 × 1.073) = 6.7 µm, over 3.45 µm per pixel; defocus = 6.6 mm × cos 35°"
+ },
+ {
+  "id": "nave_v",
+  "valor": "127 V",
+  "n": 127,
+  "que": "El voltaje de la toma que alimenta la celda",
+  "que_en": "Voltage of the outlet that feeds the cell",
+  "supuesto": true
+ },
+ {
+  "id": "motor_hp",
+  "valor": "¼ HP",
+  "que": "El tamaño del motor de la banda",
+  "que_en": "Size of the conveyor motor",
+  "supuesto": true
+ },
+ {
+  "id": "i_motor",
+  "valor": "5.3 A",
+  "n": 5.3,
+  "que": "La corriente de un motor de una fase de ese tamaño, según la tabla de la norma",
+  "que_en": "Current of a single-phase motor of that size, per the table in the standard",
+  "fuente": "NOM-001-SEDE-2012, DOF, 430-248",
+  "url": "https://sidof.segob.gob.mx/notas/docFuente/5280613",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "motor_conductor",
+  "valor": "125 %",
+  "valor_en": "125%",
+  "n": 125,
+  "que": "Para cuánta corriente se elige el cable de un motor, contra la de la tabla",
+  "que_en": "How much current a motor cable is sized for, against the table value",
+  "fuente": "NOM-001-SEDE-2012, DOF, 430-22",
+  "url": "https://sidof.segob.gob.mx/notas/docFuente/5280613",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "motor_min",
+  "valor": "6.63 A",
+  "n": 6.63,
+  "que": "La corriente con la que se elige el cable del motor",
+  "que_en": "Current used to size the motor cable",
+  "calculo": "5.3 A × 1.25",
+  "calculo_en": "5.3 A × 1.25"
+ },
+ {
+  "id": "guardamotor_a",
+  "valor": "6.3 A",
+  "n": 6.3,
+  "que": "El tope del guardamotor elegido; se ajusta a la corriente de la placa del motor",
+  "que_en": "Top of the chosen motor protector range; it is set to the motor nameplate current",
+  "supuesto": true
+ },
+ {
+  "id": "acometida_a",
+  "valor": "15 A",
+  "n": 15,
+  "que": "La protección de la nave antes del interruptor general",
+  "que_en": "Plant protection ahead of the main switch",
+  "supuesto": true
+ },
+ {
+  "id": "laser_w",
+  "valor": "2.5 W",
+  "n": 2.5,
+  "que": "Lo más que pide el láser (Z-LASER ZX20)",
+  "que_en": "The most the laser (Z-LASER ZX20) draws",
+  "fuente": "Z-LASER, ZX20, Datasheet ZX20 (10/2023)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_laser",
+  "valor": "0.104 A",
+  "n": 0.104,
+  "que": "Lo más que pide el láser, a 24 V",
+  "que_en": "The most the laser draws, at 24 V",
+  "calculo": "2.5 W entre 24 V",
+  "calculo_en": "2.5 W divided by 24 V"
+ },
+ {
+  "id": "laser_enciende",
+  "valor": "2.2 V",
+  "n": 2.2,
+  "que": "Desde qué voltaje el pin 2 del láser está en nivel alto",
+  "que_en": "From what voltage laser pin 2 reads as high",
+  "fuente": "Z-LASER, ZX20, Datasheet ZX20 (10/2023)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "laser_mod_v",
+  "valor": "0 a 30 V",
+  "valor_en": "0 to 30 V",
+  "que": "Los voltajes que acepta el pin 2 del láser",
+  "que_en": "The voltages laser pin 2 accepts",
+  "fuente": "Z-LASER, ZX20, Datasheet ZX20 (10/2023)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "laser_analogo",
+  "valor": "0 a 2 V",
+  "valor_en": "0 to 2 V",
+  "n": 2,
+  "que": "El voltaje que gradúa la potencia del láser en su pin 4",
+  "que_en": "The voltage that sets laser power on pin 4",
+  "fuente": "Z-LASER, ZX20, Datasheet ZX20 (10/2023)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_ajuste",
+  "valor": "0.03 A",
+  "n": 0.03,
+  "que": "Lo que pide el módulo de riel que da el voltaje de ajuste",
+  "que_en": "What the rail module that supplies the power-setting voltage draws",
+  "supuesto": true
+ },
+ {
+  "id": "encoder_i0",
+  "valor": "0.03 A",
+  "n": 0.03,
+  "que": "Lo más que pide el encoder sin carga",
+  "que_en": "The most the encoder draws without load",
+  "fuente": "SICK, DFV60A-22PC65536, Product data sheet (2024-12-12)",
+  "url": "https://motionworld.com/assets/SICK-DFV60A_22PC65536-Datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "camara_opto_i",
+  "valor": "0.007 A",
+  "n": 0.007,
+  "que": "Lo más que toma del encoder la entrada de la cámara",
+  "que_en": "The most the camera input takes from the encoder",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2, Input/Output Control (11/16/2022)",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/40-Installation/InputOutputControl.htm",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_encoder",
+  "valor": "0.041 A",
+  "n": 0.041,
+  "que": "Lo más que pide el encoder con sus dos entradas",
+  "que_en": "The most the encoder draws with its two inputs",
+  "calculo": "0.03 A + 0.007 A de la cámara + 0.004 A del PLC",
+  "calculo_en": "0.03 A + 0.007 A for the camera + 0.004 A for the PLC"
+ },
+ {
+  "id": "i_botones",
+  "valor": "0.008 A",
+  "n": 0.008,
+  "que": "Lo que piden los dos botones, una entrada del PLC cada uno",
+  "que_en": "What the two buttons draw, one PLC input each",
+  "calculo": "2 × 0.004 A",
+  "calculo_en": "2 × 0.004 A"
+ },
+ {
+  "id": "i_usb",
+  "valor": "0.125 A",
+  "n": 0.125,
+  "que": "Lo que pide la cámara, que se alimenta por USB desde la computadora",
+  "que_en": "What the camera draws; it is powered over USB from the PC",
+  "calculo": "3 W entre 24 V, sin contar lo que pierde la computadora al convertir",
+  "calculo_en": "3 W divided by 24 V, not counting what the PC loses converting it"
+ },
+ {
+  "id": "camara_opto",
+  "valor": "2.6 a 30 V",
+  "valor_en": "2.6 to 30 V",
+  "que": "El voltaje con que la entrada de la cámara cuenta un pulso",
+  "que_en": "The voltage at which the camera input counts a pulse",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2, Input/Output Control (11/16/2022)",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/40-Installation/InputOutputControl.htm",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "usb_max",
+  "valor": "5 m",
+  "n": 5,
+  "que": "Lo más largo del cable USB de la cámara",
+  "que_en": "The longest camera USB cable",
+  "fuente": "Teledyne FLIR, Extending the Working Distance of USB 3.1 Cameras (2017)",
+  "url": "https://www.teledynevisionsolutions.com/support/support-center/application-note/iis/extending-the-working-distance-of-usb-3.1-cameras/",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "total_24",
+  "valor": "4.06 A",
+  "n": 4.06,
+  "que": "Todo lo que pide la celda a 24 V",
+  "que_en": "Everything the cell draws at 24 V",
+  "calculo": "0.5 + 0.156 + 0.083 + 0.082 + 0.251 + 2.375 + 0.615 A",
+  "calculo_en": "0.5 + 0.156 + 0.083 + 0.082 + 0.251 + 2.375 + 0.615 A"
+ },
+ {
+  "id": "margen_24",
+  "valor": "0.94 A",
+  "n": 0.94,
+  "que": "Lo que le queda libre a la fuente",
+  "que_en": "What the supply has left",
+  "calculo": "5 A − 4.06 A",
+  "calculo_en": "5 A − 4.06 A"
+ },
+ {
+  "id": "laser_va",
+  "valor": "15 VA",
+  "n": 15,
+  "que": "Lo que la hoja del láser anota junto a su pin de corriente",
+  "que_en": "What the laser sheet notes next to its power pin",
+  "fuente": "Z-LASER, ZX20, Datasheet ZX20 (10/2023)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_laser_va",
+  "valor": "0.625 A",
+  "n": 0.625,
+  "que": "Lo que pediría el láser si de verdad fueran 15 VA, a 24 V",
+  "que_en": "What the laser would draw if it really were 15 VA, at 24 V",
+  "calculo": "15 VA entre 24 V",
+  "calculo_en": "15 VA divided by 24 V"
+ },
+ {
+  "id": "total_va",
+  "valor": "4.58 A",
+  "n": 4.58,
+  "que": "El total de la fuente en ese caso",
+  "que_en": "The supply total in that case",
+  "calculo": "4.06 A − 0.104 A + 0.625 A",
+  "calculo_en": "4.06 A − 0.104 A + 0.625 A"
  }
 ]

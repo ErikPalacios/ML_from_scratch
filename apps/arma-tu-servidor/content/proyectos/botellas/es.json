@@ -227,7 +227,7 @@
     "id": "pantalla",
     "nombre": "Pantalla del operador",
     "corto": "Pantalla",
-    "para": "Enseña la última foto con sus medidas, los rechazos por razón y el botón para reconocer una alarma."
+    "para": "Enseña la última foto con sus medidas, los rechazos por razón y la alarma que falta reconocer. El botón para reconocerla va en la puerta del gabinete."
    },
    {
     "id": "torreta",
@@ -283,7 +283,7 @@
    "como": [
     "Ancla los postes y escuadra los travesaños antes de apretar.",
     "Deja abiertos solo los dos huecos por donde pasan las botellas, tan justos como se pueda.",
-    "Pon la puerta con un interruptor. Su cable, más adelante, va al control del panel: abrirla lo apaga."
+    "Pon la puerta con un interruptor. Más adelante, el hilo que ordena el destello pasa por él: abrirla apaga el panel."
    ],
    "seguridad": "El panel es azul y del {panel_riesgo}: no se mira de cerca ni fijamente. La cabina cerrada resuelve eso para quien pasa por ahí.",
    "comprueba": "Empuja un poste con la mano: la cabina no se mueve con la banda y la banda no se mueve con la cabina.",
@@ -442,7 +442,7 @@
     "La fuente va arriba porque calienta y el aire caliente sube. Deja un espacio libre alrededor de ella y de la computadora.",
     "A un lado de la fuente van los fusibles de cada circuito y el contactor del motor; el interruptor general, donde se alcance desde la puerta.",
     "Los cables de fuerza suben por la canaleta derecha y los de señal por la izquierda.",
-    "Etiqueta cada borne con el mismo nombre que lleva en el plano."
+    "Etiqueta cada borne con el mismo nombre que lleva en [el diagrama eléctrico](/proyectos/botellas/cableado/)."
    ],
    "comprueba": "Todo queda firme en su riel, el interruptor general gira y truena en sus dos posiciones, y la puerta cierra sin tocar nada.",
    "escena": {
@@ -478,13 +478,13 @@
     }
    ],
    "como": [
-    "De la fotocelda salen dos hilos: uno a la cámara y otro al PLC. Como la señal es a tierra, el común de las entradas del PLC va al positivo, y la línea de la cámara lleva una resistencia al positivo.",
+    "De la fotocelda salen dos hilos: uno a la cámara y otro al PLC. Como la señal es a tierra, el común de las entradas del PLC va al positivo, y la entrada de la cámara se conecta entre el positivo y la señal, sin resistencia.",
     "Baja el filtro de esa entrada del PLC a {plc_filtro}. Con uno de {plc_filtro_largo}, la botella ya avanzó {filtro_mm} cuando el PLC se entera.",
     "Las señales del encoder van a las entradas rápidas, con cable *blindado* (con una malla que detiene el ruido eléctrico). Cada pulso dura {pulso_enc}: su filtro tiene que dejarlo pasar.",
-    "El interruptor de la puerta de la cabina va al control del panel.",
-    "Conecta la cámara, la computadora y el PLC en una red aparte de la de oficinas."
+    "El interruptor de la puerta de la cabina va en medio del hilo que lleva la orden al panel. Ese hilo nunca toca el positivo: el panel aguanta {panel_npn_max} ahí.",
+    "Conecta la cámara a un puerto de la computadora y el PLC a otro, cada uno con su propia red y los dos aparte de la de oficinas."
    ],
-   "comprueba": "Con un multímetro, cada punta llega al borne que dice el plano y a ningún otro.",
+   "comprueba": "Con un multímetro, cada punta llega al borne que dice [el diagrama eléctrico](/proyectos/botellas/cableado/) y a ningún otro.",
    "escena": {
     "vista": "cables",
     "accion": "senales",
@@ -517,7 +517,7 @@
     "El aire se abre hasta el final y poco a poco. Una válvula que se quedó abierta lanza el pistón en cuanto llega la presión."
    ],
    "como": [
-    "Conecta el paro al relevador de seguridad. El relevador corta dos cosas: la bobina del contactor del motor y la válvula que vacía el aire. El PLC también da su permiso al contactor, pero el relevador manda.",
+    "Conecta el paro al relevador de seguridad. El relevador corta dos cosas: la bobina del contactor del motor y la válvula que vacía el aire. El PLC también da su permiso al contactor, pero el relevador manda. Soltar el paro no echa a andar nada: primero se oprime «reconocer» y luego el arranque.",
     "Conecta la torreta y la pantalla. Luego la fuente, por sus fusibles, al PLC, a la computadora y al panel, y el motor al contactor. Al último, la *acometida*: el cable que trae la corriente de la planta.",
     "Quita los candados, da corriente y revisa el voltaje antes de meter los fusibles de cada circuito.",
     "Oprime el paro con la banda sola y sin aire: el motor se corta aunque desconectes la computadora.",
@@ -1191,7 +1191,7 @@
   "El programa del PLC se corrió traducido a Python, no en un PLC. Falta pasarlo por el compilador del fabricante, medir cuánto tarda en su tarea de {ciclo_plc} y conectar el contador rápido y el servidor de comunicación, que cambian con cada marca. En muchos hay que asignar las entradas y la válvula a esa tarea; si no, trabaja con datos viejos.",
   "Son supuestos y se miden en sitio: los {t_actua} del empujador, los {t_aviso} de la red, la luz que se cuela, el roce del vidrio, la transmisión del lente y la fuerza con que el té absorbe el azul.",
   "El ciclo de {ciclo_empuje} sale de lo que anuncia un rechazador comercial, {ram}, que depende del producto. Con vidrio lleno se prueba antes de comprar.",
-  "Que la salida de la cámara baje a tierra al prender sale de la tabla de Basler para este modelo; que el panel prenda cuando su entrada NPN está a tierra es lo normal en ese tipo de entrada, pero su hoja no lo dice. Se confirma con el fabricante o con el osciloscopio antes de dejarlo prendido.",
+  "Que la salida de la cámara baje a tierra al prender sale de la tabla de Basler para este modelo; que el panel prenda cuando su entrada NPN baja a {panel_npn_on} o menos sale de su manual. Las dos cosas se leyeron, no se probaron: se confirman con el osciloscopio antes de dejarlo prendido.",
   "Los tiempos de las salidas de la cámara están publicados para la familia USB 3.0. Para esta, que va por red, se confirman con el osciloscopio.",
   "El ensayo de velocidad se hizo en una Mac, con fotos ya cargadas en memoria: no incluye el cable de la cámara ni la red de la planta. Con esa misma Mac ocupada al tope en otras cosas, casi todas tardaron menos de {k_lento_carga}, más que los {proceso} apartados. Por eso la computadora de la línea no hace nada más.",
   "Esta foto no lee lo impreso en la etiqueta, no ve grietas finas en el cuerpo ni mide el vacío o el gas. Tampoco es una función de seguridad."

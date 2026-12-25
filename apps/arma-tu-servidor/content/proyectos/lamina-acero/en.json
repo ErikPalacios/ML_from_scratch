@@ -186,7 +186,7 @@
     "id": "gabinete",
     "nombre": "Line cabinet",
     "corto": "Cabinet",
-    "para": "A sealed box, with a filter or cooling, for the electronics that have to stay close. It holds the {corriente} power supply."
+    "para": "A sealed box, with a filter or cooling, for the electronics that have to stay close. It holds the {corriente} power supplies and the camera adapter."
    },
    {
     "id": "disparo",
@@ -198,7 +198,7 @@
     "id": "drivers",
     "nombre": "Light controllers",
     "corto": "Light control",
-    "para": "They feed the LEDs a steady current and cut it off in microseconds.",
+    "para": "They feed the LEDs a steady current and cut it off in microseconds. The scene draws one per light; with the reference lights it takes {controles_oscura} for dark field and {controles_clara} for bright field.",
     "ficha": "Up to {luz_canal} per channel and {luz_destello} strobing, with pulses of {pulso_min} or longer; {luz_control_dims}. Reference: XLC4-1A, the fast version; the basic one cannot keep this pace."
    },
    {
@@ -428,7 +428,7 @@
    "como": [
     "Mount everything on rail and leave air above and below the light controllers.",
     "Keep power cables apart from signal cables.",
-    "Label both ends of every cable before it goes into the duct.",
+    "Label both ends of every cable with its number from [the electrical diagram](/proyectos/lamina-acero/cableado/) before it goes into the duct.",
     "Once there is power, leave it on for an hour with the door closed: the inside must stay below the temperature the datasheets ask for."
    ],
    "seguridad": "Work with the main breaker open, locked and tagged. Check with a meter that there is no voltage, and only qualified electricians open the {fuerza} section.",
@@ -487,8 +487,8 @@
    "como": [
     "From the encoder to the trigger box, through the metal duct on the bridge; from there to the camera and the light controllers.",
     "From the camera to the server, over fiber. Clean the tips and respect the cable's minimum bend.",
-    "Hang the display on its own frame, behind the line, and run its video cable. From the server to the PLC goes the control network, separate from the office network.",
-    "Last of all, the {corriente} supply."
+    "Hang the display on its own frame, behind the line, and run its video. From the server to the PLC goes the control network, separate from the office network. At {fibra}, copper does not reach: both run over fiber, with a converter at each end.",
+    "Last of all, the power: {corriente} for the cabinet and, for the camera, {camara_v} from its own adapter. Every terminal is on [the electrical diagram](/proyectos/lamina-acero/cableado/)."
    ],
    "seguridad": "Before you energize: tools out, people out, guards on and a single person holding the key.",
    "comprueba": "The indicators on the camera, the controllers and the box light up. The fiber link reads {enlace}, and a minute of test traffic goes through without losing a single packet. No light comes on.",

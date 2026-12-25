@@ -311,7 +311,7 @@
    "como": [
     "Monta los rieles en la platina.",
     "Deja el aire que pide cada fuente arriba y abajo.",
-    "Rotula los dos extremos de cada cable antes de conectarlo."
+    "Rotula los dos extremos de cada cable antes de conectarlo, con el número que le toca en [el diagrama eléctrico](/proyectos/patio-montacargas/cableado/)."
    ],
    "comprueba": "Con la puerta cerrada, el empaque aprieta una tira de papel en los cuatro lados y no queda ningún hueco sin tapón. Cada equipo tiene el espacio libre que pide su ficha.",
    "escena": {
@@ -424,7 +424,7 @@
     "La baliza ámbar va por un contacto **cerrado en reposo**: el PLC tiene que esforzarse para mantenerla apagada. Si el PLC se muere, se prende sola. Si se va la luz de todo el patio se apagan las tres luces, y para eso quedan los espejos, el claxon y el letrero que explica qué hacer."
    ],
    "como": [
-    "Conecta tierra, luego lo de baja tensión, y la acometida al último.",
+    "Sigue [el diagrama eléctrico](/proyectos/patio-montacargas/cableado/): primero la tierra, luego lo de baja tensión, y la acometida al último.",
     "Enciende cada fuente sola y mide.",
     "Conecta los equipos uno por uno."
    ],

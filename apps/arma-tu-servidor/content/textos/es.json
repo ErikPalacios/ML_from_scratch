@@ -13163,6 +13163,11 @@
         "t": "Ármalo",
         "l": "Pieza por pieza, en el orden en que se instala."
       },
+      "cableado": {
+        "n": "El plano",
+        "t": "Cabléalo",
+        "l": "De la corriente de la nave a cada equipo, hilo por hilo."
+      },
       "software": {
         "n": "Software",
         "t": "Prográmalo",
@@ -13216,6 +13221,167 @@
     "sigue": "Tarjeta siguiente",
     "despiece": "Despiece",
     "centrar": "Centrar",
-    "de": "de"
+    "de": "de",
+    "cableado": {
+      "titulo": "El plano eléctrico",
+      "abrir": "Abrir el plano",
+      "volver": "Volver al armado",
+      "partes_aria": "Partes del plano",
+      "cable": "Cable",
+      "malla": "Malla:",
+      "supuesto": "supuesto",
+      "sin_var": "fuera del programa",
+      "aviso": "Este plano es para estudiar y no se ha probado con equipo real. La acometida y todo lo que lleve voltaje de la nave lo conecta una persona electricista calificada. El circuito de seguridad lo revisa y lo firma alguien certificado, y no pasa por la visión ni por el programa del PLC.",
+      "res": {
+        "cables": "Cables, con sus hilos",
+        "senales": "Entradas y salidas del PLC",
+        "corriente": "Corriente que pide"
+      },
+      "leer": "Cómo se lee",
+      "leer_l": "Un plano se lee siguiendo un hilo a la vez. Estos son los dibujos que vas a encontrar.",
+      "leyenda": [
+        {
+          "s": "fusible",
+          "t": "Fusible",
+          "q": "Se quema y corta si pasa demasiada corriente. Cada *ramal*, o sea cada camino que sale de la fuente, tiene el suyo: si algo falla, solo se apaga ese ramal."
+        },
+        {
+          "s": "termico",
+          "t": "Termomagnético",
+          "q": "Un interruptor que corta solo cuando hay un corto o una sobrecarga, y se vuelve a subir a mano. Cuida lo que lleva voltaje de la nave."
+        },
+        {
+          "s": "contacto",
+          "t": "Contacto",
+          "q": "Un interruptor que mueve otro equipo. La clave de abajo dice cuál: si ese equipo suelta, el contacto se abre y lo que sigue se queda sin corriente."
+        },
+        {
+          "s": "cerrado",
+          "t": "Contacto cerrado en reposo",
+          "q": "Al revés del anterior: deja pasar la corriente mientras su equipo está apagado, y se abre cuando prende."
+        },
+        {
+          "s": "numero",
+          "t": "Número de cable",
+          "q": "El mismo número va en la etiqueta de las dos puntas del cable y en la tabla. Tócalo y te lleva a su renglón."
+        },
+        {
+          "s": "doble",
+          "t": "Doble canal",
+          "q": "Dos circuitos que hacen lo mismo por hilos separados. Si uno se corta o se pega, el otro todavía detiene la máquina."
+        },
+        {
+          "s": "flecha",
+          "t": "Señal",
+          "q": "La flecha dice quién habla y quién escucha. Una señal no alimenta nada: solo avisa."
+        }
+      ],
+      "diagramas": "Los diagramas",
+      "diagramas_l": "Primero la corriente, después la seguridad y al final las señales. Van en hojas separadas, como en un plano de planta. Las claves como `-F1` o `-K1` son la etiqueta que lleva cada equipo en el gabinete.",
+      "hojas": {
+        "corriente": {
+          "t": "De la nave a cada equipo",
+          "q": "La corriente baja por la barra de la izquierda y cada renglón es un ramal. Se dibuja solo la ida; la tabla trae también el hilo de regreso."
+        },
+        "seguridad_e": {
+          "t": "Lo que vigila la seguridad",
+          "q": "Los que llevan dos líneas llegan por dos canales."
+        },
+        "seguridad_s": {
+          "t": "Lo que corta el relé de seguridad",
+          "q": "Cuando el relé suelta, todo esto se queda sin corriente, diga lo que diga el PLC."
+        },
+        "entradas": {
+          "t": "Lo que entra al PLC",
+          "q": "El nombre es el mismo que usa su programa."
+        },
+        "salidas": {
+          "t": "Lo que manda el PLC",
+          "q": "El nombre es el mismo que usa su programa."
+        },
+        "entradas_b": {
+          "t": "Lo que entra al segundo controlador",
+          "q": "El nombre es el mismo que usa su programa."
+        },
+        "salidas_b": {
+          "t": "Lo que manda el segundo controlador",
+          "q": "El nombre es el mismo que usa su programa."
+        },
+        "directo": {
+          "t": "Lo que no pasa por el PLC",
+          "q": "Disparos, imagen, red y botones: van de un equipo al otro sin escala."
+        },
+        "tierra": {
+          "t": "La tierra física",
+          "q": "Cada parte de metal que alguien puede tocar llega a la misma barra, con su propio hilo."
+        }
+      },
+      "clases": {
+        "fuerza": "Corriente de la nave",
+        "mando": "Corriente directa",
+        "seguridad": "Seguridad",
+        "senal": "Señales",
+        "dato": "Red, imagen y video",
+        "tierra": "Tierra física"
+      },
+      "cables": "Tabla de cables",
+      "cables_l": "Un renglón por cable. La clave de cada punta dice en qué *borne* va, que es el tornillo o el resorte donde entra el hilo. AWG es el calibre: entre más chico el número, más grueso el cobre.",
+      "col": {
+        "n": "Cable",
+        "va": "De dónde a dónde",
+        "lleva": "Qué lleva",
+        "cable": "Tipo y calibre",
+        "hilos": "Hilo por hilo"
+      },
+      "senales": "Entradas y salidas del PLC",
+      "senales_l": "Una *entrada* es algo que el PLC siente y una *salida* es algo que mueve. Aquí van por cable, cada una en su borne. El número del borne depende del PLC que compres; lo que hace, no.",
+      "entradas": "Entradas",
+      "salidas": "Salidas",
+      "io": {
+        "nombre": "Nombre en el código",
+        "borne": "Borne",
+        "equipo": "De qué equipo",
+        "estado": "Qué significa",
+        "escribe": "Lo escribe",
+        "lee": "Lo lee",
+        "donde": "Dónde vive",
+        "que": "Qué dice"
+      },
+      "registros": "Lo que viaja por la red",
+      "registros_l": "Estos nombres también están en el programa, pero no tienen borne ni cable propio. Son números que las dos computadoras se pasan por el mismo cable de red.",
+      "otras": "Lo que no lleva cable ni red",
+      "cuenta": {
+        "titulo": "La cuenta de la corriente",
+        "l": "Se suma lo más que pide cada equipo, ramal por ramal, y se compara con lo que da la fuente. El fusible debe aguantar a su ramal y abrir antes de que el cable se caliente.",
+        "ramal": "Ramal",
+        "prot": "Protección",
+        "cargas": "Qué alimenta",
+        "suma": "Suma",
+        "total": "Total",
+        "usa": "Pide",
+        "da": "La fuente da",
+        "queda": "Quedan libres",
+        "nave": "Los ramales con corriente de la nave",
+        "aria": "Pide {t} y la fuente da {c}",
+        "corto": "Un detalle de planta: una fuente electrónica, en un corto, solo entrega {fuente_limita} su corriente. Por eso un fusible grande puede tardar en quemarse y la fuente se cae antes, con todo lo demás. Si eso te importa, cambia los fusibles por un protector electrónico por ramal."
+      },
+      "pruebas": {
+        "titulo": "Comprueba antes de dar corriente",
+        "l": "En este orden. Si una prueba no sale, no sigas a la que sigue.",
+        "sin": "Sin corriente, con el candado puesto",
+        "con": "Con corriente, un ramal a la vez"
+      },
+      "depende": "Depende de lo que compres",
+      "depende_l": "El plano usa equipos de referencia. Si compras otro, esto es lo que hay que cambiar antes de cablear.",
+      "reglas": "Reglas que valen para todos los cables",
+      "reglas_l": [
+        "**Colores.** El hilo *positivo* de {volt_24} va en {color_24v} y el de *regreso*, el que cierra el circuito, en {color_0v}. La tierra va en {color_tierra} y el neutro, en {color_neutro}. Si hay otra fuente con otro voltaje, su positivo lleva otro color. Los cables que se compran armados traen sus propios colores: ahí manda la tabla.",
+        "**Calibre y protección.** Un fusible cuida al cable, no al equipo. Lo más que puede proteger a los calibres más comunes: {awg22} hasta {awg22_max}, {awg18} hasta {awg18_max}, {awg14} hasta {awg14_max}. Los de fuerza salen de la {nom_electrica}; los de mando, de una guía para máquinas que en México no es ley.",
+        "**Un solo punto a tierra.** El regreso de la fuente se une con la tierra en {cero_a_tierra}. Si se une en dos lados, circula corriente por donde no debe y las señales se ensucian.",
+        "**Malla.** Es la funda de metal que protege del ruido eléctrico. La tabla dice en cada cable de qué lado va a tierra. Si el manual de tu equipo dice otra cosa, manda el manual.",
+        "**Señal y fuerza, separadas.** Van en canaletas distintas o a {separa_canal} una de otra. Si tienen que cruzarse, que sea en cruz."
+      ],
+      "diagramas_sin": "Primero la corriente y después las señales. Van en hojas separadas, como en un plano de planta. Las claves como `-F1` o `-K1` son la etiqueta que lleva cada equipo en el gabinete. Este sistema no trae circuito de seguridad propio, y no sustituye al de tus máquinas."
+    }
   }
 }

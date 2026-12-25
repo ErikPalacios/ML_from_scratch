@@ -1215,5 +1215,349 @@
   "que_en": "Largest gap between the interactive section and the kit",
   "calculo": "30 estados comparados con el umbral en 25 %, de 900 a 2,700 rpm; el peor, máquina sana a 1,400 rpm: 1.25 contra 1.05 mm/s",
   "calculo_en": "30 states compared with the threshold at 25%, from 900 to 2,700 rpm; the worst was the healthy machine at 1,400 rpm: 1.25 vs. 1.05 mm/s"
+ },
+ {
+  "id": "nave_v",
+  "valor": "127 V",
+  "n": 127,
+  "que": "El voltaje de la toma que alimenta el gabinete",
+  "que_en": "Voltage of the outlet that feeds the cabinet",
+  "supuesto": true
+ },
+ {
+  "id": "acometida_a",
+  "valor": "15 A",
+  "n": 15,
+  "que": "La protección de la nave antes del interruptor general",
+  "que_en": "Plant protection ahead of the main switch",
+  "supuesto": true
+ },
+ {
+  "id": "i_cpu",
+  "valor": "0.9 A",
+  "n": 0.9,
+  "que": "Lo más que pide el PLC (Siemens CPU 1511C-1 PN), sin sus entradas y salidas",
+  "que_en": "The most the PLC (Siemens CPU 1511C-1 PN) draws, without its inputs and outputs",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_cpu_ent",
+  "valor": "0.02 A",
+  "n": 0.02,
+  "que": "Lo más que pide el grupo de entradas del PLC, sin nada conectado",
+  "que_en": "The most the PLC input group draws with nothing connected",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_cpu_sal",
+  "valor": "0.03 A",
+  "n": 0.03,
+  "que": "Lo más que pide el grupo de salidas del PLC, sin nada conectado",
+  "que_en": "The most the PLC output group draws with nothing connected",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_ent",
+  "valor": "0.0025 A",
+  "n": 0.0025,
+  "que": "Lo que toma cada entrada de este PLC al encenderse",
+  "que_en": "What each input of this PLC draws when it is on",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "dq_fuga",
+  "valor": "25 mA",
+  "n": 25,
+  "que": "Lo que puede soltar por sus salidas el PLC si pierde el hilo de regreso de ellas",
+  "que_en": "What the PLC can leak through its outputs if their return wire breaks",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "ai_max",
+  "valor": "40 mA",
+  "n": 40,
+  "que": "La corriente que destruye la entrada analógica del PLC",
+  "que_en": "The current that destroys the PLC analog input",
+  "fuente": "Siemens, CPU 1511C-1 PN Equipment Manual A5E40898565-AC (05/2024)",
+  "url": "https://cache.industry.siemens.com/dl/files/074/109963074/att_1275085/v1/s71500_cpu1511c_1_pn_dtc_manual_en-US_en-US.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "ai_ohm",
+  "valor": "105 Ω",
+  "n": 105,
+  "que": "La resistencia que la entrada analógica le pone al lazo",
+  "que_en": "The resistance the analog input adds to the loop",
+  "calculo": "50 Ω + 55 Ω, según el manual del PLC",
+  "calculo_en": "50 Ω + 55 Ω, per the PLC manual"
+ },
+ {
+  "id": "tx_v",
+  "valor": "de 9.6 a 32 V",
+  "valor_en": "9.6 to 32 V",
+  "que": "El voltaje que acepta el transmisor de vibración",
+  "que_en": "The voltage the vibration transmitter accepts",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "tx_carga",
+  "valor": "720 Ω",
+  "n": 720,
+  "que": "La resistencia más grande que aguanta el lazo del transmisor, a 24 V",
+  "que_en": "The largest resistance the transmitter loop tolerates, at 24 V",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_tx",
+  "valor": "0.02 A",
+  "n": 0.02,
+  "que": "Lo más que pide el transmisor",
+  "que_en": "The most the transmitter draws",
+  "calculo": "20 mA, el tope de su señal",
+  "calculo_en": "20 mA, the top of its signal"
+ },
+ {
+  "id": "taco_i0",
+  "valor": "0.01 A",
+  "n": 0.01,
+  "que": "Lo más que pide el sensor de vueltas (SICK IME12) sin carga",
+  "que_en": "The most the turn sensor (SICK IME12) draws without load",
+  "fuente": "SICK, IME12-02BPSZC0K datasheet (1040731)",
+  "url": "https://www.sick.com/media/pdf/5/55/455/dataSheet_IME12-02BPSZC0K_1040731_en.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_opto",
+  "valor": "0.01 A",
+  "n": 0.01,
+  "que": "Lo que toma del sensor de vueltas la entrada de la cámara; su hoja no lo dice",
+  "que_en": "What the camera input takes from the turn sensor; its datasheet does not say",
+  "supuesto": true
+ },
+ {
+  "id": "i_taco",
+  "valor": "0.02 A",
+  "n": 0.02,
+  "que": "Lo que pide el sensor de vueltas con la cámara conectada",
+  "que_en": "What the turn sensor draws with the camera connected",
+  "calculo": "0.01 A + 0.01 A",
+  "calculo_en": "0.01 A + 0.01 A"
+ },
+ {
+  "id": "cam_opto",
+  "valor": "de 10.5 a 24 V",
+  "valor_en": "10.5 to 24 V",
+  "n": 24,
+  "que": "El voltaje del pulso que acepta la cámara, en su rango alto",
+  "que_en": "The pulse voltage the camera accepts, in its high range",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC Datasheet",
+  "url": "https://thinklucid.com/product/triton2-evs-0-9mp-imx636/?print-products=pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_camara",
+  "valor": "0.13 A",
+  "n": 0.13,
+  "que": "Lo que pide la cámara, a 24 V (consumo típico)",
+  "que_en": "What the camera draws at 24 V (typical)",
+  "calculo": "3.1 W entre 24 V",
+  "calculo_en": "3.1 W divided by 24 V"
+ },
+ {
+  "id": "luz_a",
+  "valor": "0.85 A",
+  "n": 0.85,
+  "que": "Lo más que pide la barra de luz en uso continuo",
+  "que_en": "The most the light bar draws in continuous use",
+  "fuente": "Smart Vision Lights, LXE300 Datasheet (Rev. 2020/03/17)",
+  "url": "https://cdn.shopify.com/s/files/1/0264/1297/4177/files/LXE300_Datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "luz_mando",
+  "valor": "0.02 A",
+  "n": 0.02,
+  "que": "Lo que toma el pin que enciende la barra de luz, a 24 V",
+  "que_en": "What the pin that turns the light bar on draws, at 24 V",
+  "fuente": "Smart Vision Lights, LXE300 Datasheet (Rev. 2020/03/17)",
+  "url": "https://cdn.shopify.com/s/files/1/0264/1297/4177/files/LXE300_Datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_luz",
+  "valor": "0.87 A",
+  "n": 0.87,
+  "que": "Lo más que pide la barra de luz con su encendido",
+  "que_en": "The most the light bar draws, including its on signal",
+  "calculo": "0.85 A + 0.02 A",
+  "calculo_en": "0.85 A + 0.02 A"
+ },
+ {
+  "id": "luz_pulso",
+  "valor": "4.7 A",
+  "n": 4.7,
+  "que": "Lo que pide la barra de luz en su modo de destellos",
+  "que_en": "What the light bar draws in its strobe mode",
+  "fuente": "Smart Vision Lights, LXE300 Datasheet (Rev. 2020/03/17)",
+  "url": "https://cdn.shopify.com/s/files/1/0264/1297/4177/files/LXE300_Datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "pc_w_max",
+  "valor": "60 W",
+  "n": 60,
+  "que": "La potencia que pide tener disponible el manual de la computadora",
+  "que_en": "The power the PC manual asks to have available",
+  "fuente": "IEI, DRPC-124-EHL User Manual V1.01",
+  "url": "https://dls.ieiworld.com/IEIWeb/PDC_OBJ/PLM/OWFP000602/DRPC-124-EHL%20UMN%20V1.01%20.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_pc",
+  "valor": "2.5 A",
+  "n": 2.5,
+  "que": "Lo que se le reserva a la computadora, a 24 V",
+  "que_en": "What is set aside for the PC, at 24 V",
+  "calculo": "60 W entre 24 V",
+  "calculo_en": "60 W divided by 24 V"
+ },
+ {
+  "id": "i_dos_pant",
+  "valor": "1.23 A",
+  "n": 1.23,
+  "que": "Lo que pedirían dos monitores industriales a 24 V",
+  "que_en": "What two industrial monitors would draw at 24 V",
+  "calculo": "2 × 0.615 A",
+  "calculo_en": "2 × 0.615 A"
+ },
+ {
+  "id": "k1_contacto",
+  "valor": "6 A",
+  "n": 6,
+  "que": "Lo más que maneja el contacto del relevador del permiso (Finder 38.51), hasta 250 V",
+  "que_en": "The most the permit relay contact (Finder 38.51) handles, up to 250 V",
+  "fuente": "Finder, 38 Series (S38EN, I-2026)",
+  "url": "https://cdn.findernet.com/app/uploads/S38EN.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "k1_ma",
+  "valor": "10.4 mA",
+  "n": 10.4,
+  "que": "La corriente que cierra el relevador del permiso (Finder 38.51)",
+  "que_en": "The current that closes the permit relay (Finder 38.51)",
+  "fuente": "Finder, 38 Series (S38EN, I-2026)",
+  "url": "https://cdn.findernet.com/app/uploads/S38EN.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "k1_bobina",
+  "valor": "300 VA",
+  "n": 300,
+  "que": "La bobina más grande que mueve ese contacto, a 230 V de alterna",
+  "que_en": "The largest coil that contact drives, at 230 V AC",
+  "fuente": "Finder, 38 Series (S38EN, I-2026)",
+  "url": "https://cdn.findernet.com/app/uploads/S38EN.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "color_ajeno",
+  "valor": "naranja",
+  "valor_en": "orange",
+  "que": "El color de los hilos que siguen con voltaje aunque se abra el interruptor general, según la guía de NFPA 79",
+  "que_en": "The color of wires that stay live with the main switch open, per the NFPA 79 guide",
+  "fuente": "Siemens, Industrial Control Panels… for North America, 08/2014 (NFPA 79 ed. 2012, UL 508A)",
+  "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:6826bcbd-f0a9-476b-bef9-9ab23763f167/controlpanelna-guideline-icp-us.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "g_perilla",
+  "valor": "de 24 a 28 V",
+  "valor_en": "24 to 28 V",
+  "que": "Hasta dónde sube y baja la perilla de la fuente",
+  "que_en": "How far the supply adjustment knob goes",
+  "fuente": "MEAN WELL, NDR-120-SPEC",
+  "url": "https://www.meanwell.com/Upload/PDF/NDR-120/NDR-120-SPEC.PDF",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "v_ajuste_min",
+  "valor": "22.8 V",
+  "n": 22.8,
+  "que": "El voltaje más bajo que aceptan la cámara y la barra de luz",
+  "que_en": "The lowest voltage the camera and the light bar accept",
+  "calculo": "24 V menos 5 %, según sus hojas",
+  "calculo_en": "24 V minus 5%, per their datasheets"
+ },
+ {
+  "id": "v_ajuste_max",
+  "valor": "24.2 V",
+  "n": 24.2,
+  "que": "El voltaje más alto con que se deja la fuente",
+  "que_en": "The highest voltage at which the supply is left",
+  "calculo": "24 V más 1 %, lo que varía la fuente",
+  "calculo_en": "24 V plus 1%, the supply tolerance"
+ },
+ {
+  "id": "awg26",
+  "valor": "26 AWG",
+  "n": 26,
+  "que": "El calibre del cable de fábrica de la cámara (unos 0.13 mm² de cobre)",
+  "que_en": "Gauge of the factory camera cable (about 0.13 mm² of copper)",
+  "fuente": "LUCID, M8 GPIO 8-pin Cable",
+  "url": "https://thinklucid.com/?p=152648",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "awg26_max",
+  "valor": "1 A",
+  "n": 1,
+  "que": "Lo más que lleva un hilo de cobre 26 AWG en una máquina",
+  "que_en": "The most a 26 AWG copper wire carries on a machine",
+  "fuente": "Siemens, Industrial Control Panels… for North America, 08/2014 (NFPA 79 ed. 2012, UL 508A)",
+  "url": "https://assets.new.siemens.com/siemens/assets/api/uuid:6826bcbd-f0a9-476b-bef9-9ab23763f167/controlpanelna-guideline-icp-us.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "total_24",
+  "valor": "4.64 A",
+  "n": 4.64,
+  "que": "Todo lo que pide el sistema a 24 V, con cada equipo a su tope",
+  "que_en": "Everything the system draws at 24 V, with each device at its maximum",
+  "calculo": "0.9 + 0.175 + 0.045 + 0.15 + 0.87 + 2.5 A",
+  "calculo_en": "0.9 + 0.175 + 0.045 + 0.15 + 0.87 + 2.5 A"
+ },
+ {
+  "id": "margen_24",
+  "valor": "0.36 A",
+  "n": 0.36,
+  "que": "Lo que le queda libre a la fuente",
+  "que_en": "What the supply has left",
+  "calculo": "5 A − 4.64 A",
+  "calculo_en": "5 A − 4.64 A"
+ },
+ {
+  "id": "k1_volt",
+  "valor": "250 V",
+  "n": 250,
+  "que": "El voltaje de alterna con el que trabaja el contacto del relevador del permiso (Finder 38.51)",
+  "que_en": "The AC voltage the permit relay contact works at (Finder 38.51)",
+  "fuente": "Finder, 38 Series (S38EN, I-2026)",
+  "url": "https://cdn.findernet.com/app/uploads/S38EN.pdf",
+  "fecha": "2026-12-25"
  }
 ]

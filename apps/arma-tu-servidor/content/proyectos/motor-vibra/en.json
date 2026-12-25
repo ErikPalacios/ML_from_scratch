@@ -183,7 +183,8 @@
     "id": "tacometro",
     "nombre": "Speed sensor",
     "corto": "Tachometer",
-    "para": "An inductive sensor that gives one pulse per turn. Without the exact speed, no fault can be named."
+    "para": "An inductive sensor that gives one pulse per turn. Without the exact speed, no fault can be named.",
+    "ficha": "Reference: SICK IME12, the kind that supplies positive when it sees metal. Its pulse goes to the camera, not to the PLC."
    },
    {
     "id": "transmisor",
@@ -196,14 +197,14 @@
     "id": "gabinete",
     "nombre": "Control cabinet",
     "corto": "Cabinet",
-    "para": "Keeps dust and water off the electrical parts, with power and signals kept apart. It also holds the relay the PLC uses to withdraw the motor's permission to run."
+    "para": "Keeps dust and water off the electrical parts, with power and signals kept apart. It also holds the relay the PLC uses to withdraw the motor's permission to run and, on the door, the reset button."
    },
    {
     "id": "fuente",
     "nombre": "DC power supply",
     "corto": "Power supply",
     "para": "Feeds the camera, light, computer and PLC.",
-    "ficha": "{luz_v}, {fuente_a}. The camera, light and computer draw about {ma_total}."
+    "ficha": "{luz_v}, {fuente_a}. The camera, light and computer draw about {ma_total} on a normal day. With everything at its maximum, the whole system draws {total_24}."
    },
    {
     "id": "computo",
@@ -216,7 +217,8 @@
     "id": "plc",
     "nombre": "PLC",
     "corto": "PLC",
-    "para": "The computer that runs the machine. It reads the camera over the network and the transmitter over a wire, and decides whether the motor may run."
+    "para": "The computer that runs the machine. It reads the camera over the network and the transmitter over a wire, and decides whether the motor may run.",
+    "ficha": "Reference: Siemens CPU 1511C-1 PN. It must be able to request data over OPC UA, not just offer it: several small PLCs cannot."
    },
    {
     "id": "pantalla",
@@ -441,15 +443,16 @@
    "titulo": "Wire the signals",
    "que": [
     "The camera uses two cables. One is the network, at {red}, where the events come out. The other carries power and the tachometer pulse. That pulse goes into the camera and comes out stamped with the same clock as the events, so there is nothing to synchronize.",
-    "The transmitter goes to the PLC over shielded cable, with the shield grounded at one end only. The computer talks to the PLC over a separate network from the camera's.",
-    "One cable is left, the one that gives the protection its teeth. The motor is switched by a *contactor*: a large switch that closes when its coil gets current. The PLC drives a small relay, and that relay is wired in series with the coil. If the PLC withdraws permission, the contactor opens and the motor stops."
+    "The transmitter goes to the PLC over shielded cable, with the shield grounded at one end only, the cabinet end. The computer talks to the PLC over a separate network from the camera's.",
+    "One cable is left, the one that gives the protection its teeth. The motor is switched by a *contactor*: a large switch that closes when its coil gets current. The PLC drives a small relay, and that relay is wired in series with the coil. If the PLC withdraws permission, the contactor opens and the motor stops. Coming back, an auxiliary contact on the contactor tells the PLC whether the motor is running."
    ],
    "como": [
     "Run the cables in the tray. Where people walk, cover them with a cable ramp; better yet, take them overhead.",
     "Use CAT6A cable or better for the camera, and leave a slack loop at every unit that vibrates.",
-    "Distribute the direct current from the terminal blocks to each unit. Leave the wires on the supply side disconnected.",
-    "Take the PLC's permission output to the control circuit of the motor starter, in series, without touching the emergency stop.",
-    "Label both ends of every cable."
+    "Distribute the direct current from the terminal blocks to each unit, with one fuse per branch. Leave the wires on the supply side disconnected.",
+    "Take the PLC's permission output to its relay, and that relay's contact to the control circuit of the motor starter, in series, without touching the emergency stop. That pair of wires carries the starter's voltage: it does not go off with the cabinet.",
+    "Bring a spare auxiliary contact from the starter to the PLC's `MotorAndando` input, in a separate conduit.",
+    "Label both ends of every cable with the number it has in [the electrical diagram](/proyectos/motor-vibra/cableado/)."
    ],
    "comprueba": "No connector comes loose with a gentle pull, and the multimeter shows no short between positive and negative before you power up.",
    "escena": {
@@ -479,11 +482,11 @@
    "fase": "armado",
    "titulo": "The stack light, the power and, last of all, the focus",
    "que": [
-    "The stack light goes where it can be seen from the aisle. The screens help a lot during startup; after that, what matters is the alarm. Power goes last, and to the cabinet alone first, with the motor still locked out.",
+    "The stack light goes where it can be seen from the aisle. The screens help a lot during startup; after that, what matters is the alarm. They plug into a plant outlet, not into the cabinet. Power goes last, and to the cabinet alone first, with the motor still locked out.",
     "Now that there is light, focus. There is a trick to it: with everything still, the image is empty. Move the fixed label slightly, with a tap of your finger, and the edges appear. When they are at their thinnest, you are in focus. Then close the iris to {fnum}. That gives you {prof} of *depth of field*: everything inside that thickness comes out sharp, and both labels fit in it."
    ],
    "como": [
-    "With the output terminals disconnected, power up the supply and measure {luz_v}. Switch off, connect, and turn on one unit at a time.",
+    "With the output terminals disconnected, power up the supply and measure {luz_v}. Switch off, connect, and turn on one unit at a time, in the order given by [the electrical diagram](/proyectos/motor-vibra/cableado/).",
     "Load the PLC program.",
     "Focus by tapping the fixed label, close the iris to {fnum} and tighten both lens screws.",
     "Close the cabinet and remove locks and tags. The same person who put them on takes them off."

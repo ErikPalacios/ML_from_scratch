@@ -1,5 +1,5 @@
 (* El PLC manda la celda: da permiso, cuenta y pide ayuda. Visión y robot solo piden y contestan.
-   La seguridad NO pasa por aquí: paro, cortina y puerta van al relevador de seguridad y de ahí al robot. *)
+   La seguridad NO pasa por aquí: paro y cortina van al relevador de seguridad y de ahí al robot. *)
 PROGRAM Celda
 VAR_INPUT
     SeguridadOk     AT %IX0.0 : BOOL;   (* aviso del relevador de seguridad: todo cerrado y restablecido *)

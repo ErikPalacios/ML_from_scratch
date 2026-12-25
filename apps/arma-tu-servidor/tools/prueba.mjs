@@ -19,6 +19,7 @@ import * as JM from '../motor/jetson.mjs';
 import { estatico } from '../motor/estatico.mjs';
 import * as DM from '../motor/dimensionar.mjs';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { nuevoEstado, paso, calentar, preguntar, lecturaTu, crearMedidor, medir, tumbar, memoria, BLOQUE, horasNoche } from '../motor/servidor.mjs';
 import { tabla, p95, REPARTOS } from '../motor/tanda.mjs';
 import { azar } from '../motor/azar.mjs';
@@ -2275,9 +2276,37 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
   }
 }
 
+// el plano eléctrico de cada proyecto: los datos cuadran, la página trae todo en los dos idiomas y la revisión atrapa los errores
+{
+  console.log('\nEl plano eléctrico');
+  const { revisarCableado, variablesST } = await import('./cableado.mjs'), { cargarProyectos } = await import('./proyectos.mjs'), RAIZ = fileURLToPath(new URL('../', import.meta.url));
+  const { lista } = await cargarProyectos(RAIZ), copia = (P) => ({ ...P, cableado: structuredClone(P.cableado), cabH: structuredClone(P.cabH) });
+  for (const P of lista) {
+    const mal = revisarCableado(P), C = P.cableado; ok(!mal.length, `${P.id}: ${C.cables.length} cables, ${C.senales.length} entradas y salidas y ${C.cuentas.length} fuente(s) cuadran${mal.length ? `: ${mal.slice(0, 3).join(' · ')}` : ''}`);
+    const faltan = []; for (const l of ['', 'en/']) { const h = readFileSync(new URL(`../dist/${l}proyectos/${P.id}/cableado/index.html`, import.meta.url), 'utf8'), v = readFileSync(new URL(`../dist/${l}proyectos/${P.id}/index.html`, import.meta.url), 'utf8'); for (const c of C.cables) if (!h.includes(`id="c-${c.n.toLowerCase()}"`)) faltan.push(`${l}${c.n}`); for (const s of C.senales) if (s.var && !h.includes(`<code>${s.var.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`)) faltan.push(`${l}${s.var}`); if ((h.match(/class="plano"/g) || []).length < 4) faltan.push(`${l}: pocos diagramas`); if ((v.match(new RegExp(`href="${l ? '/en' : ''}/proyectos/${P.id}/cableado/"`, 'g')) || []).length < 2) faltan.push(`${l}: el armado no lleva al plano`); }
+    ok(!faltan.length, `${P.id}: la página trae cada cable y cada señal, en los dos idiomas, y el armado lleva a ella${faltan.length ? `: ${faltan.slice(0, 4).join(' · ')}` : ''}`);
+    // sin el hilo del común, el PLC no ve ninguna entrada: ya pasó una vez
+    ok(C.cables.some((c) => (c.hilos || []).some((h) => /\b1M\b/.test([h.a].flat().join()) || /1M/.test([c.a.b].flat().join()))), `${P.id}: el común de las entradas del PLC tiene su hilo`);
+  }
+  // y al revés: con un dato roto, la revisión lo dice
+  const romper = (que, f, espera, P = lista[0]) => { const Q = copia(P); f(Q.cableado, Q); const m = revisarCableado(Q); ok(m.some((x) => espera.test(x)), `atrapa: ${que}${m.some((x) => espera.test(x)) ? '' : ` (dijo: ${m.slice(0, 2).join(' · ') || 'nada'})`}`); };
+  romper('un cable a un equipo que no existe', (C) => { C.cables[5].a.e = 'fantasma'; }, /el equipo «fantasma» no existe/);
+  romper('un cable de la escena que falta en la tabla', (C) => { for (const c of C.cables) if (c.escena === 'c_fotocelda') { delete c.escena; c.sin_escena = 'x'; } }, /«c_fotocelda» de la escena no está en la tabla/);
+  romper('una entrada que no está en el programa', (C) => { C.senales[0].var = 'Inventada'; }, /«Inventada» no está en/);
+  romper('una variable del programa que nadie cablea', (C) => { C.senales = C.senales.filter((s) => s.var !== 'Avance'); }, /usa «Avance»/);
+  romper('una entrada puesta como salida', (C) => { C.senales[0].dir = 'S'; }, /en el otro sentido/);
+  romper('una suma que no cuadra', (C, Q) => { Q.cabH[C.cuentas[0].total].n += 0.1; }, /los ramales suman/);
+  romper('un consumo que cambió sin rehacer la cuenta', (C, Q) => { Q.cabH.i_ipc.n = 3; }, /los ramales suman/);
+  romper('un fusible que no aguanta a su ramal', (C) => { C.ramales.find((r) => r.id === 'F6').prot = 'fus_1'; }, /carga .* y su protección/);
+  romper('un fusible que no protege a su cable', (C) => { C.ramales.find((r) => r.id === 'F3').prot = 'fus_10'; }, /no protege a/);
+  romper('un cable sin prueba', (C) => { for (const p of C.pruebas) p.cables = p.cables.filter((n) => n !== 'W10'); }, /W10: ninguna prueba/);
+  romper('un número escrito a mano', (C) => { C.cables[0].lleva = '127 V para todo'; }, /escrito a mano/);
+  const v = variablesST('PROGRAM X\nVAR_INPUT\n A, B AT %IX0.0 : BOOL; (* C : BOOL; *)\nEND_VAR\nVAR_OUTPUT\n D : UINT;\nEND_VAR'); ok(v.E.join() === 'A,B' && v.S.join() === 'D', 'lee las entradas y salidas de un programa, sin contar los comentarios');
+}
+
 // cada enlace y cada imagen propios de «Proyectos de visión» y de las dos portadas existen en dist/ (los archivos no llevan /en/)
 {
-  const D = new URL('../dist/', import.meta.url), rutas = ['', 'en/'].flatMap((l) => ['', 'proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `proyectos/${id}/`)].map((r) => l + r));
+  const D = new URL('../dist/', import.meta.url), rutas = ['', 'en/'].flatMap((l) => ['', 'proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.flatMap((id) => [`proyectos/${id}/`, `proyectos/${id}/cableado/`])].map((r) => l + r));
   let n = 0; const rotos = []; for (const r of rutas) for (const [, u] of readFileSync(new URL(`${r}index.html`, D), 'utf8').matchAll(/(?:href|src)="\/([^"#?]*)/g)) { const f = u.replace(/^v\/[^/]+\//, ''); n++; if (!existsSync(new URL(f.endsWith('/') || !f ? `${f}index.html` : f, D))) rotos.push(`/${r} → /${u}`); }
   ok(n > 500 && !rotos.length, `los ${n} enlaces e imágenes de los proyectos y las portadas existen${rotos.length ? `: ${rotos.length} rotos, ${rotos.slice(0, 4).join(' · ')}` : ''}`);
 }

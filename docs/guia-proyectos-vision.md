@@ -8,6 +8,7 @@ Sección `/proyectos/` de armaservidor.trueml.app. Cada proyecto es un sistema d
 |---|---|
 | `content/proyectos/<id>/es.json`, `en.json` | Los textos, con la misma forma en los dos idiomas (el build lo exige). |
 | `content/proyectos/<id>/hechos.json` | Todos los números de los textos. |
+| `content/proyectos/<id>/cableado.json` | El plano eléctrico, en los dos idiomas (abajo, «El cableado»). |
 | `content/proyectos/<id>/kit/` | El código que se enseña y se baja. `kit/salida/*.txt` es lo que imprimió **de verdad**. |
 | `content/proyectos/<id>/portada.webp` | Sale de la escena, con `--portada`. |
 | `motor/proyectos/<id>.mjs` | `export function calcular(e, { N, T, f })`: las cuentas de «Juega con los números». Puro, sin DOM. |
@@ -66,12 +67,43 @@ Lee `site/proyectos/motor.js` completo (≈ 300 líneas) y `site/proyectos/laser
 
 Láser (clase, ruta del haz, IEC 60825-1), corriente (LOTO), movimiento (paro de emergencia, resguardos, ISO 12100 / ISO 10218 si hay robot). El sistema de visión **no** es una función de seguridad: el paro va por hardware certificado. Se dice donde toca.
 
+## El cableado
+
+Cada proyecto trae su plano eléctrico en `/proyectos/<id>/cableado/`: los diagramas, la tabla de cables, las entradas y salidas del PLC, la cuenta de la corriente y las pruebas antes de energizar. Todo sale de **un** archivo, `content/proyectos/<id>/cableado.json`, para que el dibujo no pueda contradecir a la tabla. Lo arma `tools/cableado.mjs`, con `site/proyectos/cableado.css`. El ejemplo a seguir es `laser-soldadura`.
+
+- Un texto va como `"igual en los dos idiomas"` o como `["español", "inglés"]`. Ningún número con unidad a mano: `{hecho}`.
+- Los hechos que se repiten (normas, calibres, PLC, relevadores) viven en `content/proyectos/cableado-comun.json`, con los colores de los hilos. Los demás, en el `hechos.json` del proyecto. Un id no puede estar en los dos.
+
+```
+{ bajada, desc (120–160 caracteres), resumen (la tarjeta del proyecto), escena: { vista, etiquetas, accion? },
+  nave: { que ("{nave_v}, fase, neutro y tierra"), cable: "W01", general: "qs" },
+  equipos: { id: { n, c? (nombre corto, ≤ 34 letras, para el dibujo), tag ("-G1"), pieza (id de la lista de piezas) | aparte (por qué no está en la escena) } },
+  cables: [{ n: "W01", escena: "c_corriente" (o lista) | sin_escena (por qué no se dibuja), clase: fuerza | mando | seguridad | senal | dato | tierra,
+             de: { e: equipo, b: borne }, a: { e, b }, lleva, cable (tipo), calibre: id del hecho (con n = AWG) | conector (si se compra armado), malla?, canales?: 2, corta? (en lo que sale del relé: qué se queda sin corriente), ida_y_vuelta?: true, nota?,
+             hilos: [{ c: color, de: borne, a: borne, lleva }] }],
+  no_electricos?: { "m_aire": "por qué" },
+  ramales: [{ id: "F1", de: "nave" | id de la fuente, tipo: "fusible" | "termico", prot: hecho (n en A), cargas: [{ equipo, cable, i: hecho (n en A, a ese voltaje), por?: equipo cuyo contacto la corta, por_n?: cuántos iguales, cerrado?: true si ese contacto descansa cerrado }] }],
+  cuentas: [{ fuente, barra ("+24 V", como {hecho}), capacidad, total, margen: hechos con n en A, nota? }],
+  seguridad?: { rele: "rele" } (el equipo al que llegan y del que salen los cables de clase «seguridad»; si el proyecto no lleva relé, no va),
+  controladores: [{ equipo: "plc", archivo: "plc/celda.st", otras?: { Nombre: "de dónde sale, si no es cable ni red" } }],
+  senales: [{ var: "Fotocelda" (o una expresión del programa) | fuera (qué es, si el programa no la usa), dir: "E" | "S", borne (por su función), equipo, quien?, cable, estado, en?: otro controlador }],
+  registros: [{ var, de, a, donde, que }],
+  pruebas: [{ cuando: "sin" | "con", t, mide, debe, cables: ["W01"] }],
+  depende: [lo que cambia si se compra otro equipo], notas_cuenta?: [] }
+```
+
+El build falla si un cable va a un equipo que no existe, si un cable de la escena no está en la tabla, si una señal no está en el programa del PLC (o si el programa pide una que nadie cablea), si la suma de consumos no cuadra con el total, si un fusible no aguanta a su ramal o no protege a su cable, y si un cable no tiene ninguna prueba.
+
+- El borne que cambia con el modelo (casi siempre el PLC y el relé) se nombra por su función.
+- La lógica de seguridad no se inventa ni se cambia aquí: se cablea la que ya dice el armado.
+
 ## Probar
 
 ```bash
 cd apps/arma-tu-servidor
 ARMA_PROY=<id> ARMA_DIST=/tmp/dist-<id> node tools/build.mjs                       # el build (ARMA_BORRADOR=1 mientras falta algo)
 node tools/proyectos-captura.mjs <id> --dist /tmp/dist-<id> --revisar              # piezas, vistas, casos, ancho, errores
+node tools/cableado-captura.mjs <id> --dist /tmp/dist-<id> [--fotos carpeta]       # el plano eléctrico en 12 vistas: anchos, letras encimadas, anclas
 node tools/proyectos-captura.mjs <id> --dist /tmp/dist-<id> --tarjetas todas --dir /tmp/proy-<id>   # una foto por tarjeta: ábrelas y míralas
 node tools/proyectos-captura.mjs <id> --dist /tmp/dist-<id> --portada inicio       # portada.webp
 ```
@@ -79,3 +111,34 @@ node tools/proyectos-captura.mjs <id> --dist /tmp/dist-<id> --portada inicio    
 ## Voz
 
 Español de México, sencillo y directo, de «tú». Oraciones cortas; primero la idea, luego el término (en cursiva la primera vez, con el inglés si se usa en la industria). Sin relleno, sin frases de venta, sin «no es X, es Y». El inglés es natural, no traducido palabra por palabra.
+
+## Cableado: lo que quedó
+
+Hecho el 2026-12-25. Cada proyecto tiene su plano en `/proyectos/<id>/cableado/` (y en `/en/`): diagramas, tabla de cables, entradas y salidas con el nombre del programa, los datos que van por red, la cuenta de la corriente, las pruebas antes de energizar y lo que depende del equipo. Los pasos del armado llevan a él. **Nada se ha probado con equipo real.**
+
+| Proyecto | Cables | Fuente: pide / da | Le quedan |
+|---|---|---|---|
+| `laser-soldadura` | 42 | 4.06 / 5 A | 0.94 A |
+| `botellas` | 46 | 4.25 / 10 A | 5.75 A |
+| `bin-picking` | 41 | 16.79 / 20 A | 3.21 A |
+| `lamina-acero` | 57 | mando 1.548 / 5 A; campo oscuro 16.5 / 20 A, dos veces; campo claro 11.1 / 20 A | 3.452, 3.5, 3.5 y 8.9 A |
+| `motor-vibra` | 30 | 4.64 / 5 A | 0.36 A |
+| `patio-montacargas` | 44 | 48 V: 1.98 / 10 A; 24 V: 1.34 / 5 A | 8.02 y 3.66 A |
+
+Los totales suman todo a su tope a la vez.
+
+**Supuestos** (la página los lista al final): el voltaje de la nave y la protección que va antes del gabinete, en los seis; el tamaño del motor de la banda y el módulo de ajuste en el láser; el motor, el capacitor y el consumo del panel en reposo en botellas; la potencia de la compu en `bin-picking` y en el patio; el adaptador de la cámara, la caja de disparo y el tope de corriente del campo claro en lámina; y la entrada del sensor de vueltas en `motor-vibra`. Los tamaños de fusible y los calibres son elección nuestra, dentro de los límites citados.
+
+**Depende de lo que se compre:** los bornes del PLC y del relé de seguridad, sobre todo; también si los sensores son PNP o NPN, el robot, la cámara y el control de las lámparas. Cada página lo dice en «Depende de lo que compres».
+
+**Cambios que salieron de revisar**
+- `botellas/kit/camara_basler.py` dispara al **subir**: la línea 1 va entre el positivo y la señal de la fotocelda, sin resistencia. `senales.txt` separa las redes de la cámara y del PLC.
+- `bin-picking`: hay que quitar los puentes de fábrica de `SI0` y `SI1`; antes no se decía.
+- `lamina-acero`: la cámara va a 12 V con su propio adaptador, y a 120 m la red y el video van por fibra.
+
+**Por decidir (no se cambió la lógica)**
+- `bin-picking`: el paro llega al robot por la misma entrada que la cortina. Quien certifique dirá si necesita su propio par a `EI0` y `EI1`.
+- `motor-vibra`: si se corta el hilo de `MotorAndando`, el PLC cree que el motor está parado y deja de vigilar.
+- `lamina-acero`: si el PLC se queda sin corriente, `-K1` suelta y la línea ve «todo bien»; el programa tampoco tiene la salida de la luz verde, y a `disparo.cpp` le falta la parte que mueve los pines.
+
+**La escena no dibuja** todo lo de la tabla: hilos del gabinete, tierras, corriente de las pantallas y, en lámina, tres de los cinco controles de luz y tres de las cuatro fuentes. Cada cable que falta dice por qué.

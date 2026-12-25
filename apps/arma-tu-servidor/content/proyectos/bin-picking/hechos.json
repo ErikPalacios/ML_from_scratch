@@ -275,7 +275,8 @@
   "que_en": "Current the camera's supply must be able to deliver",
   "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
   "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
-  "fecha": "2026-12-24"
+  "fecha": "2026-12-24",
+  "n": 5
  },
  {
   "id": "calienta",
@@ -969,5 +970,282 @@
   "que": "Calcular poses y agarres de una foto: lo que tardó en nuestra compu, fijo en el simulador del ciclo",
   "que_en": "Computing the poses and grasps of one shot: what it took on our computer, held fixed in the cycle simulator",
   "supuesto": true
+ },
+ {
+  "id": "nave_v",
+  "valor": "127 V",
+  "n": 127,
+  "que": "El voltaje de la toma que alimenta la celda",
+  "que_en": "Voltage of the outlet that feeds the cell",
+  "supuesto": true
+ },
+ {
+  "id": "acometida_a",
+  "valor": "20 A",
+  "n": 20,
+  "que": "La protección de la nave antes del interruptor de la celda",
+  "que_en": "Plant protection ahead of the cell switch",
+  "supuesto": true
+ },
+ {
+  "id": "i_robot",
+  "valor": "4.84 A",
+  "n": 4.84,
+  "que": "Lo más que toma el robot de la nave",
+  "que_en": "The most the robot draws from the plant",
+  "calculo": "615 W entre 127 V",
+  "calculo_en": "615 W divided by 127 V"
+ },
+ {
+  "id": "robot_fus",
+  "valor": "15 a 16 A",
+  "valor_en": "15 to 16 A",
+  "n": 15,
+  "que": "La protección que pide el fabricante del robot para una toma de 90 a 200 V",
+  "que_en": "The protection the robot maker asks for on a 90 to 200 V outlet",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "robot_v",
+  "valor": "de 90 a 264 V",
+  "valor_en": "90 to 264 V",
+  "que": "El voltaje de la nave que acepta el controlador del robot",
+  "que_en": "The plant voltage the robot controller accepts",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_robot_ent",
+  "valor": "0.015 A",
+  "n": 0.015,
+  "que": "Lo más que toma cada entrada del controlador del robot",
+  "que_en": "The most each robot controller input draws",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "robot_ent_v",
+  "valor": "11 a 30 V",
+  "valor_en": "11 to 30 V",
+  "que": "El voltaje con que una entrada del robot se lee encendida",
+  "que_en": "The voltage at which a robot input reads as on",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "robot_pulso",
+  "valor": "3 ms",
+  "n": 3,
+  "que": "Los pulsos de prueba más cortos que esto no detienen al robot",
+  "que_en": "Test pulses shorter than this do not stop the robot",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "rele_pulso",
+  "valor": "0.33 ms",
+  "n": 0.33,
+  "que": "Lo que dura el pulso de prueba en las salidas del relevador de seguridad",
+  "que_en": "How long the test pulse on the safety relay outputs lasts",
+  "fuente": "Pilz, PNOZ m B0 Operating Manual 1002660-EN-11",
+  "url": "https://cdn.logic-control.com/docs/pilz-safety/Manuals/PNOZ_m_B0_Operating_Manual_1002660-EN-11.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "muneca_a",
+  "valor": "1 A",
+  "n": 1,
+  "que": "La corriente continua que da el conector de la muñeca del brazo",
+  "que_en": "The steady current the arm’s wrist connector gives",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "garra_a",
+  "valor": "0.68 A",
+  "n": 0.68,
+  "que": "El pico de corriente de la garra",
+  "que_en": "The gripper’s peak current",
+  "fuente": "Robotiq, Hand-E Instruction Manual (2024-04)",
+  "url": "https://blog.robotiq.com/hubfs/support-files/Hand-E_Manual_UniversalRobots_PDF_20240402.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "w_emisor",
+  "valor": "2.2 W",
+  "n": 2.2,
+  "que": "Lo más que pide el emisor de la cortina, con 1500 mm de alto",
+  "que_en": "The most the curtain sender draws, at 1500 mm high",
+  "fuente": "SICK, deTec4 Operating Instructions (8021645, 2026-11)",
+  "url": "https://www.sick.com/media/docs/1/41/841/operating_instructions_detec4_safety_light_curtain_en_im0079841.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_emisor",
+  "valor": "0.092 A",
+  "n": 0.092,
+  "que": "Lo más que pide el emisor de la cortina, a 24 V",
+  "que_en": "The most the curtain sender draws, at 24 V",
+  "calculo": "2.2 W entre 24 V",
+  "calculo_en": "2.2 W divided by 24 V"
+ },
+ {
+  "id": "w_receptor",
+  "valor": "4.8 W",
+  "n": 4.8,
+  "que": "Lo más que pide el receptor de la cortina, con 1500 mm de alto",
+  "que_en": "The most the curtain receiver draws, at 1500 mm high",
+  "fuente": "SICK, deTec4 Operating Instructions (8021645, 2026-11)",
+  "url": "https://www.sick.com/media/docs/1/41/841/operating_instructions_detec4_safety_light_curtain_en_im0079841.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_receptor",
+  "valor": "0.21 A",
+  "n": 0.21,
+  "que": "Lo más que pide el receptor de la cortina, con sus dos salidas conectadas",
+  "que_en": "The most the curtain receiver draws, with both outputs connected",
+  "calculo": "4.8 W entre 24 V + 2 × 0.005 A",
+  "calculo_en": "4.8 W divided by 24 V + 2 × 0.005 A"
+ },
+ {
+  "id": "cortina_fus",
+  "valor": "4 A",
+  "n": 4,
+  "que": "El fusible más grande que permite el fabricante de la cortina",
+  "que_en": "The largest fuse the curtain maker allows",
+  "fuente": "SICK, deTec4 Operating Instructions (8021645, 2026-11)",
+  "url": "https://www.sick.com/media/docs/1/41/841/operating_instructions_detec4_safety_light_curtain_en_im0079841.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_rele_ent",
+  "valor": "0.005 A",
+  "n": 0.005,
+  "que": "Lo que pasa por cada entrada del relevador de seguridad",
+  "que_en": "What flows through each safety relay input",
+  "fuente": "Pilz, PNOZ m B0 Operating Manual 1002660-EN-11",
+  "url": "https://cdn.logic-control.com/docs/pilz-safety/Manuals/PNOZ_m_B0_Operating_Manual_1002660-EN-11.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cam_tol",
+  "valor": "de −20 % a +10 %",
+  "valor_en": "−20% to +10%",
+  "que": "Cuánto puede variar el voltaje de la cámara",
+  "que_en": "How much the camera voltage may vary",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "compu_cpu",
+  "valor": "65 W",
+  "n": 65,
+  "que": "La potencia de diseño del procesador más grande que lleva la compu (Neousys Nuvo-10108GC)",
+  "que_en": "Design power of the largest processor the PC takes (Neousys Nuvo-10108GC)",
+  "fuente": "Neousys, Nuvo-10108GC User Manual (rev. 1.1)",
+  "url": "https://files.icp-deutschland.de/produkte/KC004944/web/nuvo-10108gc-manual-v1_1.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "compu_gpu",
+  "valor": "140 W",
+  "n": 140,
+  "que": "La potencia de la tarjeta gráfica (NVIDIA RTX A4000)",
+  "que_en": "Power of the graphics card (NVIDIA RTX A4000)",
+  "fuente": "NVIDIA RTX A4000 datasheet",
+  "url": "https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a4000-datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "compu_otros",
+  "valor": "35 W",
+  "n": 35,
+  "que": "Discos, memoria, red y pérdidas de la compu",
+  "que_en": "Drives, memory, network and losses in the PC",
+  "supuesto": true
+ },
+ {
+  "id": "w_compu",
+  "valor": "240 W",
+  "n": 240,
+  "que": "Lo que apartamos para la compu de visión",
+  "que_en": "What we set aside for the vision PC",
+  "calculo": "65 W + 140 W + 35 W",
+  "calculo_en": "65 W + 140 W + 35 W"
+ },
+ {
+  "id": "i_compu",
+  "valor": "10 A",
+  "n": 10,
+  "que": "Lo que apartamos para la compu de visión, a 24 V",
+  "que_en": "What we set aside for the vision PC, at 24 V",
+  "calculo": "240 W entre 24 V",
+  "calculo_en": "240 W divided by 24 V"
+ },
+ {
+  "id": "compu_v",
+  "valor": "de 8 a 48 V",
+  "valor_en": "8 to 48 V",
+  "que": "El voltaje que acepta la compu de referencia",
+  "que_en": "The voltage the reference PC accepts",
+  "fuente": "Neousys, Nuvo-10108GC User Manual (rev. 1.1)",
+  "url": "https://files.icp-deutschland.de/produkte/KC004944/web/nuvo-10108gc-manual-v1_1.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_switch",
+  "valor": "0.039 A",
+  "n": 0.039,
+  "que": "Lo que pide el conmutador de red (Moxa EDS-2005-EL)",
+  "que_en": "What the network switch (Moxa EDS-2005-EL) draws",
+  "fuente": "Moxa, EDS-2005-EL Series datasheet",
+  "url": "https://motionworld.com/assets/moxa-eds-2005-el-series-unmanaged-switch-datasheet.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "sensor_i0",
+  "valor": "0.03 A",
+  "n": 0.03,
+  "que": "Lo que pide cada sensor de la mesa (SICK GTE6-P7231) sin nada en su salida",
+  "que_en": "What each table sensor (SICK GTE6-P7231) draws with nothing on its output",
+  "fuente": "SICK, GTE6-P7231 datasheet (1113824)",
+  "url": "https://www.sick.com/media/pdf/9/79/279/dataSheet_GTE6-P7231_1113824_en.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_sensor",
+  "valor": "0.034 A",
+  "n": 0.034,
+  "que": "Lo que pide cada sensor de la mesa con una entrada del PLC en su salida",
+  "que_en": "What each table sensor draws with one PLC input on its output",
+  "calculo": "0.03 A + 0.004 A",
+  "calculo_en": "0.03 A + 0.004 A"
+ },
+ {
+  "id": "total_24",
+  "valor": "16.79 A",
+  "n": 16.79,
+  "que": "Todo lo que pide la celda a 24 V, con la cámara en su pico",
+  "que_en": "Everything the cell draws at 24 V, with the camera at its peak",
+  "calculo": "0.5 + 0.18 + 0.072 + 0.081 + 0.302 + 5 + 0.615 + 0.039 + 10 A",
+  "calculo_en": "0.5 + 0.18 + 0.072 + 0.081 + 0.302 + 5 + 0.615 + 0.039 + 10 A"
+ },
+ {
+  "id": "margen_24",
+  "valor": "3.21 A",
+  "n": 3.21,
+  "que": "Lo que le queda libre a la fuente",
+  "que_en": "What the supply has left",
+  "calculo": "20 A − 16.79 A",
+  "calculo_en": "20 A − 16.79 A"
  }
 ]

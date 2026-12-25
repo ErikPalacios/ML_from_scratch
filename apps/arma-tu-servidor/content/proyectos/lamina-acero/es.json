@@ -186,7 +186,7 @@
     "id": "gabinete",
     "nombre": "Gabinete de la línea",
     "corto": "Gabinete",
-    "para": "Caja cerrada, con filtro o clima, para la electrónica que debe quedar cerca. Trae la fuente de {corriente}."
+    "para": "Caja cerrada, con filtro o clima, para la electrónica que debe quedar cerca. Trae las fuentes de {corriente} y el adaptador de la cámara."
    },
    {
     "id": "disparo",
@@ -198,7 +198,7 @@
     "id": "drivers",
     "nombre": "Controles de las lámparas",
     "corto": "Control de luz",
-    "para": "Dan corriente pareja a los LED y la cortan en microsegundos.",
+    "para": "Dan corriente pareja a los LED y la cortan en microsegundos. La escena dibuja uno por lámpara; con las de referencia son {controles_oscura} para la de campo oscuro y {controles_clara} para la de campo claro.",
     "ficha": "Hasta {luz_canal} por canal y {luz_destello} de destello, con pulsos de {pulso_min} o más; {luz_control_dims}. Referencia: XLC4-1A, la variante rápida; la básica no alcanza este ritmo."
    },
    {
@@ -428,7 +428,7 @@
    "como": [
     "Fija todo en riel y deja aire arriba y abajo de los controles de luz.",
     "Separa los cables de fuerza de los de señal.",
-    "Etiqueta las dos puntas de cada cable antes de meterlo a la canaleta.",
+    "Etiqueta las dos puntas de cada cable con el número que trae [el diagrama eléctrico](/proyectos/lamina-acero/cableado/), antes de meterlo a la canaleta.",
     "Cuando ya haya corriente, déjalo prendido una hora con la puerta cerrada: adentro no debe pasar de la temperatura que piden las fichas."
    ],
    "seguridad": "Trabaja con el interruptor general abierto, bloqueado y etiquetado. Verifica con el multímetro que no hay voltaje, y solo personal eléctrico calificado abre la parte de {fuerza}.",
@@ -487,8 +487,8 @@
    "como": [
     "Del encoder a la caja de disparo, por la canaleta de metal del puente; de ahí a la cámara y a los controles de luz.",
     "De la cámara al servidor, por fibra. Limpia las puntas y respeta la curva mínima del cable.",
-    "Cuelga la pantalla en su propio marco, detrás de la línea, y llévale su cable de video. Del servidor al PLC va la red de control, separada de la red de oficinas.",
-    "Al último, la alimentación de {corriente}."
+    "Cuelga la pantalla en su propio marco, detrás de la línea, y llévale su video. Del servidor al PLC va la red de control, separada de la red de oficinas. A {fibra} el cobre no alcanza: las dos van por fibra, con un convertidor en cada punta.",
+    "Al último, la alimentación: {corriente} para el gabinete y, para la cámara, los {camara_v} de su propio adaptador. Cada borne está en [el diagrama eléctrico](/proyectos/lamina-acero/cableado/)."
    ],
    "seguridad": "Antes de energizar: herramienta fuera, gente fuera, resguardos puestos y una sola persona con la llave.",
    "comprueba": "Prenden los indicadores de la cámara, los controles y la caja. El enlace de fibra marca {enlace} y un minuto de tráfico de prueba pasa sin perder un solo paquete. Ninguna lámpara enciende.",

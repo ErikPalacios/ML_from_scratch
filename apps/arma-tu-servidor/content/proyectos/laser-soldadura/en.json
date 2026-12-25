@@ -422,11 +422,11 @@
    "como": [
     "Keep shop power and signals in separate wire ducts.",
     "Mount the motor contactor at the bottom, next to the relay that will drive it.",
-    "Put one fuse per branch: laser, camera, PLC, and outputs.",
+    "Put one fuse per branch: PLC, its outputs, sensors, relay, what the relay cuts, PC, and screen.",
     "Ground the back panel, the door, and the arch.",
     "Label both ends of every cable before you run it."
    ],
-   "comprueba": "With no power, you tug on every rail and every module and nothing moves. Every label matches the electrical drawing.",
+   "comprueba": "With no power, you tug on every rail and every module and nothing moves. Every label matches [the electrical diagram](/proyectos/laser-soldadura/cableado/).",
    "escena": {
     "vista": "gabinete",
     "etiquetas": [
@@ -454,7 +454,7 @@
    ],
    "como": [
     "From the camera to the computer: industrial USB cable, with screws at both ends.",
-    "From the encoder to the camera and to the PLC: shielded cable, with the shield grounded at one end only.",
+    "From the encoder to the camera and to the PLC: shielded cable, with the shield grounded where it enters the cabinet.",
     "From the photocell to the PLC, and from the PLC to the stack light.",
     "From the computer to the PLC: network cable. From the computer to the screen: video.",
     "Run everything through the duct on the arch, away from the motor cable.",

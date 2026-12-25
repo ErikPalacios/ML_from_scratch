@@ -6,6 +6,7 @@
 // diagram.js en Node con un DOM mínimo), las cuentas, la tabla de la tanda del p95 y los datos que app.js anima.
 // Falla si un marcador no existe, si un término del glosario no existe o si un número no sale de los datos.
 import { cargarProyectos, paginaProyecto, indiceProyectos, tarjetasProyectos } from './proyectos.mjs';
+import { paginaCableado } from './cableado.mjs';   // el plano eléctrico de cada proyecto
 import { construirVision } from './vision.mjs';   // /vision/: programar los proyectos desde cero
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -2711,7 +2712,7 @@ for (const L of IDIOMAS) {
   de['/calculadora/'] = paginaCalculadora();
   de['/calculadora/guia/'] = paginaGuia();
   de['/calculadora/tu-modelo/'] = paginaModelo();
-  if (PROY.length) { de['/proyectos/'] = indiceProyectos(PROY, cProy()); for (const p of PROY) de[`/proyectos/${p.id}/`] = paginaProyecto(p, PROY, cProy()); }
+  if (PROY.length) { de['/proyectos/'] = indiceProyectos(PROY, cProy()); for (const p of PROY) { de[`/proyectos/${p.id}/`] = paginaProyecto(p, PROY, cProy()); if (p.cableado) de[`/proyectos/${p.id}/cableado/`] = paginaCableado(p, cProy()); } }
   // cada enlace del índice de la guía lleva a un ancla que existe en su página (#ar-t, #lista-completa)
   for (const lista of Object.values(TT.guia.armado)) for (const a of lista) if (de[`/simuladores/${a.sim}/`] && !de[`/simuladores/${a.sim}/`].includes(`id="${a.ancla}"`)) errores.push(`guia.armado.${a.id}: /simuladores/${a.sim}/ no tiene id="${a.ancla}" (${L})`);
   // (en inglés, el porcentaje va pegado: «40%», como se escribe allá; en español, «40 %»)
@@ -2736,7 +2737,7 @@ for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), {
 // la escena de cada equipo: site/<equipo>.js (sobre motor3d.js)
 const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').map((s) => `${s.escena || s.equipo}.js`))];
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
-const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css'], ['site', 'proyectos', 'proyectos.css']].map((p) => leer(...p)).join('\n');
+const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css'], ['site', 'proyectos', 'proyectos.css'], ['site', 'proyectos', 'cableado.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'gigante.js', 'precarga.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));

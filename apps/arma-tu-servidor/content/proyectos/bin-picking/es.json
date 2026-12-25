@@ -442,11 +442,12 @@
     "Deja afuera, donde está la persona, lo que ella usa: la pantalla, el botón de paro y la torreta."
    ],
    "como": [
-    "Fija el PLC, el relevador y la fuente de {volt_ctrl} en riel.",
+    "Fija el PLC, el relevador, la fuente de {volt_ctrl} y los fusibles en riel.",
+    "Pon la misma etiqueta en las dos puntas de cada cable, con el número que trae [el diagrama eléctrico](/proyectos/bin-picking/cableado/).",
     "Pon la compu donde le llegue aire, sin tapar sus ventilas.",
     "Deja el controlador del robot a menos de {cable_robot} del brazo, que es lo que mide su cable."
    ],
-   "comprueba": "Todo está rotulado con el mismo nombre que en el plano. La puerta cierra con llave y se llega al botón de paro sin cruzar la cortina.",
+   "comprueba": "Todo está rotulado con el mismo nombre que en [el diagrama eléctrico](/proyectos/bin-picking/cableado/). La puerta cierra con llave y se llega al botón de paro sin cruzar la cortina.",
    "escena": {
     "vista": "gabinete",
     "etiquetas": [
@@ -473,12 +474,12 @@
    "fase": "armado",
    "titulo": "Conecta los datos y las señales",
    "que": [
-    "Cada cable tiene un solo trabajo. El de la cámara lleva la nube a {red_cam}. El de red, verde, lleva la plática entre el robot y la compu. El gris lleva señales entre el robot y el PLC: permiso, ayuda, charola. El de la garra corre por fuera del brazo y es el que más sufre, porque dobla en cada ciclo.",
-    "La cámara se alimenta aparte con {volt_cam}. La fuente debe poder dar {amp_cam}, porque el proyector pide mucha corriente cuando dispara."
+    "Cada cable tiene un solo trabajo. El de la cámara lleva la nube a {red_cam}. El de red, verde, lleva la plática entre el robot y la compu. El gris lleva señales entre el robot y el PLC: permiso, ayuda, charola. El de la garra es corto: se enchufa en la muñeca del brazo, y por ahí le llegan la corriente y las órdenes. En qué borne va cada hilo está en [el diagrama eléctrico](/proyectos/bin-picking/cableado/).",
+    "La cámara lleva además su propio cable de corriente, de {volt_cam}. La fuente debe poder darle {amp_cam} a ella sola, porque el proyector pide mucha corriente cuando dispara."
    ],
    "como": [
     "Lleva la red de la cámara directo a la compu, sin pasar por la red de la oficina, y al PLC los dos sensores de la mesa.",
-    "Sujeta el cable de la garra al brazo con abrazaderas que lo dejen girar.",
+    "Enchufa la garra en la muñeca con el robot apagado, y sujeta su cable para que no se atore en la caja.",
     "Separa los cables de datos de los de corriente en canaletas distintas."
    ],
    "comprueba": "Cada cable tiene holgura para que el brazo llegue a sus extremos sin estirarlo ni doblarlo en seco, y ninguno cruza el campo de la cámara. Lo vuelves a ver en el primer movimiento lento.",
@@ -506,11 +507,12 @@
    "fase": "armado",
    "titulo": "Cablea la seguridad y, al final, la corriente",
    "que": [
-    "El paro y la cortina llegan al relevador por dos hilos cada uno. Si uno se rompe o se pega, el otro todavía detiene, y el relevador nota que no coinciden. Del relevador salen otros dos hilos, los amarillos, directo a la entrada de seguridad del robot. Ningún programa está en medio.",
-    "La corriente entra al último, cuando todo lo demás ya está revisado."
+    "El paro y la cortina llegan al relevador por dos hilos cada uno. Si uno se rompe o se pega, el otro todavía detiene, y el relevador nota que no coinciden. Del relevador salen otros dos hilos, los amarillos, directo a la entrada de seguridad del robot, que en este se llama `SI0` y `SI1`. Ningún programa está en medio.",
+    "La corriente entra al último, cuando todo lo demás ya está revisado. Sale de un solo interruptor y se parte en dos: una rama va al gabinete y la otra al controlador del robot. Así un solo candado apaga las dos. Los bornes y las pruebas, en orden, están en [el diagrama eléctrico](/proyectos/bin-picking/cableado/)."
    ],
    "como": [
     "Cablea los dos canales del paro y de la cortina.",
+    "Quita los puentes que el robot trae de fábrica en `SI0` y `SI1`, y conecta ahí los dos hilos amarillos.",
     "Conecta la tierra y luego la corriente.",
     "Vuelve a cortar, quita un hilo del paro a propósito y energiza: el relevador no debe dejarte arrancar."
    ],

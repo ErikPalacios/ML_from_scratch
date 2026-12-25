@@ -984,5 +984,352 @@
   "que_en": "Gauge R&R of the fill level with the master bottle",
   "calculo": "Salió de kit/salida/rr.txt",
   "calculo_en": "From kit/salida/rr.txt"
+ },
+ {
+  "id": "nave_v",
+  "valor": "220 V",
+  "n": 220,
+  "que": "El voltaje entre dos fases de la toma que alimenta la línea",
+  "que_en": "Voltage between two phases of the supply that feeds the line",
+  "supuesto": true
+ },
+ {
+  "id": "nave_n",
+  "valor": "127 V",
+  "n": 127,
+  "que": "El voltaje entre una fase y el neutro de esa toma",
+  "que_en": "Voltage between one phase and neutral of that supply",
+  "supuesto": true
+ },
+ {
+  "id": "acometida_a",
+  "valor": "15 A",
+  "n": 15,
+  "que": "La protección que pone la nave antes del interruptor general",
+  "que_en": "Plant protection ahead of the main disconnect",
+  "supuesto": true
+ },
+ {
+  "id": "motor_hp",
+  "valor": "½ HP",
+  "que": "El tamaño del motor de la banda",
+  "que_en": "Size of the conveyor motor",
+  "supuesto": true
+ },
+ {
+  "id": "i_motor",
+  "valor": "2.2 A",
+  "n": 2.2,
+  "que": "La corriente de un motor de tres fases de ese tamaño, según la tabla de la norma",
+  "que_en": "Current of a three-phase motor of that size, per the table in the standard",
+  "fuente": "NOM-001-SEDE-2012, DOF, 430-250",
+  "url": "https://sidof.segob.gob.mx/notas/docFuente/5280613",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "motor_conductor",
+  "valor": "125 %",
+  "valor_en": "125%",
+  "n": 125,
+  "que": "Para cuánta corriente se elige el cable de un motor, contra la de la tabla",
+  "que_en": "How much current a motor cable is sized for, against the table value",
+  "fuente": "NOM-001-SEDE-2012, DOF, 430-22",
+  "url": "https://sidof.segob.gob.mx/notas/docFuente/5280613",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "motor_min",
+  "valor": "2.75 A",
+  "n": 2.75,
+  "que": "La corriente con la que se elige el cable del motor",
+  "que_en": "Current used to size the motor cable",
+  "calculo": "2.2 A × 1.25",
+  "calculo_en": "2.2 A × 1.25"
+ },
+ {
+  "id": "guardamotor_a",
+  "valor": "2.5 A",
+  "n": 2.5,
+  "que": "El tope del guardamotor (Schneider GV2ME07); se ajusta a la corriente de la placa del motor",
+  "que_en": "Top of the motor protector range (Schneider GV2ME07); it is set to the motor nameplate current",
+  "fuente": "Schneider Electric, GV2ME07",
+  "url": "https://download.elektron.com.mx/Fichas/SD-GV2ME07.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "foto_i0",
+  "valor": "0.02 A",
+  "n": 0.02,
+  "que": "Lo más que pide cada fotocelda para vidrio, sin contar lo que cuelga de su salida",
+  "que_en": "The most each glass photocell draws, not counting what hangs on its output",
+  "fuente": "Pepperl+Fuchs, ML100-55-G/102/115",
+  "url": "https://files.pepperl-fuchs.com/webcat/navi/productInfo/45/455183c.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "foto_salida",
+  "valor": "0.1 A",
+  "n": 0.1,
+  "que": "Lo más que aguanta la salida de la fotocelda",
+  "que_en": "The most the photocell output can carry",
+  "fuente": "Pepperl+Fuchs, ML100-55-G/102/115",
+  "url": "https://files.pepperl-fuchs.com/webcat/navi/productInfo/45/455183c.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "foto_caida",
+  "valor": "1.5 V",
+  "n": 1.5,
+  "que": "El voltaje que puede quedar en la salida de la fotocelda cuando cierra",
+  "que_en": "Voltage that can remain on the photocell output when it closes",
+  "fuente": "Pepperl+Fuchs, ML100-55-G/102/115",
+  "url": "https://files.pepperl-fuchs.com/webcat/navi/productInfo/45/455183c.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cam_opto_i",
+  "valor": "0.015 A",
+  "n": 0.015,
+  "que": "Lo más que toma la línea 1 de la cámara",
+  "que_en": "The most camera line 1 draws",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cam_opto_bajo",
+  "valor": "1.0 V",
+  "n": 1,
+  "que": "Hasta qué voltaje la línea 1 de la cámara cuenta como apagada",
+  "que_en": "Up to what voltage camera line 1 reads as off",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cam_cable",
+  "valor": "10 m",
+  "n": 10,
+  "que": "Lo más largo del cable de señales de la cámara",
+  "que_en": "The longest camera signal cable",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cam_gpio_v",
+  "valor": "3.3 V",
+  "n": 3.3,
+  "que": "El voltaje que la línea 3 de la cámara tiene en reposo",
+  "que_en": "Resting voltage of camera line 3",
+  "fuente": "Basler, Circuit Diagrams",
+  "url": "https://docs.baslerweb.com/circuit-diagrams-(basler-cameras)",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "foto_suma",
+  "valor": "0.019 A",
+  "n": 0.019,
+  "que": "Lo que jala la salida de la fotocelda con la cámara y el PLC a la vez",
+  "que_en": "What the photocell output sinks with the camera and the PLC together",
+  "calculo": "0.015 A de la cámara + 0.004 A del PLC",
+  "calculo_en": "0.015 A for the camera + 0.004 A for the PLC"
+ },
+ {
+  "id": "i_foto_cam",
+  "valor": "0.035 A",
+  "n": 0.035,
+  "que": "Lo más que piden la fotocelda de la cámara y la línea 1",
+  "que_en": "The most the camera photocell and line 1 draw",
+  "calculo": "0.02 A + 0.015 A",
+  "calculo_en": "0.02 A + 0.015 A"
+ },
+ {
+  "id": "encoder_i0",
+  "valor": "0.03 A",
+  "n": 0.03,
+  "que": "Lo más que pide el encoder sin carga",
+  "que_en": "The most the encoder draws without load",
+  "fuente": "SICK, DFV60A-22PM00S06",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_comun",
+  "valor": "0.024 A",
+  "n": 0.024,
+  "que": "Lo que toman las seis entradas del PLC, todas prendidas",
+  "que_en": "What the six PLC inputs draw, all on",
+  "calculo": "6 × 0.004 A",
+  "calculo_en": "6 × 0.004 A"
+ },
+ {
+  "id": "w_golpe",
+  "valor": "5 W",
+  "n": 5,
+  "que": "Potencia de la válvula rápida del empujador al abrir",
+  "que_en": "Power of the pusher’s fast valve while opening",
+  "fuente": "Festo, MHE2-MS1H-3/2G-QS-4",
+  "url": "https://www.ahlsell.fi/external-assets/Documents/35/82/AssetDocument77483582.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "i_golpe",
+  "valor": "0.208 A",
+  "n": 0.208,
+  "que": "Lo que pide la válvula del empujador al abrir; después baja sola",
+  "que_en": "What the pusher valve draws while opening; it then drops by itself",
+  "calculo": "5 W entre 24 V",
+  "calculo_en": "5 W divided by 24 V"
+ },
+ {
+  "id": "i_poe",
+  "valor": "0.133 A",
+  "n": 0.133,
+  "que": "Lo que pide la cámara, que se alimenta desde la computadora por el cable de red",
+  "que_en": "What the camera draws; the computer powers it over the network cable",
+  "calculo": "3.2 W entre 24 V, sin contar lo que se pierde al convertir",
+  "calculo_en": "3.2 W divided by 24 V, not counting conversion losses"
+ },
+ {
+  "id": "panel_prom",
+  "valor": "0.009 A",
+  "n": 0.009,
+  "que": "Lo que pide el panel en promedio para sus destellos",
+  "que_en": "What the panel draws on average for its flashes",
+  "calculo": "14.4 A × 50 µs ÷ 80 ms",
+  "calculo_en": "14.4 A × 50 µs ÷ 80 ms"
+ },
+ {
+  "id": "panel_reposo",
+  "valor": "0.05 A",
+  "n": 0.05,
+  "que": "Lo que pide la electrónica del panel entre destellos; su hoja no lo dice",
+  "que_en": "What the panel electronics draw between flashes; its datasheet does not say",
+  "supuesto": true
+ },
+ {
+  "id": "i_panel",
+  "valor": "0.059 A",
+  "n": 0.059,
+  "que": "Lo que el panel le pide a la fuente, en promedio",
+  "que_en": "What the panel draws from the supply, on average",
+  "calculo": "0.009 A + 0.05 A",
+  "calculo_en": "0.009 A + 0.05 A"
+ },
+ {
+  "id": "panel_fijo",
+  "valor": "2.4 A",
+  "n": 2.4,
+  "que": "Lo que pide el panel si se queda prendido",
+  "que_en": "What the panel draws if it stays on",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "panel_npn_on",
+  "valor": "1 V",
+  "n": 1,
+  "que": "Con cuánto voltaje o menos en su terminal 2 prende el panel",
+  "que_en": "At or below what voltage on pin 2 the panel turns on",
+  "fuente": "Opto Engineering, LT3BC Series User Manual v1.2",
+  "url": "https://www.opto-e.com/repository/_shared/LT3BC_Manual_v1.2.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "panel_npn_max",
+  "valor": "9 V",
+  "n": 9,
+  "que": "Lo más que aguanta la terminal 2 del panel",
+  "que_en": "The most panel pin 2 can take",
+  "fuente": "Opto Engineering, LT3BC Series User Manual v1.2",
+  "url": "https://www.opto-e.com/repository/_shared/LT3BC_Manual_v1.2.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "panel_vmax",
+  "valor": "26 V",
+  "n": 26,
+  "que": "El voltaje más alto con que debe trabajar el panel",
+  "que_en": "Highest working voltage of the panel",
+  "fuente": "Opto Engineering, LT3BC Series User Manual v1.2",
+  "url": "https://www.opto-e.com/repository/_shared/LT3BC_Manual_v1.2.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "panel_corte",
+  "valor": "10 ms",
+  "n": 10,
+  "que": "A los cuántos milisegundos el panel deja de dar luz de destello y baja a luz fija",
+  "que_en": "After how long the panel drops from flash level to continuous level",
+  "fuente": "Opto Engineering, LT3BC Series User Manual v1.2",
+  "url": "https://www.opto-e.com/repository/_shared/LT3BC_Manual_v1.2.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "cap_v",
+  "valor": "50 V",
+  "n": 50,
+  "que": "El voltaje que debe aguantar el capacitor del panel",
+  "que_en": "Voltage rating of the panel capacitor",
+  "supuesto": true
+ },
+ {
+  "id": "descarga_aviso",
+  "valor": "50 mA",
+  "n": 50,
+  "que": "Lo más que aguantan los contactos de aviso de la válvula de descarga",
+  "que_en": "The most the dump valve monitoring contacts can carry",
+  "fuente": "SMC, Instruction Manual VP54#-X/VP74#-X",
+  "url": "https://www.smcworld.com/upfiles/etc/international/imm/VP54x-X_VP74x-X.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "rele_lazo",
+  "valor": "50 mA",
+  "n": 50,
+  "que": "La corriente que el relé de seguridad manda por su circuito de reponer",
+  "que_en": "Current the safety relay sends through its reset circuit",
+  "fuente": "Pilz, PNOZ s4 Operating Manual 21396-EN-23",
+  "url": "https://www.pilz.com/download/open/OM_PNOZ_s4_21396-EN-23.pdf",
+  "fecha": "2026-12-25"
+ },
+ {
+  "id": "total_24",
+  "valor": "4.25 A",
+  "n": 4.25,
+  "que": "Todo lo que pide la línea a 24 V",
+  "que_en": "Everything the line draws at 24 V",
+  "calculo": "0.5 + 0.443 + 0.109 + 0.104 + 0.038 + 2.383 + 0.615 + 0.059 A",
+  "calculo_en": "0.5 + 0.443 + 0.109 + 0.104 + 0.038 + 2.383 + 0.615 + 0.059 A"
+ },
+ {
+  "id": "margen_24",
+  "valor": "5.75 A",
+  "n": 5.75,
+  "que": "Lo que le queda libre a la fuente",
+  "que_en": "What the supply has left",
+  "calculo": "10 A − 4.25 A",
+  "calculo_en": "10 A − 4.25 A"
+ },
+ {
+  "id": "total_trabado",
+  "valor": "6.59 A",
+  "n": 6.59,
+  "que": "Lo que pediría todo con el panel prendido fijo por una falla",
+  "que_en": "What everything would draw with the panel stuck on by a fault",
+  "calculo": "4.25 A − 0.059 A + 2.4 A",
+  "calculo_en": "4.25 A − 0.059 A + 2.4 A"
+ },
+ {
+  "id": "rele_golpe_lazo",
+  "valor": "0.2 A",
+  "n": 0.2,
+  "que": "El golpe de corriente que manda el relevador de seguridad por su circuito de vigilancia (Pilz PNOZ s4)",
+  "que_en": "The current pulse the safety relay sends through its feedback loop (Pilz PNOZ s4)",
+  "fuente": "Pilz, PNOZ s4 Operating Manual 21396-EN-23, p. 22",
+  "url": "https://www.pilz.com/download/open/OM_PNOZ_s4_21396-EN-23.pdf",
+  "fecha": "2026-12-25"
  }
 ]

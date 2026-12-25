@@ -442,11 +442,12 @@
     "Leave outside, where the person is, the things they use: the screen, the e-stop, and the stack light."
    ],
    "como": [
-    "Mount the PLC, the relay, and the {volt_ctrl} supply on DIN rail.",
+    "Mount the PLC, the relay, the {volt_ctrl} supply, and the fuses on DIN rail.",
+    "Put the same label on both ends of each cable, with the number shown on [the electrical diagram](/proyectos/bin-picking/cableado/).",
     "Put the computer where it gets air, without covering its vents.",
     "Keep the robot controller within {cable_robot} of the arm, which is how long its cable is."
    ],
-   "comprueba": "Everything is labeled with the same name as on the drawing. The door locks with a key and you can reach the e-stop without crossing the curtain.",
+   "comprueba": "Everything is labeled with the same name as on [the electrical diagram](/proyectos/bin-picking/cableado/). The door locks with a key and you can reach the e-stop without crossing the curtain.",
    "escena": {
     "vista": "gabinete",
     "etiquetas": [
@@ -473,12 +474,12 @@
    "fase": "armado",
    "titulo": "Connect the data and the signals",
    "que": [
-    "Each cable has a single job. The camera's carries the cloud at {red_cam}. The network cable, green, carries the conversation between the robot and the computer. The gray one carries signals between the robot and the PLC: permission, help, tray. The gripper's runs along the outside of the arm and has the hardest life, because it bends on every cycle.",
-    "The camera gets its own {volt_cam} supply. That supply has to be able to deliver {amp_cam}, because the projector draws a lot of current when it fires."
+    "Each cable has a single job. The camera's carries the cloud at {red_cam}. The network cable, green, carries the conversation between the robot and the computer. The gray one carries signals between the robot and the PLC: permission, help, tray. The gripper's is short: it plugs in at the arm's wrist, and its power and commands arrive there. Which terminal each wire goes to is on [the electrical diagram](/proyectos/bin-picking/cableado/).",
+    "The camera also gets its own {volt_cam} power cable. The supply has to be able to give it {amp_cam} all to itself, because the projector draws a lot of current when it fires."
    ],
    "como": [
     "Run the camera network straight to the computer, without going through the office network, and the two table sensors to the PLC.",
-    "Fasten the gripper cable to the arm with clips that let it rotate.",
+    "Plug the gripper in at the wrist with the robot off, and secure its cable so it cannot catch on the bin.",
     "Keep data cables and power cables in separate ducts."
    ],
    "comprueba": "Every cable has enough slack for the arm to reach its extremes without stretching or kinking it, and none crosses the camera's view. You check it again on the first slow move.",
@@ -506,11 +507,12 @@
    "fase": "armado",
    "titulo": "Wire the safety circuit and, last of all, the power",
    "que": [
-    "The e-stop and the curtain each reach the relay on two wires. If one breaks or sticks, the other still stops the cell, and the relay notices that they disagree. Another two wires, the yellow ones, go from the relay straight to the robot's safety input. No program sits in between.",
-    "Power goes in last, once everything else has been checked."
+    "The e-stop and the curtain each reach the relay on two wires. If one breaks or sticks, the other still stops the cell, and the relay notices that they disagree. Another two wires, the yellow ones, go from the relay straight to the robot's safety input, called `SI0` and `SI1` on this one. No program sits in between.",
+    "Power goes in last, once everything else has been checked. It comes from a single switch and splits in two: one branch goes to the cabinet and the other to the robot controller. That way a single padlock shuts off both. The terminals and the tests, in order, are on [the electrical diagram](/proyectos/bin-picking/cableado/)."
    ],
    "como": [
     "Wire both channels of the e-stop and of the curtain.",
+    "Remove the jumpers the robot ships with on `SI0` and `SI1`, and connect the two yellow wires there.",
     "Connect the ground, and then the power.",
     "Switch it off again, remove one e-stop wire on purpose, and power up: the relay must not let you start."
    ],

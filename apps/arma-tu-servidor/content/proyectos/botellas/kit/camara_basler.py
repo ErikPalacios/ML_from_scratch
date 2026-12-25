@@ -18,9 +18,9 @@ class Camara:
         poner = lambda nombre, valor: self.cam.GetNodeMap().GetNode(nombre).SetValue(valor)
         # la fotocelda dispara la foto directo, por la línea 1: ni el PLC ni la computadora se meten en ese camino
         poner("TriggerSelector", "FrameStart"); poner("TriggerMode", "On")
-        # la fotocelda es NPN y va en modo oscuro: cuando LLEGA la botella jala la línea a tierra, así que se dispara al bajar.
-        # la línea 1 necesita una resistencia a +24 V que la mantenga arriba mientras no hay nadie
-        poner("TriggerSource", "Line1"); poner("TriggerActivation", "FallingEdge")
+        # la fotocelda es NPN y va en modo oscuro: cuando LLEGA la botella cierra a tierra. la línea 1 está aislada por dentro y va
+        # entre +24 V y esa señal, sin resistencia: al cerrar pasa corriente y la línea SUBE, por eso se dispara al subir
+        poner("TriggerSource", "Line1"); poner("TriggerActivation", "RisingEdge")
         poner("ExposureTimeAbs", F["exposicion_us"])
         # el temporizador de la cámara dibuja el pulso del panel y sale por la línea 3 (GPIO), que es la rápida:
         # la línea 2 pasa por un optoacoplador y sus orillas lentas alargarían un pulso tan corto

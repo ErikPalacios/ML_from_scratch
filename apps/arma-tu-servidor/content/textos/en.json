@@ -13163,6 +13163,11 @@
         "t": "Build it",
         "l": "Part by part, in installation order."
       },
+      "cableado": {
+        "n": "The wiring",
+        "t": "Wire it",
+        "l": "From the plant supply to each device, wire by wire."
+      },
       "software": {
         "n": "Software",
         "t": "Program it",
@@ -13216,6 +13221,167 @@
     "sigue": "Next card",
     "despiece": "Exploded",
     "centrar": "Center",
-    "de": "of"
+    "de": "of",
+    "cableado": {
+      "titulo": "The wiring diagram",
+      "abrir": "Open the diagram",
+      "volver": "Back to the build",
+      "partes_aria": "Sections of the diagram",
+      "cable": "Cable",
+      "malla": "Shield:",
+      "supuesto": "assumed",
+      "sin_var": "not in the program",
+      "aviso": "This diagram is for study and has not been tested on real equipment. A qualified electrician connects the supply and anything that carries plant voltage. The safety circuit is reviewed and signed off by someone certified, and it never goes through the vision system or the PLC program.",
+      "res": {
+        "cables": "Cables, wire by wire",
+        "senales": "PLC inputs and outputs",
+        "corriente": "Current it draws"
+      },
+      "leer": "How to read it",
+      "leer_l": "You read a wiring diagram by following one wire at a time. These are the symbols you will meet.",
+      "leyenda": [
+        {
+          "s": "fusible",
+          "t": "Fuse",
+          "q": "It burns out and opens the circuit when too much current flows. Each *branch*, meaning each path that leaves the power supply, has its own: if something fails, only that branch goes dark."
+        },
+        {
+          "s": "termico",
+          "t": "Circuit breaker",
+          "q": "A switch that opens on its own on a short circuit or an overload, and is reset by hand. It protects whatever carries plant voltage."
+        },
+        {
+          "s": "contacto",
+          "t": "Contact",
+          "q": "A switch moved by another device. The tag below says which one: if that device drops out, the contact opens and everything after it loses power."
+        },
+        {
+          "s": "cerrado",
+          "t": "Contact closed at rest",
+          "q": "The opposite of the previous one: it lets current through while its device is off, and opens when it turns on."
+        },
+        {
+          "s": "numero",
+          "t": "Cable number",
+          "q": "The same number goes on the label at both ends of the cable and in the table. Tap it to jump to its row."
+        },
+        {
+          "s": "doble",
+          "t": "Dual channel",
+          "q": "Two circuits doing the same job on separate wires. If one breaks or sticks, the other still stops the machine."
+        },
+        {
+          "s": "flecha",
+          "t": "Signal",
+          "q": "The arrow says who talks and who listens. A signal powers nothing: it only tells."
+        }
+      ],
+      "diagramas": "The diagrams",
+      "diagramas_l": "Power first, then safety, and signals last. They go on separate sheets, as in a real plant drawing. Tags such as `-F1` or `-K1` are the label each device carries in the cabinet.",
+      "hojas": {
+        "corriente": {
+          "t": "From the plant supply to each device",
+          "q": "Power runs down the bar on the left and each row is a branch. Only the outgoing wire is drawn; the table also lists the return."
+        },
+        "seguridad_e": {
+          "t": "What the safety circuit watches",
+          "q": "Those drawn with two lines arrive over two channels."
+        },
+        "seguridad_s": {
+          "t": "What the safety relay cuts",
+          "q": "When the relay drops out, all of this loses power, whatever the PLC says."
+        },
+        "entradas": {
+          "t": "What comes into the PLC",
+          "q": "The name is the one its program uses."
+        },
+        "salidas": {
+          "t": "What the PLC drives",
+          "q": "The name is the one its program uses."
+        },
+        "entradas_b": {
+          "t": "What comes into the second controller",
+          "q": "The name is the one its program uses."
+        },
+        "salidas_b": {
+          "t": "What the second controller drives",
+          "q": "The name is the one its program uses."
+        },
+        "directo": {
+          "t": "What skips the PLC",
+          "q": "Triggers, images, network and buttons: straight from one device to the other."
+        },
+        "tierra": {
+          "t": "Protective earth",
+          "q": "Every metal part someone can touch goes to the same bar, on its own wire."
+        }
+      },
+      "clases": {
+        "fuerza": "Plant supply",
+        "mando": "DC power",
+        "seguridad": "Safety",
+        "senal": "Signals",
+        "dato": "Network, images and video",
+        "tierra": "Protective earth"
+      },
+      "cables": "Cable table",
+      "cables_l": "One row per cable. The tag at each end says which *terminal* it goes to, the screw or spring that holds the wire. AWG is the wire size: the smaller the number, the thicker the copper.",
+      "col": {
+        "n": "Cable",
+        "va": "From and to",
+        "lleva": "What it carries",
+        "cable": "Type and size",
+        "hilos": "Wire by wire"
+      },
+      "senales": "PLC inputs and outputs",
+      "senales_l": "An *input* is something the PLC senses and an *output* is something it moves. These are wired, each to its own terminal. The terminal number depends on the PLC you buy; its job does not.",
+      "entradas": "Inputs",
+      "salidas": "Outputs",
+      "io": {
+        "nombre": "Name in the code",
+        "borne": "Terminal",
+        "equipo": "From which device",
+        "estado": "What it means",
+        "escribe": "Written by",
+        "lee": "Read by",
+        "donde": "Where it lives",
+        "que": "What it says"
+      },
+      "registros": "What travels over the network",
+      "registros_l": "These names are also in the program, but they have no terminal and no cable of their own. They are numbers the two computers pass each other over the same network cable. The names are in Spanish, as in the code.",
+      "otras": "What needs neither cable nor network",
+      "cuenta": {
+        "titulo": "The current budget",
+        "l": "Add up the most each device can draw, branch by branch, and compare it with what the supply delivers. The fuse has to carry its branch and open before the cable heats up.",
+        "ramal": "Branch",
+        "prot": "Protection",
+        "cargas": "What it feeds",
+        "suma": "Sum",
+        "total": "Total",
+        "usa": "Draws",
+        "da": "The supply delivers",
+        "queda": "Spare",
+        "nave": "Branches on plant voltage",
+        "aria": "It draws {t} and the supply delivers {c}",
+        "corto": "A plant detail: in a short circuit an electronic supply only delivers {fuente_limita} its current. So a large fuse may take a while to blow, and the supply drops first, along with everything else. If that matters to you, replace the fuses with an electronic protector per branch."
+      },
+      "pruebas": {
+        "titulo": "Check before you power up",
+        "l": "In this order. If one check fails, do not go on to the next.",
+        "sin": "Power off, padlock on",
+        "con": "Power on, one branch at a time"
+      },
+      "depende": "It depends on what you buy",
+      "depende_l": "The diagram uses reference equipment. If you buy something else, this is what has to change before you wire it.",
+      "reglas": "Rules that apply to every cable",
+      "reglas_l": [
+        "**Colors.** The {volt_24} *positive* wire is {color_24v} and the *return*, the one that closes the circuit, is {color_0v}. Ground is {color_tierra} and neutral is {color_neutro}. If there is another supply with a different voltage, its positive wire gets another color. Ready-made cables come with their own colors: there, follow the table.",
+        "**Size and protection.** A fuse protects the cable, not the device. The most that can protect the common sizes: {awg22} up to {awg22_max}, {awg18} up to {awg18_max}, {awg14} up to {awg14_max}. Power sizes come from {nom_electrica}; control sizes come from a machine guide that is not law in Mexico.",
+        "**One ground point.** The supply return is bonded to ground at {cero_a_tierra}. If it is bonded in two places, current flows where it should not and signals get noisy.",
+        "**Shield.** It is the metal sleeve that keeps electrical noise out. The table says which end of each cable goes to ground. If your device’s manual says otherwise, the manual wins.",
+        "**Keep signal and power apart.** Run them in separate ducts or {separa_canal} from each other. If they must cross, cross at a right angle."
+      ],
+      "diagramas_sin": "Power first, then signals. They go on separate sheets, as in a real plant drawing. Tags such as `-F1` or `-K1` are the label each device carries in the cabinet. This system has no safety circuit of its own, and it does not replace the one on your machines."
+    }
   }
 }

@@ -227,7 +227,7 @@
     "id": "pantalla",
     "nombre": "Operator screen",
     "corto": "Screen",
-    "para": "Shows the latest photo with its measurements, the rejects by reason, and the button to acknowledge an alarm."
+    "para": "Shows the latest photo with its measurements, the rejects by reason, and any alarm waiting to be acknowledged. The button to acknowledge it is on the cabinet door."
    },
    {
     "id": "torreta",
@@ -283,7 +283,7 @@
    "como": [
     "Anchor the posts and square the crossbars before tightening.",
     "Leave open only the two holes the bottles pass through, as snug as you can.",
-    "Fit the door with a switch. Its cable goes to the panel control later on: opening the door turns the panel off."
+    "Fit the door with a switch. Later on, the wire that commands the flash runs through it: opening the door turns the panel off."
    ],
    "seguridad": "The panel is blue and in {panel_riesgo}: don't look at it up close or stare at it. A closed booth takes care of that for anyone walking by.",
    "comprueba": "Push a post with your hand: the booth doesn't move with the conveyor, and the conveyor doesn't move with the booth.",
@@ -442,7 +442,7 @@
     "The power supply goes at the top because it gives off heat and hot air rises. Leave free space around it and around the computer.",
     "Next to the supply go the fuses for each circuit and the motor contactor; the main disconnect goes where you can reach it from the door.",
     "Power cables go up the right-hand duct and signal cables up the left.",
-    "Label every terminal with the same name it has on the drawing."
+    "Label every terminal with the same name it has on [the wiring diagram](/proyectos/botellas/cableado/)."
    ],
    "comprueba": "Everything sits firmly on its rail, the main disconnect turns and clicks into both positions, and the door closes without touching anything.",
    "escena": {
@@ -478,13 +478,13 @@
     }
    ],
    "como": [
-    "Two wires leave the photocell: one to the camera and one to the PLC. Since the signal pulls to ground, the PLC's input common goes to positive, and the camera line gets a pull-up resistor to positive.",
+    "Two wires leave the photocell: one to the camera and one to the PLC. Since the signal pulls to ground, the PLC's input common goes to positive, and the camera input connects between positive and the signal, with no resistor.",
     "Lower the filter on that PLC input to {plc_filtro}. With a {plc_filtro_largo} one, the bottle has already moved {filtro_mm} by the time the PLC finds out.",
     "The encoder signals go to the high-speed inputs, on *shielded* cable (with a braid that stops electrical noise). Each pulse lasts {pulso_enc}: their filter has to let it through.",
-    "The booth door switch goes to the panel control.",
-    "Connect the camera, the computer, and the PLC on a network separate from the office one."
+    "The booth door switch sits in the middle of the wire that carries the command to the panel. That wire never touches positive: the panel takes {panel_npn_max} at most there.",
+    "Connect the camera to one port on the computer and the PLC to another, each on its own network and both separate from the office one."
    ],
-   "comprueba": "With a multimeter, each wire end reaches the terminal shown on the drawing and no other.",
+   "comprueba": "With a multimeter, each wire end reaches the terminal shown on [the wiring diagram](/proyectos/botellas/cableado/) and no other.",
    "escena": {
     "vista": "cables",
     "accion": "senales",
@@ -517,7 +517,7 @@
     "The air is opened last, and little by little. A valve that was left open launches the cylinder as soon as pressure arrives."
    ],
    "como": [
-    "Connect the stop to the safety relay. The relay cuts two things: the coil of the motor contactor and the valve that dumps the air. The PLC also gives the contactor its permission, but the relay has the last word.",
+    "Connect the stop to the safety relay. The relay cuts two things: the coil of the motor contactor and the valve that dumps the air. The PLC also gives the contactor its permission, but the relay has the last word. Releasing the stop starts nothing: first you press acknowledge, then start.",
     "Connect the stack light and the screen. Then the power supply, through its fuses, to the PLC, the computer, and the panel, and the motor to the contactor. Last of all, the *incoming feed*: the cable that brings in plant power.",
     "Remove the locks, turn on the power, and check the voltage before putting in each circuit's fuses.",
     "Press the stop with only the conveyor running and no air: the motor cuts out even if you unplug the computer.",
@@ -1191,7 +1191,7 @@
   "The PLC program ran translated to Python, not on a PLC. What's left is running it through the manufacturer's compiler, measuring how long it takes in its {ciclo_plc} task, and connecting the high-speed counter and the communication server, which vary by brand. On many of them you have to assign the inputs and the valve to that task; otherwise it works with stale data.",
   "These are assumptions to be measured on site: the pusher's {t_actua}, the network's {t_aviso}, the light that leaks in, the friction of the glass, the lens transmission, and how strongly tea absorbs blue.",
   "The {ciclo_empuje} cycle comes from the rate advertised for a commercial rejector, {ram}, which depends on the product. With full glass bottles, you test before you buy.",
-  "That the camera output goes to ground when it switches on comes from Basler's table for this model; that the panel lights when its NPN input is at ground is normal for that kind of input, but its datasheet doesn't say so. Confirm it with the manufacturer or with the oscilloscope before leaving it powered on.",
+  "That the camera output goes to ground when it switches on comes from Basler's table for this model; that the panel lights when its NPN input drops to {panel_npn_on} or less comes from its manual. Both were read, not tested: confirm them with the oscilloscope before leaving it powered on.",
   "The camera's output timing is published for the USB 3.0 family. For this one, which runs over the network, confirm it with an oscilloscope.",
   "The speed trial ran on a Mac, with the photos already loaded in memory: it doesn't include the camera cable or the plant network. With that same Mac maxed out on other things, almost all of them took under {k_lento_carga}, more than the {proceso} budgeted. That's why the line's computer does nothing else.",
   "This photo doesn't read what's printed on the label, doesn't see fine cracks in the body, and doesn't measure vacuum or gas. It isn't a safety function either."

@@ -183,7 +183,8 @@
     "id": "tacometro",
     "nombre": "Sensor de vueltas",
     "corto": "Tacómetro",
-    "para": "Un sensor inductivo que suelta un pulso por vuelta. Sin las vueltas exactas no se puede nombrar ninguna falla."
+    "para": "Un sensor inductivo que suelta un pulso por vuelta. Sin las vueltas exactas no se puede nombrar ninguna falla.",
+    "ficha": "Referencia: SICK IME12, de los que entregan positivo al ver metal. Su pulso va a la cámara, no al PLC."
    },
    {
     "id": "transmisor",
@@ -196,14 +197,14 @@
     "id": "gabinete",
     "nombre": "Gabinete",
     "corto": "Gabinete",
-    "para": "Guarda lo eléctrico del polvo y del agua, con las corrientes separadas de las señales. Ahí va también el relevador con el que el PLC le quita el permiso al motor."
+    "para": "Guarda lo eléctrico del polvo y del agua, con las corrientes separadas de las señales. Ahí va también el relevador con el que el PLC le quita el permiso al motor y, en la puerta, el botón de rearme."
    },
    {
     "id": "fuente",
     "nombre": "Fuente de corriente directa",
     "corto": "Fuente",
     "para": "Alimenta cámara, luz, computadora y PLC.",
-    "ficha": "{luz_v}, {fuente_a}. La cámara, la luz y la computadora usan cerca de {ma_total}."
+    "ficha": "{luz_v}, {fuente_a}. La cámara, la luz y la computadora usan cerca de {ma_total} en un día normal. Con todo a su tope, el sistema entero pide {total_24}."
    },
    {
     "id": "computo",
@@ -216,7 +217,8 @@
     "id": "plc",
     "nombre": "PLC",
     "corto": "PLC",
-    "para": "La computadora que gobierna la máquina. Lee la cámara por red y el transmisor por cable, y decide si el motor tiene permiso."
+    "para": "La computadora que gobierna la máquina. Lee la cámara por red y el transmisor por cable, y decide si el motor tiene permiso.",
+    "ficha": "Referencia: Siemens CPU 1511C-1 PN. Debe poder pedir datos por OPC UA, no solo ofrecerlos: varios PLC chicos no pueden."
    },
    {
     "id": "pantalla",
@@ -441,15 +443,16 @@
    "titulo": "Conecta las señales",
    "que": [
     "La cámara usa dos cables. Uno es la red, a {red}, por donde salen los eventos. El otro trae la alimentación y el pulso del tacómetro. Ese pulso entra a la cámara y sale fechado con el mismo reloj que los eventos, así que no hay que sincronizar nada.",
-    "El transmisor va al PLC con cable blindado, y el blindaje se aterriza en un solo extremo. La computadora habla con el PLC por una red aparte de la de la cámara.",
-    "Falta el cable que le da fuerza a la protección. El motor se prende con un *contactor*: un interruptor grande que se cierra cuando su bobina recibe corriente. El PLC mueve un relevador chico, y ese relevador va en serie con la bobina. Si el PLC quita el permiso, el contactor se abre y el motor se detiene."
+    "El transmisor va al PLC con cable blindado, y el blindaje se aterriza en un solo extremo, el del gabinete. La computadora habla con el PLC por una red aparte de la de la cámara.",
+    "Falta el cable que le da fuerza a la protección. El motor se prende con un *contactor*: un interruptor grande que se cierra cuando su bobina recibe corriente. El PLC mueve un relevador chico, y ese relevador va en serie con la bobina. Si el PLC quita el permiso, el contactor se abre y el motor se detiene. De regreso, un contacto auxiliar del contactor le dice al PLC si el motor anda."
    ],
    "como": [
     "Lleva los cables por la charola. Donde pasa gente, cúbrelos con un pasacables; mejor aún, súbelos por arriba.",
     "Usa cable CAT6A o mejor para la cámara, y deja una curva de holgura en cada equipo que vibra.",
-    "Reparte la corriente directa desde los bornes a cada equipo. Deja sueltos los cables del lado de la fuente.",
-    "Lleva la salida de permiso del PLC al circuito de control del arrancador del motor, en serie, sin tocar el paro de emergencia.",
-    "Etiqueta las dos puntas de cada cable."
+    "Reparte la corriente directa desde los bornes a cada equipo, con un fusible por ramal. Deja sueltos los cables del lado de la fuente.",
+    "Lleva la salida de permiso del PLC a su relevador, y el contacto de ese relevador al circuito de control del arrancador, en serie, sin tocar el paro de emergencia. Ese par de hilos trae el voltaje del arrancador: no se apaga con el gabinete.",
+    "Trae del arrancador un contacto auxiliar libre a la entrada `MotorAndando` del PLC, en otro tubo.",
+    "Etiqueta las dos puntas de cada cable con el número que trae en [el diagrama eléctrico](/proyectos/motor-vibra/cableado/)."
    ],
    "comprueba": "Al jalar suavemente cada conector no se afloja, y con el multímetro no hay corto entre positivo y negativo antes de energizar.",
    "escena": {
@@ -479,11 +482,11 @@
    "fase": "armado",
    "titulo": "La torreta, la corriente y, al final, el enfoque",
    "que": [
-    "La torreta se pone donde se vea desde el pasillo. Las pantallas ayudan mucho durante el arranque; después, lo que importa es la alarma. La corriente va al último, y primero en el gabinete solo, con el motor todavía bloqueado.",
+    "La torreta se pone donde se vea desde el pasillo. Las pantallas ayudan mucho durante el arranque; después, lo que importa es la alarma. Se enchufan a un contacto de la nave, no al gabinete. La corriente va al último, y primero en el gabinete solo, con el motor todavía bloqueado.",
     "Ya con luz, enfoca. Tiene su truco: con todo quieto, la imagen está vacía. Mueve la etiqueta fija un poco, con un golpecito del dedo, y aparecerán los bordes. Cuando están más delgados, está en foco. Luego cierra el iris a {fnum}. Tienes {prof} de *profundidad de campo*: todo lo que cae en ese espesor sale nítido, y ahí caben las dos etiquetas."
    ],
    "como": [
-    "Con los bornes de salida sueltos, energiza la fuente y mide {luz_v}. Apaga, conecta y prende un equipo a la vez.",
+    "Con los bornes de salida sueltos, energiza la fuente y mide {luz_v}. Apaga, conecta y prende un equipo a la vez, en el orden de [el diagrama eléctrico](/proyectos/motor-vibra/cableado/).",
     "Carga el programa del PLC.",
     "Enfoca con golpecitos en la etiqueta fija, cierra el iris a {fnum} y aprieta los dos tornillos del lente.",
     "Cierra el gabinete y retira candados y tarjetas. Lo hace la misma persona que los puso."

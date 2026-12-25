@@ -76,7 +76,7 @@ const GIGANTE = '/simuladores/modelo-gigante/';   // «El modelo gigante» (fase
 const CALC = '/calculadora/';
 const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
 // «Proyectos de visión»: aquí, sin WebGL, se revisan los textos y la imagen de respaldo; la escena, con tools/proyectos-captura.mjs --revisar
-const PROYECTOS = ['/proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `/proyectos/${id}/`)];
+const PROYECTOS = ['/proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.flatMap((id) => [`/proyectos/${id}/`, `/proyectos/${id}/cableado/`])];   // y su plano eléctrico; las letras encimadas, con tools/cableado-captura.mjs
 const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO, ...PROYECTOS];
 // «Visión industrial»: tiene su propio diseño (sin barra, sin tema claro y sin inglés); aquí solo se revisa que quepa y que no haya errores
 const VISION_I = JSON.parse(readFileSync(new URL('../content/vision/indice.json', import.meta.url), 'utf8')), PAGES_VISION = ['/vision/', ...Object.keys(JSON.parse(readFileSync(new URL('../content/vision/mapas.json', import.meta.url), 'utf8'))).filter((k) => k !== 'nota').map((k) => `/vision/${k}/`), ...Object.keys(VISION_I.estaciones).map((k) => `/vision/${k}/`)];

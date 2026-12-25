@@ -311,7 +311,7 @@
    "como": [
     "Mount the rails on the back panel.",
     "Leave the clearance each power supply asks for, above and below.",
-    "Label both ends of every cable before you connect it."
+    "Label both ends of every cable before you connect it, with its number from [the electrical diagram](/proyectos/patio-montacargas/cableado/)."
    ],
    "comprueba": "With the door closed, the gasket grips a strip of paper on all four sides, and no hole is left without a plug. Every device has the clearance its datasheet asks for.",
    "escena": {
@@ -424,7 +424,7 @@
     "The amber beacon is wired through a **normally closed** contact: the PLC has to work to keep it off. If the PLC dies, the amber comes on by itself. If the whole yard loses power, all three lights go out, and that is what the mirrors, the horn, and the sign explaining what to do are for."
    ],
    "como": [
-    "Connect ground, then the low-voltage wiring, and the incoming line last.",
+    "Follow [the electrical diagram](/proyectos/patio-montacargas/cableado/): ground first, then the low-voltage wiring, and the incoming line last.",
     "Turn on each supply by itself and measure it.",
     "Connect the devices one at a time."
    ],

@@ -1,0 +1,3479 @@
+{
+  "bajada": [
+    "El cableado completo de la celda: por dónde baja la corriente, qué cable va en cada borne, qué se dicen el robot y el PLC, y si la fuente alcanza cuando la cámara dispara.",
+    "The full wiring of the cell: where power flows, which wire goes on each terminal, what the robot and the PLC tell each other, and whether the supply is big enough when the camera fires."
+  ],
+  "desc": [
+    "Diagrama eléctrico de una celda de bin picking: tabla de cables, bornes del robot, cortina de seguridad, señales del PLC y cuenta de corriente.",
+    "Electrical diagram for a bin picking cell: cable table, robot terminals, safety light curtain, PLC inputs and outputs and current budget."
+  ],
+  "resumen": [
+    "Aquí está el cable por cable de los pasos que acabas de ver: el diagrama, los bornes del robot y del PLC, los calibres y la cuenta de los {volt_24}.",
+    "Here is the wire-by-wire detail of the steps you just saw: the diagram, the robot and PLC terminals, the gauges and the {volt_24} budget."
+  ],
+  "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+      "seguridad",
+      "plc",
+      "computo",
+      "controlador"
+    ]
+  },
+  "nave": {
+    "que": [
+      "{nave_v}: fase, neutro y tierra",
+      "{nave_v}: line, neutral and ground"
+    ],
+    "cable": "W01",
+    "general": "qs"
+  },
+  "equipos": {
+    "nave": {
+      "n": [
+        "Tablero de la nave",
+        "Plant electrical panel"
+      ],
+      "c": [
+        "La nave",
+        "The plant"
+      ],
+      "aparte": [
+        "Es la instalación del edificio.",
+        "It is the building installation."
+      ]
+    },
+    "qs": {
+      "n": [
+        "Interruptor de toda la celda, con candado",
+        "Lockable switch for the whole cell"
+      ],
+      "c": [
+        "Interruptor de la celda",
+        "Cell switch"
+      ],
+      "tag": "-QS1",
+      "aparte": [
+        "La escena lo dibuja como la caja del poste gris, de donde sale el cable naranja. Ahí van también -Q1 y -Q2.",
+        "The scene draws it as the box on the gray post where the orange cable starts. -Q1 and -Q2 also go there."
+      ]
+    },
+    "qs2": {
+      "n": [
+        "Interruptor del gabinete",
+        "Cabinet switch"
+      ],
+      "tag": "-QS2",
+      "pieza": "gabinete"
+    },
+    "g1": {
+      "n": [
+        "Fuente de corriente",
+        "Power supply"
+      ],
+      "tag": "-G1",
+      "pieza": "gabinete"
+    },
+    "x1": {
+      "n": [
+        "Portafusibles y bornes de reparto",
+        "Fuse holders and distribution terminals"
+      ],
+      "c": [
+        "Fusibles y bornes",
+        "Fuses and terminals"
+      ],
+      "tag": "-X1",
+      "pieza": "gabinete"
+    },
+    "rele": {
+      "n": [
+        "Relevador de seguridad",
+        "Safety relay"
+      ],
+      "tag": "-KS1",
+      "pieza": "seguridad"
+    },
+    "plc": {
+      "n": "PLC",
+      "tag": "-A1",
+      "pieza": "plc"
+    },
+    "computo": {
+      "n": [
+        "Compu de visión",
+        "Vision PC"
+      ],
+      "tag": "-A2",
+      "pieza": "computo"
+    },
+    "pantalla": {
+      "n": [
+        "Pantalla del operador",
+        "Operator screen"
+      ],
+      "tag": "-A3",
+      "pieza": "pantalla"
+    },
+    "control": {
+      "n": [
+        "Controlador del robot",
+        "Robot controller"
+      ],
+      "tag": "-A4",
+      "pieza": "controlador"
+    },
+    "red": {
+      "n": [
+        "Conmutador de red",
+        "Network switch"
+      ],
+      "tag": "-A5",
+      "pieza": "gabinete"
+    },
+    "camara": {
+      "n": [
+        "Cámara 3D",
+        "3D camera"
+      ],
+      "tag": "-B1",
+      "pieza": "camara3d"
+    },
+    "s_caja": {
+      "n": [
+        "Sensor de la caja",
+        "Bin sensor"
+      ],
+      "tag": "-B2",
+      "pieza": "topes"
+    },
+    "s_charola": {
+      "n": [
+        "Sensor de la charola",
+        "Tray sensor"
+      ],
+      "tag": "-B3",
+      "pieza": "topes"
+    },
+    "emisor": {
+      "n": [
+        "Emisor de la cortina",
+        "Curtain sender"
+      ],
+      "tag": "-B4",
+      "pieza": "cortina"
+    },
+    "receptor": {
+      "n": [
+        "Receptor de la cortina",
+        "Curtain receiver"
+      ],
+      "tag": "-B5",
+      "pieza": "cortina"
+    },
+    "brazo": {
+      "n": [
+        "Brazo del robot",
+        "Robot arm"
+      ],
+      "tag": "-M1",
+      "pieza": "robot"
+    },
+    "garra": {
+      "n": [
+        "Garra eléctrica",
+        "Electric gripper"
+      ],
+      "tag": "-M2",
+      "pieza": "garra"
+    },
+    "torreta": {
+      "n": [
+        "Torreta de luces",
+        "Stack light"
+      ],
+      "tag": "-P1",
+      "pieza": "torreta"
+    },
+    "paro": {
+      "n": [
+        "Botón de paro",
+        "Emergency stop button"
+      ],
+      "tag": "-S1",
+      "pieza": "paro"
+    },
+    "boton": {
+      "n": [
+        "Botón azul, para restablecer",
+        "Blue reset button"
+      ],
+      "c": [
+        "Botón azul",
+        "Blue button"
+      ],
+      "tag": "-S2",
+      "pieza": "paro"
+    },
+    "pe": {
+      "n": [
+        "Barra de tierra",
+        "Ground bar"
+      ],
+      "tag": "-PE",
+      "pieza": "gabinete"
+    },
+    "placa": {
+      "n": [
+        "Placa del gabinete",
+        "Cabinet back plate"
+      ],
+      "pieza": "gabinete"
+    },
+    "tapa": {
+      "n": [
+        "Puerta del gabinete",
+        "Cabinet door"
+      ],
+      "pieza": "gabinete"
+    },
+    "arco": {
+      "n": [
+        "Arco de la cámara",
+        "Camera frame"
+      ],
+      "pieza": "arco"
+    },
+    "mesa": {
+      "n": [
+        "Mesa de trabajo",
+        "Work table"
+      ],
+      "pieza": "mesa"
+    },
+    "pedestal": {
+      "n": [
+        "Pedestal del robot",
+        "Robot pedestal"
+      ],
+      "pieza": "pedestal"
+    },
+    "reja": {
+      "n": [
+        "Reja perimetral",
+        "Perimeter fence"
+      ],
+      "pieza": "resguardo"
+    },
+    "poste": {
+      "n": [
+        "Poste del operador",
+        "Operator post"
+      ],
+      "pieza": "paro"
+    }
+  },
+  "cables": [
+    {
+      "n": "W01",
+      "sin_escena": [
+        "La escena empieza en el poste gris; lo de atrás es la instalación del edificio.",
+        "The scene starts at the gray post; what is behind it is the building installation."
+      ],
+      "clase": "fuerza",
+      "de": {
+        "e": "nave",
+        "b": [
+          "circuito con su propia protección",
+          "circuit with its own protection"
+        ]
+      },
+      "a": {
+        "e": "qs",
+        "b": [
+          "entrada",
+          "input"
+        ]
+      },
+      "lleva": [
+        "{nave_v} para toda la celda, robot incluido",
+        "{nave_v} for the whole cell, robot included"
+      ],
+      "cable": [
+        "Cable de cobre en tubo",
+        "Copper wire in conduit"
+      ],
+      "calibre": "awg12",
+      "nota": [
+        "Se conecta al final de todo. Antes de él, la nave pone una protección de {acometida_a}.",
+        "Connect it last of all. Upstream, the plant provides {acometida_a} protection."
+      ],
+      "hilos": [
+        {
+          "c": "negro",
+          "de": "L",
+          "a": "-QS1:1",
+          "lleva": [
+            "Fase",
+            "Line"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": "N",
+          "a": [
+            "borne N",
+            "terminal N"
+          ],
+          "lleva": [
+            "Neutro",
+            "Neutral"
+          ]
+        },
+        {
+          "c": "verde_amarillo",
+          "de": [
+            "tierra",
+            "ground"
+          ],
+          "a": [
+            "borne de tierra del poste",
+            "ground terminal in the post"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W02",
+      "escena": "c_ac",
+      "clase": "fuerza",
+      "de": {
+        "e": "qs",
+        "b": [
+          "salida, por el termomagnético `-Q1`",
+          "output, through breaker `-Q1`"
+        ]
+      },
+      "a": {
+        "e": "qs2",
+        "b": [
+          "entrada",
+          "input"
+        ]
+      },
+      "lleva": [
+        "{nave_v} para el gabinete",
+        "{nave_v} for the cabinet"
+      ],
+      "cable": [
+        "Cable de uso rudo de tres hilos",
+        "Heavy-duty three-wire cable"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "negro",
+          "de": "-Q1:2",
+          "a": "-QS2:1",
+          "lleva": [
+            "Fase",
+            "Line"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": [
+            "borne N",
+            "terminal N"
+          ],
+          "a": [
+            "borne N del gabinete",
+            "cabinet terminal N"
+          ],
+          "lleva": [
+            "Neutro",
+            "Neutral"
+          ]
+        },
+        {
+          "c": "verde_amarillo",
+          "de": [
+            "borne de tierra del poste",
+            "ground terminal in the post"
+          ],
+          "a": "-PE",
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W03",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "fuerza",
+      "de": {
+        "e": "qs2",
+        "b": [
+          "salida",
+          "output"
+        ]
+      },
+      "a": {
+        "e": "g1",
+        "b": "L, N"
+      },
+      "lleva": [
+        "{nave_v} para la fuente",
+        "{nave_v} for the supply"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "negro",
+          "de": "-QS2:2",
+          "a": "L",
+          "lleva": [
+            "Fase",
+            "Line"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": [
+            "borne N del gabinete",
+            "cabinet terminal N"
+          ],
+          "a": "N",
+          "lleva": [
+            "Neutro",
+            "Neutral"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W04",
+      "escena": "c_ac",
+      "clase": "fuerza",
+      "de": {
+        "e": "qs",
+        "b": [
+          "contacto propio del robot, por `-Q2`",
+          "the robot’s own outlet, through `-Q2`"
+        ]
+      },
+      "a": {
+        "e": "control",
+        "b": [
+          "entrada de corriente, abajo del controlador",
+          "power inlet, under the controller"
+        ]
+      },
+      "lleva": [
+        "{nave_v} para el robot, sin pasar por el gabinete",
+        "{nave_v} for the robot, without going through the cabinet"
+      ],
+      "cable": [
+        "El cable original del robot",
+        "The robot’s original power cord"
+      ],
+      "conector": [
+        "Viene con el robot. No se corta: el fabricante pide usar siempre el original, con la clavija de tu país.",
+        "It ships with the robot. Do not cut it: the maker asks you to always use the original one, with your country’s plug."
+      ],
+      "nota": [
+        "El fabricante pide una protección de {robot_fus} y un *interruptor diferencial*, el que corta cuando la corriente se escapa a tierra. La clavija queda fuera de la reja.",
+        "The maker asks for {robot_fus} of protection and a *residual current device*, the one that trips when current leaks to ground. The plug stays outside the fence."
+      ]
+    },
+    {
+      "n": "W05",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "g1",
+        "b": "+V, −V"
+      },
+      "a": {
+        "e": "x1",
+        "b": [
+          "barra de positivo y barra de regreso",
+          "positive bar and return bar"
+        ]
+      },
+      "lleva": [
+        "Toda la corriente de la fuente",
+        "All the supply current"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg12",
+      "nota": [
+        "Esta fuente trae dos bornes por polo. Usa un hilo en cada uno.",
+        "This supply has two terminals per pole. Run one wire to each."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "+V",
+          "a": "-X1:+",
+          "lleva": [
+            "Positivo, dos hilos",
+            "Positive, two wires"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "−V",
+          "a": "-X1:0",
+          "lleva": [
+            "Regreso, dos hilos",
+            "Return, two wires"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W06",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F1`",
+          "fuse `-F1`"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "alimentación y común de las entradas",
+          "power input and input common"
+        ]
+      },
+      "lleva": [
+        "Corriente del PLC",
+        "PLC power"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "`1M` es el regreso de todas las entradas. Va a `-X1:0` porque los sensores y el robot entregan positivo.",
+        "`1M` is the return for every input. It goes to `-X1:0` because the sensors and the robot supply positive."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F1",
+          "a": "L+",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": "M",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": "1M",
+          "lleva": [
+            "Común de las entradas",
+            "Input common"
+          ]
+        },
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W07",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F2`",
+          "fuse `-F2`"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "alimentación de las salidas",
+          "output power"
+        ]
+      },
+      "lleva": [
+        "Corriente para lo que prende el PLC",
+        "Power for what the PLC switches"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "Va aparte de la anterior: un corto en la torreta no apaga al PLC.",
+        "It is separate from the previous one: a short in the stack light does not turn off the PLC."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F2",
+          "a": "3L+",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": "3M",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W08",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F4`",
+          "fuse `-F4`"
+        ]
+      },
+      "a": {
+        "e": "rele",
+        "b": [
+          "alimentación y corriente de sus salidas",
+          "power input and output supply"
+        ]
+      },
+      "lleva": [
+        "Corriente del relevador y de lo que manda al robot",
+        "Power for the relay and for what it sends to the robot"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg18",
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F4",
+          "a": "A1",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": "A2",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "-F4",
+          "a": [
+            "positivo de las salidas",
+            "output positive"
+          ],
+          "lleva": [
+            "Positivo de las salidas",
+            "Output positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": [
+            "regreso de las salidas",
+            "output return"
+          ],
+          "lleva": [
+            "Regreso de las salidas",
+            "Output return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W09",
+      "escena": "c_cortina",
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F5`",
+          "fuse `-F5`"
+        ]
+      },
+      "a": {
+        "e": "emisor",
+        "b": [
+          "conector M12 de 5 pines",
+          "5-pin M12 connector"
+        ]
+      },
+      "lleva": [
+        "Corriente del poste que manda los rayos",
+        "Power for the post that sends the beams"
+      ],
+      "cable": [
+        "Cable M12 de 5 hilos",
+        "5-wire M12 cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "El fabricante permite hasta {cortina_fus} de fusible; aquí es más chico porque cuida un hilo delgado.",
+        "The maker allows a fuse of up to {cortina_fus}; ours is smaller because it protects a thin wire."
+      ],
+      "hilos": [
+        {
+          "c": "cafe",
+          "de": "-F5",
+          "a": "1",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "-X1:0",
+          "a": "3",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "a": "2",
+          "lleva": [
+            "Ayuda para alinear, no se usa",
+            "Alignment aid, not used"
+          ]
+        },
+        {
+          "c": "negro",
+          "de": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "a": "4",
+          "lleva": [
+            "Ayuda para alinear, no se usa",
+            "Alignment aid, not used"
+          ]
+        },
+        {
+          "c": "gris",
+          "de": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "a": "5",
+          "lleva": [
+            "Comunicación, no se usa",
+            "Communication, not used"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W10",
+      "escena": "c_cam24",
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F6`",
+          "fuse `-F6`"
+        ]
+      },
+      "a": {
+        "e": "camara",
+        "b": [
+          "conector M12 de 5 pines, corriente",
+          "5-pin M12 connector, power"
+        ]
+      },
+      "lleva": [
+        "Corriente de la cámara y de su proyector",
+        "Power for the camera and its projector"
+      ],
+      "cable": [
+        "Cable de corriente M12, con la otra punta libre",
+        "M12 power cable, open at the other end"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "Los pines van en pares para repartir la corriente. Identifícalos por número: el fabricante no publica el color de los hilos. Acepta {volt_24} con una variación {cam_tol}.",
+        "The pins go in pairs to share the current. Identify them by number: the maker does not publish wire colors. It accepts {volt_24} with a variation of {cam_tol}."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "-F6",
+          "a": "1",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "-F6",
+          "a": "2",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "-X1:0",
+          "a": "3",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "-X1:0",
+          "a": "4",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": [
+            "sin conectar, aislado",
+            "not connected, insulated"
+          ],
+          "a": "5",
+          "lleva": [
+            "El fabricante pide no conectarlo",
+            "The maker says not to connect it"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W11",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "termomagnético `-Q3`, para corriente directa",
+          "breaker `-Q3`, rated for DC"
+        ]
+      },
+      "a": {
+        "e": "computo",
+        "b": [
+          "bornera de corriente",
+          "power terminal block"
+        ]
+      },
+      "lleva": [
+        "Corriente de la compu y de su tarjeta gráfica",
+        "Power for the PC and its graphics card"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "nota": [
+        "Lleva termomagnético porque el portafusible de riel solo aguanta {portafusible_max}. El borne `IGN` es para vehículos: se deja libre.",
+        "It uses a breaker because the rail fuse holder only takes {portafusible_max}. The `IGN` terminal is for vehicles: leave it empty."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-Q3",
+          "a": "V+",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": "GND",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W12",
+      "sin_escena": [
+        "La escena no lo dibuja. Va por el mismo camino que el cable del paro, hasta el poste del operador.",
+        "The scene does not draw it. It follows the e-stop cable to the operator post."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F7`",
+          "fuse `-F7`"
+        ]
+      },
+      "a": {
+        "e": "pantalla",
+        "b": [
+          "bornera de corriente",
+          "power terminal block"
+        ]
+      },
+      "lleva": [
+        "Corriente de la pantalla",
+        "Screen power"
+      ],
+      "cable": [
+        "Cable de varios hilos, para máquina",
+        "Multiconductor machine cable"
+      ],
+      "calibre": "awg18",
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F7",
+          "a": [
+            "positivo",
+            "positive"
+          ],
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": [
+            "regreso",
+            "return"
+          ],
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W13",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "mando",
+      "de": {
+        "e": "x1",
+        "b": [
+          "fusible `-F8`",
+          "fuse `-F8`"
+        ]
+      },
+      "a": {
+        "e": "red",
+        "b": [
+          "bornera de corriente",
+          "power terminal block"
+        ]
+      },
+      "lleva": [
+        "Corriente del conmutador, la caja que une los cables de red",
+        "Power for the switch, the box that joins the network cables"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg22",
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F8",
+          "a": [
+            "positivo",
+            "positive"
+          ],
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": [
+            "regreso",
+            "return"
+          ],
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W14",
+      "escena": "c_robot",
+      "clase": "mando",
+      "de": {
+        "e": "control",
+        "b": [
+          "conector del brazo",
+          "arm connector"
+        ]
+      },
+      "a": {
+        "e": "brazo",
+        "b": [
+          "cable que sale de la base",
+          "cable that comes out of the base"
+        ]
+      },
+      "lleva": [
+        "Corriente de los motores y datos del brazo",
+        "Motor power and arm data"
+      ],
+      "cable": [
+        "El cable que ya trae el brazo, de {cable_robot}",
+        "The cable already on the arm, {cable_robot} long"
+      ],
+      "conector": [
+        "Viene armado con el robot. Se enchufa con el controlador apagado y no se corta ni se empalma.",
+        "It ships with the robot. Plug it in with the controller off, and never cut or splice it."
+      ]
+    },
+    {
+      "n": "W15",
+      "escena": "c_paro",
+      "clase": "seguridad",
+      "canales": 2,
+      "de": {
+        "e": "paro",
+        "b": [
+          "dos contactos que se abren al oprimir",
+          "two contacts that open when pressed"
+        ]
+      },
+      "a": {
+        "e": "rele",
+        "b": [
+          "Paro, dos canales",
+          "E-stop, two channels"
+        ]
+      },
+      "lleva": [
+        "El paro, por dos caminos",
+        "The emergency stop, over two paths"
+      ],
+      "cable": [
+        "Cable de varios hilos, para máquina",
+        "Multiconductor machine cable"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "El relevador manda un *pulso de prueba* distinto por cada canal. Si dos hilos se tocan, los pulsos se mezclan y él lo nota.",
+        "The relay sends a different *test pulse* down each channel. If two wires touch, the pulses mix and it notices."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "11",
+          "a": [
+            "pulso de prueba T0",
+            "test pulse T0"
+          ],
+          "lleva": [
+            "Canal 1, ida",
+            "Channel 1, out"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "12",
+          "a": [
+            "entrada 1",
+            "input 1"
+          ],
+          "lleva": [
+            "Canal 1, regreso",
+            "Channel 1, back"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "21",
+          "a": [
+            "pulso de prueba T1",
+            "test pulse T1"
+          ],
+          "lleva": [
+            "Canal 2, ida",
+            "Channel 2, out"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "22",
+          "a": [
+            "entrada 2",
+            "input 2"
+          ],
+          "lleva": [
+            "Canal 2, regreso",
+            "Channel 2, back"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W16",
+      "escena": "c_paro",
+      "clase": "seguridad",
+      "de": {
+        "e": "boton",
+        "b": [
+          "primer contacto",
+          "first contact"
+        ]
+      },
+      "a": {
+        "e": "rele",
+        "b": [
+          "Restablecer",
+          "Reset"
+        ]
+      },
+      "lleva": [
+        "El permiso de la persona para volver a trabajar",
+        "The person’s permission to work again"
+      ],
+      "cable": [
+        "Dos hilos más del mismo cable del paro",
+        "Two more wires in the e-stop cable"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "El botón lleva dos contactos separados: este va al relevador y el otro, al PLC.",
+        "The button has two separate contacts: this one goes to the relay and the other to the PLC."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "13",
+          "a": [
+            "pulso de prueba T0",
+            "test pulse T0"
+          ],
+          "lleva": [
+            "Ida",
+            "Out"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "14",
+          "a": [
+            "entrada de restablecer",
+            "reset input"
+          ],
+          "lleva": [
+            "Regreso",
+            "Back"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W17",
+      "escena": "c_cortina",
+      "clase": "seguridad",
+      "canales": 2,
+      "de": {
+        "e": "receptor",
+        "b": [
+          "conector M12 de 5 pines",
+          "5-pin M12 connector"
+        ]
+      },
+      "a": {
+        "e": "rele",
+        "b": [
+          "Cortina, dos canales",
+          "Curtain, two channels"
+        ]
+      },
+      "lleva": [
+        "Que nadie corta los rayos, por dos caminos",
+        "That nobody is breaking the beams, over two paths"
+      ],
+      "cable": [
+        "Cable M12 de 5 hilos",
+        "5-wire M12 cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Sus dos salidas se llaman *OSSD*: entregan positivo mientras el paso está libre, y se apagan un instante para probarse solas. Por eso no llevan pulso del relevador. Deja apagado el rearme propio de la cortina: aquí restablece el relevador.",
+        "Its two outputs are called *OSSD*: they supply positive while the path is clear, and blink off for an instant to test themselves. That is why they do not use the relay’s pulse. Leave the curtain’s own restart interlock off: here the relay does the reset."
+      ],
+      "hilos": [
+        {
+          "c": "cafe",
+          "de": "1",
+          "a": "-F5",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "3",
+          "a": "-X1:0",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": "2, OSSD1",
+          "a": [
+            "entrada 3",
+            "input 3"
+          ],
+          "lleva": [
+            "Canal 1",
+            "Channel 1"
+          ]
+        },
+        {
+          "c": "negro",
+          "de": "4, OSSD2",
+          "a": [
+            "entrada 4",
+            "input 4"
+          ],
+          "lleva": [
+            "Canal 2",
+            "Channel 2"
+          ]
+        },
+        {
+          "c": "gris",
+          "de": "5",
+          "a": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "lleva": [
+            "Comunicación, no se usa",
+            "Communication, not used"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W18",
+      "escena": "c_seg",
+      "clase": "seguridad",
+      "canales": 2,
+      "corta": [
+        "Permiso del robot, en SI0 y SI1",
+        "Robot permission, on SI0 and SI1"
+      ],
+      "de": {
+        "e": "rele",
+        "b": [
+          "Salida segura, dos canales",
+          "Safe output, two channels"
+        ]
+      },
+      "a": {
+        "e": "control",
+        "b": [
+          "bornes amarillos `SI0` y `SI1`, *Safeguard Stop*",
+          "yellow terminals `SI0` and `SI1`, *Safeguard Stop*"
+        ]
+      },
+      "lleva": [
+        "Mientras hay corriente en los dos hilos, el robot puede moverse. Si falta en uno, se detiene",
+        "While both wires have power, the robot may move. If either one loses it, the robot stops"
+      ],
+      "cable": [
+        "Cable amarillo de tres hilos, separado de los demás",
+        "Yellow three-wire cable, apart from the others"
+      ],
+      "calibre": "awg18",
+      "nota": [
+        "**Quita los dos puentes de fábrica** que unen `24V` con `SI0` y `24V` con `SI1`: con ellos puestos, la seguridad no detiene nada. Los de `EI0` y `EI1` se quedan. El regreso va en cualquier borne `0V` del robot. El relevador prueba sus salidas con pulsos de {rele_pulso}, y el robot ignora los que duran menos de {robot_pulso}.",
+        "**Remove the two factory jumpers** that tie `24V` to `SI0` and `24V` to `SI1`: with them in place, the safety circuit stops nothing. The ones on `EI0` and `EI1` stay. The return goes on any `0V` terminal in the robot. The relay tests its outputs with {rele_pulso} pulses, and the robot ignores any shorter than {robot_pulso}."
+      ],
+      "hilos": [
+        {
+          "c": "amarillo",
+          "de": [
+            "salida segura O0",
+            "safe output O0"
+          ],
+          "a": "SI0",
+          "lleva": [
+            "Canal 1",
+            "Channel 1"
+          ]
+        },
+        {
+          "c": "amarillo",
+          "de": [
+            "salida segura O1",
+            "safe output O1"
+          ],
+          "a": "SI1",
+          "lleva": [
+            "Canal 2",
+            "Channel 2"
+          ]
+        },
+        {
+          "c": "blanco_azul",
+          "de": "-X1:0",
+          "a": [
+            "borne de regreso del robot",
+            "robot return terminal"
+          ],
+          "lleva": [
+            "Regreso común",
+            "Common return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W19",
+      "escena": "c_senales",
+      "clase": "senal",
+      "de": {
+        "e": "s_caja",
+        "b": [
+          "conector M12 de 4 pines",
+          "4-pin M12 connector"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "entrada `CajaPuesta`",
+          "input `CajaPuesta`"
+        ]
+      },
+      "lleva": [
+        "Que la caja está en su lugar",
+        "That the bin is in place"
+      ],
+      "cable": [
+        "Cable M12 de 4 hilos",
+        "4-wire M12 cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Trae un selector de luz u oscuridad. Ponlo en luz: la salida se **prende** cuando ve algo enfrente.",
+        "It has a light/dark selector. Set it to light: the output turns **on** when something is in front."
+      ],
+      "hilos": [
+        {
+          "c": "cafe",
+          "de": "1",
+          "a": "-F3",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "3",
+          "a": "-X1:0",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "negro",
+          "de": "4",
+          "a": "%IX0.1",
+          "lleva": [
+            "Señal",
+            "Signal"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": "2",
+          "a": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "lleva": [
+            "No se usa",
+            "Not used"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W20",
+      "escena": "c_senales",
+      "clase": "senal",
+      "de": {
+        "e": "s_charola",
+        "b": [
+          "conector M12 de 4 pines",
+          "4-pin M12 connector"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "entrada `CharolaPuesta`",
+          "input `CharolaPuesta`"
+        ]
+      },
+      "lleva": [
+        "Que la charola está en su lugar",
+        "That the tray is in place"
+      ],
+      "cable": [
+        "Cable M12 de 4 hilos",
+        "4-wire M12 cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Trae un selector de luz u oscuridad. Ponlo en luz: la salida se **prende** cuando ve algo enfrente.",
+        "It has a light/dark selector. Set it to light: the output turns **on** when something is in front."
+      ],
+      "hilos": [
+        {
+          "c": "cafe",
+          "de": "1",
+          "a": "-F3",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "3",
+          "a": "-X1:0",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "negro",
+          "de": "4",
+          "a": "%IX0.2",
+          "lleva": [
+            "Señal",
+            "Signal"
+          ]
+        },
+        {
+          "c": "blanco",
+          "de": "2",
+          "a": [
+            "borne libre",
+            "spare terminal"
+          ],
+          "lleva": [
+            "No se usa",
+            "Not used"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W21",
+      "sin_escena": [
+        "La escena dibuja un solo cable del botón. Este va junto, por el mismo camino, y dobla hacia el PLC.",
+        "The scene draws a single cable from the button. This one runs next to it and turns off to the PLC."
+      ],
+      "clase": "senal",
+      "de": {
+        "e": "boton",
+        "b": [
+          "segundo contacto",
+          "second contact"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "entrada `BotonListo`",
+          "input `BotonListo`"
+        ]
+      },
+      "lleva": [
+        "Que la persona ya terminó de cambiar algo",
+        "That the person has finished changing something"
+      ],
+      "cable": [
+        "Cable de varios hilos, para máquina",
+        "Multiconductor machine cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Después de cruzar la cortina se oprime dos veces: la primera restablece el relevador y la segunda le dice «listo» al PLC. Restablecer nunca arranca la celda por sí solo.",
+        "After someone crosses the curtain it is pressed twice: the first press resets the relay and the second tells the PLC “ready.” Resetting never starts the cell by itself."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": "-F3",
+          "a": "23",
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "24",
+          "a": "%IX0.3",
+          "lleva": [
+            "Señal",
+            "Signal"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W22",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "senal",
+      "de": {
+        "e": "rele",
+        "b": [
+          "salida de aviso",
+          "status output"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "entrada `SeguridadOk`",
+          "input `SeguridadOk`"
+        ]
+      },
+      "lleva": [
+        "Copia de que la seguridad está en orden",
+        "Copy of the safety-OK state"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Solo avisa. Si este hilo se corta o miente, el relevador detiene al robot igual.",
+        "It only informs. If this wire breaks or lies, the relay still stops the robot."
+      ],
+      "hilos": [
+        {
+          "c": "azul",
+          "de": [
+            "salida de aviso",
+            "status output"
+          ],
+          "a": "%IX0.0",
+          "lleva": [
+            "Señal",
+            "Signal"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W23",
+      "escena": "c_senales",
+      "clase": "senal",
+      "de": {
+        "e": "control",
+        "b": [
+          "salidas digitales `DO0` a `DO3`",
+          "digital outputs `DO0` to `DO3`"
+        ]
+      },
+      "a": {
+        "e": "plc",
+        "b": [
+          "cuatro entradas",
+          "four inputs"
+        ]
+      },
+      "lleva": [
+        "Lo que el robot le dice al PLC",
+        "What the robot tells the PLC"
+      ],
+      "cable": [
+        "Cable gris de varios hilos, con malla",
+        "Gray multiconductor cable, shielded"
+      ],
+      "calibre": "awg22",
+      "malla": [
+        "a tierra solo a la entrada del gabinete.",
+        "to ground only where it enters the cabinet."
+      ],
+      "nota": [
+        "Las salidas del robot entregan positivo (*PNP*) y toman la corriente de su propia fuente interna. No unas ese positivo con el nuestro: solo se comparte el regreso, en un borne `0V`.",
+        "The robot’s outputs supply positive (*PNP*) and draw from its own internal supply. Do not tie that positive to ours: only the return is shared, on a `0V` terminal."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "DO0",
+          "a": "%IX1.0",
+          "lleva": "`RobotEnCiclo`"
+        },
+        {
+          "c": "sin_dato",
+          "de": "DO1",
+          "a": "%IX1.1",
+          "lleva": "`RobotPideAyuda`"
+        },
+        {
+          "c": "sin_dato",
+          "de": "DO2",
+          "a": "%IX1.2",
+          "lleva": "`RobotCharola`"
+        },
+        {
+          "c": "sin_dato",
+          "de": "DO3",
+          "a": "%IX1.3",
+          "lleva": "`PiezaEnGarra`"
+        },
+        {
+          "c": "sin_dato",
+          "de": [
+            "borne de regreso del robot",
+            "robot return terminal"
+          ],
+          "a": "-X1:0",
+          "lleva": [
+            "Regreso común",
+            "Common return"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W24",
+      "escena": "c_senales",
+      "clase": "senal",
+      "de": {
+        "e": "plc",
+        "b": [
+          "tres salidas",
+          "three outputs"
+        ]
+      },
+      "a": {
+        "e": "control",
+        "b": [
+          "entradas digitales `DI0` a `DI2`",
+          "digital inputs `DI0` to `DI2`"
+        ]
+      },
+      "lleva": [
+        "Lo que el PLC le contesta al robot",
+        "What the PLC answers the robot"
+      ],
+      "cable": [
+        "Tres hilos más del mismo cable gris",
+        "Three more wires in the same gray cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "El hilo va en el borne `DI`, no en el `24V` de al lado. El robot lo lee encendido si le llegan {robot_ent_v}. Usa el regreso común del cable anterior.",
+        "The wire goes on the `DI` terminal, not on the `24V` next to it. The robot reads on at {robot_ent_v}. It uses the common return in the previous cable."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "%QX0.0",
+          "a": "DI0",
+          "lleva": "`Permiso`"
+        },
+        {
+          "c": "sin_dato",
+          "de": "%QX0.1",
+          "a": "DI1",
+          "lleva": "`AyudaAtendida`"
+        },
+        {
+          "c": "sin_dato",
+          "de": "%QX0.2",
+          "a": "DI2",
+          "lleva": "`CharolaNueva`"
+        }
+      ]
+    },
+    {
+      "n": "W25",
+      "escena": "c_torreta",
+      "clase": "senal",
+      "de": {
+        "e": "plc",
+        "b": [
+          "salidas `LuzVerde`, `LuzAmbar` y `LuzRoja`",
+          "outputs `LuzVerde`, `LuzAmbar` and `LuzRoja`"
+        ]
+      },
+      "a": {
+        "e": "torreta",
+        "b": [
+          "cable que ya trae la torreta",
+          "cable supplied with the light"
+        ]
+      },
+      "lleva": [
+        "Las tres luces",
+        "The three lights"
+      ],
+      "cable": [
+        "Cable de varios hilos, para máquina",
+        "Multiconductor machine cable"
+      ],
+      "calibre": "awg22",
+      "nota": [
+        "Estos colores valen para salidas que entregan positivo, como las del PLC de referencia. Con salidas que jalan a regreso (*NPN*), gris y amarillo van al revés. El fabricante pide un fusible de {torre_fusible} en el amarillo: es `-F9`.",
+        "These colors apply to outputs that supply positive, like the reference PLC. With outputs that pull to return (*NPN*), gray and yellow swap. The maker asks for a {torre_fusible} fuse on yellow: that is `-F9`."
+      ],
+      "hilos": [
+        {
+          "c": "verde",
+          "de": "%QX0.4",
+          "a": [
+            "verde",
+            "green"
+          ],
+          "lleva": [
+            "Verde",
+            "Green"
+          ]
+        },
+        {
+          "c": "naranja",
+          "de": "%QX0.5",
+          "a": [
+            "naranja",
+            "orange"
+          ],
+          "lleva": [
+            "Ámbar",
+            "Amber"
+          ]
+        },
+        {
+          "c": "rojo",
+          "de": "%QX0.6",
+          "a": [
+            "rojo",
+            "red"
+          ],
+          "lleva": [
+            "Roja",
+            "Red"
+          ]
+        },
+        {
+          "c": "gris",
+          "de": "-F2",
+          "a": [
+            "gris",
+            "gray"
+          ],
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "amarillo",
+          "de": [
+            "-F9 y -X1:0",
+            "-F9 and -X1:0"
+          ],
+          "a": [
+            "amarillo",
+            "yellow"
+          ],
+          "lleva": [
+            "Regreso, con su fusible",
+            "Return, with its fuse"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W26",
+      "escena": "c_camara",
+      "clase": "dato",
+      "de": {
+        "e": "camara",
+        "b": [
+          "conector M12 de datos, 8 pines, código X",
+          "8-pin X-coded M12 data connector"
+        ]
+      },
+      "a": {
+        "e": "computo",
+        "b": [
+          "puerto de red rápido, {red_cam}",
+          "fast network port, {red_cam}"
+        ]
+      },
+      "lleva": [
+        "La nube de puntos, directo a la compu",
+        "The point cloud, straight to the PC"
+      ],
+      "cable": [
+        "Red CAT6A con doble malla",
+        "CAT6A network cable, double-shielded"
+      ],
+      "malla": [
+        "de los dos lados, por el conector.",
+        "at both ends, through the connector."
+      ],
+      "conector": [
+        "Se compra armado: M12 de un lado y RJ45 del otro. No pasa por el conmutador.",
+        "Bought ready-made: M12 on one end, RJ45 on the other. It does not go through the switch."
+      ]
+    },
+    {
+      "n": "W27",
+      "escena": "c_red",
+      "clase": "dato",
+      "ida_y_vuelta": true,
+      "de": {
+        "e": "control",
+        "b": [
+          "puerto de red, abajo del controlador",
+          "network port, under the controller"
+        ]
+      },
+      "a": {
+        "e": "red",
+        "b": [
+          "puerto 1",
+          "port 1"
+        ]
+      },
+      "lleva": [
+        "El robot pregunta por una pieza y la visión contesta dónde está",
+        "The robot asks for a part and the vision system answers where it is"
+      ],
+      "cable": [
+        "Red industrial, con malla",
+        "Industrial Ethernet, shielded"
+      ],
+      "malla": [
+        "de los dos lados, por el conector.",
+        "at both ends, through the connector."
+      ],
+      "conector": [
+        "Se compra armado. Entra por la base del controlador, con su glándula.",
+        "Bought ready-made. It enters through the base of the controller, with a cable gland."
+      ]
+    },
+    {
+      "n": "W28",
+      "sin_escena": [
+        "La escena lo trae ya puesto, en verde, dentro del gabinete.",
+        "The scene already has it in place, in green, inside the cabinet."
+      ],
+      "clase": "dato",
+      "ida_y_vuelta": true,
+      "de": {
+        "e": "computo",
+        "b": [
+          "otro puerto de red, no el de la cámara",
+          "another network port, not the camera’s"
+        ]
+      },
+      "a": {
+        "e": "red",
+        "b": [
+          "puerto 2",
+          "port 2"
+        ]
+      },
+      "lleva": [
+        "La plática con el robot, y lo que la pantalla lee del PLC",
+        "The conversation with the robot, and what the screen reads from the PLC"
+      ],
+      "cable": [
+        "Red industrial, con malla",
+        "Industrial Ethernet, shielded"
+      ],
+      "malla": [
+        "de los dos lados, por el conector.",
+        "at both ends, through the connector."
+      ],
+      "conector": [
+        "Se compra armado.",
+        "Bought ready-made."
+      ]
+    },
+    {
+      "n": "W29",
+      "sin_escena": [
+        "La escena lo trae ya puesto, en verde, dentro del gabinete.",
+        "The scene already has it in place, in green, inside the cabinet."
+      ],
+      "clase": "dato",
+      "ida_y_vuelta": true,
+      "de": {
+        "e": "plc",
+        "b": [
+          "puerto de red",
+          "network port"
+        ]
+      },
+      "a": {
+        "e": "red",
+        "b": [
+          "puerto 3",
+          "port 3"
+        ]
+      },
+      "lleva": [
+        "Los contadores, hacia la pantalla",
+        "The counters, toward the screen"
+      ],
+      "cable": [
+        "Red industrial, con malla",
+        "Industrial Ethernet, shielded"
+      ],
+      "malla": [
+        "de los dos lados, por el conector.",
+        "at both ends, through the connector."
+      ],
+      "conector": [
+        "Se compra armado.",
+        "Bought ready-made."
+      ]
+    },
+    {
+      "n": "W30",
+      "sin_escena": [
+        "La escena no lo dibuja. Sube al poste del operador junto con la corriente de la pantalla.",
+        "The scene does not draw it. It goes up the operator post with the screen’s power cable."
+      ],
+      "clase": "dato",
+      "ida_y_vuelta": true,
+      "de": {
+        "e": "computo",
+        "b": [
+          "salida de video y un puerto USB",
+          "video output and a USB port"
+        ]
+      },
+      "a": {
+        "e": "pantalla",
+        "b": [
+          "entrada de video y USB del toque",
+          "video input and touch USB"
+        ]
+      },
+      "lleva": [
+        "La imagen, y de regreso dónde tocó la persona",
+        "The image, and back again where the person touched"
+      ],
+      "cable": [
+        "Dos cables: DisplayPort y USB",
+        "Two cables: DisplayPort and USB"
+      ],
+      "conector": [
+        "Se compran armados.",
+        "Bought ready-made."
+      ]
+    },
+    {
+      "n": "W31",
+      "escena": "c_garra",
+      "clase": "dato",
+      "ida_y_vuelta": true,
+      "de": {
+        "e": "brazo",
+        "b": [
+          "conector de herramienta, en la muñeca",
+          "tool connector, at the wrist"
+        ]
+      },
+      "a": {
+        "e": "garra",
+        "b": [
+          "conector de su cople",
+          "connector on its coupling"
+        ]
+      },
+      "lleva": [
+        "Corriente y órdenes de la garra",
+        "Gripper power and commands"
+      ],
+      "cable": [
+        "El cable corto que trae la garra, de 8 polos",
+        "The short 8-pole cable supplied with the gripper"
+      ],
+      "conector": [
+        "Viene armado con la garra.",
+        "It ships with the gripper."
+      ],
+      "nota": [
+        "La garra **no** se alimenta del gabinete: todo le llega por dentro del brazo. El conector da {muneca_a} sostenido y ella pide {garra_a} en su pico. Enchúfala con el robot apagado.",
+        "The gripper is **not** powered from the cabinet: everything reaches it through the inside of the arm. The connector gives {muneca_a} steady and the gripper peaks at {garra_a}. Plug it in with the robot off."
+      ],
+      "hilos": [
+        {
+          "c": "sin_dato",
+          "de": "POWER",
+          "a": [
+            "positivo",
+            "positive"
+          ],
+          "lleva": [
+            "Positivo",
+            "Positive"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "GND",
+          "a": "GND",
+          "lleva": [
+            "Regreso",
+            "Return"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "RS485+",
+          "a": "RS485 +",
+          "lleva": [
+            "Órdenes",
+            "Commands"
+          ]
+        },
+        {
+          "c": "sin_dato",
+          "de": "RS485−",
+          "a": "RS485 −",
+          "lleva": [
+            "Órdenes",
+            "Commands"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W32",
+      "sin_escena": [
+        "La escena no lo dibuja. Va junto a los amarillos, del gabinete al controlador.",
+        "The scene does not draw it. It runs next to the yellow wires, from the cabinet to the controller."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "control",
+        "b": [
+          "tornillo con el símbolo de tierra, adentro",
+          "screw with the ground symbol, inside"
+        ]
+      },
+      "lleva": [
+        "Une la tierra del robot con la del gabinete",
+        "Ties the robot’s ground to the cabinet’s"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg12",
+      "nota": [
+        "Va además del hilo de tierra que ya trae su cable de corriente. El fabricante pide que aguante la corriente más alta de la celda.",
+        "It is in addition to the ground wire in its power cord. The maker asks that it carry the highest current in the cell."
+      ],
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W33",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "g1",
+        "b": [
+          "tornillo de tierra",
+          "ground screw"
+        ]
+      },
+      "lleva": [
+        "El cuerpo de la fuente",
+        "The supply case"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W34",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "placa",
+        "b": [
+          "tornillo sin pintura",
+          "screw on bare metal"
+        ]
+      },
+      "lleva": [
+        "La placa donde va el riel",
+        "The plate that holds the rail"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W35",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "tapa",
+        "b": [
+          "trenza en la bisagra",
+          "braid at the hinge"
+        ]
+      },
+      "lleva": [
+        "La puerta del gabinete",
+        "The cabinet door"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W36",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "pedestal",
+        "b": [
+          "tornillo en la base",
+          "screw at the base"
+        ]
+      },
+      "lleva": [
+        "El acero que sostiene al brazo",
+        "The steel that holds the arm"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W37",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "mesa",
+        "b": [
+          "tornillo en una pata",
+          "screw on one leg"
+        ]
+      },
+      "lleva": [
+        "El metal que toca la persona al cambiar la caja",
+        "The metal the person touches when changing the bin"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W38",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "arco",
+        "b": [
+          "tornillo en la base",
+          "screw at the base"
+        ]
+      },
+      "lleva": [
+        "El arco que sostiene la cámara",
+        "The frame that holds the camera"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W39",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "reja",
+        "b": [
+          "tornillo en un poste",
+          "screw on one post"
+        ]
+      },
+      "lleva": [
+        "La reja, con trenza entre un panel y el otro",
+        "The fence, with a braid between panels"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W40",
+      "sin_escena": [
+        "La escena no lo dibuja: es un hilo directo a la barra.",
+        "The scene does not draw it: it is a wire straight to the bar."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "poste",
+        "b": [
+          "tornillo en el poste",
+          "screw on the post"
+        ]
+      },
+      "lleva": [
+        "El poste de la pantalla y del paro",
+        "The post for the screen and e-stop"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": [
+            "tierra",
+            "ground"
+          ],
+          "lleva": [
+            "Tierra",
+            "Ground"
+          ]
+        }
+      ]
+    },
+    {
+      "n": "W41",
+      "sin_escena": [
+        "Va dentro del gabinete.",
+        "It runs inside the cabinet."
+      ],
+      "clase": "tierra",
+      "de": {
+        "e": "pe",
+        "b": [
+          "un tornillo por hilo",
+          "one screw per wire"
+        ]
+      },
+      "a": {
+        "e": "x1",
+        "b": [
+          "barra de regreso",
+          "return bar"
+        ]
+      },
+      "lleva": [
+        "Une el regreso de la fuente con la tierra",
+        "Ties the supply return to ground"
+      ],
+      "cable": [
+        "Hilo suelto de cobre, en canaleta",
+        "Single copper wire, in duct"
+      ],
+      "calibre": "awg14",
+      "nota": [
+        "Se une en {cero_a_tierra}, con un borne que se pueda abrir para medir.",
+        "Tie it at {cero_a_tierra}, with a terminal that can be opened for measuring."
+      ],
+      "hilos": [
+        {
+          "c": "verde_amarillo",
+          "de": "-PE",
+          "a": "-X1:0",
+          "lleva": [
+            "Referencia",
+            "Reference"
+          ]
+        }
+      ]
+    }
+  ],
+  "ramales": [
+    {
+      "id": "Q1",
+      "de": "nave",
+      "tipo": "termico",
+      "prot": "ter_10",
+      "cargas": [
+        {
+          "equipo": "g1",
+          "cable": "W03",
+          "i": "g480_e"
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "de": "nave",
+      "tipo": "termico",
+      "prot": "ter_15",
+      "cargas": [
+        {
+          "equipo": "control",
+          "cable": "W04",
+          "i": "i_robot"
+        }
+      ]
+    },
+    {
+      "id": "F1",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_2",
+      "cargas": [
+        {
+          "equipo": "plc",
+          "cable": "W06",
+          "i": "i_plc"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_1",
+      "cargas": [
+        {
+          "equipo": "torreta",
+          "cable": "W25",
+          "i": "i_torre",
+          "por_n": 3
+        },
+        {
+          "equipo": "control",
+          "cable": "W24",
+          "i": "i_robot_ent",
+          "por_n": 3
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_1",
+      "cargas": [
+        {
+          "equipo": "s_caja",
+          "cable": "W19",
+          "i": "i_sensor"
+        },
+        {
+          "equipo": "s_charola",
+          "cable": "W20",
+          "i": "i_sensor"
+        },
+        {
+          "equipo": "boton",
+          "cable": "W21",
+          "i": "i_entrada"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_2",
+      "cargas": [
+        {
+          "equipo": "rele",
+          "cable": "W08",
+          "i": "i_rele_conf"
+        },
+        {
+          "equipo": "paro",
+          "cable": "W15",
+          "i": "i_rele_ent",
+          "por_n": 2
+        },
+        {
+          "equipo": "boton",
+          "cable": "W16",
+          "i": "i_rele_ent"
+        },
+        {
+          "equipo": "plc",
+          "cable": "W22",
+          "i": "i_entrada"
+        },
+        {
+          "equipo": "control",
+          "cable": "W18",
+          "i": "i_robot_ent",
+          "por": "rele",
+          "por_n": 2
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_1",
+      "cargas": [
+        {
+          "equipo": "emisor",
+          "cable": "W09",
+          "i": "i_emisor"
+        },
+        {
+          "equipo": "receptor",
+          "cable": "W17",
+          "i": "i_receptor"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_6_3",
+      "cargas": [
+        {
+          "equipo": "camara",
+          "cable": "W10",
+          "i": "amp_cam"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_2",
+      "cargas": [
+        {
+          "equipo": "pantalla",
+          "cable": "W12",
+          "i": "i_monitor"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "de": "g1",
+      "tipo": "fusible",
+      "prot": "fus_1",
+      "cargas": [
+        {
+          "equipo": "red",
+          "cable": "W13",
+          "i": "i_switch"
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "de": "g1",
+      "tipo": "termico",
+      "prot": "ter_15",
+      "cargas": [
+        {
+          "equipo": "computo",
+          "cable": "W11",
+          "i": "i_compu"
+        }
+      ]
+    }
+  ],
+  "cuentas": [
+    {
+      "fuente": "g1",
+      "barra": "{volt_24}",
+      "capacidad": "g480_a",
+      "total": "total_24",
+      "margen": "margen_24",
+      "nota": [
+        "La cámara cuenta con {amp_cam} porque eso pide un instante, cuando dispara el proyector. Capturando sin parar promedia {pot_cam}, mucho menos. La fuente da toda su corriente hasta {g_calor}, y aquí comparte gabinete con una compu que calienta: ponle ventilación y mide la temperatura.",
+        "The camera is counted at {amp_cam} because that is what it draws for an instant, when the projector fires. Capturing nonstop it averages {pot_cam}, far less. The supply gives its full current up to {g_calor}, and here it shares a cabinet with a PC that runs hot: ventilate it and measure the temperature."
+      ]
+    }
+  ],
+  "seguridad": {
+    "rele": "rele"
+  },
+  "controladores": [
+    {
+      "equipo": "plc",
+      "archivo": "celda.st"
+    }
+  ],
+  "senales": [
+    {
+      "var": "SeguridadOk",
+      "dir": "E",
+      "borne": "%IX0.0",
+      "equipo": "rele",
+      "cable": "W22",
+      "estado": [
+        "1, todo cerrado y restablecido",
+        "1, everything clear and reset"
+      ]
+    },
+    {
+      "var": "CajaPuesta",
+      "dir": "E",
+      "borne": "%IX0.1",
+      "equipo": "s_caja",
+      "cable": "W19",
+      "estado": [
+        "1, la caja está en su lugar",
+        "1, the bin is in place"
+      ]
+    },
+    {
+      "var": "CharolaPuesta",
+      "dir": "E",
+      "borne": "%IX0.2",
+      "equipo": "s_charola",
+      "cable": "W20",
+      "estado": [
+        "1, la charola está en su lugar",
+        "1, the tray is in place"
+      ]
+    },
+    {
+      "var": "BotonListo",
+      "dir": "E",
+      "borne": "%IX0.3",
+      "equipo": "boton",
+      "cable": "W21",
+      "estado": [
+        "1, mientras se oprime",
+        "1, while pressed"
+      ]
+    },
+    {
+      "var": "RobotEnCiclo",
+      "dir": "E",
+      "borne": "%IX1.0",
+      "equipo": "control",
+      "quien": [
+        "Robot, salida DO0",
+        "Robot, output DO0"
+      ],
+      "cable": "W23",
+      "estado": [
+        "1, el robot está sacando una pieza",
+        "1, the robot is picking a part"
+      ]
+    },
+    {
+      "var": "RobotPideAyuda",
+      "dir": "E",
+      "borne": "%IX1.1",
+      "equipo": "control",
+      "quien": [
+        "Robot, salida DO1",
+        "Robot, output DO1"
+      ],
+      "cable": "W23",
+      "estado": [
+        "1, necesita ayuda o caja nueva",
+        "1, it needs help or a new bin"
+      ]
+    },
+    {
+      "var": "RobotCharola",
+      "dir": "E",
+      "borne": "%IX1.2",
+      "equipo": "control",
+      "quien": [
+        "Robot, salida DO2",
+        "Robot, output DO2"
+      ],
+      "cable": "W23",
+      "estado": [
+        "1, pide una charola vacía",
+        "1, it asks for an empty tray"
+      ]
+    },
+    {
+      "var": "PiezaEnGarra",
+      "dir": "E",
+      "borne": "%IX1.3",
+      "equipo": "control",
+      "quien": [
+        "Robot, salida DO3",
+        "Robot, output DO3"
+      ],
+      "cable": "W23",
+      "estado": [
+        "sube con cada pieza buena",
+        "goes up with each good part"
+      ]
+    },
+    {
+      "var": "Permiso",
+      "dir": "S",
+      "borne": "%QX0.0",
+      "equipo": "control",
+      "quien": [
+        "Robot, entrada DI0",
+        "Robot, input DI0"
+      ],
+      "cable": "W24",
+      "estado": [
+        "1, puede empezar otra pieza",
+        "1, it may start another part"
+      ]
+    },
+    {
+      "var": "AyudaAtendida",
+      "dir": "S",
+      "borne": "%QX0.1",
+      "equipo": "control",
+      "quien": [
+        "Robot, entrada DI1",
+        "Robot, input DI1"
+      ],
+      "cable": "W24",
+      "estado": [
+        "1, la persona ya atendió",
+        "1, the person has taken care of it"
+      ]
+    },
+    {
+      "var": "CharolaNueva",
+      "dir": "S",
+      "borne": "%QX0.2",
+      "equipo": "control",
+      "quien": [
+        "Robot, entrada DI2",
+        "Robot, input DI2"
+      ],
+      "cable": "W24",
+      "estado": [
+        "1, ya hay charola vacía",
+        "1, an empty tray is in place"
+      ]
+    },
+    {
+      "var": "LuzVerde",
+      "dir": "S",
+      "borne": "%QX0.4",
+      "equipo": "torreta",
+      "cable": "W25",
+      "estado": [
+        "1, está trabajando",
+        "1, it is working"
+      ],
+      "quien": [
+        "Torreta, verde",
+        "Stack light, green"
+      ]
+    },
+    {
+      "var": "LuzAmbar",
+      "dir": "S",
+      "borne": "%QX0.5",
+      "equipo": "torreta",
+      "cable": "W25",
+      "estado": [
+        "1, necesita a alguien",
+        "1, it needs someone"
+      ],
+      "quien": [
+        "Torreta, ámbar",
+        "Stack light, amber"
+      ]
+    },
+    {
+      "var": "LuzRoja",
+      "dir": "S",
+      "borne": "%QX0.6",
+      "equipo": "torreta",
+      "cable": "W25",
+      "estado": [
+        "1, la celda está detenida",
+        "1, the cell is stopped"
+      ],
+      "quien": [
+        "Torreta, roja",
+        "Stack light, red"
+      ]
+    }
+  ],
+  "registros": [
+    {
+      "var": "PonerCeros",
+      "de": "computo",
+      "a": "plc",
+      "donde": [
+        "una variable del PLC que tú das de alta",
+        "a PLC variable you set up"
+      ],
+      "que": [
+        "Alguien tocó «poner en cero» en la pantalla, al cambiar de turno",
+        "Someone touched “reset counters” on the screen, at shift change"
+      ]
+    },
+    {
+      "var": "Piezas",
+      "de": "plc",
+      "a": "computo",
+      "donde": [
+        "una variable del PLC que tú das de alta",
+        "a PLC variable you set up"
+      ],
+      "que": [
+        "Cuántas piezas van en el turno, para la pantalla",
+        "How many parts so far this shift, for the screen"
+      ]
+    },
+    {
+      "var": "Ayudas",
+      "de": "plc",
+      "a": "computo",
+      "donde": [
+        "una variable del PLC que tú das de alta",
+        "a PLC variable you set up"
+      ],
+      "que": [
+        "Cuántas veces pidió ayuda, para la pantalla",
+        "How many times it asked for help, for the screen"
+      ]
+    }
+  ],
+  "pruebas": [
+    {
+      "cuando": "sin",
+      "t": [
+        "Compara cada etiqueta con la tabla",
+        "Compare every label with the table"
+      ],
+      "mide": [
+        "Lee el número en las dos puntas de cada cable y búscalo en la tabla. Jala cada hilo: no debe salirse del borne.",
+        "Read the number at both ends of each cable and find it in the table. Tug every wire: it must not come out of its terminal."
+      ],
+      "debe": [
+        "El número, el equipo, el borne y el color coinciden en las dos puntas.",
+        "The number, the device, the terminal and the color match at both ends."
+      ],
+      "cables": [
+        "W01",
+        "W02",
+        "W03",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14",
+        "W15",
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W23",
+        "W24",
+        "W25",
+        "W26",
+        "W27",
+        "W28",
+        "W29",
+        "W30",
+        "W31",
+        "W32",
+        "W33",
+        "W34",
+        "W35",
+        "W36",
+        "W37",
+        "W38",
+        "W39",
+        "W40",
+        "W41"
+      ]
+    },
+    {
+      "cuando": "sin",
+      "t": [
+        "Mide la tierra",
+        "Measure the ground"
+      ],
+      "mide": [
+        "Con el multímetro en ohms, de la barra de tierra a cada parte de metal: robot, mesa, arco, reja y postes. Resta lo que marcan tus puntas al juntarlas.",
+        "With the multimeter on ohms, from the ground bar to each metal part: robot, table, frame, fence and posts. Subtract what your leads read when touched together."
+      ],
+      "debe": [
+        "{pe_max} o menos en cada una.",
+        "{pe_max} or less on each one."
+      ],
+      "cables": [
+        "W01",
+        "W02",
+        "W04",
+        "W32",
+        "W33",
+        "W34",
+        "W35",
+        "W36",
+        "W37",
+        "W38",
+        "W39",
+        "W40",
+        "W41"
+      ]
+    },
+    {
+      "cuando": "sin",
+      "t": [
+        "Busca cortos entre positivo y regreso",
+        "Look for shorts between positive and return"
+      ],
+      "mide": [
+        "Quita todos los fusibles y baja `-Q3`. En la salida de cada uno, mide continuidad contra la barra de regreso. El cable del brazo no se mide: solo se revisa que entró completo.",
+        "Remove every fuse and switch off `-Q3`. At the output of each one, check continuity to the return bar. Do not measure the arm cable: just check that it is fully seated."
+      ],
+      "debe": [
+        "Ningún ramal suena como corto. Un equipo puede sonar un instante, mientras se carga por dentro.",
+        "No branch reads as a short. A device may beep for an instant while it charges inside."
+      ],
+      "cables": [
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14"
+      ]
+    },
+    {
+      "cuando": "sin",
+      "t": [
+        "Revisa los bornes amarillos del robot",
+        "Check the robot’s yellow terminals"
+      ],
+      "mide": [
+        "Con el robot apagado y desenchufado, busca los puentes de fábrica. Mide continuidad de `24V` a `SI0` y de `24V` a `SI1`.",
+        "With the robot off and unplugged, look for the factory jumpers. Check continuity from `24V` to `SI0` and from `24V` to `SI1`."
+      ],
+      "debe": [
+        "No hay puente en `SI0` ni en `SI1`. En `EI0` y `EI1` sí siguen los suyos.",
+        "There is no jumper on `SI0` or `SI1`. Those on `EI0` and `EI1` are still there."
+      ],
+      "cables": [
+        "W18"
+      ]
+    },
+    {
+      "cuando": "sin",
+      "t": [
+        "Prueba los dos canales por separado",
+        "Test the two channels separately"
+      ],
+      "mide": [
+        "En los bornes del relevador, mide continuidad del paro y del botón azul, un canal a la vez, mientras alguien los mueve.",
+        "At the relay terminals, check continuity of the e-stop and the blue button, one channel at a time, while someone operates them."
+      ],
+      "debe": [
+        "Cada contacto abre y cierra solo. Entre el canal 1 y el canal 2 nunca hay continuidad.",
+        "Each contact opens and closes on its own. There is never continuity between channel 1 and channel 2."
+      ],
+      "cables": [
+        "W15",
+        "W16",
+        "W21"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Mide la fuente sola",
+        "Measure the supply alone"
+      ],
+      "mide": [
+        "Con los fusibles fuera, y `-Q2` y `-Q3` abajo, da corriente y mide la salida de la fuente.",
+        "With the fuses out, and `-Q2` and `-Q3` off, turn power on and measure the supply output."
+      ],
+      "debe": [
+        "Entre {v24_min} y {v24_max}. Si no, corta y revisa la entrada.",
+        "Between {v24_min} and {v24_max}. If not, cut power and check the input."
+      ],
+      "cables": [
+        "W01",
+        "W02",
+        "W03",
+        "W05"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Mide el conector de la cámara antes de enchufarlo",
+        "Measure the camera connector before plugging it in"
+      ],
+      "mide": [
+        "Con el cable suelto del lado de la cámara, pon `-F6` y mide del pin 1 al 3 y del 2 al 4. Luego quita `-F6`, enchufa y vuelve a ponerlo.",
+        "With the cable loose at the camera end, insert `-F6` and measure from pin 1 to 3 and from 2 to 4. Then pull `-F6`, plug in and insert it again."
+      ],
+      "debe": [
+        "Los pines 1 y 2 son positivos, el 5 no marca nada, y el voltaje queda entre {v24_min} y {v24_max}.",
+        "Pins 1 and 2 are positive, pin 5 reads nothing, and the voltage is between {v24_min} and {v24_max}."
+      ],
+      "cables": [
+        "W10"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Pon los fusibles uno por uno",
+        "Insert the fuses one at a time"
+      ],
+      "mide": [
+        "Empieza con el del relevador y la cortina. Sigue con el PLC, sus salidas, la torreta (`-F9`) y los sensores de la mesa (`-F3`). Luego, la red, la pantalla y, al final, la compu con `-Q3`. Después de cada uno, vuelve a medir la fuente y toca el portafusible.",
+        "Start with the relay and the curtain. Then the PLC, its outputs, the stack light (`-F9`) and the table sensors (`-F3`). Next, the network, the screen and, last, the PC with `-Q3`. After each one, measure the supply again and touch the fuse holder."
+      ],
+      "debe": [
+        "El voltaje no se cae, el equipo prende y su portafusible no se calienta. Con pinza de corriente directa, cada ramal da lo de la cuenta o menos.",
+        "The voltage does not drop, the device turns on and its fuse holder stays cool. With a DC clamp meter, each branch reads the budgeted value or less."
+      ],
+      "cables": [
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12",
+        "W13"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Alinea la cortina",
+        "Align the curtain"
+      ],
+      "mide": [
+        "Mira sus luces y, en el relevador, sus dos entradas. Mete la mano en varios puntos, de arriba a abajo.",
+        "Watch its lights and, at the relay, its two inputs. Put your hand through at several points, top to bottom."
+      ],
+      "debe": [
+        "Con el paso libre, las dos entradas están encendidas. Con la mano adentro, se apagan las dos a la vez.",
+        "With the path clear, both inputs are on. With a hand inside, both turn off together."
+      ],
+      "cables": [
+        "W09",
+        "W17"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Mira las entradas en el PLC",
+        "Watch the inputs on the PLC"
+      ],
+      "mide": [
+        "Con el programa en línea, quita y pon la caja y la charola, y oprime el botón azul.",
+        "With the program online, take out and replace the bin and the tray, and press the blue button."
+      ],
+      "debe": [
+        "Cada nombre cambia a 1 cuando toca.",
+        "Each name goes to 1 when it should."
+      ],
+      "cables": [
+        "W19",
+        "W20",
+        "W21",
+        "W22"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Prende el robot, con los frenos puestos",
+        "Power the robot, with its brakes on"
+      ],
+      "mide": [
+        "Sube `-Q2` y prende el controlador desde la tableta. No liberes los frenos. Todos afuera de la reja.",
+        "Switch on `-Q2` and start the controller from the pendant. Do not release the brakes. Everyone outside the fence."
+      ],
+      "debe": [
+        "La tableta reconoce al brazo sin fallas y el controlador contesta en la red.",
+        "The pendant recognizes the arm with no faults and the controller answers on the network."
+      ],
+      "cables": [
+        "W04",
+        "W14",
+        "W27"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Prueba las señales entre el robot y el PLC",
+        "Test the signals between the robot and the PLC"
+      ],
+      "mide": [
+        "Sin programa corriendo, prende una salida del robot a la vez desde la pantalla de entradas y salidas de la tableta. Luego fuerza una salida del PLC a la vez.",
+        "With no program running, turn on one robot output at a time from the I/O screen on the pendant. Then force one PLC output at a time."
+      ],
+      "debe": [
+        "Cada una prende solo el nombre de su renglón, y se ve en los dos lados. También prende la luz correcta de la torreta.",
+        "Each one turns on only the name in its row, and it shows on both sides. The right stack light turns on too."
+      ],
+      "cables": [
+        "W23",
+        "W24",
+        "W25"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Prueba que la seguridad detiene",
+        "Prove that safety stops the robot"
+      ],
+      "mide": [
+        "Oprime el paro y mira el estado de seguridad en la tableta. Repite cruzando la cortina, y otra vez con un solo hilo desconectado en `SI0` y luego en `SI1`. Corta la corriente para mover cada hilo.",
+        "Press the e-stop and watch the safety status on the pendant. Repeat by crossing the curtain, and again with a single wire disconnected on `SI0` and then on `SI1`. Cut power to move each wire."
+      ],
+      "debe": [
+        "El robot pasa a detenido cada vez, aunque el PLC siga dando permiso, y nada vuelve solo: hay que restablecer con el botón azul.",
+        "The robot goes to stopped every time, even if the PLC keeps giving permission, and nothing comes back on its own: it takes the blue button."
+      ],
+      "cables": [
+        "W15",
+        "W16",
+        "W17",
+        "W18"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Abre y cierra la garra",
+        "Open and close the gripper"
+      ],
+      "mide": [
+        "Con el brazo quieto, ábrela y ciérrala desde la tableta, sin pieza y con las manos lejos.",
+        "With the arm still, open and close it from the pendant, with no part and hands clear."
+      ],
+      "debe": [
+        "Se mueve completa y no aparece ninguna falla de corriente en la muñeca.",
+        "It travels all the way and no wrist power fault appears."
+      ],
+      "cables": [
+        "W31"
+      ]
+    },
+    {
+      "cuando": "con",
+      "t": [
+        "Al final, dispara la cámara y mide",
+        "Last, fire the camera and measure"
+      ],
+      "mide": [
+        "Toma varias fotos seguidas con la compu trabajando y mide el voltaje en `-X1`. Nadie mira hacia el proyector.",
+        "Take several pictures in a row with the PC busy and measure the voltage at `-X1`. Nobody looks into the projector."
+      ],
+      "debe": [
+        "El voltaje no baja de {v24_min} al disparar, y el PLC y la compu ni se enteran. La imagen llega completa a la pantalla.",
+        "The voltage does not drop below {v24_min} when it fires, and the PLC and the PC do not notice. The full image reaches the screen."
+      ],
+      "cables": [
+        "W10",
+        "W26",
+        "W27",
+        "W28",
+        "W29",
+        "W30"
+      ]
+    }
+  ],
+  "depende": [
+    [
+      "**A qué entrada del robot llega el paro.** En este proyecto el paro y la cortina se juntan en el relevador y salen por un solo par, a `SI0` y `SI1`. Esa entrada (*Safeguard Stop*) detiene al robot, pero le deja la corriente a los motores. El manual del UR10e reserva `EI0` y `EI1` para el paro de emergencia, que además se la quita. Pregunta a quien certifica si el paro necesita su propio par hacia `EI0` y `EI1`. No muevas ahí la cortina: habría que volver a prender el brazo en cada cambio de caja.",
+      "**Which robot input the e-stop reaches.** In this project the e-stop and the curtain meet at the relay and leave on a single pair, to `SI0` and `SI1`. That input (*Safeguard Stop*) stops the robot but leaves the motors powered. The UR10e manual reserves `EI0` and `EI1` for the emergency stop, which also removes that power. Ask whoever certifies the cell whether the e-stop needs its own pair to `EI0` and `EI1`. Do not move the curtain there: the arm would have to be powered up again at every bin change."
+    ],
+    [
+      "**El robot.** `SI0`, `DO0` y `DI0` son nombres del UR10e. En otra marca, busca la entrada de seguridad de dos canales para resguardos, y revisa si sus salidas entregan positivo. Su controlador acepta {robot_v}; uno más grande puede pedir tres fases.",
+      "**The robot.** `SI0`, `DO0` and `DI0` are UR10e names. On another brand, look for the two-channel safety input meant for guards, and check whether its outputs supply positive. This controller accepts {robot_v}; a bigger one may need three-phase power."
+    ],
+    [
+      "**El relevador de seguridad.** Tiene que vigilar dos cosas distintas: contactos secos (el paro) y salidas *OSSD* (la cortina). Usamos de referencia uno configurable, el Pilz PNOZ m B0. Qué entrada toca a cada quien sale del programa que haga quien certifica. Si el tuyo trae contactos secos de salida, toma el positivo de los bornes `24V` junto a `SI0` y `SI1`, no de nuestra fuente.",
+      "**The safety relay.** It has to monitor two different things: dry contacts (the e-stop) and *OSSD* outputs (the curtain). Our reference is a configurable one, the Pilz PNOZ m B0. Which input serves which device comes from the program written by whoever certifies it. If yours has dry output contacts, take positive from the `24V` terminals next to `SI0` and `SI1`, not from our supply."
+    ],
+    [
+      "**El PLC.** `L+`, `1M`, `3L+` y `3M` son nombres del Siemens S7-1214C. Las direcciones `%IX` y `%QX` son las del programa; en ese equipo, `%IX0.0` es la entrada `DI a.0` y `%IX1.0`, la `DI b.0`. En otro, busca la equivalencia antes de cablear.",
+      "**The PLC.** `L+`, `1M`, `3L+` and `3M` are Siemens S7-1214C names. The `%IX` and `%QX` addresses are the ones in the program; on that unit, `%IX0.0` is input `DI a.0` and `%IX1.0` is `DI b.0`. On another one, look up the equivalence before wiring."
+    ],
+    [
+      "**La compu de visión.** Es la que más pide, y su consumo es una estimación nuestra: {compu_cpu} del procesador, {compu_gpu} de la tarjeta gráfica y {compu_otros} de lo demás. La de referencia, una Neousys Nuvo-10108GC con puerto de {red_cam}, acepta {compu_v}. Con una tarjeta más grande, dale su propia fuente.",
+      "**The vision PC.** It draws the most, and its consumption is our own estimate: {compu_cpu} for the processor, {compu_gpu} for the graphics card and {compu_otros} for the rest. The reference, a Neousys Nuvo-10108GC with a {red_cam} port, accepts {compu_v}. With a bigger card, give it its own supply."
+    ],
+    [
+      "**La cámara.** El fabricante vende su propio adaptador de {amp_cam}. Si lo usas, sobra el ramal `-F6` y la fuente queda más holgada. El adaptador se enchufa a un contacto que también corte `-QS1`.",
+      "**The camera.** The maker sells its own {amp_cam} adapter. If you use it, branch `-F6` goes away and the supply has more room. Plug the adapter into an outlet that `-QS1` also cuts."
+    ],
+    [
+      "**La garra.** La Hand-E recibe órdenes por *RS-485*, una pareja de hilos que lleva mensajes, y las manda su complemento para el robot (*URCap*). `recoger.script` solo prende una señal de la muñeca, así que con esta garra hay que cambiar esas tres funciones por las del fabricante. El cable es el mismo.",
+      "**The gripper.** The Hand-E takes commands over *RS-485*, a pair of wires that carries messages, sent by its robot add-on (*URCap*). `recoger.script` only switches a wrist signal, so with this gripper those three functions must be replaced by the maker’s. The cable is the same."
+    ],
+    [
+      "**La pantalla.** El kit no trae el programa que lee los contadores del PLC ni el que manda `PonerCeros`. Eso se arma en el sistema de pantallas que ya use tu planta, y ahí se decide la dirección de cada variable.",
+      "**The screen.** The kit does not include the program that reads the PLC counters or sends `PonerCeros`. You build that in whatever screen system your plant already uses, and the address of each variable is decided there."
+    ]
+  ],
+  "notas_cuenta": [
+    [
+      "En la cuenta de los {volt_24}, el robot solo aparece por sus entradas. Lo demás, garra incluida, come de la fuente que trae adentro. De la nave toma hasta {pot_robot}, unos {i_robot}. Aun así su protección es de {ter_15}, porque es la que pide su manual.",
+      "In the {volt_24} budget, the robot only appears for its inputs. Everything else, gripper included, runs from the supply inside it. From the plant it draws up to {pot_robot}, about {i_robot}. Even so, its protection is {ter_15}, because that is what its manual asks for."
+    ],
+    [
+      "Un solo candado, en `-QS1`, apaga el gabinete **y** el robot. `-QS2` solo apaga el gabinete: no sirve para entrar a la celda.",
+      "A single padlock, on `-QS1`, shuts off the cabinet **and** the robot. `-QS2` only shuts off the cabinet: it is not enough for entering the cell."
+    ]
+  ]
+}
