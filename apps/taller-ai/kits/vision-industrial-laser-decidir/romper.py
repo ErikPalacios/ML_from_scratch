@@ -174,9 +174,10 @@ def romper(fallas, mostrar, cual):
     f, sal = fallas[falla], secrets.token_hex(8)
     respaldar(f["toca"])
     ESTADO.parent.mkdir(exist_ok=True)
-    ESTADO.write_text(json.dumps({"sal": sal, "hash": huella(sal, falla), "inicio": datetime.now(timezone.utc).isoformat(), "mostrada": mostrar}))
+    ESTADO.write_text(json.dumps({"sal": sal, "hash": huella(sal, falla), "inicio": datetime.now(timezone.utc).isoformat(), "mostrada": mostrar, "config": _config()}))
     try:
         f["aplicar"](Taller(f["toca"]))
+        ESTADO.write_text(json.dumps(json.loads(ESTADO.read_text()) | {"version": _version()}))
     except BaseException:
         devolver(f["toca"])
         ESTADO.unlink()
@@ -185,6 +186,30 @@ def romper(fallas, mostrar, cual):
         print(f"[solo para Claude] falla: {falla} · tipo: {f['tipo']} · {f['titulo']}\n  {f['explica']}\n")
     print(f"⚠ Historia: {f['historia']}")
     print(f"\nEmpezó: {datetime.now():%H:%M}. Tu turno: uv run verificar.py, y a diagnosticar.")
+    print("Cuando sepas qué es, arréglalo: un número, en pipeline/config.toml; algo de la celda, con uv run correr.py manos; lo demás, con los comandos que ya conoces.")
+
+
+def _sigue_viva():
+    """¿Lo que se descompuso en la celda sigue descompuesto? Compara mundo/estado.json con su respaldo de antes de la falla."""
+    hoy, antes = (json.loads(p.read_text()) if p.exists() else {} for p in (RAIZ / "mundo" / "estado.json", RESPALDO / "mundo" / "estado.json"))
+    return any(v != antes.get(k) for k, v in hoy.items())
+
+
+def _config():
+    p = RAIZ / "pipeline" / "config.toml"
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+
+def _version():
+    """La versión que metió la falla, tal como quedó instalada; None si no metió ninguna."""
+    d = RAIZ / VERSION_NUEVA
+    if not d.exists():
+        return None
+    todo = hashlib.sha256()
+    for p in sorted(d.rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts:
+            todo.update(p.read_bytes())
+    return todo.hexdigest()
 
 
 def cerrar(fallas, e, falla, como):
@@ -223,6 +248,14 @@ def main():
         malos = verificar(silencio=False)
         if malos:
             raise SystemExit(f"\n✗ todavía no: {len(malos)} sin pasar")
+        parche = FALLAS[falla].get("parche")                    # la falla que se puede tapar desde la configuración trae este mensaje
+        if parche and _sigue_viva():
+            raise SystemExit(f"\n✗ todavía no: las pruebas pasan, pero la causa sigue ahí. {parche}")
+        corre_nueva = (RAIZ / "instalacion" / "actual").resolve() == (RAIZ / VERSION_NUEVA).resolve()
+        if e.get("version") and corre_nueva and _version() != e["version"]:
+            raise SystemExit("\n✗ todavía no: quedó, pero lo corregiste dentro de instalacion/. Mañana alguien instala otra vez y vuelve. Regresa a la versión buena con uv run correr.py instala --usa v2")
+        if "pipeline/config.toml" not in FALLAS[falla]["toca"] and e.get("config") not in (None, _config()):
+            raise SystemExit("\n✗ todavía no: la celda ya está bien, pero pipeline/config.toml quedó distinto de como estaba antes de la falla. Si lo cambiaste para probar, regrésalo.")
         print()
         return cerrar(FALLAS, e, falla, "✓ arreglado")
     cerrar(FALLAS, e, falla, "Revelada" if a.revelar else "Restaurada")

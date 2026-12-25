@@ -177,6 +177,17 @@ function hero({ volver, volverTxt, pill, h1, lead, tiles, botones, etapaIdx, num
 </section>`;
 }
 
+// En una rama con escena, el repaso termina con el paso que sigue: la siguiente estación o, en la última, ver el sistema completo.
+const siguienteDe = (e) => {
+  const r = e.linea.rama; if (!r?.escena) return '';
+  const s = e.linea.estaciones.find((x) => x.num === e.num + 1);
+  return `<div class="d-btns">${s ? `<a class="d-btn" href="/${e.linea.id}/${s.id}/">Sigue la estación ${s.num}: ${esc(s.titulo)} →</a>` : `<a class="d-btn" href="${esc(r.escena.url)}" target="_blank" rel="noopener">Era la última. Mira el sistema completo en 3D ↗</a>`}<a class="d-btn d-btn2" href="/${e.linea.id}/">Todas las estaciones</a></div>
+  `;
+};
+
+// `escena` en ramas.json: qué es simulado, a la vista desde el hero, y el regreso a su escena 3D en Arma tu servidor.
+const avisoEscena = (r) => (r?.escena ? `<p class="d-nota d-escena">${esc(r.escena.aviso)} <a href="${esc(r.escena.url)}" target="_blank" rel="noopener">${esc(r.escena.texto)} ↗</a></p>` : '');
+
 const pie = `<footer class="d-wrap d-foot">
   <p>© ${new Date().getFullYear()} Erik Palacios · Contenido bajo <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es">CC BY-NC-ND 4.0</a> · <a href="${PORTADA}">TrueML</a> · <a href="https://github.com/ErikPalacios/ML_from_scratch/issues/new">Reportar un error</a></p>
   <p>La app es la guía: no corre nada. El trabajo pasa en tu Mac, con el kit y una sesión de Claude Code. Después de la primera visita abre sin conexión.</p>
@@ -240,8 +251,8 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       ${chips(x.conceptos, idx)}
       <details class="d-ver"><summary>Ver la cuenta</summary><div class="d-ver-body">
         <div class="d-escalas">
-          <div class="d-esc"><span class="d-lbl">${esc(e.linea.escala)}</span><span>${x.ref.cuenta}</span><strong>${x.ref.valor}</strong></div>
-          <div class="d-esc d-esc-dojo"><span class="d-lbl">${esc(e.linea.escalaDojo || 'En el dojo')}</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
+          <div class="d-esc"><span class="d-lbl">${esc(e.linea.rama?.cuentas?.[0] || e.linea.escala)}</span><span>${x.ref.cuenta}</span><strong>${x.ref.valor}</strong></div>
+          <div class="d-esc d-esc-dojo"><span class="d-lbl">${esc(e.linea.rama?.cuentas?.[1] || e.linea.escalaDojo || 'En el dojo')}</span><span>${x.taller.cuenta}</span><strong>${x.taller.valor}</strong></div>
         </div>
         <p class="d-decide"><b>Qué decides con esto. </b>${x.decide}</p>
         ${x.comprueba ? comando(x.comprueba, 'terminal · compruébalo en el kit') : ''}
@@ -383,6 +394,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
     ${codigo([['--mostrar', 'con ayuda: Claude sabe cuál es'], ['', 'solo: escondida, ni Claude la sabe'], ['--verificar', '¿ya quedó?'], ['--revelar', 'me rindo'], ['--restaurar', 'deshacer']]
       .map(([a, c]) => `${`${py} romper.py ${a}`.padEnd(py.length + 23)}# ${c}`).join('\n'), 'romper.py', 'bash')}
   </div>
+  ${e.linea.rama?.arreglar ? `<p class="d-p">${e.linea.rama.arreglar}</p>` : ''}
   <details class="d-catalogo"><summary><span><span class="d-cat-t">Catálogo de fallas <em>(spoilers)</em></span><span class="d-txt">El catálogo de abajo trae las respuestas. Ábrelo después de romper, para repasar.</span></span><span class="d-cat-b">Abrir el catálogo</span></summary>
     <div class="d-fallas">
       ${fallas}
@@ -404,7 +416,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
       ${e.repaso.entrevista.map((x) => `<details class="d-qa"><summary>${esc(x.q)}</summary><p>${x.a}</p></details>`).join('\n      ')}
     </div>
   </div>
-  <p class="d-nota">Versión del contenido: ${esc(e.versionTxt)}.</p>
+  ${siguienteDe(e)}<p class="d-nota">Versión del contenido: ${esc(e.versionTxt)}.</p>
 </section>`,
     sigue: `<section class="d-sec" id="sigue">
   <div class="d-btns"><a class="d-btn" href="${e.url}#repaso">El repaso de la estación</a><a class="d-btn d-btn2" href="${e.url}#ruta">Volver a la estación</a></div>
@@ -419,7 +431,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   const L = e.linea.corto, inicio = `/${e.linea.id}/`;
   // En una rama, el hero dice dónde corre la estación y, si la rama tiene ruta sin GPU, cómo entra en ella.
   const sLinea = e.linea.tipo === 'rama' ? e.linea.estaciones.find((s) => s.num === e.num) : null, sg = e.linea.rama?.sin_gpu;
-  const corre = sLinea ? `<div class="d-hero-corre"><span class="d-rama-donde d-donde-${sLinea.donde}">Corre en: ${DONDE[sLinea.donde]}</span>${sg ? `<a class="d-hero-singpu" href="${inicio}#caso">${sg.estaciones.includes(e.num) ? `Sin rentar GPU · ruta ${sg.estaciones.join(' → ')}` : sLinea.donde === 'mac' ? `Sin GPU, opcional: se suma a la ruta ${sg.estaciones.join(' → ')}` : `Fuera de la ruta sin GPU (${sg.estaciones.join(' → ')})`}</a>` : ''}</div>` : '';
+  const corre = sLinea ? `<div class="d-hero-corre"><span class="d-rama-donde d-donde-${sLinea.donde}">Corre en: ${DONDE[sLinea.donde]}</span>${sg ? `<a class="d-hero-singpu" href="${inicio}#caso">${sg.estaciones.includes(e.num) ? `Sin rentar GPU · ruta ${sg.estaciones.join(' → ')}` : sLinea.donde === 'mac' ? `Sin GPU, opcional: se suma a la ruta ${sg.estaciones.join(' → ')}` : `Fuera de la ruta sin GPU (${sg.estaciones.join(' → ')})`}</a>` : ''}</div>${avisoEscena(e.linea.rama)}` : '';
   return `${modo === 'proyecto' ? `${barra({ ruta: `/ ${L} · ${e.num} · proyecto con kit`, indice })}
 ${hero({ volver: e.url + '#ruta', volverTxt: e.titulo, pill: `${L} · Estación ${e.num} · Proyecto con kit`, h1: 'El proyecto con kit', lead: e.mundo.resumen, etapaIdx: e.etapaIdx, num: e.num, tituloEstacion: e.titulo,
     botones: empezar, corre })}
@@ -916,6 +928,7 @@ ${bloqueT(LB, `rama-${r.id}`)}
 <section class="d-sec" id="caso">
   ${titulo(`Qué es ${x.codigo || 'el caso'}`, 'el caso de referencia')}
   <p class="d-p"><strong>${esc(r.caso.nombre)}.</strong> ${esc(r.caso.resumen)}</p>
+  ${avisoEscena(r)}
   ${r.cifras ? cifras(r.cifras) : ''}
   ${r.teoria ? `<a class="d-card d-viene" href="${esc(r.teoria.url)}" target="_blank" rel="noopener"><span class="d-lbl">La teoría</span><h3>${esc(r.teoria.nombre)}</h3><p class="d-txt">${esc(r.teoria.texto)}</p><span class="d-ir">Abrir ${esc(r.teoria.nombre)} ↗</span></a>` : ''}
   ${r.cambia ? `<div class="d-card d-cambia"><h3>Lo que cambia contra clasificación de imágenes</h3><ul>${r.cambia.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
@@ -923,7 +936,7 @@ ${bloqueT(LB, `rama-${r.id}`)}
   ${r.sin_gpu ? `<div class="d-rama-sin"><span class="d-lbl">Sin rentar GPU</span><div class="d-rama-ruta">${r.sin_gpu.estaciones.map((n) => `<b>${n}</b>`).join('<i aria-hidden="true">→</i>')}</div><p class="d-txt">${esc(r.sin_gpu.texto)}</p></div>` : ''}
   ${r.proyectos ? `<div class="d-sub-t"><h3>${esc(r.proyectos.titulo)}</h3><p class="d-txt">${esc(r.proyectos.texto)}</p></div>
   <div class="d-grid2">${r.proyectos.lista.map((y) => `<a class="d-card d-viene" href="${esc(y.url)}" target="_blank" rel="noopener"><span class="d-lbl">${esc(y.estado)}</span><h3>${esc(y.nombre)}</h3><p class="d-txt">${esc(y.texto)}</p><span class="d-ir">Verlo en 3D ↗</span></a>`).join('')}</div>` : ''}
-  <p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>
+  ${r.cuentas ? '' : `<p class="d-nota">En cada estación, las cuentas de servilleta van en dos escalas: «${esc(r.escala)}» y «${esc(r.escala_dojo || 'En el dojo')}».</p>`}
 </section>
 </div>
 

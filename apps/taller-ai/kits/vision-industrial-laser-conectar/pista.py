@@ -29,6 +29,8 @@ def main(args):
             print(f"  paso {f['paso']}  {f['id']:<20}{'●' * vistas.get(f['id'], 0)}{'○' * (3 - vistas.get(f['id'], 0))}  {f['hace']}")
         print(f"\nLlevas {sum(vistas.values())} pistas. Pedir pistas no es trampa: así se aprende. Se cuentan para que veas tu avance.")
         return 0
+    otros = {f.get("donde", f["id"]).split(".")[-1]: f["id"] for f in FUNCIONES}       # buscar_poros también vale por poros
+    args[0] = args[0] if args[0] in por_id else otros.get(args[0], args[0])
     if args[0] not in por_id:
         print(f"No conozco «{args[0]}». Hay: {', '.join(por_id)}")
         return 1

@@ -101,7 +101,7 @@ def responder(e, cual, palabra):
     romper.ESTADO.write_text(json.dumps(e))
     if not e["resuelta"]:
         raise SystemExit(f"No es «{palabra}». Van {e['intentos']}. Antes de otra: ¿qué verías en las métricas o en la bitácora si fuera ésa, y no está?")
-    print(f"Sí es: {CAUSAS[palabra]}. {'A la primera.' if e['intentos'] == 1 else f'Al intento {e['intentos']}.'}\nAhora arréglala. Si tocaste la cámara, la ventana o el láser, repite la revisión. Y luego: uv run correr.py examen --entregar")
+    print(f"Sí es: {CAUSAS[palabra]}. {'A la primera.' if e['intentos'] == 1 else f'Al intento {e['intentos']}.'}\nAhora arréglala. Si tocaste la ventana o el láser, repite la revisión. Si tocaste la cámara, primero calibra, uv run correr.py calibra, y luego haz la revisión. Y luego: uv run correr.py examen --entregar")
 
 
 def cierra():

@@ -150,6 +150,8 @@ def _():
 
 `t` sabe hacer siete cosas: `mundo(**cambios)`, `config("optica.exposicion", 600)`, `copia(destino, origen)`, `enlaza(enlace, destino)`, `cambia(archivo, viejo, nuevo)`, `dato("….json", "hora", lambda h: h - 27 * 3600)` y `version(archivo, viejo, nuevo)`, que instala una versión nueva con ese cambio y la pone a correr. La `historia` cuenta lo que se ve o lo que dice la gente. **No dice la causa**, ni nombra la pieza que falló. `tipo` es `mundo`, `config`, `infra` o `entorno`. `check` es siempre una **revisión**, no una función.
 
+**El parche no cuenta como arreglo.** Si algo se puede poner en verde sin quitar la causa (cambiar un número de `config.toml` por un tornillo flojo), la falla lleva además `parche="por qué eso no basta"`: `romper.py --verificar` no la cierra mientras `mundo/estado.json` siga cambiado, y contesta con ese texto. Y si `config.toml` ya no está como antes de romper, y la falla no lo tocaba, tampoco cierra: pide regresarlo. En el mundo del láser, `angulo_fijo` deja la cámara en un ángulo sin importar lo que diga la configuración (`angulo_extra` se suma a la configuración). Y si la falla instaló una versión nueva, tampoco se cierra corrigiendo a mano dentro de `instalacion/`: hay que regresar a la buena.
+
 ## 5. Las seis estaciones
 
 Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor, reto, cuentas a mano y de dónde sale cada número. El paso 0 siempre es el arranque: bajar el kit, `uv run verificar.py mundo` y ver algo funcionando **con el kit vacío**. `prueba_kit.py` lo comprueba con los comandos de `comandos.json`.
@@ -570,13 +572,13 @@ Revisiones del programa completo:
 
 <!-- fin -->
 
-**Fallas** (placa plana; sana: brillo 102, 1.2 % de columnas llenas, 0 % de huecos, 1,227 perfiles por segundo)
+**Fallas** (placa plana; sana: brillo 102, 1.3 % de columnas llenas, 0 % de huecos, 1,227 perfiles por segundo)
 
 | Id | Tipo | Check | Qué se ve (medido aquí) | Se arregla |
 |---|---|---|---|---|
 | `laser-cansado` | mundo | `luz` | `luz=0.1`: brillo 12 y 62 % de huecos | `manos laser` |
 | `linea-llena` | config | `luz` | exposición de 600 µs: 98 % de columnas llenas. El pico aguanta (22 µm): el daño es que ya no sabes cuánta luz hay | `optica.exposicion` a 100 |
-| `reflejo` | mundo | `huecos` | `reflejo=[30, 600, 760]`: 10.3 % de huecos en un solo lugar, lejos de la línea | `manos reflejo` |
+| `reflejo` | mundo | `huecos` | `reflejo=[30, 600, 760]`: 10.2 % de huecos en un solo lugar, lejos de la línea | `manos reflejo` |
 | `salpicadura` | mundo | `huecos` | `tapadas=[620, 740]`: 8.3 % de huecos, siempre en las mismas columnas y sin luz | `manos ventana` |
 | `camara-girada` | mundo | `altura` | `angulo_extra=-5`: el escalón de 3 mm mide 2.64 | `manos camara` |
 | `franja-ancha` | config | `ritmo` | 400 filas: la cámara da 569 perfiles por segundo y la banda pide 1,000 | `optica.filas` a 160 |
@@ -724,7 +726,7 @@ Revisiones del programa completo:
 
 <!-- fin -->
 
-**Fallas.** El `lote` son seis piezas de **60 mm**, para que quepa en el tiempo: en la prueba se pone `cfg["pieza"]["largo"] = 60`. Con la solución salen así, y dibujarlas y medirlas tarda unos 4 s en esta Mac, y 42 s con el visor prendido (`tope=90`, para una compu lenta):
+**Fallas.** El `lote` son seis piezas de **60 mm**, para que quepa en el tiempo: en la prueba se pone `cfg["pieza"]["largo"] = 60`. Con la solución salen así, y dibujarlas y medirlas tarda unos 4 s en esta Mac, y unos 45 s con el visor prendido (`tope=90`, para una compu lenta):
 
 | Pieza (`largo=60`) | Sale |
 |---|---|

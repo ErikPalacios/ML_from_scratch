@@ -31,6 +31,7 @@
 .proy-n { flex: none; min-width: 30px; height: 30px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--proy); color: #0A0F22; font: 800 14px/1 var(--mono); }
 .proy-datos { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .proy-datos div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 3px; background: var(--surface-2); border-radius: 14px; padding: 11px 12px; } .proy-datos dd { margin: 0; font: 800 19px/1.15 var(--mono); } .proy-datos dt { font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.proy-dojo { display: flex; flex-direction: column; gap: 11px; background: var(--surface-2); border-radius: 16px; padding: 14px 16px; } .proy-dojo p { margin: 0; line-height: 1.55; } .proy-dojo .btn { min-height: 48px; text-decoration: none; } .proy-dojo__s { font-size: 14px; color: var(--ink-2); }
 .proy-baja { color: var(--muted); font-size: 14px; }
 .proy-regla { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; font-weight: 600; }
 .proy-lista, .proy-como { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 7px; }

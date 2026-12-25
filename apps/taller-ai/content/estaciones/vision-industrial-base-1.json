@@ -260,7 +260,7 @@
    {
     "id": "raiz",
     "pregunta": "¿Cuántas fotos promedias para bajar el ruido a la cuarta parte?",
-    "formula": "ruido de una foto ÷ raíz de cuántas promedias",
+    "formula": "ruido de una foto (aquí, 2.4 niveles) ÷ raíz de cuántas promedias",
     "ref": {
      "cuenta": "para bajarlo a la mitad: raíz de 4",
      "valor": "4 fotos"
@@ -279,7 +279,7 @@
    {
     "id": "mm-px",
     "pregunta": "¿Cuánto mide un píxel?",
-    "formula": "milímetros que caben a lo ancho ÷ columnas",
+    "formula": "milímetros que caben a lo ancho (68) ÷ columnas (1,440)",
     "ref": {
      "cuenta": "68 mm ÷ 1,440",
      "valor": "0.0472 mm"
@@ -315,7 +315,7 @@
    {
     "id": "tope",
     "pregunta": "¿Cuánta exposición aguantas?",
-    "formula": "borrón que aceptas × lo que mide un píxel ÷ velocidad",
+    "formula": "borrón que aceptas (medio píxel) × lo que mide un píxel ÷ velocidad (100 mm/s)",
     "ref": {
      "cuenta": "0.5 × 0.0472 mm ÷ 100 mm/s",
      "valor": "236 µs"
@@ -352,7 +352,7 @@
    {
     "id": "raiz-160",
     "pregunta": "¿Cuánto duda el promedio de 160 renglones?",
-    "formula": "lo que varían los renglones ÷ raíz de cuántos son",
+    "formula": "lo que varían los renglones (1.28 µm) ÷ raíz de cuántos son",
     "ref": {
      "cuenta": "1.28 µm ÷ raíz de 160",
      "valor": "0.10 µm"
@@ -811,7 +811,7 @@
     "n-menos-1",
     "duda"
    ],
-   "explica": "Hay una sola forma honrada de saber si un medidor sirve: darle piezas de las que ya sabes la medida, varias veces y en varios lugares. Con eso contestas dos preguntas distintas. ¿Se corre siempre para el mismo lado? Eso es el <b>sesgo</b>. ¿Cuánto brinca de una vez a otra? Eso es la <b>dispersión</b>.<br><br>\n\nSe separan porque se arreglan distinto. El medidor A del dibujo se corre 110 µm y casi no brinca: calíbralo y queda muy bien. El B, en promedio, acierta, pero cada medida suelta puede fallar por 60: calibrarlo no le hace nada.<br><br>\n\nDespués corre el medidor completo. <code>pipeline/medidor.py</code> ya viene escrito y solo llama a tus funciones: saca la escala con el bloque y mide tres placas conocidas, ocho veces cada una, en lugares distintos. Al cambiar de lugar, el error del paso 5 cambia de signo y se vuelve dispersión. Lo que queda corrido viene sobre todo de la foto del bloque, que es una sola: la escala carga con su error.",
+   "explica": "Hay una sola forma honrada de saber si un medidor sirve: darle piezas de las que ya sabes la medida, varias veces y en varios lugares. Con eso contestas dos preguntas distintas. ¿Se corre siempre para el mismo lado? Eso es el <b>sesgo</b>. ¿Cuánto brinca de una vez a otra? Eso es la <b>dispersión</b>.<br><br>\n\nSe separan porque se arreglan distinto. El medidor A del dibujo se corre 110 µm y casi no brinca: calíbralo y queda muy bien. El B, en promedio, acierta, pero cada medida suelta puede fallar por 60: calibrarlo no le hace nada.<br><br>\n\nDespués corre el medidor completo. <code>pipeline/medidor.py</code> ya viene escrito y solo llama a tus funciones: saca la escala con el bloque y mide tres placas conocidas, ocho veces cada una, en lugares distintos. Al cambiar de lugar, el error del paso 5 cambia de signo y se vuelve dispersión. Lo que queda corrido viene sobre todo de la foto del bloque, que es una sola: la escala carga con su error.<br><br>\n\nLa revisión <code>camara</code> compara esa escala con la de diseño: el <b>campo</b>, los 68 mm que caben a lo ancho de la foto, entre las 1,440 columnas.",
    "figuras": [
     {
      "svg": "content/estaciones/vision-industrial-base-1/figuras/sesgo.svg",
@@ -959,9 +959,9 @@
     "code": "uv run correr.py medidor",
     "nota": "El contraste bajó de 193 a 22, sin píxeles llenos. El renglón cruza dos veces: la placa se ve, pero con menos de 30 niveles <code>bordes</code> no se arriesga. La exposición en <code>config.toml</code> sigue en 100.",
     "donde": "mac",
-    "salida": "luz                 0.0% de píxeles llenos, contraste de 22 niveles\nruido               1.3 niveles en una foto; con 16 promediadas, 0.3\nborrón              0.21 píxeles\norillas del bloque  0 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 296, 1143)\n\nHasta aquí se pudo: el bloque no se dejó medir, así que no hay escala. Mira la foto: mis_fotos/bloque-01.png"
+    "salida": "luz                 0.0% de píxeles llenos, contraste de 22 niveles\nruido               1.3 niveles en una foto; con 16 promediadas, 0.3\nborrón              0.21 píxeles\norillas del bloque  0 de 160 renglones con dos orillas; el de en medio cruza 2 veces (columnas 296, 1143); de lo oscuro a lo claro hay 27 niveles, y bordes pide 30\n\nHasta aquí se pudo: el bloque no se dejó medir, así que no hay escala. Mira la foto: mis_fotos/bloque-01.png"
    },
-   "arreglo": "Cambia la lámpara: <code>uv run correr.py manos lampara</code>. Subir la exposición a 1,000 µs también devuelve la luz, pero deja 2.12 píxeles de borrón y <code>nitidez</code> se pone en rojo. Para que no te sorprenda, anota el contraste cada día: una lámpara no se apaga de golpe, va bajando.",
+   "arreglo": "Cambia la lámpara: <code>uv run correr.py manos lampara</code>. Subir la exposición a 1,000 µs también devuelve la luz, pero deja 2.12 píxeles de borrón y <code>nitidez</code> se pone en rojo. Para que no te sorprenda, anota el contraste cada día: muchas lámparas van bajando antes de fallar, aunque algunas sí se apagan de golpe.",
    "concepto": "contraste",
    "check": "luz"
   },

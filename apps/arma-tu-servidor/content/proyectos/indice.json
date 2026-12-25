@@ -1,5 +1,5 @@
 {
-  "nota": "El orden de «Proyectos de visión». Un proyecto aparece en cuanto existe content/proyectos/<id>/es.json.",
+  "nota": "El orden de «Proyectos de visión». Un proyecto aparece en cuanto existe content/proyectos/<id>/es.json. «dojo»: los proyectos que ya se programan en el Dojo; «inicio» es la primera estación de la rama y «proyecto», la primera de este proyecto.",
   "orden": [
     "laser-soldadura",
     "botellas",
@@ -7,5 +7,8 @@
     "lamina-acero",
     "motor-vibra",
     "patio-montacargas"
-  ]
+  ],
+  "dojo": {
+    "laser-soldadura": { "inicio": "https://dojo.trueml.app/vision-industrial/base-1/", "proyecto": "https://dojo.trueml.app/vision-industrial/laser-ver/" }
+  }
 }

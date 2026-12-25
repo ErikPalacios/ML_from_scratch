@@ -223,6 +223,8 @@ def main(args):
         if not elegidas:
             raise SystemExit(f"El paso {args[1]} no tiene nada que verificar.")
     elif args:
+        otros = {f.get("donde", f["id"]).split(".")[-1]: f["id"] for f in FUNCIONES["funciones"]}     # buscar_poros también vale por poros
+        args = [a if a in orden else otros.get(a, a) for a in args]
         malas = [a for a in args if a not in orden]
         if malas:
             raise SystemExit(f"No conozco: {', '.join(malas)}. Hay: {', '.join(orden)}")

@@ -142,7 +142,7 @@ def _():
     casi(algo(medir_ancho(sucia, cam.px), "(ancho, error)")[0], 50.0, 0.02, "una placa de 50 mm que falta en 20 de 160 renglones", "mm", "quita los renglones con nan antes de promediar")
     media = cam.foto(50.0)
     media[:100] = 200                                        # la placa solo se ve en 60 de los 160 renglones
-    casi(medir_ancho(media, cam.px), (NAN, NAN), 0, "una placa que se ve en 60 de 160 renglones")
+    casi(medir_ancho(media, cam.px), (NAN, NAN), 0, "una placa que se ve en 60 de 160 renglones", "", "son menos de la mitad: no alcanza para confiar en el promedio")
 
 
 @prueba("juzgar")

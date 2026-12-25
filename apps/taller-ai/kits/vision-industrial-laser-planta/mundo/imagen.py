@@ -85,7 +85,7 @@ def bordes(linea):
 def escala(ancho_px, ancho_mm):
     """Cuántos milímetros vale un píxel, a partir de un bloque de medida conocida."""
     if not ancho_px > 0:                                    # también atrapa un nan
-        raise ValueError("no hay bloque: no se puede sacar la escala")
+        raise ValueError("el bloque no se dejó medir: no se puede sacar la escala")
     return ancho_mm / ancho_px
 
 

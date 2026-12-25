@@ -9,7 +9,7 @@
   "pregunta": "¿Cómo entra tu programa a una máquina que no se detiene? Escribes el disparo de la cámara con un encoder, un latido que no se calla mientras calculas y dos partes del programa del PLC, en su propio lenguaje.",
   "version": "2026-12-25",
   "mapa": {
-    "resumen": "Ya sabes medir un cordón y decidir si pasa. Aquí tu programa entra a la máquina. Escribes <b>cuándo se toma cada foto</b>, con un encoder; cómo <b>no quedarte callado</b> mientras calculas; y dos partes del programa del <b>PLC</b>, en su propio lenguaje. Al romper vas a ver una cámara que pierde la mitad de las fotos, una rueda gastada y un PLC que ya no espera. Es la parte de comunicación de <a href=\"https://armaservidor.trueml.app/proyectos/laser-soldadura/\">el láser que mide soldaduras</a>. <b>La cámara, la banda y las piezas son simuladas</b>. El PLC es un programa en tu compu; la red entre los dos es Modbus TCP de verdad. Nada se ha probado con una cámara, un PLC físico ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
+    "resumen": "Ya sabes medir un cordón y decidir si pasa. Aquí tu programa entra a la máquina. Escribes <b>cuándo se toma cada foto</b>, con un encoder; cómo <b>no quedarte callado</b> mientras calculas; y dos partes del programa del <b>PLC</b>, en su propio lenguaje. Al romper vas a ver una cámara que pierde la mitad de las fotos, una rueda gastada y un PLC que ya no espera. Es la parte de comunicación del <a href=\"https://armaservidor.trueml.app/proyectos/laser-soldadura/\">láser que mide soldaduras</a>. <b>La cámara, la banda y las piezas son simuladas</b>. El PLC es un programa en tu compu; la red entre los dos es Modbus TCP de verdad. Nada se ha probado con una cámara, un PLC físico ni una línea de verdad. Y este programa mide; nunca protege a una persona.",
     "entra": [
       "el pulso del encoder: uno por cada 0.1 mm de banda",
       "la orden del PLC: «mide la pieza 7»",
@@ -17,7 +17,7 @@
     ],
     "sale": [
       "una foto por cada 0.1 mm de pieza, vaya la banda como vaya",
-      "una respuesta por pieza antes de que llegue al empujador, y un latido que no se detiene",
+      "una respuesta por pieza antes de que su centro llegue al empujador, y un latido que no se detiene",
       "un renglón por pieza en <code>piezas.jsonl</code> y las métricas en <code>soldadura.prom</code>",
       "el latido y la decisión del PLC, en <code>plc/celda.st</code>"
     ],
@@ -72,6 +72,24 @@
         "confirma": "El paso 2: <code>disparo</code> dice 300.1 en los renglones sanos."
       },
       {
+        "id": "alcanza",
+        "pregunta": "La cámara da hasta 1,227 fotos por segundo. ¿A qué velocidad de banda deja de alcanzar?",
+        "formula": "velocidad máxima = fotos por segundo × paso",
+        "ref": {
+          "cuenta": "con un pulso cada 0.15 mm: 1,227 × 0.15",
+          "valor": "184 mm/s"
+        },
+        "taller": {
+          "cuenta": "1,227 × 0.1",
+          "valor": "122.7 mm/s"
+        },
+        "decide": "A 120 vas al 98 % del límite. A 150 pierdes una de cada dos: no «algunas».",
+        "conceptos": [
+          "perdido"
+        ],
+        "confirma": "Los pasos 1 y 2. El 1,227 sale de lo que tarda la cámara en leer 160 filas: 815 millonésimas de segundo. La exposición, de 100, cabe adentro y no estorba."
+      },
+      {
         "id": "por-reloj",
         "pregunta": "La cámara dispara sola, 1,000 veces por segundo. La banda sube a 120 mm/s. ¿Cuánto cree tu programa que mide la pieza?",
         "formula": "fotos = segundos que tarda × 1,000; largo que cree = fotos × 0.1",
@@ -109,22 +127,22 @@
         "confirma": "El paso 2, tercer renglón."
       },
       {
-        "id": "alcanza",
-        "pregunta": "La cámara da hasta 1,227 fotos por segundo. ¿A qué velocidad de banda deja de alcanzar?",
-        "formula": "velocidad máxima = fotos por segundo × paso",
+        "id": "latidos",
+        "pregunta": "Una cuenta tarda 1.2 s y lates cada 0.05. ¿Cuántos latidos salen, y cuántos si no usas otro hilo?",
+        "formula": "segundos ÷ 0.05",
         "ref": {
-          "cuenta": "con un pulso cada 0.15 mm: 1,227 × 0.15",
-          "valor": "184 mm/s"
+          "cuenta": "sin otro hilo: ninguno en 1.2 s",
+          "valor": "el PLC espera 1 s: para la banda"
         },
         "taller": {
-          "cuenta": "1,227 × 0.1",
-          "valor": "122.7 mm/s"
+          "cuenta": "1.2 ÷ 0.05",
+          "valor": "unos 24. Medimos 22, porque dormir 0.05 tarda un poco más"
         },
-        "decide": "A 120 vas al 98 % del límite. A 150 pierdes una de cada dos: no «algunas».",
+        "decide": "No hace falta latir rápido. Hace falta no callarse.",
         "conceptos": [
-          "perdido"
+          "hilo"
         ],
-        "confirma": "Los pasos 1 y 2. El 1,227 incluye 20 µs entre una foto y otra que son un <b>supuesto</b>."
+        "confirma": "El paso 4: <code>silencio</code>."
       },
       {
         "id": "para-la-cuenta",
@@ -144,24 +162,6 @@
           "hilo"
         ],
         "confirma": "El paso 8: compara a qué segundo contesta tu programa y a cuál llega la pieza al empujador."
-      },
-      {
-        "id": "latidos",
-        "pregunta": "Una cuenta tarda 1.2 s y lates cada 0.05. ¿Cuántos latidos salen, y cuántos si no usas otro hilo?",
-        "formula": "segundos ÷ 0.05",
-        "ref": {
-          "cuenta": "sin otro hilo: ninguno en 1.2 s",
-          "valor": "el PLC espera 1 s: para la banda"
-        },
-        "taller": {
-          "cuenta": "1.2 ÷ 0.05",
-          "valor": "unos 24. Medimos 22, porque dormir 0.05 tarda un poco más"
-        },
-        "decide": "No hace falta latir rápido. Hace falta no callarse.",
-        "conceptos": [
-          "hilo"
-        ],
-        "confirma": "El paso 4: <code>silencio</code>."
       },
       {
         "id": "scan",
@@ -380,7 +380,7 @@
       "en": "Real time",
       "def": "No quiere decir rápido. Quiere decir que cada vuelta termina <b>siempre</b> antes de su límite.",
       "analogia": "Un camión que pasa exactamente a las 8:00, contra uno que pasa «como a las 8».",
-      "importa": "Un PLC físico lo promete. Tu Mac no: un programa ahí puede llegar tarde porque abriste otra ventana.",
+      "importa": "Un PLC físico está hecho para cumplirlo, si tu programa cabe en su ciclo; si se pasa, marca una falla. Tu Mac no promete nada: un programa ahí puede llegar tarde porque abriste otra ventana.",
       "trampa": "Probar en tu compu y suponer los mismos tiempos en la planta."
     }
   ],
@@ -389,7 +389,7 @@
     "trae": [
       {
         "que": "La banda, para medirla",
-        "detalle": "<code>uv run correr.py banda</code> pasa la pieza patrón y dice lo que verías con cinta métrica, tacómetro y las fotos que llegaron."
+        "detalle": "<code>uv run correr.py banda</code> pasa la pieza patrón (una placa que alguien midió con cinta y dio 300 mm) y dice lo que verías con cinta métrica, tacómetro y las fotos que llegaron."
       },
       {
         "que": "Ocho casos de la celda",
@@ -517,7 +517,7 @@
           "titulo": "terminal 2"
         }
       ],
-      "verifica": "Viste las dos grabaciones, y salen <code>✓ mundo</code> y <code>✓ conexion</code>.",
+      "verifica": "Viste las dos grabaciones, y sale <code>✓ mundo</code>. Si corres <code>uv run verificar.py</code> completo, también sale <code>✓ conexion</code>.",
       "ojo": "si te saltaste alguna estación, aquí lo anterior viene resuelto. Pero de «Un programa que no se cae» sí necesitas entender el latido, la orden y el enterado."
     },
     {
@@ -535,7 +535,7 @@
         {
           "svg": "content/estaciones/vision-industrial-laser-conectar/figuras/celda.svg",
           "alt": "Una banda vista de lado. De izquierda a derecha: la fotocelda, el láser con la cámara a 70 mm, y más adelante el empujador. Debajo, el encoder: una rueda que manda un pulso cada 0.1 mm de banda.",
-          "pie": "La celda. El láser está 70 mm después de la fotocelda; el empujador, 510. Son medidas de este kit."
+          "pie": "La celda. El láser está 70 mm después de la fotocelda; el empujador, 510. Se empuja cuando llega el centro de la pieza: 510 más la mitad de 300, o sea 660. Por eso contestar antes de los 550 todavía alcanza. Son medidas de este kit; en la escena 3D la fotocelda está a 60."
         },
         {
           "svg": "content/estaciones/vision-industrial-laser-conectar/figuras/disparo.svg",
@@ -608,15 +608,21 @@
         },
         {
           "code": "uv run correr.py disparo",
-          "nota": "«A media pieza» es en el milímetro 100.",
+          "nota": "La tercera es la del dibujo del paso 1: va a 100 mm/s y, al primer tercio, baja a 60.",
           "donde": "mac",
-          "salida": "la cámara da hasta 1227 perfiles por segundo\n\nbanda                     disparo         mide  perdidos\n100 mm/s, pareja          reloj       300.1 mm         0\n120 mm/s                  reloj       250.0 mm         0\nbaja a 60 a media pieza   reloj       433.3 mm         0\n100 mm/s, pareja          encoder     300.1 mm         0\n120 mm/s                  encoder     300.1 mm         0\nbaja a 60 a media pieza   encoder     300.1 mm         0\n150 mm/s                  encoder     150.1 mm      1500\n150 mm/s, cada 0.15 mm    encoder     300.0 mm         0"
+          "salida": "la cámara da hasta 1227 perfiles por segundo\n\nbanda                     disparo         mide  perdidos\n100 mm/s, pareja          reloj       300.1 mm         0\n120 mm/s                  reloj       250.0 mm         0\nbaja a 60 en el mm 100    reloj       433.3 mm         0\n100 mm/s, pareja          encoder     300.1 mm         0\n120 mm/s                  encoder     300.1 mm         0\nbaja a 60 en el mm 100    encoder     300.1 mm         0\n150 mm/s                  encoder     150.1 mm      1500\n150 mm/s, cada 0.15 mm    encoder     300.0 mm         0"
+        },
+        {
+          "code": "uv run correr.py banda --velocidad 150",
+          "nota": "Lo mismo a 150 mm/s, visto desde fuera: la cinta métrica dice 300 y tu programa, 150.",
+          "donde": "mac",
+          "salida": "la pieza patrón, con cinta métrica      300.0 mm\nla banda, con tacómetro                 150 mm/s: tarda 2.00 s en pasar\nfotos que llegaron                      1501, o sea 750 por segundo\ndisparos sin foto                       1500: parejos, uno de cada dos\nlo que tu programa cree que mide        1501 × 0.1 = 150.1 mm"
         },
         {
           "code": "uv run correr.py banda --velocidad 150 --ver",
-          "nota": "Con <code>--ver</code> dibuja en el visor una placa de 60 mm: la tuya mide 30.",
+          "nota": "Con <code>--ver</code> no salen esos cinco números: dibuja en el visor una placa de 60 mm, y la tuya mide 30. Necesita el visor prendido.",
           "donde": "mac",
-          "salida": "la pieza patrón, con cinta métrica      300.0 mm\nla banda, con tacómetro                 150 mm/s: tarda 2.00 s en pasar\nfotos que llegaron                      1501, o sea 750 por segundo\ndisparos sin foto                       1500: parejos, uno de cada dos\nlo que tu programa cree que mide        1501 × 0.1 = 150.1 mm",
+          "salida": "una placa de 60 mm: 300 fotos, y tu programa cree que mide 30.0 mm",
           "titulo": "mira el visor"
         }
       ],
@@ -640,7 +646,7 @@
         "jsonl",
         "renombrar"
       ],
-      "explica": "Dentro de tres meses alguien va a preguntar: «¿qué midió la pieza 4,812?». Y alguien más: «¿desde cuándo subió el largo?». Son dos preguntas, y se contestan con dos archivos.<br><br>\n\nEl primero es <code>piezas.jsonl</code>: <b>un renglón por pieza</b>, y cada renglón es un JSON completo. Se abre para agregar, así que lo de ayer no se toca. Si tu programa se cae, pierdes a lo más el último renglón. Si se corta la luz, quizá los de los últimos segundos. Los de ayer siguen ahí.<br><br>\n\nEl segundo es <code>soldadura.prom</code>: las <b>métricas</b>. Una métrica es un número con nombre: piezas por resultado, largo de la última, disparos perdidos. El archivo lo lee <b>node_exporter</b>, un programa chico que corre en la misma computadora. <b>Prometheus</b> le pide los números por la red, los junta con los de otras máquinas y los guarda con su hora. Aquí no instalas ninguno; dejas el archivo como lo piden. Cada métrica lleva dos renglones de ayuda, <code># HELP</code> (qué es) y <code># TYPE</code>. El tipo es <code>counter</code> si solo sube (y regresa a 0 cuando el programa se reinicia), o <code>gauge</code> si sube y baja. Luego va su valor. Todos los nombres llevan <code>soldadura_</code> adelante, y si la métrica tiene <b>etiquetas</b> van entre llaves: <code>soldadura_piezas_total{resultado=\"OK\"} 12</code>.<br><br>\n\nEse archivo se escribe completo cada vez, y ahí hay una trampa. Si node_exporter lo abre justo cuando vas a la mitad, lee la mitad. La solución es de oficio: escribes en <b>otro</b> archivo de la misma carpeta y, ya terminado, le <b>cambias el nombre</b>. Cambiar el nombre es un solo movimiento: quien lee ve el viejo completo o el nuevo completo.<br><br>\n\nEl temporal no puede terminar en <code>.prom</code>, porque quien los recoge lee todos los que terminan así. La clase ya lleva los números en <code>self.v</code> y los textos en <code>AYUDA</code>. Tú escribes <code>guardar</code>.",
+      "explica": "Dentro de tres meses alguien va a preguntar: «¿qué midió la pieza 4,812?». Y alguien más: «¿desde cuándo subió el largo?». Son dos preguntas, y se contestan con dos archivos.<br><br>\n\nEl primero es <code>piezas.jsonl</code>: <b>un renglón por pieza</b>, y cada renglón es un JSON completo. Se abre para agregar, así que lo de ayer no se toca. Si tu programa se cae, pierdes a lo más el último renglón. Si se corta la luz, puedes perder los del último medio minuto: Linux guarda primero en memoria y escribe al disco después. Los de ayer siguen ahí.<br><br>\n\nEl segundo es <code>soldadura.prom</code>: las <b>métricas</b>. Una métrica es un número con nombre: piezas por resultado, largo de la última, disparos perdidos. El archivo lo lee <b>node_exporter</b>, un programa chico que corre en la misma computadora. <b>Prometheus</b> le pide los números por la red, los junta con los de otras máquinas y los guarda con su hora. Aquí no instalas ninguno; dejas el archivo como lo piden. Cada métrica lleva dos renglones de ayuda, <code># HELP</code> (qué es) y <code># TYPE</code>. El tipo es <code>counter</code> si solo sube (y regresa a 0 cuando el programa se reinicia), o <code>gauge</code> si sube y baja. Luego va su valor. Todos los nombres llevan <code>soldadura_</code> adelante, y si la métrica tiene <b>etiquetas</b> van entre llaves: <code>soldadura_piezas_total{resultado=\"OK\"} 12</code>.<br><br>\n\nEse archivo se escribe completo cada vez, y ahí hay una trampa. Si node_exporter lo abre justo cuando vas a la mitad, lee la mitad. La solución es de oficio: escribes en <b>otro</b> archivo de la misma carpeta y, ya terminado, le <b>cambias el nombre</b>. Cambiar el nombre es un solo movimiento: quien lee ve el viejo completo o el nuevo completo.<br><br>\n\nEl temporal no puede terminar en <code>.prom</code>, porque quien los recoge lee todos los que terminan así. La clase ya lleva los números en <code>self.v</code> y los textos en <code>AYUDA</code>. Tú escribes <code>guardar</code>.",
       "codigo": [
         {
           "lang": "python",
@@ -769,7 +775,7 @@
         "nace-mala",
         "vuelta"
       ],
-      "explica": "Ahora te toca ser el PLC. Un PLC no espera: da <b>vueltas</b>. En cada una lee sus entradas, corre su programa de arriba a abajo y escribe sus salidas; aquí, cada 20 milésimas. Tu función <code>ciclo</code> es una vuelta. Lo que tenga que recordar para la siguiente va en <code>s</code>.<br><br>\n\nDos ideas que ya vienen escritas. El <b>flanco</b>: la fotocelda queda tapada unas 150 vueltas, pero la pieza se pide en una sola, cuando pasa de «no» a «sí». Y la <b>fila</b>: entre la fotocelda y el empujador pueden ir dos piezas. Cada una tiene su lugar en una lista de ocho, con el pulso en el que llega al empujador.<br><br>\n\n<b>Hueco 1, pedir.</b> Acaba de llegar una pieza. Si tu programa todavía debe la respuesta anterior (<code>Pide</code> sigue en 1), viene muy pegada: <code>Muerta</code>, y la banda se detiene. Si no, anotas en <code>Turno</code> qué lugar se está midiendo, le das el número que sigue, bajas <code>Enterado</code> y levantas <code>Pide</code>.<br><br>\n\n<b>Hueco 2, escuchar.</b> La pieza <b>nace mala</b>: así entró a la fila. Solo un OK <b>con su número</b> la cambia. Si llega el resultado de la pieza anterior, no cuenta. Y si la banda ya avanzó 550 mm sin respuesta, se acabó el plazo: súmale una mala y cierra el trato.<br><br>\n\nEl plazo se mide en milímetros de banda, no en segundos. Si la banda va lenta, la pieza tarda más en llegar al empujador, y hay más tiempo para contestar. Ojo con la resta: el contador del encoder <b>da la vuelta</b> y regresa a 0. Resta y usa <code>%</code>, como en el reloj del ejemplo; sumar y comparar no aguanta la vuelta.<br><br>\n\nA las tres malas seguidas la celda se detiene sola. Eso ya viene escrito, en la parte de arriba de <code>ciclo</code>: tú solo llevas la cuenta en <code>s.Ng</code>, y ella la ve en la vuelta que sigue. No es castigo: tres seguidas casi nunca son tres piezas malas. Es la soldadora, o el medidor.",
+      "explica": "Ahora te toca ser el PLC. Un PLC no espera: da <b>vueltas</b>. En cada una lee sus entradas, corre su programa de arriba a abajo y escribe sus salidas; aquí, cada 20 milésimas. Tu función <code>ciclo</code> es una vuelta. Lo que tenga que recordar para la siguiente va en <code>s</code>.<br><br>\n\nDos ideas que ya vienen escritas. El <b>flanco</b>: la fotocelda queda tapada unas 150 vueltas, pero la pieza se pide en una sola, cuando pasa de «no» a «sí». Y la <b>fila</b>: entre la fotocelda y el empujador pueden ir dos piezas. Cada una tiene su lugar en una lista de ocho, con el pulso en el que llega al empujador.<br><br>\n\nLa lista tiene dos marcas: <code>Mete</code> es el lugar donde se anota la pieza que entra, y <code>Saca</code>, el de la que sigue en llegar al empujador. <code>Muerta</code> quiere decir que la celda está detenida. <code>Vaciar</code>, que no se sabe qué quedó en la banda y alguien tiene que quitarlo.<br><br>\n\n<b>Hueco 1, pedir.</b> Acaba de llegar una pieza. Si tu programa todavía debe la respuesta anterior (<code>Pide</code> sigue en 1), viene muy pegada: <code>Muerta</code>, y la banda se detiene. Si no, anotas en <code>Turno</code> el lugar que se está midiendo, <code>s.Mete</code>, le das el número que sigue, bajas <code>Enterado</code> y levantas <code>Pide</code>.<br><br>\n\n<b>Hueco 2, escuchar.</b> La pieza <b>nace mala</b>: así entró a la fila. Solo un OK <b>con su número</b> la cambia. Si llega el resultado de la pieza anterior, no cuenta. Y si la banda ya avanzó 550 mm sin respuesta, se acabó el plazo: súmale una mala y cierra el trato.<br><br>\n\nEl plazo se mide en milímetros de banda, no en segundos. Si la banda va lenta, la pieza tarda más en llegar al empujador, y hay más tiempo para contestar. Ojo con la resta: el contador del encoder <b>da la vuelta</b> y regresa a 0. Resta y usa <code>%</code>, como en el reloj del ejemplo; sumar y comparar no aguanta la vuelta.<br><br>\n\nA las tres malas seguidas la celda se detiene sola. Eso ya viene escrito, en la parte de arriba de <code>ciclo</code>: tú solo llevas la cuenta en <code>s.Ng</code>, y ella la ve en la vuelta que sigue. No es castigo: tres seguidas casi nunca son tres piezas malas. Es la soldadora, o el medidor.",
       "figuras": [
         {
           "svg": "content/estaciones/vision-industrial-laser-conectar/figuras/fila.svg",
@@ -841,7 +847,7 @@
         "flanco",
         "vuelta"
       ],
-      "explica": "Un PLC no corre Python. Sus lenguajes están en una norma, la <b>IEC 61131-3</b>, y el que más se parece a lo que sabes es el <b>texto estructurado</b>. Tu lógica ya funciona, así que aquí no hay nada que inventar: se traduce.<br><br>\n\nLo que cambia. Guardar es <code>:=</code> y comparar es <code>=</code>, justo al revés de lo que te sale. «Diferente» es <code>&lt;&gt;</code>. Cada orden termina con punto y coma. Los bloques no van con sangría: cada <code>IF</code> lleva <code>THEN</code> y termina con <code>END_IF;</code>. Es <code>ELSIF</code>, sin la segunda E. <code>+=</code> no está en la norma. Y en la norma <code>NOT</code> va antes que la comparación: <code>NOT Estado = 0</code> quiere decir «(NOT Estado) = 0». El compilador de aquí lo acepta y funciona; el de otra marca puede leerlo distinto. Escribe <code>Estado &lt;&gt; 0</code>. Los comentarios van entre <code>(*</code> y <code>*)</code>.<br><br>\n\nTrae dos bloques que en Python hiciste a mano. <code>R_TRIG</code> encuentra el flanco: su salida <code>.Q</code> es verdadera una sola vuelta. <code>TON</code> es un <b>temporizador</b>: su <code>.Q</code> se pone en verdadero cuando su entrada <code>IN</code> lleva <code>PT</code> de tiempo seguido en verdadero. Se llaman en <b>todas</b> las vueltas, fuera de los <code>IF</code>.<br><br>\n\nAbre <code>pipeline/plc/celda.st</code>. Las regiones <code>pedir</code> y <code>empujar</code> ya vienen. En <code>latido</code> y <code>decidir</code> hay un <code>Falta;</code>: bórralo y escribe ahí.<br><br>\n\n<b>latido</b> es la parte de arriba de tu <code>ciclo</code>, la que ya venía hecha. Tenla a la vista: <code>s.quieto</code> es el temporizador <code>SinLatido</code>, y <code>s.boton</code> es el flanco <code>Boton</code>. <b>decidir</b> es tu hueco 2. Las tres palabras de esa parte: <code>Muerta</code>, la celda está detenida; <code>Vaciar</code>, no se sabe qué quedó en la banda y hay que quitarlo antes de reponer; <code>Avance</code>, un botón que mueve la banda mientras lo oprimes, con la celda detenida.<br><br>\n\nUna ventaja: aquí el contador es <code>UDINT</code>, un entero de 32 bits sin signo. Al restar da la vuelta solo, sin <code>%</code>. (En el PLC de una marca, compruébalo: algunos contadores llevan signo.) Y una advertencia: <code>verificar.py</code> <b>lee</b> tu archivo y lo corre vuelta por vuelta, pero no es un compilador. El de una marca puede rechazar algo que aquí pasó.",
+      "explica": "Un PLC no corre Python. Sus lenguajes están en una norma, la <b>IEC 61131-3</b>, y el que más se parece a lo que sabes es el <b>texto estructurado</b>. Tu lógica ya funciona, así que aquí no hay nada que inventar: se traduce.<br><br>\n\nLo que cambia. Guardar es <code>:=</code> y comparar es <code>=</code>, justo al revés de lo que te sale. «Diferente» es <code>&lt;&gt;</code>. Cada orden termina con punto y coma. Los bloques no van con sangría: cada <code>IF</code> lleva <code>THEN</code> y termina con <code>END_IF;</code>. Es <code>ELSIF</code>, sin la segunda E. <code>+=</code> no está en la norma. Y en la norma <code>NOT</code> va antes que la comparación: <code>NOT Estado = 0</code> quiere decir «(NOT Estado) = 0». El compilador de aquí lo acepta y funciona; el de otra marca puede rechazarlo, porque ahí <code>NOT</code> no se usa con enteros. Escribe <code>Estado &lt;&gt; 0</code>. Los comentarios van entre <code>(*</code> y <code>*)</code>.<br><br>\n\nTrae dos bloques que en Python hiciste a mano. <code>R_TRIG</code> encuentra el flanco: su salida <code>.Q</code> es verdadera una sola vuelta. <code>TON</code> es un <b>temporizador</b>: su <code>.Q</code> se pone en verdadero cuando su entrada <code>IN</code> lleva <code>PT</code> de tiempo seguido en verdadero. Se llaman en <b>todas</b> las vueltas, fuera de los <code>IF</code>.<br><br>\n\nAbre <code>pipeline/plc/celda.st</code>. Las regiones <code>pedir</code> y <code>empujar</code> ya vienen. En <code>latido</code> y <code>decidir</code> hay un <code>Falta;</code>: bórralo y escribe ahí.<br><br>\n\n<b>latido</b> es la parte de arriba de tu <code>ciclo</code>, la que ya venía hecha. Tenla a la vista: <code>s.quieto</code> es el temporizador <code>SinLatido</code>, y <code>s.boton</code> es el flanco <code>Boton</code>. <b>decidir</b> es tu hueco 2. Las tres palabras de esa parte: <code>Muerta</code>, la celda está detenida; <code>Vaciar</code>, no se sabe qué quedó en la banda y hay que quitarlo antes de reponer; <code>Avance</code>, un botón que mueve la banda mientras lo oprimes, con la celda detenida.<br><br>\n\nUna ventaja: aquí el contador es <code>UDINT</code>, un entero de 32 bits sin signo. En el PLC de este kit, al restar da la vuelta solo, sin <code>%</code>. No lo des por hecho en otro: hay PLC que hacen la cuenta en 64 bits, y ahí la resta no da la vuelta. En esos, guarda primero la resta en una variable <code>UDINT</code> y compara esa variable. Pruébalo con el contador a punto de dar la vuelta. Y una advertencia: <code>verificar.py</code> <b>lee</b> tu archivo y lo corre vuelta por vuelta, pero no es un compilador. El de una marca puede rechazar algo que aquí pasó.",
       "codigo": [
         {
           "lang": "text",
@@ -883,7 +889,7 @@
         "tiempo-real",
         "nace-mala"
       ],
-      "explica": "Ya no escribes. Pones a correr tres programas que se hablan. En una terminal, <code>gemelo</code>: tu <code>Celda</code> de Python hace de PLC y contesta por Modbus TCP. En otra, <code>linea</code>: la banda con sus piezas, y tu programa de visión. No necesitas nada más.<br><br>\n\nLee la salida con calma, porque son <b>dos bitácoras en una</b>. A los 5.7 segundos la visión dice OK, y a los 10.3 la máquina dice que la pieza pasó. En medio hay casi 5 segundos en que la pieza ya tiene respuesta y todavía va en la banda. Para eso es la fila. Los números no siempre coinciden: la máquina cuenta las piezas de esa corrida, y la visión usa el número que da el PLC, que sigue subiendo mientras el gemelo esté prendido. La luz ámbar quiere decir que la última salió mala; la roja, que la celda está detenida.<br><br>\n\nAhora provoca la falla del paso 4. Con <code>--tarda 1.2</code>, cada cuenta tarda 1.2 segundos de más. La pieza pasa igual: tu <code>latiendo</code> no se calla. Agrega <code>--callada</code>, que lo apaga. La banda se detiene con la pieza a medio camino del empujador, y medio segundo después tu programa contesta <b>OK</b>. Midió bien, contestó bien, y la línea está parada.<br><br>\n\n<b>El PLC de software (opcional, con Docker).</b> El gemelo corre tu Python. Para que corra tu <code>celda.st</code> hace falta un compilador de verdad. <code>planta/</code> trae uno: OpenPLC, libre, en un contenedor que ocupa 959 MB. <code>prueba_st.sh</code> compila tu archivo y le hace cuatro pruebas. Luego, con el gemelo apagado, corre la misma <code>linea</code>: usa el mismo puerto y no nota la diferencia.<br><br>\n\nAun así, un PLC en Docker <b>no es tiempo real</b>. Con una vuelta cada 10 milésimas, al preparar este kit el PLC de software se detuvo solo una vez; por eso aquí va cada 20. Tiempo real no es ir rápido: es <b>nunca llegar tarde</b>. Tu Mac no lo promete; un PLC físico sí, y es la razón de que exista.<br><br>\n\nCon un láser de verdad: no mires el haz ni su reflejo en el metal, y revisa la clase que dice la etiqueta del equipo. La clase manda qué protección lleva. Antes de meter las manos a una celda, la máquina se detiene y se bloquea, y lo hace el personal autorizado. Que la banda esté quieta no cuenta. Y <code>SeguridadOk</code>, en tu <code>celda.st</code>, solo <b>avisa</b>: quien corta la corriente es un relé de seguridad aparte, nunca este programa.",
+      "explica": "Ya no escribes. Pones a correr tres programas que se hablan. En una terminal, <code>gemelo</code>: tu <code>Celda</code> de Python hace de PLC y contesta por Modbus TCP. En otra, <code>linea</code>: la banda con sus piezas, y tu programa de visión. No necesitas nada más.<br><br>\n\nLee la salida con calma, porque son <b>dos bitácoras en una</b>. A los 5.7 segundos la visión dice OK, y a los 10.3 la máquina dice que la pieza pasó. En medio hay casi 5 segundos en que la pieza ya tiene respuesta y todavía va en la banda. Para eso es la fila. Los números no siempre coinciden: la máquina cuenta las piezas de esa corrida, y la visión usa el número que da el PLC, que sigue subiendo mientras el gemelo esté prendido. La luz ámbar quiere decir que la última salió mala; la roja, que la celda está detenida.<br><br>\n\nAhora provoca la falla del paso 4. Con <code>--tarda 1.2</code>, cada cuenta tarda 1.2 segundos de más. La pieza pasa igual: tu <code>latiendo</code> no se calla. Agrega <code>--callada</code>, que lo apaga. La banda se detiene con la pieza a medio camino del empujador, y medio segundo después tu programa contesta <b>OK</b>. Midió bien, contestó bien, y la línea está parada.<br><br>\n\n<b>El PLC de software (opcional, con Docker).</b> El gemelo corre tu Python. Para que corra tu <code>celda.st</code> hace falta un compilador de verdad. <code>planta/</code> trae uno: OpenPLC, libre, en un contenedor que ocupa 959 MB. <code>prueba_st.sh</code> compila tu archivo y le hace cuatro pruebas. Luego, con el gemelo apagado, corre la misma <code>linea</code>: usa el mismo puerto y no nota la diferencia.<br><br>\n\nAun así, un PLC en Docker <b>no es tiempo real</b>. Con una vuelta cada 10 milésimas, al preparar este kit el PLC de software se detuvo solo una vez; por eso aquí va cada 20. Tiempo real no es ir rápido: es <b>nunca llegar tarde</b>. Tu Mac no lo promete. Un PLC físico está hecho para eso, mientras tu programa quepa en su ciclo.<br><br>\n\nCon un láser de verdad: no mires el haz ni su reflejo en el metal, y revisa la clase que dice la etiqueta del equipo. La clase manda qué protección lleva. Antes de meter las manos a una celda, la máquina se detiene y se bloquea, y lo hace el personal autorizado. Que la banda esté quieta no cuenta. Y <code>SeguridadOk</code>, en tu <code>celda.st</code>, solo <b>avisa</b>: quien corta la corriente es un relé de seguridad aparte, nunca este programa.",
       "codigo": [],
       "comandos": [
         {
@@ -916,35 +922,35 @@
         },
         {
           "code": "bash planta/arranca.sh",
-          "nota": "Opcional, con Docker prendido y el gemelo apagado. La primera vez baja unos 235 MB. Carga tu <code>celda.st</code>: si el compilador la rechaza, aquí lo dice.",
+          "nota": "Opcional, con Docker prendido y el gemelo apagado. La primera vez baja unos 230 MB. Carga tu <code>celda.st</code>: si el compilador la rechaza, aquí lo dice.",
           "donde": "mac",
           "salida": "Se carga ../pipeline/plc/celda.st\nCompiling 2 files...\nOutput written to /tmp/…/generated.cpp\nHeader written to /tmp/…/generated.hpp\nCompilation successful!\nlisto: /tmp/programa.zip\ncompilado dentro del PLC en 0.5 s\ncorriendo a los 0.6 s\nEl PLC contesta por Modbus TCP en 127.0.0.1, puerto 5502.",
           "titulo": "terminal 3 · el PLC de software"
         },
         {
           "code": "bash planta/prueba_st.sh",
-          "nota": "Cuatro pruebas de la lógica sola, con el reloj adelantado a mano.",
+          "nota": "Opcional, con Docker. Cuatro pruebas de la lógica sola, con el reloj adelantado a mano.",
           "donde": "mac",
           "salida": "Se prueba ../pipeline/plc/celda.st\nSTruC++ Test Runner v1.0\n\nprueba_celda.st\n  [PASS] al dar corriente, nada se mueve hasta que alguien oprime Reponer\n  [PASS] un segundo sin latido detiene la banda\n  [PASS] una respuesta con el número de otra pieza no vale\n  [PASS] la pieza que nadie contestó se empuja, aunque el contador del encoder dé la vuelta\n\n-----------------------------------------\n4 tests, 4 passed, 0 failed",
           "titulo": "terminal 3"
         },
         {
           "code": "uv run correr.py linea",
-          "nota": "El mismo comando de antes. Ahora contesta tu <code>celda.st</code>, y el final es el mismo.",
+          "nota": "Opcional: es el mismo comando de antes. Ahora contesta tu <code>celda.st</code>, y el final es el mismo.",
           "donde": "mac",
           "salida": "          visión   conectada al PLC en 127.0.0.1:5502\n   0.1 s  máquina  0.00 s   luz roja, banda parada\n   0.6 s  máquina  0.51 s   luz verde, banda andando\n   5.7 s  visión   pieza 1: OK \n  10.3 s  máquina  10.21 s   pieza 1: pasó\n  11.6 s  visión   pieza 2: NG socavado 0.76 > 0.45 (límite 0.50 menos la guarda)\n  11.7 s  máquina  11.57 s   luz ámbar, banda andando\n  14.5 s  máquina  14.43 s   pieza 2: apartada\n  17.6 s  visión   pieza 3: NG poro 2.00 > 1.15 (límite 1.20 menos la guarda)\n  20.5 s  máquina  20.45 s   pieza 3: apartada\n  23.6 s  visión   pieza 4: OK \n  23.6 s  máquina  23.54 s   luz verde, banda andando\n  28.3 s  máquina  28.22 s   pieza 4: pasó\n  28.3 s  máquina  pasó, apartada, apartada, pasó. Banda parada: 0.5 s\n\nlo que quedó escrito en pipeline/datos_generados/piezas.jsonl:\n  pieza 1: OK\n  pieza 2: NG: socavado 0.76 > 0.45 (límite 0.50 menos la guarda)\n  pieza 3: NG: poro 2.00 > 1.15 (límite 1.20 menos la guarda)\n  pieza 4: OK",
           "titulo": "terminal 2"
         },
         {
           "code": "docker exec dojo-planta carga.py estado | grep -E 'status|cycle_time|overruns'",
-          "nota": "Lo que tardó cada vuelta, en millonésimas de segundo. Le pedimos 20,000; aquí hubo de 15 a 25 milésimas. Para esta celda alcanza. A un PLC físico no se le perdona.",
+          "nota": "Opcional, con Docker. Lo que tardó cada vuelta, en millonésimas de segundo. Le pedimos 20,000; aquí hubo de 15 a 25 milésimas. Para esta celda alcanza. A un PLC físico no se le perdona.",
           "donde": "mac",
           "salida": " \"status\": \"STATUS:RUNNING\",\n    \"cycle_time_avg\": 19995,\n    \"cycle_time_max\": 24917,\n    \"cycle_time_min\": 14981,\n    \"overruns\": 0,",
           "titulo": "terminal 3"
         },
         {
           "code": "bash planta/limpia.sh",
-          "nota": "Al acabar. Borra el contenedor y suelta el puerto 5502. Con <code>--imagen</code> suelta también casi 1 GB.",
+          "nota": "Solo si prendiste el de Docker, al acabar. Borra el contenedor y suelta el puerto 5502. Con <code>--imagen</code> suelta también casi 1 GB.",
           "donde": "mac",
           "salida": null,
           "titulo": "terminal 3"
@@ -1087,7 +1093,7 @@
         "donde": "mac",
         "salida": "la pieza patrón, con cinta métrica      300.0 mm\nla banda, con tacómetro                 100 mm/s: tarda 3.00 s en pasar\nfotos que llegaron                      3046, o sea 1015 por segundo\ndisparos sin foto                       0\nlo que tu programa cree que mide        3046 × 0.1 = 304.6 mm"
       },
-      "arreglo": "Cambia la rueda: <code>uv run correr.py manos rueda</code>. Ajustar el 0.1 a 0.0985 también cuadra hoy, y mañana la rueda sigue gastándose. Lo que la delata a tiempo es la métrica <code>soldadura_largo_mm</code>: pon una alerta en 301.",
+      "arreglo": "Cambia la rueda: <code>uv run correr.py manos rueda</code>. Ajustar el 0.1 a 0.0985 también cuadra hoy, y mañana la rueda sigue gastándose. Lo que la delata a tiempo es la métrica <code>soldadura_largo_mm</code>. Anota cuánto marca una pieza conocida el día de la entrega, y pon la alerta en 1 mm de diferencia contra ese número. No la pongas fija en 301: por su ficha, una rueda nueva puede errar hasta 1.2 mm en 300. Y ojo: el programa de la última estación pide 3,700 fotos por pieza, ni una más, así que ahí el largo nunca pasa de 300 y esta alerta no suena. Con ése, la rueda se revisa aparte: marca un metro de banda y cuenta 10,000 pulsos.",
       "concepto": "encoder",
       "check": "disparo"
     },
@@ -1172,7 +1178,7 @@
       },
       {
         "q": "¿Cómo te das cuenta de que se perdieron fotos?",
-        "a": "Con dos números. La cámara lleva la cuenta de los disparos que perdió, y yo resto los de antes de la pieza. Y mido el largo, que ya conozco. Si se perdió una, contesto «sin medida», porque de ahí en adelante todo está corrido. El patrón dice la causa: parejos, la banda va muy rápido; salteados, ruido en el cable; ninguno y largo mal, el disparo no viene del encoder o la rueda está gastada."
+        "a": "Con dos números. La cámara cuenta los pulsos que le llegan y las fotos que empieza. La resta son los disparos perdidos, y le quito los de antes de la pieza. Y mido el largo, que ya conozco. Si se perdió una, contesto «sin medida», porque de ahí en adelante todo está corrido. El patrón dice la causa: parejos, la banda va muy rápido; salteados, ruido en el cable; ninguno y largo mal, el disparo no viene del encoder o la rueda está gastada."
       },
       {
         "q": "Tu cálculo a veces tarda más que el watchdog del PLC. ¿Qué haces?",

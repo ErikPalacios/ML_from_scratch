@@ -36,6 +36,11 @@ export function revisarRamas(ramas = RAMAS, tronco = TRONCO) {
     if (r.sin_equipo && (typeof r.sin_equipo.texto !== 'string' || !r.sin_equipo.texto.trim())) errs.push(`${p}.sin_equipo.texto: falta`);
     if (r.sin_equipo && (!r.sin_equipo.para || ['si', 'porque'].some((k) => typeof r.sin_equipo.para[k] !== 'string' || !r.sin_equipo.para[k].trim()))) errs.push(`${p}.sin_equipo.para: falta «si» o «porque» (la frase de «¿No sabes por cuál empezar?»)`);
     if (r.sin_equipo && 'corto' in r.sin_equipo && (typeof r.sin_equipo.corto !== 'string' || !r.sin_equipo.corto.trim())) errs.push(`${p}.sin_equipo.corto: vacío`);
+    // cuentas: las dos etiquetas de los precálculos, si «escala» y «escala_dojo» no las describen · arreglar: en Romper, con qué se repara una falla
+    if ('cuentas' in r && (!Array.isArray(r.cuentas) || r.cuentas.length !== 2 || r.cuentas.some((x) => typeof x !== 'string' || !x.trim()))) errs.push(`${p}.cuentas: van dos etiquetas`);
+    if ('arreglar' in r && (typeof r.arreglar !== 'string' || !r.arreglar.trim())) errs.push(`${p}.arreglar: vacío`);
+    // escena: el proyecto de Arma tu servidor que la rama programa; sale en el hero de cada estación con lo que es simulado
+    if (r.escena) { for (const c of ['texto', 'aviso']) if (typeof r.escena[c] !== 'string' || !r.escena[c].trim()) errs.push(`${p}.escena.${c}: falta`); if (!/^https:\/\//.test(r.escena.url || '')) errs.push(`${p}.escena.url: tiene que ser https`); }
     // proyectos: lo que la rama va a construir y todavía no tiene estaciones, anunciado con texto y su enlace
     if (r.proyectos) {
       for (const c of ['titulo', 'texto']) if (typeof r.proyectos[c] !== 'string' || !r.proyectos[c].trim()) errs.push(`${p}.proyectos.${c}: falta`);

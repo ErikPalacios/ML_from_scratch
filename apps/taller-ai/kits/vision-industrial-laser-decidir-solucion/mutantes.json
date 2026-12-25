@@ -89,6 +89,10 @@
   [
    "> 1.5 * DY",
    "> 0.2 * DY"
+  ],
+  [
+   "np.minimum(np.abs(Y - y[cerca - 1]), np.abs(Y - y[cerca])) > 1.5 * DY",
+   "y[cerca] - Y > 1.5 * DY"
   ]
  ],
  "enderezar": [
@@ -289,6 +293,10 @@
   [
    "q[\"nivel\"], p",
    "\"C\", p"
+  ],
+  [
+   "    if abs(m.largo - p[\"largo\"])",
+   "    if m.socavado > 0.45:\n        return \"NG\", [f\"socavado {m.socavado:.2f}\"]\n    if abs(m.largo - p[\"largo\"])"
   ]
  ]
 }

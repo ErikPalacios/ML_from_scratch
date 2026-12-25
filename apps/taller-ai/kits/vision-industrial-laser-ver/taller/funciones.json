@@ -47,7 +47,7 @@
    "error": "mirar para el lado contrario: tapa lo que ya pasó, el índice menor",
    "pistas": [
     "La cámara mira inclinada, desde el lado que ya pasó. Un punto queda tapado si algo de atrás se levanta más que su línea de vista. Esa línea sube un poco con cada perfil que te alejas.",
-    "1. Calcula cuánto sube la vista de un perfil al siguiente: paso ÷ tangente del ángulo. 2. Empieza con una tabla de puros falsos. 3. Para k = 1, 2, 3…, compara cada punto con el que está k perfiles antes: si ése, menos k veces la subida, sigue siendo más alto, tapa. 4. Junta los resultados con «o». 5. Párate cuando k veces la subida ya pasa de la altura más grande que hay en z.",
+    "1. Calcula cuánto sube la vista de un perfil al siguiente: paso ÷ tangente del ángulo. 2. Empieza con una tabla de puros falsos. 3. Para k = 1, 2, 3…, compara cada punto con el que está k perfiles antes: si ése, menos k veces la subida, sigue siendo más alto, tapa. 4. Junta los resultados con «o». 5. Párate cuando k veces la subida ya pasa de lo que hay entre lo más alto y lo más bajo de z.",
     "`z[:-k]` y `z[k:]` son la tabla y ella misma corrida k perfiles: compáralas completas y guarda el resultado en `tapa[k:]` con `|=`. El último k sale de `(z.max() − z.min()) ÷ sube`; suma uno por el redondeo y otro porque `range` no incluye el final."
    ]
   },

@@ -3,6 +3,7 @@ E, C = "mundo/estado.json", "pipeline/config.toml"
 FALLAS = {
     "por-reloj": dict(
         tipo="mundo", check="disparo", toca=[E], titulo="La cámara dispara por tiempo y la banda va más rápido", aplicar=lambda t: t.mundo(reloj=True, velocidad=120.0),
+        parche="La pieza vuelve a medir 300, pero la cámara sigue tomando 1,000 fotos por segundo, vaya como vaya la banda. Compruébalo: uv run correr.py banda --velocidad 120. El día que la banda cambie, vuelve la falla.",
         historia="Ayer vino alguien a cambiar la cámara y dejó todo andando. Hoy producción subió un poco la banda, dentro de lo que la cámara aguanta. Desde entonces ninguna pieza sale con medida, y las tres que revisaron a mano estaban bien.",
         explica="La cámara nueva venía de fábrica en modo libre: toma 1,000 fotos por segundo, vaya como vaya la banda. A 100 mm/s nadie lo notaba, porque tocaba justo una cada 0.1 mm. A 120, cada foto vale 0.12 mm y tu programa sigue creyendo que vale 0.1: la pieza de 300 le mide 250. No se perdió ni un disparo, y por eso el contador de perdidos no dice nada. La pista está en las fotos por segundo: con encoder habrían subido a 1,200. Se conecta el disparo al encoder. Bajar la banda a 100 también daría 300 mm, pero escondería la falla hasta el próximo cambio de velocidad."),
     "banda-rapida": dict(

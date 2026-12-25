@@ -25,6 +25,10 @@
   [
    "return pieza if pide == 1 else None",
    "return pieza"
+  ],
+  [
+   "pide, pieza = self.leer(PIDE, 2)",
+   "pide, pieza = self.leer(PIDE, 2), 7"
   ]
  ],
  "entregar": [
@@ -205,6 +209,14 @@
   [
    "ins.una(pieza, cuadros(), perdidos)",
    "ins.una(pieza, cuadros())"
+  ],
+  [
+   "if pieza is None:",
+   "if not pieza:"
+  ],
+  [
+   "            time.sleep(0.005)\n            continue",
+   "            continue"
   ]
  ],
  "no_te_caigas": [

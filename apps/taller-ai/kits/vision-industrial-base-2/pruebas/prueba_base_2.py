@@ -45,7 +45,9 @@ def _():
     from espia import enlace_espia
     r = enlace_espia(PIDE=0, PIEZA=7).orden()
     cierto(r is None, f"con PIDE en 0 regresaste {r!r} y debe ser None: el 7 que sigue en PIEZA es de una orden vieja")
-    igual(enlace_espia(PIDE=1, PIEZA=7).orden(), 7, "con PIDE en 1 y PIEZA en 7")
+    r = enlace_espia(PIDE=1, PIEZA=7).orden()
+    cierto(r is not None, "con PIDE en 1 y PIEZA en 7 dijiste que no hay orden. leer() siempre regresa una lista, y [1] no es igual a 1. Reparte los dos números: a, b = lista")
+    igual(r, 7, "con PIDE en 1 y PIEZA en 7")
     r = enlace_espia(PIDE=1, PIEZA=0).orden()
     cierto(r is not None and r is not False, "con PIDE en 1 y la pieza número 0 dijiste que no hay orden. El 0 es un número de pieza como cualquiera: pregunta por PIDE, no por PIEZA")
     igual(r, 0, "con PIDE en 1 y PIEZA en 0")
@@ -343,8 +345,11 @@ def _ciclo(anotado):
         h.espera(lambda: plc.leer(R.ESTADO) == R.LISTA, 2, "el PLC quitó la orden, 0.05 s después puso el enterado, y el resultado viejo sigue ahí. Llama a plc.enterado() hasta que diga True, y no te salgas porque orden() dé None: ese None solo dice que ya quitó la orden")
 
     try:
+        veces, orden = [0], enlace.orden
+        enlace.orden = lambda: (veces.__setitem__(0, veces[0] + 1), orden())[1]
         quieto = hueco(1.2)
         cierto(quieto < 0.5, f"sin órdenes, el latido estuvo quieto {quieto:.1f} s. Late mientras esperas: al menos cada 0.5 s, porque al segundo el PLC detiene la banda")
+        cierto(veces[0] < 500, f"sin órdenes, le preguntaste al PLC {veces[0]} veces en 1.2 segundos: así ocupas un núcleo de la compu para no hacer nada. Si no hay orden, time.sleep(0.005) antes de volver a preguntar")
         for n in (7, 8, 9):
             pide(n)
             time.sleep(0.15)                                 # el PLC se tarda tantito en leer
@@ -360,6 +365,9 @@ def _ciclo(anotado):
         cierto(ins.piezas == [7, 8, 9, 10], f"el PLC tardó en confirmar la pieza 10 y mediste {ins.piezas}: no midas dos veces la misma")
         plc.poner(R.PIEZA, 11)                               # el PLC se siguió de largo: pide otra y nunca confirmó
         h.espera(lambda: ins.piezas[-1] == 11, 2, "el PLC pidió la pieza 11 sin confirmar la 10 y te quedaste esperando para siempre. Una orden con otro número también vale como enterado")
+        confirma()
+        plc.pedir(0)
+        h.espera(lambda: ins.piezas[-1] == 0, 2, "el PLC pidió la pieza 0 y no la mediste. El 0 es un número de pieza: pregunta «is None», no «not pieza»")
         confirma()
         cierto(h.termina(), "seguir() ya dice que no, y el ciclo no termina. Va en la condición del while de afuera")
         h.revisa()

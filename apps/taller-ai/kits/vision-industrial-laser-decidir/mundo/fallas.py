@@ -3,6 +3,7 @@ E, C, H = "mundo/estado.json", "pipeline/config.toml", "pipeline/datos_generados
 FALLAS = {
     "camara-golpeada": dict(
         tipo="mundo", check="bloque", toca=[E], titulo="Un golpe movió la cámara: medio grado de más y un grado de lado", aplicar=lambda t: t.mundo(angulo_extra=0.5, ladeo=1.0),
+        parche="Calibraste, y hoy vuelve a medir bien, pero la cámara sigue fuera de su marca y con el soporte flojo. Regrésala con uv run correr.py manos camara y calibra otra vez, en ese orden.",
         historia="En el cambio de rollo de la banda alguien se apoyó en la celda. Nadie anotó nada. Las piezas siguen saliendo igual que ayer: las buenas pasan y las malas se apartan. Lo único raro es que el bloque de la mañana no dio lo de siempre.",
         explica="La cámara quedó medio grado más inclinada y un grado de lado, y la calibración guardada es de antes del golpe. Medio grado cambia lo que vale cada fila: el bloque de 3 mm mide 3.037. El grado de lado inclina todo lo que ve: una placa plana sale 1.8 mm más baja de un lado. Pero ningún veredicto cambia, porque enderezar() le quita la inclinación a cada placa antes de medir. Por eso las piezas no la delatan: la delatan el bloque y la nube chueca en el visor. Se regresa la cámara a su marca y se aprieta. En una celda de verdad, además, se vuelve a calibrar: nadie la regresa a la centésima de grado."),
     "calibracion-ajena": dict(

@@ -129,14 +129,15 @@ def _():
     from mide import Y, nube
     h = _h()
     placa = _filas(lambda y: 0.3 + 0.02 * y)
-    filas = np.array([placa] * 6)
+    filas = np.array([placa] * 7)
     filas[1, 700:720] = NAN                                   # un hueco de 20 columnas: 0.94 mm
     filas[2, 190:] = NAN                                      # solo 190 puntos
     filas[3] = NAN
     filas[4, :500] = NAN                                      # la mitad izquierda no se vio
+    filas[6, 900:] = NAN                                      # de la columna 900 en adelante no se vio
     antes = filas.copy()
     z = np.asarray(algo(nube(filas, h), "una tabla de alturas"), float)
-    cierto(z.shape == (6, len(Y)), f"con 6 perfiles la tabla debe ser de 6 × {len(Y)} (un renglón por perfil, una columna por cada valor de Y) y la tuya es de {z.shape}")
+    cierto(z.shape == (7, len(Y)), f"con 7 perfiles la tabla debe ser de 7 × {len(Y)} (un renglón por perfil, una columna por cada valor de Y) y la tuya es de {z.shape}")
     igual(np.isnan(filas), np.isnan(antes), "la tabla que recibes, después de usarla", "la cambiaste: trabaja en una copia")
     en = lambda i, y: float(z[i, np.abs(Y - y).argmin()])
     casi([en(0, y) for y in (-30.0, 0.0, 30.0)], (-0.3, 0.3, 0.9), 0.005, "una placa inclinada, en y = −30, 0 y 30", "mm", "la altura de cada punto se busca en su y, no en su número de columna")
@@ -148,6 +149,8 @@ def _():
     cierto(np.isnan(z[3]).all(), "el perfil 3 no tiene un solo punto: va todo en nan, sin tronar")
     cierto(np.isnan(z[4, Y < -10.7]).all(), "en el perfil 4 no se vio la izquierda y pusiste alturas ahí. Fuera de los datos, np.interp repite la última: también va nan. Si ya tachas lo que queda lejos, revisa que ninguna distancia te salga negativa: el índice 0 menos 1 es el último punto")
     cierto(np.isfinite(z[4, Y > -10.2]).all(), "en el perfil 4 la derecha sí se vio y la borraste")
+    cierto(np.isnan(z[6, Y > 8.9]).all(), "el perfil 6 no tiene línea del lado derecho, y ahí pusiste alturas. np.interp repite el último valor hasta la orilla. Mira al vecino de los dos lados, y quédate con el más cercano")
+    cierto(np.isfinite(z[6, Y < 8.0]).all(), "en el perfil 6 la izquierda sí se vio y la borraste")
     casi(z[5], z[0], 1e-6, "dos perfiles iguales", "mm")
     escalon = _filas(lambda y: np.where(y > 10, 3.0, 0.0))
     z = np.asarray(nube(np.array([escalon]), h), float)
@@ -348,6 +351,7 @@ def _():
     sale("13 % de los puntos perdidos", "SIN MEDIDA", invalidos=0.13, pista=duda)
     sale("la orilla del cordón sin ver en 16 % de un tramo", "SIN MEDIDA", invalidos_pie=0.16, pista="El límite es calidad.pie_max")
     sale("un disparo sin foto", "SIN MEDIDA", perdidos=1, pista="Mira `perdidos`")
+    sale("la pieza mide 304 y además trae una mordida de 0.80", "SIN MEDIDA", largo=304.0, socavado=0.80, pista="Primero se duda del sistema: pasa esas preguntas arriba de los defectos")
     for k in sana:
         sale(f"{k} en nan", "SIN MEDIDA", pista="nan > límite es falso: si no lo preguntas aparte, pasa. math.isfinite", **{k: NAN})
     sale("una Medida recién creada, sin medir nada", "SIN MEDIDA", **{k: NAN for k in sana})

@@ -232,8 +232,18 @@
         "nombre": "El láser que mide soldaduras",
         "resumen": "Una línea une dos placas por el canto con un cordón de soldadura. Al salir, una línea de luz recorre cada cordón y una cámara ve cómo se dobla. De ahí salen las medidas: qué tan alto quedó, si mordió la placa, si tiene poros. El programa las compara con la norma y le contesta al PLC, la computadora que mueve la máquina: pasa, no pasa o no pude medir. Si el programa se calla, la pieza se aparta sola."
       },
+      "escena": {
+        "url": "https://armaservidor.trueml.app/proyectos/laser-soldadura/",
+        "texto": "Ver la escena en 3D",
+        "aviso": "Aquí todo es simulado: la cámara, las piezas y el PLC. Nada se probó con el equipo de una planta. Y estos programas miden: nunca protegen a una persona."
+      },
       "escala": "En la línea",
       "escala_dojo": "En tu compu",
+      "cuentas": [
+        "Otro ejemplo",
+        "Tu cuenta"
+      ],
+      "arreglar": "Cuando sepas qué se descompuso, arréglalo. Si es un número, corrígelo en <code>pipeline/config.toml</code>. Si es algo de la celda, usa las manos: <code>uv run correr.py manos</code> te dice qué puedes hacer. En las últimas estaciones a veces toca repetir un comando que ya usaste, como calibrar. Antes de tocar nada, di qué medida te convenció.",
       "plan": "docs/plan-dojo-vision-industrial.md",
       "cifras": [
         [

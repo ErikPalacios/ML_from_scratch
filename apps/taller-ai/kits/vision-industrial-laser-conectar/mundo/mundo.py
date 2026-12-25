@@ -18,6 +18,7 @@ from sensor_sim import CamaraSim
 AQUI = Path(__file__).resolve().parent
 SANO = {
     "angulo_extra": 0.0,        # grados que se giró la cámara desde que la calibraron
+    "angulo_fijo": None,        # grados a los que quedó de verdad, diga lo que diga config.toml; None = los de config.toml
     "ladeo": 0.0,               # grados que quedó de lado: la línea de una placa plana sale inclinada en la foto
     "luz": 1.0,                 # parte de la luz que da el láser, contra la del primer día
     "vidrio": 1.0,              # parte de esa luz que deja pasar la ventana de la cámara (humo, polvo)
@@ -43,6 +44,8 @@ class CamaraDeHoy(CamaraSim):
 
     def __init__(self, cfg, semilla=0, giro=0.0):
         self.e, real = estado(), copy.deepcopy(cfg)
+        if self.e["angulo_fijo"] is not None:
+            real["optica"]["angulo"] = self.e["angulo_fijo"]
         real["optica"]["angulo"] += self.e["angulo_extra"] + giro
         real["optica"]["senal_ref"] *= self.e["luz"] * self.e["vidrio"]
         real["banda"]["pulso"] *= self.e["rueda"]                      # rueda chica: cada pulso es menos banda

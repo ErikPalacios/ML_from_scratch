@@ -70,6 +70,8 @@ placa antes de medir. La escena te enseña un error que los números no gritan.
 
 ## Para quien mantiene el kit
 
+Estos programas no viajan en tu .zip: si solo resuelves la estación, aquí acaba tu lectura.
+
 La escena no se edita aquí: `pagina/escena/` es una copia exacta de la de Arma tu servidor.
 
     node herramientas/sincroniza.mjs             # la vuelve a copiar
@@ -77,4 +79,4 @@ La escena no se edita aquí: `pagina/escena/` es una copia exacta de la de Arma 
     node herramientas/captura.mjs --prog "python3 demos/demo.py pixel" --fotos mitad,fin
     uv run herramientas/graba_demos.py           # vuelve a grabar demos/*.jsonl.gz con la solución de hoy
 
-`herramientas/errores.py` y `herramientas/kit_publicado.py` corren la solución en vivo contra el visor. Ninguno viaja en el kit.
+`herramientas/errores.py` y `herramientas/kit_publicado.py` corren la solución en vivo contra el visor.

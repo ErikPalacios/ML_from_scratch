@@ -23,7 +23,9 @@ def orillas_que_hay(foto):
     medio = foto[len(foto) // 2]
     c = cruces(medio, (medio.min() / 2 + medio.max() / 2))
     lista = ", ".join(f"{x:.0f}" for x in c[:6]) + ("…" if len(c) > 6 else "")
-    return f"{bien} de {len(foto)} renglones con dos orillas; el de en medio cruza {len(c)} veces" + (f" (columnas {lista})" if len(c) else "")
+    brinco = int(medio.max()) - int(medio.min())
+    poca = f"; de lo oscuro a lo claro hay {brinco} niveles, y bordes pide 30" if brinco < 30 else ""
+    return f"{bien} de {len(foto)} renglones con dos orillas; el de en medio cruza {len(c)} veces" + (f" (columnas {lista})" if len(c) else "") + poca
 
 
 def probar(cam, mm_por_px):

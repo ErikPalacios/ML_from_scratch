@@ -25,10 +25,12 @@ FALLAS = {
         explica="A la cámara le llega una décima parte de la luz. La línea se ve tan débil que en las orillas del cordón ya no hay pico que encontrar: el socavado de la pieza maestra sale de 0.27 y su certificado dice 0.40. El programa hizo bien en no aprobar piezas que no vio. El láser da toda su luz, y eso lo dijo el medidor de potencia: entonces se queda en el camino, en la ventana. Se limpia y se vuelve a hacer la revisión. La habría avisado antes la métrica del brillo: baja un poco cada día."),
     "camara-movida": dict(
         tipo="mundo", check="revision", toca=[E, A, CAL], titulo="Alguien se recargó en la cámara y la giró medio grado", aplicar=lambda t: t.mundo(angulo_extra=0.5),
+        parche="Calibraste, y hoy vuelve a medir bien, pero la cámara sigue fuera de su marca y con el soporte flojo. Regrésala con uv run correr.py manos camara, calibra otra vez y repite la revisión, en ese orden.",
         historia="Ayer hubo mantenimiento junto a la celda. Hoy todo trabaja: la banda anda, las piezas pasan y ninguna métrica se movió.",
         explica="La cámara quedó medio grado más inclinada. Las alturas salen 1.2 % más grandes: el bloque de 3 mm mide 3.037. Ninguna pieza cambió de lado, así que el día en verde no lo delata, y por eso existe la revisión: solo se descubre midiendo algo de medida conocida. Se regresa la cámara a su marca y se calibra otra vez, porque a mano nunca queda exactamente donde estaba. Lo habría evitado un soporte con pernos guía y una marca de pintura en los tornillos."),
     "laser-viejo": dict(
         tipo="mundo", check="deriva", toca=[E, A, CAL], titulo="El láser perdió la cuarta parte de su luz", aplicar=lambda t: t.mundo(luz=0.75),
+        parche="La alarma se apagó, pero el láser sigue dando tres cuartas partes de su luz. Si moviste la referencia, ahora nadie va a ver cuando baje más.",  # lo que pasa con revision --entrega
         historia="Todo pasa. La revisión de la mañana salió bien, nadie se ha quejado y la máquina no aparta nada de más.",
         explica="El brillo bajó de 102 a 77. Todavía alcanza para medir bien, y por eso la revisión pasa: ella pregunta si hoy se puede medir, no si mañana se va a poder. Eso lo contesta la tendencia, contra el brillo del día de la entrega. La ventana está limpia y el medidor de potencia da 75 %: es el láser. Se cambia con la línea en descanso, con calma, y no el día que ya no se ve la línea."),
     "revision-vencida": dict(

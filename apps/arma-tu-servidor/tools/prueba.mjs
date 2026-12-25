@@ -2282,5 +2282,17 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
   ok(n > 500 && !rotos.length, `los ${n} enlaces e imágenes de los proyectos y las portadas existen${rotos.length ? `: ${rotos.length} rotos, ${rotos.slice(0, 4).join(' · ')}` : ''}`);
 }
 
+// «Prográmalo tú»: solo en los proyectos que ya están en el Dojo, dos veces por página; en inglés dice que el Dojo está en español
+{
+  const I = JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')), mal = [];
+  for (const id of I.orden) for (const l of ['', 'en/']) {
+    const h = readFileSync(new URL(`../dist/${l}proyectos/${id}/index.html`, import.meta.url), 'utf8'), d = (I.dojo || {})[id], n = (h.match(/class="proy-dojo"/g) || []).length;
+    if (n !== (d ? 2 : 0)) mal.push(`${l}${id}: ${n} bloques`);
+    if (d && (!h.includes(`href="${d.inicio}"`) || !h.includes(`href="${d.proyecto}"`))) mal.push(`${l}${id}: falta un enlace`);
+    if (d && l && !/only in Spanish/.test(h)) mal.push(`${l}${id}: no avisa que el Dojo está en español`);
+  }
+  ok(!mal.length, `«Prográmalo tú» lleva a la primera estación del Dojo${mal.length ? `: ${mal.join(' · ')}` : ''}`);
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

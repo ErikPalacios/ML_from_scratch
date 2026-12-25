@@ -91,6 +91,10 @@
   [
    "tapa[k:] |= z[:-k] - k * sube > z[k:]",
    "tapa[k:] |= z[:-k] > z[k:]"
+  ],
+  [
+   "z.max() - z.min()",
+   "z.max()"
   ]
  ],
  "cuadro": [

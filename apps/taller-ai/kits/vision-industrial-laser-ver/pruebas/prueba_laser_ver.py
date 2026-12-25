@@ -24,6 +24,8 @@ def _lente(**cambios):
     o.c = _con(**cambios)["optica"]
     a = np.radians(o.c["angulo"])
     o.sen, o.cos, o.distancia, o.f_px = float(np.sin(a)), float(np.cos(a)), 367.19, 7775.789
+    o.px = o.c["campo"] / o.c["columnas"]                    # también los que tu optica() guarda: así a_pixel puede usarlos
+    o.fila_mm = o.px / o.sen
     return o
 
 
@@ -50,7 +52,7 @@ def _():
     casi(algo(o.a_pixel(0.0, 0.0), "(columna, fila)"), (719.5, 79.5), 1e-6, "el punto (0, 0)", "", "va en el centro de la foto. Con 1,440 columnas, de la 0 a la 1,439, el centro es 719.5")
     fila = o.a_pixel(0.0, 3.0)[1]
     cierto(fila < 79.5, f"3 mm arriba de la placa: te dio la fila {fila:.1f} y debe quedar arriba de la 79.5. En una foto la fila 0 está arriba: si la pieza sube, el número baja")
-    casi(79.5 - fila, 36.68, 0.02, "cuántas filas sube la línea con 3 mm", "filas", "lo que se ve de lado es z × seno, y está a distancia − z × coseno del lente")
+    casi(79.5 - fila, 36.68, 0.02, "cuántas filas sube la línea con 3 mm", "filas", "lo que se ve de lado es z × seno, y está a distancia − z × coseno del lente. Si te dio 36.4, dividiste entre fila_mm: esa cuenta no ve que la pieza, al subir, se acerca a la cámara")
     casi(o.a_pixel(0.0, -6.0)[1], 151.42, 0.02, "la fila de un punto 6 mm abajo de la placa")
     casi(o.a_pixel(10.0, 0.0)[0] - 719.5, 211.76, 0.02, "cuántas columnas se corre un punto a 10 mm del centro", "columnas", "f_px × y ÷ lo que hay del lente al punto")
     casi(o.a_pixel(10.0, 6.0)[0] - 719.5, 214.64, 0.02, "el mismo punto, 6 mm más arriba", "columnas", "lo que está más cerca de la cámara se ve más grande: divide entre distancia − z × coseno, no entre la distancia sola")
@@ -79,6 +81,8 @@ def _():
     dice = _rango(t[:, 1])
     cierto(not t[106:120, 1].any(), f"zanja del perfil 50 al 119: tapaste {dice}. Ésos están junto a la otra pared. La cámara está del lado de lo que ya pasó: estorba el perfil de índice menor")
     cierto(abs(int(t[:, 1].sum()) - 14) <= 1 and t[50, 1], f"zanja de 2 mm, del perfil 50 al 119: tapaste {dice.replace("ninguno", "0 perfiles")}, y son 14, del 50 al 63: 2 × tan 35° = 1.4 mm. {'Revisa tres cosas: la tangente espera radianes, la vista sube paso ÷ tangente en cada perfil, y se compara con todos los de atrás, no solo con el vecino' if t.sum() else 'La pared del perfil 49 es más alta que el fondo. Si cada vuelta del for borra lo que marcó la anterior, usa |= en vez de ='}")
+    sola = zanja[:, [0, 1]]                                  # sin la columna alta: lo más alto es 0 y lo más hondo, −2
+    cierto(abs(int(np.asarray(sombra(sola.copy(), 0.1, 35.0)).sum()) - 14) <= 1, "la misma zanja en una placa a la altura 0: tapaste " + _rango(np.asarray(sombra(sola.copy(), 0.1, 35.0))[:, 1]).replace("ninguno", "0 perfiles") + ", y son 14. ¿Hasta qué k llega tu for? Depende de cuánto hay entre lo más alto y lo más hondo de z, no solo de lo más alto")
     cierto(not sombra(np.full((60, 3), 1.7), 0.1, 35.0).any(), "una placa plana, a 1.7 mm de altura, no se tapa nada: compara alturas entre sí, no contra cero")
     hondo = [int(np.asarray(sombra(zanja.copy(), 0.1, g)).sum()) for g in (20.0, 55.0)]
     cierto(abs(hondo[0] - 7) <= 1 and abs(hondo[1] - 28) <= 1, f"la misma zanja con la cámara a 20° y a 55°: tapaste {hondo[0]} y {hondo[1]} perfiles, y son 7 y 28. Mientras más acostada la cámara, más sombra")
@@ -137,7 +141,7 @@ def _():
 @prueba("moteado")
 def _():
     o = _lente()
-    casi(algo(o.moteado(), "milímetros") * 1000, 21.5, 0.15, "el piso del moteado, × 1000", "µm", "la cuenta es λ ÷ (2π · sen u · sen θ): u es el ángulo que abre el lente (medio diámetro entre la distancia) y θ, el de la cámara. Regresa mm")
+    casi(algo(o.moteado(), "milímetros") * 1000, 21.5, 0.15, "el piso del moteado, × 1000", "µm", "la cuenta es λ (la longitud de onda) ÷ (2π · sen u · sen θ): u es el ángulo que abre el lente (medio diámetro entre la distancia) y θ, el de la cámara. Regresa mm")
     casi(_lente(numero_f=2.0).moteado() * 1000, 10.75, 0.1, "con el lente más abierto, f/2", "µm", "el diámetro del lente es focal ÷ número f")
     casi(_lente(angulo=60.0).moteado() * 1000, 14.24, 0.1, "con la cámara a 60°", "µm", "el otro seno es self.sen, el del ángulo de la cámara")
 

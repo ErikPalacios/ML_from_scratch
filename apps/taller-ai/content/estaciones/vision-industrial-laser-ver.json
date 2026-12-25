@@ -172,7 +172,7 @@
           "cuenta": "pide 100 ÷ 0.1 = 1,000; leer: 187 + 160 × 3.924 = 815 µs",
           "valor": "da 1,227: alcanza"
         },
-        "decide": "Cuántas filas lees. De ahí sale que solo se use una franja de 160.",
+        "decide": "Cuántas filas lees. De ahí sale que solo se use una franja de 160. Ojo: la tabla de la ficha termina en 240 filas, con 886 fotos por segundo. El 1,227 sigue la misma recta, pero no viene en la ficha: mídelo en tu cámara antes de prometerlo.",
         "conceptos": [
           "franja",
           "a-la-vez"
@@ -267,9 +267,9 @@
       "id": "clase",
       "termino": "Clase del láser",
       "en": "Laser class",
-      "def": "El número de la etiqueta que dice cuánto daño puede hacer un láser. La 3B va de 5 a 500 mW: lastima el ojo si le llega el haz o su reflejo en metal.",
+      "def": "El número de la etiqueta que dice cuánto daño puede hacer un láser. La 3B va, a grandes rasgos, de 5 a 500 mW: lastima el ojo si le llega el haz o su reflejo en metal.",
       "analogia": "Como el número de un fusible: no dice si algo está roto, dice con qué se debe trabajar.",
-      "importa": "La clase manda qué protección lleva: tapas, letreros, lentes de protección hechos para ese color de láser, y a quién se deja entrar.",
+      "importa": "La clase manda qué protección lleva: tapas, letreros, lentes de protección hechos para ese color de láser, y a quién se deja entrar. En un láser de línea también cuenta cuánto se abre la luz, así que no calcules la clase tú: léela en la etiqueta.",
       "trampa": "Confiarse porque «es una rayita roja». El metal brillante la refleja a donde no la esperas."
     },
     {
@@ -297,7 +297,7 @@
       "def": "Cuánta luz manda la pieza hacia la cámara, comparada con una superficie blanca mate, que vale 1. Aquí, un acero común vale 0.3; la franja oscura junto al cordón, 0.14; una escama brillante, 1.3.",
       "analogia": "Una camisa blanca y una negra bajo el mismo foco.",
       "importa": "En la misma foto hay partes que brillan casi diez veces más que otras, y una sola exposición tiene que servir para todas.",
-      "trampa": "Creer que no puede pasar de 1. Un metal brilloso sí: junta toda la luz en una sola dirección. Estos valores son supuestos: en tu línea se miden."
+      "trampa": "Creer que no puede pasar de 1. Este número (completo se llama factor de reflectancia) compara con un blanco mate, y un metal brilloso puede mandar a la cámara más luz que él: la junta en una sola dirección. Estos valores son supuestos: en tu línea se miden."
     },
     {
       "id": "linea-llena",
@@ -438,7 +438,7 @@
       },
       {
         "archivo": "pipeline/pico.py",
-        "hace": "<code>parabola</code> (paso 6) y <code>extraer</code> (paso 7): encontrar la línea. Entre los cuatro archivos son unos 40 renglones tuyos."
+        "hace": "<code>parabola</code> (paso 6) y <code>extraer</code> (paso 7): encontrar la línea. Entre los cuatro archivos son unos 50 renglones tuyos."
       },
       {
         "archivo": "pipeline/config.toml",
@@ -459,7 +459,7 @@
         "diferencia": "El lente de verdad deforma las orillas y se mueve con el calor. El simulado es perfecto."
       },
       {
-        "nube": "Un láser de línea, clase 3B",
+        "nube": "Un láser de línea. Aquí lo tratamos como clase 3B; la de verdad la dice su etiqueta",
         "local": "una campana de luz con grano al azar",
         "diferencia": "El grano de verdad casi no cambia de una foto a otra si nada se mueve. El simulado cambia siempre."
       },
@@ -485,7 +485,7 @@
       "conceptos": [
         "triangulacion"
       ],
-      "explica": "El kit trae <b>el visor</b>: una página que se abre en tu propia compu y dibuja la celda en 3D. Lo que se mueve ahí lo dice tu programa, y si mides mal, se ve mal. Se prende con <code>python3 visor/servidor.py --abrir</code> y se queda ocupando esa terminal. Todo lo demás lo corres en otra, dentro de la misma carpeta.<br><br>\n\nPara que sepas a dónde vas, el kit trae grabado el programa ya terminado: <code>python3 visor/demos/demo.py</code>. Vas a ver una pieza buena que pasa y una mala que se aparta. Las cuatro estaciones del láser construyen eso; en ésta haces la parte de <b>ver</b>.<br><br>\n\nEn la demostración salen tres palabras del taller. <b>Cordón</b>: la tira de metal que deja la soldadura. <b>Socavado</b>: la zanjita que a veces queda a su orilla. <b>Poro</b>: un hoyito. NG quiere decir que la pieza no pasa.<br><br>\n\nAquí hay ocho funciones tuyas, en cuatro archivos de <code>pipeline/</code>. Todo es simulado. Y aun con una cámara de verdad, este programa solo mide: <b>nunca protege a una persona</b>. De eso se encargan el paro, la puerta y el relé de seguridad.",
+      "explica": "El kit trae <b>el visor</b>: una página que se abre en tu propia compu y dibuja la celda en 3D. Lo que se mueve ahí lo dice tu programa, y si mides mal, se ve mal. Se prende con <code>python3 visor/servidor.py --abrir</code> y se queda ocupando esa terminal. Todo lo demás lo corres en otra, dentro de la misma carpeta.<br><br>\n\nPara que sepas a dónde vas, el kit trae grabado el programa ya terminado: <code>python3 visor/demos/demo.py</code>. Vas a ver una pieza buena que pasa y una mala que se aparta. Las cuatro estaciones del láser construyen eso; en ésta haces la parte de <b>ver</b>.<br><br>\n\nAquí hay ocho funciones tuyas, en cuatro archivos de <code>pipeline/</code>. Todo es simulado. Y aun con una cámara de verdad, este programa solo mide: <b>nunca protege a una persona</b>. De eso se encargan el paro, la puerta y el relé de seguridad.",
       "comandos": [
         {
           "code": "python3 visor/servidor.py --abrir",
@@ -496,7 +496,7 @@
         },
         {
           "code": "python3 visor/demos/demo.py",
-          "nota": "Mira el visor mientras corre. Es una grabación del programa resuelto, no lo tuyo.",
+          "nota": "Mira el visor mientras corre. Es una grabación del programa resuelto, no lo tuyo. <b>Cordón</b> es la tira de metal que deja la soldadura; <b>socavado</b>, la zanjita que a veces queda a su orilla; <b>poro</b>, un hoyito. NG quiere decir que la pieza no pasa. La guarda es un margen que se le quita al límite: la ves en la estación que sigue.",
           "donde": "mac",
           "salida": "Se está viendo «demo» en http://localhost:8137. Dura 25 segundos.\n  OK\n  NG: socavado 0.74 > 0.45 (límite 0.50 menos la guarda); poro 1.70 > 1.15 (límite 1.20 menos la guarda)",
           "titulo": "terminal 2 · la demostración"
@@ -691,7 +691,7 @@
         "linea-llena",
         "moteado"
       ],
-      "explica": "¿Para qué escribir una cámara de mentiras? Porque en ella <b>sabes la verdad</b>. Con una de verdad nunca sabrías si tu medida falló por el código o por la pieza. En la estación «conectar» este mismo archivo se cambia por el de la cámara real, con las mismas funciones.<br><br>\n\nEn cada columna, la línea no es un punto: es una <b>campana</b> de luz: unas tres filas de grueso, que se desvanecen hacia los lados. Tú dices tres cosas: <b>dónde</b> va el centro (tu <code>a_pixel</code>), <b>qué forma</b> tiene y <b>cuánto brilla</b>.<br><br>\n\nCuánto brilla sale de una cuenta de partida, que no es una medición: supone un láser de 15 mW, y con 100 µs y un acero común (<b>reflectancia</b> 0.3) se llena 0.34 de lo que cabe en el píxel. A «lo que cabe» también le dicen <b>pozo</b>. Con el doble de exposición, el doble; con la mitad de reflectancia, la mitad. Lo que pasa de 255 se corta: es la <b>línea llena</b> de la segunda figura.<br><br>\n\nY el <b>moteado</b>. La luz de un láser sale toda al mismo compás. Al rebotar en un metal rugoso, unas partes se suman y otras se cancelan, y queda un grano de manchitas claras y oscuras. El simulador lo pinta multiplicando cada píxel por un número al azar; ese <code>grano</code> ya viene escrito. Al final sumas el fondo: los niveles que la foto ya tenía ahí.<br><br>\n\nEl sensor también tiene ruido propio. Un píxel de 102 niveles junta unos 4,265 electrones (en esta cámara caben 10,662), y el azar de contarlos es de su raíz, 65: un 1.5 %. Contra el 57 % del grano no se nota, así que el simulador no lo dibuja.",
+      "explica": "¿Para qué escribir una cámara de mentiras? Porque en ella <b>sabes la verdad</b>. Con una de verdad nunca sabrías si tu medida falló por el código o por la pieza. En la última estación viene <code>pipeline/camara_real.py</code>: con una cámara de verdad, ése ocupa el lugar de éste, con las mismas funciones. No se ha probado con una.<br><br>\n\nEn cada columna, la línea no es un punto: es una <b>campana</b> de luz: unas tres filas de grueso, que se desvanecen hacia los lados. Tú dices tres cosas: <b>dónde</b> va el centro (tu <code>a_pixel</code>), <b>qué forma</b> tiene y <b>cuánto brilla</b>.<br><br>\n\nCuánto brilla sale de una cuenta de partida, que no es una medición: supone un láser de 15 mW, y con 100 µs y un acero común (<b>reflectancia</b> 0.3) se llena 0.34 de lo que cabe en el píxel. A «lo que cabe» también le dicen <b>pozo</b>. Con el doble de exposición, el doble; con la mitad de reflectancia, la mitad. Lo que pasa de 255 se corta: es la <b>línea llena</b> de la segunda figura.<br><br>\n\nY el <b>moteado</b>. La luz de un láser sale toda al mismo compás. Al rebotar en un metal rugoso, unas partes se suman y otras se cancelan, y queda un grano de manchitas claras y oscuras. El simulador lo pinta multiplicando cada píxel por un número al azar; ese <code>grano</code> ya viene escrito. También vienen los primeros renglones de <code>cuadro</code>: corrigen qué parte de la pieza ve cada columna, por la perspectiva. Empieza en el hueco 1. Al final sumas el fondo: los niveles que la foto ya tenía ahí.<br><br>\n\nEl sensor también tiene ruido propio. Un píxel de 102 niveles junta unos 4,265 electrones (en esta cámara caben 10,662), y el azar de contarlos es de su raíz, 65: un 1.5 %. Contra el 57 % del grano no se nota, así que el simulador no lo dibuja.",
       "figuras": [
         {
           "svg": "content/estaciones/vision-industrial-laser-ver/figuras/campana.svg",
@@ -755,7 +755,7 @@
         "franja",
         "a-la-vez"
       ],
-      "explica": "Son dos funciones cortas, y las dos contestan preguntas que se hacen <b>antes de comprar</b>.<br><br>\n\n<b>¿Qué tan fino puede medir?</b> El grano pone un piso que no se baja con más píxeles. Hay una fórmula para calcularlo (Dorsch, 1994, citada por <a href=\"https://arxiv.org/pdf/1401.1946\">Arold y otros</a>): <code>C × longitud de onda ÷ (2π × sen u × sen θ)</code>. <b>C</b> es el contraste, qué tan marcado es el grano, de 0 a 1. Aquí usamos 1, el peor caso, y por eso no sale en tu función. θ es el ángulo de la cámara, el de 35 grados. <b>u</b> es otro, muy chico: el que se abre desde la pieza hasta la orilla del lente. Como es tan chico, su seno se saca con una división: medio diámetro del lente ÷ distancia. Un lente más abierto junta más luz de lados distintos y el grano se hace más fino.<br><br>\n\nQué tan abierto está el lente lo dice el <b>número f</b>: diámetro = focal ÷ número f. Con 25 mm a f/4, son 6.25 mm, y sen u = 3.125 ÷ 367 = 0.0085.<br><br>\n\nOjo: el simulador no usa esta fórmula. Pinta el grano a su manera, con un contraste de 0.6. En el paso 7 te va a salir un error de 23 µm, muy cerca de estos 21.5, y es <b>casualidad</b>: no son la misma cuenta.<br><br>\n\n<b>¿Alcanza a la banda?</b> La cámara hace dos cosas a la vez: entrega la foto anterior y junta luz para la que sigue. Manda la más lenta. Hay que pedírselo: en esta cámara el ajuste se llama <code>TriggerOverlap</code> y debe estar en <code>ReadOut</code>. Entregar tarda 187 µs fijos más 3.924 por cada fila; los dos números salen de ajustar una recta a la tabla de la <a href=\"https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html\">ficha de Teledyne FLIR</a> (vista el 24 de diciembre de 2026). Los 20 µs entre una exposición y otra son un supuesto.",
+      "explica": "Son dos funciones cortas, y las dos contestan preguntas que se hacen <b>antes de comprar</b>.<br><br>\n\n<b>¿Qué tan fino puede medir?</b> El grano pone un piso que no se baja con más píxeles. Hay una fórmula para calcularlo (Dorsch, 1994, citada por <a href=\"https://arxiv.org/pdf/1401.1946\">Arold y otros</a>): <code>C × longitud de onda ÷ (2π × sen u × sen θ)</code>. <b>C</b> es el contraste, qué tan marcado es el grano, de 0 a 1. Aquí usamos 1, el peor caso, y por eso no sale en tu función. θ es el ángulo de la cámara, el de 35 grados. <b>u</b> es otro, muy chico: el que se abre desde la pieza hasta la orilla del lente. Como es tan chico, su seno se saca con una división: medio diámetro del lente ÷ distancia. Un lente más abierto junta más luz de lados distintos y el grano se hace más fino.<br><br>\n\nQué tan abierto está el lente lo dice el <b>número f</b>: diámetro = focal ÷ número f. Con 25 mm a f/4, son 6.25 mm, y sen u = 3.125 ÷ 367 = 0.0085.<br><br>\n\nOjo: el simulador no usa esta fórmula. Pinta el grano a su manera, con un contraste de 0.6. En el paso 7 te va a salir un error de 23 µm, muy cerca de estos 21.5, y es <b>casualidad</b>: no son la misma cuenta.<br><br>\n\n<b>¿Alcanza a la banda?</b> Un sensor, el <b>encoder</b>, cuenta cuánto avanza la banda y dispara la cámara cada 0.1 mm: a esta velocidad, cada 1,000 µs. La cámara hace dos cosas a la vez: entrega la foto anterior y junta luz para la que sigue. Manda la más lenta. Hay que pedírselo: en esta cámara el ajuste se llama <code>TriggerOverlap</code> y debe estar en <code>ReadOut</code>. Entregar tarda 187 µs fijos más 3.924 por cada fila; los dos números salen de ajustar una recta a la tabla de la <a href=\"https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html\">ficha de Teledyne FLIR</a> (vista el 24 de diciembre de 2026). Los 20 µs entre una exposición y otra son un supuesto.",
       "figuras": [
         {
           "svg": "content/estaciones/vision-industrial-laser-ver/figuras/tiempo.svg",
@@ -1094,7 +1094,7 @@
         "donde": "mac",
         "salida": "exposición          100 µs\nbrillo de la línea  12 niveles\ncolumnas llenas     0.0%\nfondo               3 niveles\nhuecos              62.3% de las columnas (regados, sin un lugar fijo)\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png\nexposición          1000 µs\nbrillo de la línea  102 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 980 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
       },
-      "arreglo": "Cambia el láser: <code>uv run correr.py manos laser</code>. Es un cambio de mentiras: en una celda real se detiene y se bloquea la máquina, se apaga el láser, y lo hace personal autorizado. Subir la exposición «arregla» la foto y rompe el ritmo. Para que no te sorprenda, anota el brillo de cada mañana: cuando un láser se cansa, suele bajar poco a poco.",
+      "arreglo": "Cambia el láser: <code>uv run correr.py manos laser</code>. Es un cambio de mentiras: en una celda real se detiene y se bloquea la máquina, se apaga el láser, y lo hace personal autorizado. Subir la exposición «arregla» la foto. Con 1,000 µs rompe el ritmo. Con 400 no rompe nada, y eso es peor: nadie se entera de que el láser se está acabando. Para que no te sorprenda, anota el brillo de cada mañana: cuando un láser se cansa, suele bajar poco a poco.",
       "concepto": "reflectancia",
       "check": "luz"
     },
@@ -1157,7 +1157,7 @@
         "donde": "mac",
         "salida": "exposición          100 µs\nbrillo de la línea  97 niveles\ncolumnas llenas     1.1%\nfondo               3 niveles\nhuecos              8.3% de las columnas (columnas 620 a 739: ahí no hay luz, puro fondo de 5 niveles o menos)\nbloque de 3 mm      mide 3.02 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png"
       },
-      "arreglo": "Limpia la ventana: <code>uv run correr.py manos ventana</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Si después de limpiar siguiera igual, tocaría pensar en el sensor. En una celda de soldadura la ventana se cambia como el aceite de un coche: es barata, y protege a un lente que no lo es.",
+      "arreglo": "Limpia la ventana: <code>uv run correr.py manos ventana</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Si después de limpiar siguiera igual, tocaría pensar en el sensor. En una celda de soldadura la ventana es una pieza de desgaste: se revisa y se cambia, y protege a un lente más caro que ella. Cada cuánto, lo dice tu línea.",
       "concepto": "sombra",
       "check": "huecos"
     },
@@ -1178,7 +1178,7 @@
         "donde": "mac",
         "salida": "exposición          100 µs\nbrillo de la línea  103 niveles\ncolumnas llenas     1.3%\nfondo               3 niveles\nhuecos              0.0% de las columnas\nbloque de 3 mm      mide 2.64 mm\nritmo               la cámara da 1,227 perfiles por segundo y la banda pide 1,000\n\nLa foto está en mis_fotos/placa.png\n4:angulo = 35.0          # grados entre el plano del láser y el eje de la cámara\n5:focal = 25.0           # mm\n7:campo = 68.0           # mm de ancho que caben en la imagen"
       },
-      "arreglo": "Regresa la cámara a su marca: <code>uv run correr.py manos camara</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. No «corrijas» el ángulo en la configuración: el soporte flojo se va a volver a mover. Se aprieta, se marca con pintura para ver si gira, y el bloque se mide en cada arranque. Aquí nada en la foto la delata, porque el simulador supone el caso difícil: cambió el ángulo y la cámara sigue apuntando a la línea. Si solo se tuerce en su soporte, la línea brinca: con medio grado, unas 68 filas; con un poco más ya se sale de la franja. Por eso se vigilan dos cosas: en qué fila cae la placa plana y cuánto mide el bloque.",
+      "arreglo": "Regresa la cámara a su marca: <code>uv run correr.py manos camara</code>. En la planta, con la celda detenida y bloqueada y el láser apagado. Si quieres confirmar la causa, pon 30 en <code>config.toml</code>: el bloque vuelve a medir 3.03. Pero regrésalo a 35: el soporte flojo se va a volver a mover. Se aprieta, se marca con pintura para ver si gira, y el bloque se mide en cada arranque. Aquí nada en la foto la delata, porque el simulador supone el caso difícil: cambió el ángulo y la cámara sigue apuntando a la línea. Si solo se tuerce en su soporte, la línea brinca: con medio grado, unas 68 filas; con un poco más ya se sale de la franja. Por eso se vigilan dos cosas: en qué fila cae la placa plana y cuánto mide el bloque.",
       "concepto": "conocida",
       "check": "altura"
     },

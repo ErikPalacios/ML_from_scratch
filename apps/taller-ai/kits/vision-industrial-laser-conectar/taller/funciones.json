@@ -45,7 +45,7 @@
    "firma": "Metricas.guardar(renglon)",
    "hace": "Un renglón por pieza, y las métricas de golpe, nunca a medias.",
    "entra": "`renglon`: diccionario de la pieza",
-   "sale": "nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`",
+   "sale": "nada. Agrega a `piezas.jsonl` el renglón con su `\"hora\"` (`time.time()`) y reemplaza `soldadura.prom`",
    "prueba": "dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo",
    "error": "escribir directo sobre el .prom: quien lo recoge lo lee a la mitad",
    "pistas": [
@@ -141,7 +141,7 @@
    "pistas": [
     "Es el hueco 2 de tu Celda, que ya funciona. No lo pienses de nuevo: tradúcelo. Cambian los nombres (Ng es NgSeguidas) y la forma de escribir, no la lógica.",
     "1. Si Pide = 1. 2. Adentro: si Estado = 3 y ResPieza = Pieza, guarda en Buena[Turno] si Resultado es 1, lleva la cuenta de malas, y cierra el trato. 3. Con ELSIF: si la banda ya avanzó más que el plazo desde Entro, súmale una mala y cierra el trato. 4. Dos END_IF, y uno más si usaste otro IF para la cuenta.",
-    "`Buena[Turno] := (Resultado = 1);` mezcla los dos signos: `:=` guarda y `=` compara. El plazo: `PulsosBanda - Entro > MM_PLAZO * PULSOS_MM`. Aquí no hace falta el `% TOPE`: los dos son UDINT, y en el PLC la resta de 32 bits da la vuelta sola. En Texto Estructurado no existe `+=`: se escribe `NgSeguidas := NgSeguidas + 1;`."
+    "`Buena[Turno] := (Resultado = 1);` mezcla los dos signos: `:=` guarda y `=` compara. El plazo: `PulsosBanda - Entro > MM_PLAZO * PULSOS_MM`. Aquí no hace falta el `% TOPE`: los dos son UDINT, y en el PLC de este kit la resta de 32 bits da la vuelta sola. En el de una marca, compruébalo. En Texto Estructurado no existe `+=`: se escribe `NgSeguidas := NgSeguidas + 1;`."
    ]
   }
  ],

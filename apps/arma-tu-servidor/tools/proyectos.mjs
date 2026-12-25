@@ -21,7 +21,7 @@ export async function cargarProyectos(ROOT, solo = null) {
     const kit = {}, dk = join(dir, id, 'kit');
     const andar = (sub) => { for (const f of readdirSync(join(dk, sub))) { if (/^(\.|__pycache__|node_modules|datos_generados)/.test(f)) continue; const r = sub ? `${sub}/${f}` : f; if (statSync(join(dk, r)).isDirectory()) andar(r); else if (statSync(join(dk, r)).size < 400000) kit[r] = join(dk, r); } };
     if (existsSync(dk)) andar('');
-    lista.push({ id, num: lista.length + 1, es: JSON.parse(leer(id, 'es.json')), en: existsSync(join(dir, id, 'en.json')) ? JSON.parse(leer(id, 'en.json')) : null, hechos: JSON.parse(leer(id, 'hechos.json')), kit,
+    lista.push({ id, dojo: (indice.dojo || {})[id] || null, num: lista.length + 1, es: JSON.parse(leer(id, 'es.json')), en: existsSync(join(dir, id, 'en.json')) ? JSON.parse(leer(id, 'en.json')) : null, hechos: JSON.parse(leer(id, 'hechos.json')), kit,
       portada: existsSync(join(dir, id, 'portada.webp')) ? join(dir, id, 'portada.webp') : null, motor: await import(pathToFileURL(join(ROOT, 'motor', 'proyectos', `${id}.mjs`)).href) });
   }
   return { indice, lista };
@@ -84,8 +84,11 @@ export function paginaProyecto(P, todos, c) {
   const tarjeta = (id, cl, e, html, titulo) => { vistas.push([id, titulo]); return `<section class="proy-t ${cl}" id="${id}" ${escena(e)} aria-labelledby="${id}-t">${html}</section>`; };
   const h = (id, x, n = '', nivel = 3) => `<h${nivel} id="${id}-t">${n ? `<span class="proy-n">${n}</span>` : ''}${inline(x)}</h${nivel}>`;
   const cab = (id, k) => `<header class="proy-cab" id="${id}"><p class="eyebrow">${esc(S.partes[k].n)}</p><h2>${esc(S.partes[k].t)}</h2><p>${esc(S.partes[k].l)}</p></header>`;
+  // el proyecto que ya se programa en el Dojo lo dice dos veces: al abrir y al terminar. El Dojo está solo en español
+  const es = LANG === 'es' ? '' : ' hreflang="es"';
+  const dojo = P.dojo ? `<div class="proy-dojo"><p>${inline(S.dojo.que)}</p><p><a class="btn btn--primario" href="${esc(P.dojo.inicio)}"${es} rel="noopener">${esc(S.dojo.boton)} →</a></p><p class="proy-dojo__s">${inline(S.dojo.saltar.replace('{url}', P.dojo.proyecto))}</p></div>` : '';
   const out = [];
-  out.push(tarjeta('inicio', 'proy-t--inicio', { modo: 'vivo', ...t.intro.escena }, `<p class="eyebrow"><a href="/proyectos/">← ${esc(S.titulo)}</a></p><h1 id="inicio-t">${inline(t.titulo)}</h1><p class="bajada">${inline(t.linea)}</p>${parrafos(t.intro.parrafos)}<dl class="proy-datos">${t.intro.datos.map((d) => `<div><dt>${inline(d.que)}</dt><dd>${inline(d.valor)}</dd></div>`).join('')}</dl><p class="proy-baja">${esc(S.baja)}</p>`, t.titulo));
+  out.push(tarjeta('inicio', 'proy-t--inicio', { modo: 'vivo', ...t.intro.escena }, `<p class="eyebrow"><a href="/proyectos/">← ${esc(S.titulo)}</a></p><h1 id="inicio-t">${inline(t.titulo)}</h1><p class="bajada">${inline(t.linea)}</p>${parrafos(t.intro.parrafos)}<dl class="proy-datos">${t.intro.datos.map((d) => `<div><dt>${inline(d.que)}</dt><dd>${inline(d.valor)}</dd></div>`).join('')}</dl>${dojo}<p class="proy-baja">${esc(S.baja)}</p>`, t.titulo));
   out.push(cab('p-idea', 'idea'));
   t.idea.forEach((x, i) => out.push(tarjeta(`idea-${i + 1}`, '', { modo: 'vivo', ...x.escena }, `${h(`idea-${i + 1}`, x.titulo)}${parrafos(x.parrafos)}${x.regla ? `<p class="proy-regla">${inline(x.regla)}</p>` : ''}`, x.titulo)));
   out.push(cab('p-piezas', 'piezas'));
@@ -119,7 +122,7 @@ export function paginaProyecto(P, todos, c) {
   const sig = todos[(todos.indexOf(P) + 1) % todos.length];
   // va en la columna: así la escena sigue fija mientras se lee la última falla
   out.push(`<section class="seccion"><h2>${esc(S.honesto)}</h2>${lista(t.honesto)}</section>`);
-  const pieP = `<div class="proy-pie"><section class="seccion"><h2>${esc(S.kit)}</h2><p>${esc(S.kit_l)}</p><ul class="proy-kit">${archivos.map((f) => `<li><a href="/proyectos/${P.id}/kit/${f}" download><code>${esc(f)}</code></a></li>`).join('')}</ul></section>
+  const pieP = `<div class="proy-pie">${dojo ? `<section class="seccion"><h2>${esc(S.dojo.titulo)}</h2>${dojo}</section>` : ''}<section class="seccion"><h2>${esc(S.kit)}</h2><p>${esc(S.kit_l)}</p><ul class="proy-kit">${archivos.map((f) => `<li><a href="/proyectos/${P.id}/kit/${f}" download><code>${esc(f)}</code></a></li>`).join('')}</ul></section>
 <details class="seccion"><summary>${esc(S.fuentes.replace('{n}', fuentes.length))}</summary><ul class="proy-fuentes">${fuentes.map((x) => `<li>${que(x)}: <b>${esc(val(x))}</b>. <a href="${esc(x.url)}" rel="noopener">${esc(x.fuente)}</a> <small>${esc(x.fecha)}</small></li>`).join('')}</ul>${cuentas.length ? `<h3>${esc(S.cuentas)}</h3><ul class="proy-fuentes">${cuentas.map((x) => `<li>${que(x)}: <b>${esc(val(x))}</b>. ${esc(LANG === 'en' ? x.calculo_en || x.calculo : x.calculo)}</li>`).join('')}</ul>` : ''}${sup.length ? `<h3>${esc(S.supuestos)}</h3><ul class="proy-fuentes">${sup.map((x) => `<li>${que(x)}: <b>${esc(val(x))}</b></li>`).join('')}</ul>` : ''}</details>
 ${sig !== P ? `<a class="proy-sig" href="/proyectos/${sig.id}/"><span>${esc(S.siguiente)}</span><b>${inline(sig[LANG] ? sig[LANG].titulo : sig.es.titulo)} →</b></a>` : ''}</div>`;
   const nav = ['idea', 'piezas', 'armado', 'software', 'produccion', 'juega', 'fallas'].map((k) => `<a href="#p-${k}">${esc(S.partes[k].t)}</a>`).join('');

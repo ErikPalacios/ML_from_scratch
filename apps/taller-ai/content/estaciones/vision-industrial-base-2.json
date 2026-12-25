@@ -216,9 +216,27 @@
   "intro": "Siete cuentas cortas para hacer a mano antes de programar. Casi todas son de tiempo: quién espera a quién, y cuánto.",
   "cuentas": [
    {
+    "id": "cada-cuanto",
+    "pregunta": "El PLC aguanta 1 segundo sin latido. ¿Cada cuánto lates?",
+    "formula": "lo que aguanta ÷ los latidos que quieres que quepan (5)",
+    "ref": {
+     "cuenta": "1 s ÷ 2",
+     "valor": "0.5 s: si se atrasa uno, ya estás en la orilla"
+    },
+    "taller": {
+     "cuenta": "1 s ÷ 5",
+     "valor": "0.2 s"
+    },
+    "decide": "Con 0.2 s se pueden perder tres seguidos y todavía llegas a tiempo. Latir mil veces por segundo no agrega nada: solo llena la red.",
+    "conceptos": [
+     "latido"
+    ],
+    "confirma": "El paso 6: el ciclo late cada 0.2 s cuando no hay nada que hacer."
+   },
+   {
     "id": "vuelta",
     "pregunta": "¿Cada cuánto le da la vuelta el contador del latido?",
-    "formula": "65,536 números ÷ latidos por segundo",
+    "formula": "65,536 números ÷ latidos por segundo (los 5 de la cuenta anterior)",
     "ref": {
      "cuenta": "65,536 ÷ 10 por segundo",
      "valor": "6,554 s: 1.8 horas"
@@ -233,24 +251,6 @@
      "registro"
     ],
     "confirma": "El paso 1: la prueba empieza en 65,534 para que veas la vuelta."
-   },
-   {
-    "id": "cada-cuanto",
-    "pregunta": "El PLC aguanta 1 segundo sin latido. ¿Cada cuánto lates?",
-    "formula": "lo que aguanta ÷ los latidos que quieres que quepan",
-    "ref": {
-     "cuenta": "1 s ÷ 2",
-     "valor": "0.5 s: si se atrasa uno, ya estás en la orilla"
-    },
-    "taller": {
-     "cuenta": "1 s ÷ 5",
-     "valor": "0.2 s"
-    },
-    "decide": "Con 0.2 s se pueden perder tres seguidos y todavía llegas a tiempo. Latir mil veces por segundo no agrega nada: solo llena la red.",
-    "conceptos": [
-     "latido"
-    ],
-    "confirma": "El paso 6: el ciclo late cada 0.2 s cuando no hay nada que hacer."
    },
    {
     "id": "micras",
@@ -479,7 +479,7 @@
      "lang": "python",
      "path": "ejemplo: hablar con los registros",
      "code": "plc.leer(3, 2)              # [40, 7]: dos números, desde el registro 3. Siempre es una lista\nplc.escribir(20, 5)         # deja un 5 en el registro 20\nplc.escribir(20, 5, 6, 7)   # un solo viaje: 5 en el 20, 6 en el 21 y 7 en el 22\n\nminuto = (59 + 1) % 60      # 0: el residuo le da la vuelta al reloj",
-     "nota": "<code>leer</code> y <code>escribir</code> ya vienen en la clase <code>Enlace</code>; adentro de ella se llaman <code>self.leer</code> y <code>self.escribir</code>. Los nombres de los registros están hasta arriba del archivo: usa <code>PIDE</code> y no un 0."
+     "nota": "<code>leer</code> y <code>escribir</code> ya vienen en la clase <code>Enlace</code>; adentro de ella se llaman <code>self.leer</code> y <code>self.escribir</code>. Se escribe en <code>pipeline/enlace_plc.py</code>: borra el <code>raise NotImplementedError</code> de cada función y pon la tuya. Los nombres de los registros están hasta arriba de ese archivo: usa <code>PIDE</code> y no un 0."
     }
    ],
    "funciones": [
@@ -489,7 +489,7 @@
    "comandos": [
     {
      "code": "uv run verificar.py --paso 1",
-     "nota": "Abre <code>pipeline/enlace_plc.py</code>, borra el <code>raise NotImplementedError</code> de cada función y escribe la tuya. Estas pruebas no usan la red: le hablan a un PLC «de papel» (<code>mundo/espia.py</code>) que anota cada viaje.",
+     "nota": "Estas pruebas no usan la red: le hablan a un PLC «de papel» (<code>mundo/espia.py</code>) que anota cada viaje.",
      "donde": "mac",
      "salida": "✓ latir cuatro latidos seguidos dejan cuatro números distintos; después de 65,535 sigue 0; no toca otro registro\n✓ orden con PIDE en 0 da `None`; con PIDE en 1 da el número, también cuando la pieza es la 0; con un PLC que cambia de pieza justo después de cada lectura, da la pieza de la orden que leyó\n\n2/2 en verde · 0.0 s"
     },
@@ -709,7 +709,7 @@
     "mediana",
     "tres"
    ],
-   "explica": "Ya tienes todo por separado: fotos, medidas, decisión y entrega. <code>una</code> los junta para <b>una</b> placa. Son cinco fotos; de cada una sacas el ancho con <code>medir_ancho</code>, la que hiciste en la estación 1. Te da dos números: el ancho y su error, o sea cuánto dudar de él según lo que difieren los renglones de la foto entre sí. Si el error pasa de <code>error_max</code> (0.01 mm), esa foto no cuenta. De las que quedan tomas la <b>mediana</b>, la de en medio: así una foto mala no mueve el resultado.<br><br>\n\nDos detalles. Late después de cada foto, porque medir también toma tiempo. Y si ninguna foto sirvió, deja el ancho en <code>nan</code>: una lista vacía no tiene mediana.<br><br>\n\nLo difícil es lo que puede salir mal: el cable se suelta, llega basura, hay una división entre cero que nadie vio. Cuando algo así pasa, Python interrumpe la función y avisa con una <b>excepción</b>. Si nadie la atrapa, tu programa se muere a media pieza y el PLC se queda esperando.<br><br>\n\nLa solución empieza por ser pesimista. La primera línea ya dice «SIN MEDIDA» y solo cambia si <b>todo</b> salió bien. Lo que puede tronar va dentro de un <code>try</code>; el <code>except</code> guarda qué error fue; y la entrega va <b>después</b>, afuera, para que corra en los dos casos. Si empiezas con «OK» y algo truena antes de decidir, apruebas una pieza que nadie midió.<br><br>\n\nSeguro te han dicho que no atrapes todos los errores. Es buen consejo, y éste es el caso raro en que no aplica: alrededor de una pieza, contestar algo siempre es mejor que callarse. Pero usa <code>except Exception</code>, no un <code>except:</code> a secas: ése también se traga tu Ctrl+C, y el programa sigue como si nada.",
+   "explica": "Ya tienes todo por separado: fotos, medidas, decisión y entrega. <code>una</code> los junta para <b>una</b> placa. Son cinco fotos; de cada una sacas el ancho con <code>medir_ancho</code>, la que hiciste en la estación 1. Te da dos números: el ancho y su error, o sea cuánto dudar de él según lo que difieren los renglones de la foto entre sí. Si el error pasa de <code>error_max</code> (0.01 mm), esa foto no cuenta. De las que quedan tomas la <b>mediana</b>, la de en medio: así una foto mala no mueve el resultado.<br><br>\n\nÁrmala por partes: escribe un pedazo, corre su prueba, y el mensaje te dice qué sigue.<br><br>\n\nDos detalles. Late después de cada foto, porque medir también toma tiempo. Y si ninguna foto sirvió, deja el ancho en <code>nan</code>: una lista vacía no tiene mediana.<br><br>\n\nLo difícil es lo que puede salir mal: el cable se suelta, llega basura, hay una división entre cero que nadie vio. Cuando algo así pasa, Python interrumpe la función y avisa con una <b>excepción</b>. Si nadie la atrapa, tu programa se muere a media pieza y el PLC se queda esperando.<br><br>\n\nLa solución empieza por ser pesimista. La primera línea ya dice «SIN MEDIDA» y solo cambia si <b>todo</b> salió bien. Lo que puede tronar va dentro de un <code>try</code>; el <code>except</code> guarda qué error fue; y la entrega va <b>después</b>, afuera, para que corra en los dos casos. Si empiezas con «OK» y algo truena antes de decidir, apruebas una pieza que nadie midió.<br><br>\n\nSeguro te han dicho que no atrapes todos los errores. Es buen consejo, y éste es el caso raro en que no aplica: alrededor de una pieza, contestar algo siempre es mejor que callarse. Pero usa <code>except Exception</code>, no un <code>except:</code> a secas: ése también se traga tu Ctrl+C, y el programa sigue como si nada.",
    "codigo": [
     {
      "lang": "python",
@@ -839,7 +839,7 @@
     },
     {
      "code": "uv run correr.py servicio",
-     "nota": "No tocaste esta terminal. El PLC se apagó, tu servicio anotó el corte, lo intentó tres veces y siguió midiendo. Se detiene con Ctrl+C. Las placas simuladas miden 50.00, 50.40 y 49.95 mm, y se repiten. El texto de las causas es el que tú escribiste.",
+     "nota": "No tocaste esta terminal. El PLC se apagó, tu servicio anotó el corte, lo intentó tres veces y siguió midiendo. Puede que a ti te salgan dos «se cortó» y no tres: a veces tu programa tarda hasta 2 segundos en darse cuenta. Se detiene con Ctrl+C. Las placas simuladas miden 50.00, 50.40 y 49.95 mm, y se repiten. El texto de las causas es el que tú escribiste.",
      "donde": "mac",
      "salida": "2026-12-25 04:47:07,125 conectada\n2026-12-25 04:47:07,472 pieza 1: OK \n2026-12-25 04:47:09,838 pieza 2: NG ancho 50.39: se aleja 0.39 de 50.00 y solo se acepta 0.18\n2026-12-25 04:47:12,218 pieza 3: OK \n2026-12-25 04:47:13,421 se cortó: el PLC no contesta: leer el registro 0. Intento otra vez en 2.0 s\n2026-12-25 04:47:15,434 se cortó: no contesta el PLC en 127.0.0.1:5020. Intento otra vez en 2.0 s\n2026-12-25 04:47:17,446 se cortó: no contesta el PLC en 127.0.0.1:5020. Intento otra vez en 2.0 s\n2026-12-25 04:47:19,459 conectada\n2026-12-25 04:47:19,842 pieza 1: OK \n2026-12-25 04:47:22,222 pieza 2: NG ancho 50.40: se aleja 0.40 de 50.00 y solo se acepta 0.18\n2026-12-25 04:47:24,599 pieza 3: OK \n2026-12-25 04:47:26,183 detenida",
      "titulo": "terminal 2 · tu programa"
@@ -868,8 +868,8 @@
    "Empieza con <code>uv run mundo/reiniciar.py</code>: guarda lo tuyo en <code>.respaldo/</code> y deja las nueve funciones vacías otra vez.",
    "Solo con <code>OBJETIVOS.md</code> y las pruebas. Ni el Guiado, ni pistas, ni tu respaldo. Anota cuánto tardas.",
    "<b>Los últimos cuatro no se escriben.</b> <code>conexion</code> pasa desde el principio; los otros tres corren la línea completa y se ponen en verde solos cuando tus funciones están bien. <code>verificar.py</code> cuenta 14 porque suma <code>mundo</code>.",
-   "<b>El reto, al final: apaga el PLC tres veces.</b> En una terminal, <code>uv run correr.py plc_base</code>; en la otra, <code>uv run correr.py servicio</code>. Con el servicio corriendo, detén el PLC con Ctrl+C y préndelo otra vez, tres veces: una rápida, una de 10 segundos y una mientras mide una pieza. Medir dura un tercio de segundo, así que para atinarle oprime Ctrl+C unos 2 segundos después del renglón de la pieza anterior; le atinaste si el corte dice <code>escribir el registro 12</code>. Al servicio no lo toques.",
-   "En <code>BITACORA.md</code> anota, para cada vez: a qué hora se cortó, a qué hora dice <code>conectada</code> y cuánto pasó entre que prendiste el PLC y que tu programa volvió. Una pregunta: ¿por qué nunca tarda mucho más de 2 segundos en volver, aunque el PLC haya estado apagado 10?"
+   "<b>El reto, al final: apaga el PLC tres veces.</b> En una terminal, <code>uv run correr.py plc_base</code>; en la otra, <code>uv run correr.py servicio</code>. Con el servicio corriendo, detén el PLC con Ctrl+C y préndelo otra vez, tres veces: una rápida, una de 10 segundos y una mientras mide una pieza. En la tercera, déjalo apagado unos 3 segundos. Para atinarle, cuenta 2 segundos y un poquito más desde el renglón de la pieza anterior: medir dura un tercio de segundo. Le atinaste si el corte dice <code>escribir el registro 11</code> o <code>12</code>. Al servicio no lo toques.",
+   "En <code>BITACORA.md</code> anota, para cada vez: a qué hora se cortó, a qué hora dice <code>conectada</code> y cuánto pasó entre que prendiste el PLC y que tu programa volvió. Una pregunta: en la de 10 segundos, ¿por qué tu programa vuelve en unos 2 segundos o menos después de que prendes el PLC? En la rápida puede tardar hasta unos 4. Pista: si el corte agarra una pregunta a medias, tu programa espera 2 segundos antes de darse cuenta, y luego otros 2 antes de volver a intentar."
   ],
   "objetivos": [
    {
@@ -966,7 +966,7 @@
    "titulo": "La lámpara de atrás ya casi no alumbra",
    "tipo": "mundo",
    "historia": "Después del corte de luz de anoche el servicio ya no quiso arrancar. El PLC está prendido, la red contesta y la banda no se mueve.",
-   "sintoma": "<code>turno</code>: «el servicio ni siquiera arranca: no hay bloque: no se puede sacar la escala». Las tres revisiones de la línea en rojo; <code>conexion</code> sigue en verde.",
+   "sintoma": "<code>turno</code>: «el servicio ni siquiera arranca: el bloque no se dejó medir: no se puede sacar la escala». Las tres revisiones de la línea en rojo; <code>conexion</code> sigue en verde.",
    "hipotesis": [
     "el corte de luz dañó la red",
     "el bloque no está en su lugar",
@@ -976,7 +976,7 @@
     "code": "uv run correr.py servicio\nuv run correr.py foto --bloque",
     "nota": "El fondo marca 31 y sano marca 200. El bloque sí está: son los números de alrededor de 12, entre las columnas 300 y 1,100. Con tan poco contraste, tu función de la estación 1 prefiere decir <code>nan</code>.",
     "donde": "mac",
-    "salida": "no arranca: no hay bloque: no se puede sacar la escala\n1 foto de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/bloque-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz        31   31   31   13   14   12   10   12   10   11   13   12   30   29   31"
+    "salida": "no arranca: el bloque no se dejó medir: no se puede sacar la escala\n1 foto de 160 filas × 1440 columnas, en mis_fotos/. Ábrela: mis_fotos/bloque-01.png\n\nla fila 80, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\ncolumna     0  100  200  300  400  500  600  700  800  900 1000 1100 1200 1300 1400\nluz        31   31   31   13   14   12   10   12   10   11   13   12   30   29   31"
    },
    "arreglo": "Cambia la lámpara: <code>uv run correr.py manos lampara</code>. La lámpara ya era vieja, y al volver la luz prendió con la décima parte de su brillo. Tu servicio lo notó al arrancar porque lo primero que hace es medir el bloque. Que el servicio se niegue a arrancar está bien: sin escala, todo lo que dijera sería inventado.",
    "concepto": "excepcion",

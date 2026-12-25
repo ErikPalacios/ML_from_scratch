@@ -146,6 +146,8 @@ class Programa:
                     nivel -= 1
                 else:
                     abiertos.append(r)
+                if ";" in m[2]:
+                    raise Error(f"celda.st, renglón {r}: a este {m[1]} le falta su THEN al final de la condición. Aquí no se usan los dos puntos de Python")
                 pon(f"{'if' if m[1] == 'IF' else 'elif'} cond({self._expr(m[2], r)}, {r}):")
                 nivel += 1
                 pon("pass")
@@ -170,7 +172,9 @@ class Programa:
             else:
                 suyo = resto.splitlines()[0].strip()[:60]
                 raise Error(f"celda.st, renglón {r}: no entiendo «{suyo}». " + (
-                    "Se escribe ELSIF, sin la segunda E" if re.match(r"ELSE ?IF\b", suyo, re.I) else
+                    "Se escribe ELSIF" if re.match(r"(ELSE ?IF|ELIF)\b", suyo, re.I) else
+                    "Le falta su THEN al final de la condición. Aquí no se usan los dos puntos de Python" if re.match(r"(IF|ELSIF)\b", suyo) else
+                    "Los comentarios van entre (* y *)" if suyo.startswith("#") else
                     "Aquí no existe +=: se escribe completo, x := x + 1;" if re.match(r"\w+\s*[+-]=", suyo) else
                     "Para guardar se usa :=. El = solo compara" if re.match(r"\w+(\[[^\]]+\])?\s*=", suyo) else "¿Falta un punto y coma?"))
             i += m.end()
