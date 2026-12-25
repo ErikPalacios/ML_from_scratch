@@ -59,11 +59,14 @@ def prueba(id_, tope=20.0):
 
 def _corto(x):
     if isinstance(x, np.ndarray):
-        return f"una tabla de {' × '.join(map(str, x.shape))}" if x.size > 8 else str(x.tolist())
+        return f"una tabla de {' × '.join(map(str, x.shape))}" if x.size > 8 else _corto(x.tolist())
     if isinstance(x, (float, np.floating)):
         return f"{x:.6g}"
+    if isinstance(x, (np.integer, np.bool_)):                # sin esto sale «np.int64(3)»
+        return str(x.item())
     if isinstance(x, (tuple, list)):
-        return "(" + ", ".join(map(_corto, x)) + ")"
+        dentro = ", ".join(map(_corto, x))
+        return f"[{dentro}]" if isinstance(x, list) else f"({dentro})"
     return repr(x)
 
 
@@ -86,9 +89,21 @@ def algo(salio, que):
 
 def igual(salio, debia, caso, pista=""):
     algo(salio, _corto(debia))
-    mismo = np.array_equal(salio, debia) if isinstance(debia, np.ndarray) or isinstance(salio, np.ndarray) else salio == debia
-    if not mismo:
+    if isinstance(debia, np.ndarray):
+        return _igual_tabla(np.asarray(salio), debia, caso, pista)
+    if not (np.array_equal(salio, debia) if isinstance(salio, np.ndarray) else salio == debia):
         _falta(caso, salio, debia, "", pista)
+
+
+def _igual_tabla(a, b, caso, pista):
+    """Primero la forma y luego los números: «te dio una tabla de 3 × 5 y debe dar una tabla de 3 × 5» no ayuda a nadie."""
+    if a.shape != b.shape:
+        forma = lambda t: " × ".join(map(str, t.shape)) if t.ndim else "un solo número"
+        raise Falta(f"{caso}: te dio {'una tabla de ' if a.ndim else ''}{forma(a)} y debe ser de {forma(b)}" + (f". {pista[0].upper()}{pista[1:]}" if pista else ""))
+    if not np.array_equal(a, b):
+        i = tuple(int(x) for x in np.argwhere(a != b)[0])
+        donde = f"fila {i[0]}, columna {i[1]}" if len(i) == 2 else f"lugar {', '.join(map(str, i))}"
+        _falta(f"{caso}: la forma está bien, los números no. En {donde}", a[i], b[i], "", pista)
 
 
 def casi(salio, debia, margen, caso, unidad="", pista=""):

@@ -125,20 +125,26 @@ function funcion(f) {
       </div>`;
 }
 
+// Un dibujo del paso (SVG en la página, con los colores del tema) y su pie.
+const figura = (f) => `<figure class="d-fig"><div role="img" aria-label="${esc(f.alt)}">${f.dibujo}</div><figcaption>${f.pie}</figcaption></figure>`;
+
 // extra: las tarjetas que la página mete en el paso (conceptos y precálculos, cerradas) y los comandos del paso 0
 // que no son de arranque (van antes de los del paso).
 function paso(p, idx, abierto, extra = {}) {
-  const { conceptos = [], precalculos = [], cmds0 = [] } = extra;
+  const { conceptos = [], precalculos = [], cmds0 = [], antes = false } = extra;
+  // Los conceptos y las cuentas del paso, cerrados. En una estación donde el código lo escribe la persona van antes del código:
+  // son lo que hay que saber para escribirlo.
+  const estudio = [conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
+    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : ''].filter(Boolean).join('\n      ');
   return `<details class="d-paso" id="paso-${p.id}"${abierto ? ' open' : ''}><summary>
       <span class="d-circ">${p.n}</span><span class="d-paso-t"><span>${esc(p.titulo)}</span><span>${p.objetivo}</span></span><span class="d-pm" aria-hidden="true"></span>
     </summary><div class="d-paso-body">
       ${chips(p.conceptos, idx)}
       <p class="d-txt">${p.explica}</p>
-      ${cmds0.map((c) => comando(c) + '\n      ').join('')}${p.codigo.map((c) => codigo(c.code, c.path || c.lang) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '')).join('\n      ')}
+      ${(p.figuras || []).map((f) => figura(f) + '\n      ').join('')}${antes ? estudio + '\n      ' : ''}${cmds0.map((c) => comando(c) + '\n      ').join('')}${p.codigo.map((c) => codigo(c.code, c.path || c.lang) + (c.nota ? `<p class="d-nota">${c.nota}</p>` : '')).join('\n      ')}
       ${(p.funciones || []).map((f) => funcion(f) + '\n      ').join('')}${p.comandos.map((c) => comando(c)).join('\n      ')}
       ${[listo(p.verifica, p.ojo),
-    conceptos.length ? sub(conceptos.length === 1 ? 'Concepto de este paso' : 'Conceptos de este paso', `<div class="d-kgrid">${conceptos.map((c) => concepto(c, false)).join('')}</div>`) : '',
-    precalculos.length ? sub(precalculos.length === 1 ? 'Precálculo' : 'Precálculos', precalculos.join('\n')) : '',
+    antes ? '' : estudio,
     p.contraste ? contraste(p.contraste) : ''].filter(Boolean).join('\n      ')}
     </div></details>`;
 }
@@ -360,7 +366,7 @@ function paginaEstacion(e, { total, kitBytes, kb }, modo) {
   <p class="d-p">${e.escribe ? 'Aquí el código lo escribes tú. Cada función trae su contrato, su prueba y tres pistas cerradas, de menos a más. La de referencia también está, cerrada: ábrela para comparar cuando la tuya ya pase. Cada salida es la que salió al correr el kit en una carpeta limpia.' : 'El código que ves es el de la solución de referencia, y cada salida es la que salió al correr el kit en una carpeta limpia.'}</p>
   <p class="d-nota"><b>Precálculos. </b>${e.precalculos.intro} Cada uno está dentro del paso donde se usa.</p>
   <div class="d-pasos">
-    ${e.guiado.slice(1).map((p, i) => { const r = reparto.get(p.id); return paso(p, idx, i === 0, { conceptos: r.conceptos.map((c) => k.get(c)), precalculos: r.precalculos.map((x) => precalc.get(x)), cmds0: r.delPaso0.map((j) => p0.comandos[j]) }); }).join('\n    ')}
+    ${e.guiado.slice(1).map((p, i) => { const r = reparto.get(p.id); return paso(p, idx, i === 0, { conceptos: r.conceptos.map((c) => k.get(c)), precalculos: r.precalculos.map((x) => precalc.get(x)), cmds0: r.delPaso0.map((j) => p0.comandos[j]), antes: e.escribe }); }).join('\n    ')}
   </div>
 </section>`,
     solo: `<section class="d-sec" id="solo">

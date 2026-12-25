@@ -1,4 +1,4 @@
-"""Una foto es una tabla de números: filas hacia abajo, columnas a la derecha, y en cada celda la luz, de 0 a 255.
+"""Una foto es una tabla de números: filas hacia abajo, columnas a la derecha, y en cada casilla la luz, de 0 a 255.
 
 Aquí está todo lo que necesitas para medir una placa a contraluz sin OpenCV: leer, recortar, revisar la luz, encontrar las
 orillas con fracciones de píxel y pasar a milímetros.
@@ -37,7 +37,7 @@ def promediar(fotos):
 
 
 def borron(velocidad, exposicion, mm_por_px):
-    """Cuántos píxeles se corre la pieza mientras el obturador está abierto. mm/s, µs, mm."""
+    """Cuántos píxeles se corre la pieza mientras la cámara junta luz. mm/s, µs, mm."""
     raise NotImplementedError("borron() todavía está vacía")
 # endregion
 

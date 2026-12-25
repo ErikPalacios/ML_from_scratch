@@ -1,0 +1,18 @@
+<svg viewBox="0 0 360 180" aria-hidden="true">
+<path class="b l" stroke-dasharray="7 4" style="stroke:var(--tm-lead)" d="M160 24V176"/>
+<text x="160" y="16" text-anchor="middle" class="f">50.00 mm, la verdad</text>
+<path class="eje" d="M24 62H336"/>
+<text x="12" y="67" text-anchor="middle" class="f">A</text>
+<circle class="pa" cx="292.0" cy="62" r="6.5"><title>50.11 mm</title></circle>
+<circle class="pa" cx="280.0" cy="62" r="6.5"><title>50.10 mm</title></circle>
+<circle class="pa" cx="304.0" cy="62" r="6.5"><title>50.12 mm</title></circle>
+<circle class="pa" cx="292.0" cy="49" r="6.5"><title>50.11 mm</title></circle>
+<text x="180" y="90" text-anchor="middle">se corre: +110 µm · brinca: 8 µm</text>
+<path class="eje" d="M24 134H336"/>
+<text x="12" y="139" text-anchor="middle" class="f">B</text>
+<circle class="pb" cx="88.0" cy="134" r="6.5"><title>49.94 mm</title></circle>
+<circle class="pb" cx="244.0" cy="134" r="6.5"><title>50.07 mm</title></circle>
+<circle class="pb" cx="196.0" cy="134" r="6.5"><title>50.03 mm</title></circle>
+<circle class="pb" cx="112.0" cy="134" r="6.5"><title>49.96 mm</title></circle>
+<text x="180" y="162" text-anchor="middle">se corre: 0 µm · brinca: 61 µm</text>
+</svg>

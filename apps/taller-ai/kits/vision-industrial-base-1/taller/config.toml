@@ -12,9 +12,9 @@ velocidad = 100.0      # mm/s
 
 [pieza]
 ancho = 50.0           # mm, el del plano
-tolerancia_ancho = 0.20 # mm para arriba o para abajo
+tolerancia_ancho = 0.20 # mm para arriba o para abajo. Se usa desde la estación 2
 
-[calidad]
+[calidad]                # de aquí para abajo se usa desde la estación 2
 incertidumbre = 0.02   # mm: banda de guarda que se le resta a la tolerancia
 error_max = 0.01       # mm: con más duda que esto, no hay medida
 

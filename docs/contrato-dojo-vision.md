@@ -159,7 +159,7 @@ Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor
 
 ### 5.1 `base-1` · La imagen es una tabla de números
 
-- **Ruta:** `/vision-industrial/base-1/` · etapa Datos · **ya trae** pruebas, pistas, fallas, acciones y mutantes: es el **ejemplo a seguir**. Le falta su página.
+- **Ruta:** `/vision-industrial/base-1/` · etapa Datos · **ya trae** pruebas, pistas, fallas, acciones y mutantes: es el **ejemplo a seguir**. Su página ya está: `content/estaciones/vision-industrial-base-1.json`.
 - **Meta:** un medidor que da el ancho de una placa en milímetros, con su error, sin OpenCV.
 - **Necesita:** Python y numpy básicos. `uv` instalado. Las librerías ocupan 93 MB en el disco (numpy, scipy y pymodbus; medido aquí): se bajan una vez y las usan las seis.
 - **Llega resuelto:** la cámara simulada a contraluz (`mundo/camara_base.py`), `medidor.py`, que junta todo, y dos ayudas: `uv run correr.py foto [--bloque] [--fotos 16]` toma fotos, las guarda en `mis_fotos/` (.png para verla y .pgm para tu programa) e imprime un renglón de números; `uv run mundo/convierte.py tu-foto.jpg` pasa una foto del celular a .pgm.
@@ -223,14 +223,14 @@ Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor
 - Hace: La foto promedio de varias, con decimales.
 - Entra: `fotos`: varias × filas × columnas
 - Sale: tabla de (filas, columnas) con decimales
-- Prueba: dos fotos de 200 y 100 dan 150; 16 fotos bajan el ruido a la cuarta parte
+- Prueba: dos fotos de 200 y 100 dan 150, y de 201 y 100, 150.5; 16 fotos bajan el ruido a la cuarta parte
 - Error típico: sumar en `uint8`: 200 + 100 da 44, porque el número da la vuelta en 256
 
 **`borron`** · paso 3 · `pipeline/imagen.py`
 
 `borron(velocidad, exposicion, mm_por_px)`
 
-- Hace: Cuántos píxeles se corre la pieza mientras el obturador está abierto.
+- Hace: Cuántos píxeles se corre la pieza mientras la cámara junta luz.
 - Entra: `velocidad` en mm/s, `exposicion` en µs, `mm_por_px` en mm
 - Sale: píxeles
 - Prueba: 100 mm/s y 100 µs a 0.0472 mm por píxel son 0.21 píxeles; con 2,000 µs, 4.24
@@ -243,7 +243,7 @@ Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor
 - Hace: En qué columnas, con fracciones, una línea de números pasa por un nivel.
 - Entra: `linea`: los niveles de un renglón; `nivel`
 - Sale: columnas con decimales, de izquierda a derecha
-- Prueba: [0, 0, 100, 100] cruza 50 en 1.5 y cruza 25 en 1.25; una línea pareja no cruza; una línea `uint8` da lo mismo
+- Prueba: [0, 0, 100, 100] cruza 50 en 1.5; los cruces salen de izquierda a derecha, suba o baje; una línea pareja no cruza; una línea `uint8` da lo mismo
 - Error típico: restar en `uint8`: 12 − 200 da 68, y la fracción sale mal
 
 **`bordes`** · paso 4 · `pipeline/imagen.py`
@@ -253,7 +253,7 @@ Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor
 - Hace: La orilla izquierda y la derecha de una placa oscura sobre fondo claro, o (nan, nan).
 - Entra: `linea`: un renglón de la foto
 - Sale: (columna izquierda, columna derecha) con decimales
-- Prueba: una placa de orillas conocidas a ± 0.1 píxeles; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)
+- Prueba: una placa de orillas conocidas, también con un píxel caliente y uno muerto; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)
 - Error típico: regresar las dos primeras orillas aunque haya cuatro: la mancha se vuelve medida
 
 **`escala`** · paso 5 · `pipeline/imagen.py`
@@ -273,7 +273,7 @@ Cada una: ruta, meta, qué se necesita, pasos en orden, funciones, fallas, visor
 - Hace: Mide el ancho renglón por renglón: el promedio, y cuánto duda ese promedio.
 - Entra: `foto`; `mm_por_px`
 - Sale: (ancho en mm, error en mm). Error = desviación ÷ raíz del número de renglones
-- Prueba: placas de 49.7, 50.0 y 50.3 mm a ± 0.02; si más de la mitad de los renglones no se deja medir, (nan, nan)
+- Prueba: placas de 49.7, 50.0 y 50.3 mm a ± 0.02, aunque falten unos renglones; si más de la mitad de los renglones no se deja medir, (nan, nan)
 - Error típico: regresar la desviación de los renglones como si fuera la duda del promedio
 
 **`juzgar`** · paso 6 · `pipeline/imagen.py`
@@ -304,13 +304,13 @@ Revisiones del programa completo:
 |---|---|---|---|---|
 | `lampara-vieja` | mundo | `luz` | `luz=0.1`: menos de 30 niveles de contraste; no hay medidas | `manos lampara` |
 | `vidrio-sucio` | mundo | `placas` | `mugre=[[60, 30]]`: la luz se ve bien y ninguna foto se deja medir, ni la del bloque: también sale en rojo `camara`, con «0 de 160 renglones con dos orillas; el de en medio cruza 4 veces» | `manos limpiar` |
-| `foto-quemada` | config | `luz` | exposición de 1,000 µs: 41 % de píxeles llenos, 2.11 px de borrón, la medida se corre 53 µm | `optica.exposicion` a 100 |
+| `foto-quemada` | config | `luz` | exposición de 1,000 µs: 41 % de píxeles llenos, 2.12 px de borrón, la medida se corre 53 µm | `optica.exposicion` a 100 |
 | `exposicion-larga` | config | `nitidez` | lámpara a 5 % y 2,000 µs: contraste normal, 4.24 px de borrón y el ancho casi igual (−1.6 µm) | `manos lampara` y 100 µs |
 | `camara-movida` | mundo | `camara` | caben 70 mm en vez de 68: las placas salen bien, la escala no es la de diseño | `manos camara` |
 | `otro-bloque` | mundo | `placas` | bloque de 38 mm: la escala sale 49.71 µm por píxel y todo mide 5.3 % de más | `manos bloque` |
 
 - **Visor:** no lleva. Las fotos se ven con `uv run correr.py foto`.
-- **Reto (solo):** las 11 funciones desde el esqueleto, y una medida propia con el celular. Sobre una hoja blanca, con luz pareja y **sin mover el celular**, una foto por objeto: una tarjeta de banco (85.60 mm de largo, ISO/IEC 7810) y otra cosa oscura de orillas rectas. Se pasan a .pgm con `mundo/convierte.py` (en iPhone, antes: Ajustes → Cámara → Formatos → «Más compatible»), se recortan con `recortar` para dejar una sola pieza, la tarjeta da la escala y se mide la otra. Al final, la pregunta: si mides una **moneda** igual, ¿por qué sale más chica? Porque el programa promedia todos los renglones y solo el de en medio cruza el diámetro: en teoría 21 % menos (π/4), y con una moneda dibujada de 28 mm salió 22.4 (medido aquí con imágenes hechas a mano, no con un celular). No se califica; se anota.
+- **Reto (solo):** las 11 funciones desde el esqueleto, y una medida propia con el celular. Sobre una hoja blanca, con luz pareja y **con el celular en la misma posición y a la misma distancia**, una foto por objeto, acostado (su lado largo a lo ancho de la foto): una tarjeta de banco (85.60 mm de largo, ISO/IEC 7810) y otra cosa oscura de orillas rectas. Se pasan a .pgm con `mundo/convierte.py` (en iPhone, antes: Ajustes → Cámara → Formatos → «Más compatible»), que además deja un .png y una tablita de números para saber dónde recortar. Los dos .pgm deben tener las mismas filas: con una foto parada y otra acostada, 60 mm salieron 80 (medido con imágenes dibujadas). Se recortan con `recortar` para dejar una sola pieza, que ocupe entre el 5 y el 95 % del ancho, la tarjeta da la escala y se mide la otra. Al final, la pregunta: si mides una **moneda** igual, ¿por qué sale más chica? Porque el programa promedia todos los renglones y solo el de en medio cruza el diámetro: en teoría 21 % menos (π/4), y con una moneda dibujada de 28 mm salió 22.4 (medido aquí con imágenes hechas a mano, no con un celular). No se califica; se anota.
 - **Cuentas a mano:** 68 ÷ 1440 = 0.0472 mm por píxel · 160 × 1440 = 230,400 bytes por foto · borrón: 100 mm/s × 100 µs = 0.01 mm = 0.21 px · 16 fotos bajan el ruido a la cuarta parte · `[12, 200]` cruza 106 a la mitad del brinco, y en `uint8` 12 − 200 da 68.
 - **Números sanos:** contraste 193, borrón 0.21 px, escala 47.219 µm, sesgo de −3 a −4 µm, dispersión de 2 a 5 µm con 8 fotos por placa (medido aquí). El campo y las columnas son los del láser de Arma, cuya cámara está en `hechos.json`. La lámpara, el ruido y las placas son **supuestos** del simulador.
 
@@ -1043,6 +1043,11 @@ El mismo molde de siempre (`tools/schema.mjs`), con esto:
 - `rama: "vision-industrial"`, `id`, `num` y `etapa` iguales a los de `content/ramas.json`. `mundo.python: "uv run"`.
 - Cada paso del guiado dice **qué funciones van ahí**: `"funciones": ["cruces", "bordes"]`. La página pone sola el contrato, las tres pistas y la de referencia. **No los copies al JSON.**
 - `codigo` es para ejemplos y salidas. Nunca la función que se pide: el build falla si la encuentra.
+- `figuras` (opcional, de 1 a 3 por paso) pone dibujos debajo de la explicación: `{"svg": "content/estaciones/vision-industrial-<id>/figuras/x.svg", "alt": "qué se ve", "pie": "…"}`. El SVG se mete en la página: `viewBox="0 0 360 …"` para que se lea en el celular, y las clases de `.d-fig` en `site/dojo.css` (`a` y `b` para los dos colores, `eje`, `guia`, `n`, `q`, `f`) para que cambie con el tema. Si los datos son medidos, dilo en el pie; si son inventados, también.
+- Dentro de cada paso, la página pone los conceptos y las cuentas (cerrados) después de la explicación y los dibujos, y antes del código: son lo que hay que saber para escribirlo. Una palabra nueva que sale en la explicación o en el contrato de una función se explica ahí mismo, aunque también tenga su tarjeta.
+- Las salidas se copian de una corrida de verdad en una copia limpia, con el paso anterior ya hecho. Si cambia un mensaje del kit, se corren otra vez.
+- `explica` va en párrafos cortos, separados con `<br><br>` y un renglón en blanco: así también se lee bien en `GUION.md`.
+- Los comandos que usan las funciones de la persona fuera del kit van así: `uv run --with numpy python3 - <<'EOF'`.
 - El `check` de cada objetivo es un id de función o de revisión.
 - Los conceptos y las cuentas van dentro de su paso, con `en_pagina`.
 - El build avisa si falta una pista, si una función quedó sin paso o si el paso no coincide con `funciones.json`.

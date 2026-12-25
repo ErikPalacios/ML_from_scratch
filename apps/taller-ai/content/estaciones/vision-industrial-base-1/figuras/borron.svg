@@ -1,0 +1,47 @@
+<svg viewBox="0 0 360 204" aria-hidden="true">
+<path class="guia" d="M40 160H350"/>
+<text x="34" y="164" text-anchor="end" class="n q">0</text>
+<path class="guia" d="M40 95H350"/>
+<text x="34" y="99" text-anchor="end" class="n q">100</text>
+<path class="guia" d="M40 30H350"/>
+<text x="34" y="34" text-anchor="end" class="n q">200</text>
+<path class="b l" stroke-dasharray="7 4" d="M44 31.3L69 28.7L94 29.3L119 31.9L144 43.6L169 61.8L194 89.8L219 114.5L244 139.8L269 151.6L294 151.6L319 152.2L344 150.2"/>
+<path class="a l" d="M44 30.0L69 30.0L94 31.9L119 33.2L144 26.8L169 31.9L194 82.6L219 146.3L244 151.6L269 152.2L294 152.2L319 150.9L344 151.6"/>
+<circle class="pb" cx="44" cy="31.3" r="4.5"><title>columna 184: 198</title></circle>
+<circle class="pb" cx="69" cy="28.7" r="4.5"><title>columna 185: 202</title></circle>
+<circle class="pb" cx="94" cy="29.3" r="4.5"><title>columna 186: 201</title></circle>
+<circle class="pb" cx="119" cy="31.9" r="4.5"><title>columna 187: 197</title></circle>
+<circle class="pb" cx="144" cy="43.6" r="4.5"><title>columna 188: 179</title></circle>
+<circle class="pb" cx="169" cy="61.8" r="4.5"><title>columna 189: 151</title></circle>
+<circle class="pb" cx="194" cy="89.8" r="4.5"><title>columna 190: 108</title></circle>
+<circle class="pb" cx="219" cy="114.5" r="4.5"><title>columna 191: 70</title></circle>
+<circle class="pb" cx="244" cy="139.8" r="4.5"><title>columna 192: 31</title></circle>
+<circle class="pb" cx="269" cy="151.6" r="4.5"><title>columna 193: 13</title></circle>
+<circle class="pb" cx="294" cy="151.6" r="4.5"><title>columna 194: 13</title></circle>
+<circle class="pb" cx="319" cy="152.2" r="4.5"><title>columna 195: 12</title></circle>
+<circle class="pb" cx="344" cy="150.2" r="4.5"><title>columna 196: 15</title></circle>
+<circle class="pa" cx="44" cy="30.0" r="4.5"><title>columna 184: 200</title></circle>
+<circle class="pa" cx="69" cy="30.0" r="4.5"><title>columna 185: 200</title></circle>
+<circle class="pa" cx="94" cy="31.9" r="4.5"><title>columna 186: 197</title></circle>
+<circle class="pa" cx="119" cy="33.2" r="4.5"><title>columna 187: 195</title></circle>
+<circle class="pa" cx="144" cy="26.8" r="4.5"><title>columna 188: 205</title></circle>
+<circle class="pa" cx="169" cy="31.9" r="4.5"><title>columna 189: 197</title></circle>
+<circle class="pa" cx="194" cy="82.6" r="4.5"><title>columna 190: 119</title></circle>
+<circle class="pa" cx="219" cy="146.3" r="4.5"><title>columna 191: 21</title></circle>
+<circle class="pa" cx="244" cy="151.6" r="4.5"><title>columna 192: 13</title></circle>
+<circle class="pa" cx="269" cy="152.2" r="4.5"><title>columna 193: 12</title></circle>
+<circle class="pa" cx="294" cy="152.2" r="4.5"><title>columna 194: 12</title></circle>
+<circle class="pa" cx="319" cy="150.9" r="4.5"><title>columna 195: 14</title></circle>
+<circle class="pa" cx="344" cy="151.6" r="4.5"><title>columna 196: 13</title></circle>
+<text x="44" y="178" text-anchor="middle" class="n q">184</text>
+<text x="144" y="178" text-anchor="middle" class="n q">188</text>
+<text x="244" y="178" text-anchor="middle" class="n q">192</text>
+<text x="344" y="178" text-anchor="middle" class="n q">196</text>
+<text x="195" y="196" text-anchor="middle" class="q">columna</text>
+<text x="352" y="62" text-anchor="end" class="f">2,000 µs: rampa</text>
+<text x="352" y="79" text-anchor="end" class="f">de 4.2 píxeles</text>
+<path class="guia" d="M242 66L194 86"/>
+<text x="56" y="118" text-anchor="start" class="f">100 µs: la orilla</text>
+<text x="56" y="135" text-anchor="start" class="f">cabe en dos</text>
+<path class="guia" d="M150 122L204 122"/>
+</svg>

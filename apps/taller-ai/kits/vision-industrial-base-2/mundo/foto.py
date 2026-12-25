@@ -30,6 +30,13 @@ def guardar_png(ruta, foto):
     ruta.write_bytes(b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", cols, filas, 8, 0, 0, 0, 0)) + trozo(b"IDAT", zlib.compress(renglones, 6)) + trozo(b"IEND", b""))
 
 
+def tabla_corta(foto):
+    """La fila de en medio, una columna de cada cien: para ver una foto como números."""
+    f = len(foto) // 2
+    return (f"la fila {f}, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):\n"
+            + "columna " + "".join(f"{c:>5}" for c in range(0, foto.shape[1], 100)) + "\nluz     " + "".join(f"{v:>5}" for v in foto[f, ::100]))
+
+
 def guardar_fotos(fotos, nombre):
     """Guarda todas en .pgm y la primera también en .png. Regresa las rutas de los .pgm."""
     CARPETA.mkdir(exist_ok=True)
@@ -51,8 +58,6 @@ if __name__ == "__main__":
     cam = camara(leer_config())
     fotos = [foto_del_bloque(cam) if a.bloque else cam.foto(50.0) for _ in range(max(a.fotos, 1))]
     rutas = guardar_fotos(fotos, "bloque" if a.bloque else "placa")
-    f = len(fotos[0]) // 2
-    print(f"{len(fotos)} de {fotos[0].shape[0]} filas × {fotos[0].shape[1]} columnas, en mis_fotos/. Ábrela: mis_fotos/{rutas[0].stem}.png\n")
-    print(f"la fila {f}, una columna de cada cien (0 es negro y 255 es lo más claro que cabe):")
-    print("columna " + "".join(f"{c:>5}" for c in range(0, fotos[0].shape[1], 100)))
-    print("luz     " + "".join(f"{v:>5}" for v in fotos[0][f, ::100]))
+    n, (filas, cols) = len(fotos), fotos[0].shape
+    print(f"{n} {'foto' if n == 1 else 'fotos'} de {filas} filas × {cols} columnas, en mis_fotos/. Ábrela: mis_fotos/{rutas[0].stem}.png\n")
+    print(tabla_corta(fotos[0]))

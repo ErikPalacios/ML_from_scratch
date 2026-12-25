@@ -77,7 +77,7 @@
    "hace": "La foto promedio de varias, con decimales.",
    "entra": "`fotos`: varias × filas × columnas",
    "sale": "tabla de (filas, columnas) con decimales",
-   "prueba": "dos fotos de 200 y 100 dan 150; 16 fotos bajan el ruido a la cuarta parte",
+   "prueba": "dos fotos de 200 y 100 dan 150, y de 201 y 100, 150.5; 16 fotos bajan el ruido a la cuarta parte",
    "error": "sumar en `uint8`: 200 + 100 da 44, porque el número da la vuelta en 256",
    "pistas": [
     "El ruido a veces suma y a veces resta. Al promediar varias fotos se cancela, y la escena se queda.",
@@ -91,7 +91,7 @@
    "archivo": "imagen.py",
    "donde": "borron",
    "firma": "borron(velocidad, exposicion, mm_por_px)",
-   "hace": "Cuántos píxeles se corre la pieza mientras el obturador está abierto.",
+   "hace": "Cuántos píxeles se corre la pieza mientras la cámara junta luz.",
    "entra": "`velocidad` en mm/s, `exposicion` en µs, `mm_por_px` en mm",
    "sale": "píxeles",
    "prueba": "100 mm/s y 100 µs a 0.0472 mm por píxel son 0.21 píxeles; con 2,000 µs, 4.24",
@@ -111,7 +111,7 @@
    "hace": "En qué columnas, con fracciones, una línea de números pasa por un nivel.",
    "entra": "`linea`: los niveles de un renglón; `nivel`",
    "sale": "columnas con decimales, de izquierda a derecha",
-   "prueba": "[0, 0, 100, 100] cruza 50 en 1.5 y cruza 25 en 1.25; una línea pareja no cruza; una línea `uint8` da lo mismo",
+   "prueba": "[0, 0, 100, 100] cruza 50 en 1.5; los cruces salen de izquierda a derecha, suba o baje; una línea pareja no cruza; una línea `uint8` da lo mismo",
    "error": "restar en `uint8`: 12 − 200 da 68, y la fracción sale mal",
    "pistas": [
     "Entre dos píxeles vecinos, uno abajo del nivel y otro arriba, imagina una recta. El cruce está donde esa recta toca el nivel.",
@@ -128,7 +128,7 @@
    "hace": "La orilla izquierda y la derecha de una placa oscura sobre fondo claro, o (nan, nan).",
    "entra": "`linea`: un renglón de la foto",
    "sale": "(columna izquierda, columna derecha) con decimales",
-   "prueba": "una placa de orillas conocidas a ± 0.1 píxeles; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)",
+   "prueba": "una placa de orillas conocidas, también con un píxel caliente y uno muerto; sin placa, con una mancha de más, con una franja clara entre dos oscuras o con menos de 30 niveles de contraste regresa (nan, nan)",
    "error": "regresar las dos primeras orillas aunque haya cuatro: la mancha se vuelve medida",
    "pistas": [
     "El nivel justo para partir es la mitad entre lo claro y lo oscuro. Una placa sola tiene dos orillas: ni una, ni cuatro.",
@@ -165,7 +165,7 @@
    "hace": "Mide el ancho renglón por renglón: el promedio, y cuánto duda ese promedio.",
    "entra": "`foto`; `mm_por_px`",
    "sale": "(ancho en mm, error en mm). Error = desviación ÷ raíz del número de renglones",
-   "prueba": "placas de 49.7, 50.0 y 50.3 mm a ± 0.02; si más de la mitad de los renglones no se deja medir, (nan, nan)",
+   "prueba": "placas de 49.7, 50.0 y 50.3 mm a ± 0.02, aunque falten unos renglones; si más de la mitad de los renglones no se deja medir, (nan, nan)",
    "error": "regresar la desviación de los renglones como si fuera la duda del promedio",
    "pistas": [
     "Cada renglón de la foto es una medida. Tienes 160 por el precio de una: el promedio es mejor que cualquiera, y lo que difieren te dice cuánto dudar.",

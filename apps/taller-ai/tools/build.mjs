@@ -52,6 +52,7 @@ const ESTACIONES = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) =
   enLinea(normalizar(e));   // slug, url, línea y etapa de la T; c01 → ref
   e.escribe = !!F;           // la persona escribe cada función: la página da contrato, pistas y, al final, la referencia
   e.guiado.forEach((g) => { g.funciones = (g.funciones || []).map((x) => F.funciones.get(x)); });
+  e.guiado.forEach((g) => { g.figuras = (g.figuras || []).map((x) => ({ ...x, dibujo: readFileSync(join(ROOT, x.svg), 'utf8').trim() })); });
   e.prompt = Object.fromEntries(Object.entries(e.prompts).map(([k, p]) => [k, readFileSync(join(ROOT, p), 'utf8').trim()]));
   e.sensei = SENSEI_POR_EST.get(`${e.linea.id}:${e.num}`) || null;
   e.arma = (TEORIA_RAMAS[e.linea.id] && TEORIA_RAMAS[e.linea.id][e.id] && TEORIA_RAMAS[e.linea.id][e.id].arma) || null;
@@ -161,6 +162,7 @@ function guion(e) {
   for (const p of e.guiado) {
     if (p.n === 1) precalculos();
     out.push(`## Paso ${p.n} · ${p.titulo}`, '', `**Objetivo:** ${sinHtml(p.objetivo)}`, '', sinHtml(p.explica), '');
+    for (const f of p.figuras) out.push(`> **Figura de la página:** ${sinHtml(f.alt)} ${sinHtml(f.pie)}`, '');
     for (const f of p.funciones) out.push(`### Escribe \`${f.id}\``, '', `\`${f.firma}\` en \`pipeline/${f.archivo}\``, '', `- **Hace:** ${f.hace}`, `- **Entra:** ${f.entra}`, `- **Sale:** ${f.sale}`,
       `- **Su prueba:** ${f.prueba}`, `- **Error típico:** ${f.error}`, '', '```bash', `uv run verificar.py ${f.id}`, `uv run pista.py ${f.id}     # si te atoras`, '```', '');
     for (const c of p.codigo) out.push(`\`${c.path || c.lang}\``, '', '```' + c.lang, c.code, '```', ...(c.nota ? ['', sinHtml(c.nota)] : []), '');

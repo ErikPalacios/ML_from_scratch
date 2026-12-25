@@ -20,7 +20,8 @@ def _():
     from camara_base import guardar_pgm
     from imagen import leer_pgm
     foto = np.arange(15, dtype=np.uint8).reshape(3, 5)
-    igual(leer_pgm(_pgm(b"P5\n# con comentario\n5 3\n255\n" + foto.tobytes())), foto, "un archivo de 3 filas y 5 columnas", "el archivo dice primero las columnas y luego las filas")
+    igual(leer_pgm(_pgm(b"P5\n# con comentario\n5 3\n255\n" + foto.tobytes())), foto, "un archivo de 3 filas y 5 columnas",
+          "el archivo dice primero las columnas y luego las filas; y la foto empieza un byte después del 255: ni antes ni más adelante")
     foto[0, 0] = 32                                          # el primer píxel se confunde con un espacio
     ruta = _pgm(b"")
     guardar_pgm(ruta, foto)
@@ -38,6 +39,7 @@ def _():
     r[0, 0] = 255
     cierto(foto[1, 2] == 7, "al cambiar el recorte cambió la foto original: regresa una copia, no una vista")
     truena(ValueError, lambda: recortar(foto, 0, 9, 0, 5), "un recorte de 9 filas en una foto de 4", "numpy no avisa: revísalo tú")
+    truena(ValueError, lambda: recortar(foto, 3, 1, 0, 5), "un recorte de la fila 3 a la 1, al revés", "numpy regresa una tabla vacía sin avisar")
     truena(ValueError, lambda: recortar(foto, -2, 4, 0, 5), "un recorte que empieza en la fila −2", "numpy cuenta los negativos desde el final, y te da otra parte sin avisar")
 
 
@@ -46,9 +48,13 @@ def _():
     from imagen import revisar_luz
     foto = np.full((10, 100), 20, np.uint8)
     foto[:, 50:] = 220
-    casi(revisar_luz(foto), (0, 200), 1e-6, "mitad en 20 y mitad en 220", "", "contraste = percentil 95 menos percentil 5")
+    quemados, contraste = algo(revisar_luz(foto), "dos números: (quemados, contraste)")
+    casi(quemados, 0.0, 1e-6, "quemados, con una foto mitad en 20 y mitad en 220")
+    casi(contraste, 200, 1e-6, "contraste, con esa misma foto", "niveles", "es el percentil 95 menos el percentil 5")
     foto[0, 0], foto[:, 90:] = 0, 255
-    casi(revisar_luz(foto), (0.10, 235), 1e-6, "con 10 % de píxeles llenos y uno muerto en 0", "", "un solo píxel malo no debe mover el contraste")
+    quemados, contraste = revisar_luz(foto)
+    casi(quemados, 0.10, 1e-6, "quemados, con 10 % de píxeles llenos", "", "es una parte de 0 a 1: ni cuántos píxeles son, ni el porcentaje")
+    casi(contraste, 235, 1e-6, "contraste, con un píxel muerto en 0", "niveles", "un solo píxel malo no debe moverlo: usa percentiles, no el mínimo y el máximo")
     foto[0, 0], foto[:, 80:90], foto[:, 90:] = 20, 249, 250
     casi(revisar_luz(foto)[0], 0.10, 1e-6, "con 10 % de píxeles en 250 y 10 % en 249", "", "lleno es LLENO o más")
 
@@ -68,7 +74,11 @@ def _():
 def _():
     from imagen import promediar
     dos = np.stack([np.full((2, 3), 200, np.uint8), np.full((2, 3), 100, np.uint8)])
-    igual(promediar(dos), np.full((2, 3), 150.0), "una foto de 200 y otra de 100", "en uint8, 200 + 100 da 44: pasa a decimales antes de sumar")
+    r = np.asarray(algo(promediar(dos), "una tabla"))
+    cierto(r.shape == (2, 3), f"con dos fotos de 2 × 3 regresaste {'un solo número' if r.ndim == 0 else 'una tabla de ' + ' × '.join(map(str, r.shape))} y debe ser otra foto de 2 × 3: promedia sobre el eje de las fotos, axis=0")
+    igual(r, np.full((2, 3), 150.0), "una foto de 200 y otra de 100", "en uint8, 200 + 100 da 44: pasa a decimales antes de sumar")
+    dos[0] += 1
+    igual(promediar(dos), np.full((2, 3), 150.5), "una foto de 201 y otra de 100", "el promedio lleva decimales: no lo regreses a uint8")
     fotos = 100 + np.random.default_rng(2).normal(0, 4, (16, 60, 60))
     casi(np.std(promediar(fotos)), 1.0, 0.1, "16 fotos con ruido de 4 niveles", "niveles", "la raíz de 16 es 4: el ruido baja a la cuarta parte")
 
@@ -76,7 +86,8 @@ def _():
 @prueba("borron")
 def _():
     from imagen import borron
-    casi(borron(100, 100, 68 / 1440), 0.2118, 0.001, "banda a 100 mm/s y 100 µs", "píxeles", "la exposición viene en microsegundos")
+    casi(borron(100, 100, 68 / 1440), 0.2118, 0.001, "banda a 100 mm/s y 100 µs", "píxeles",
+         "son dos conversiones: la exposición viene en microsegundos, y al final divides los mm entre lo que mide un píxel")
     casi(borron(100, 2000, 68 / 1440), 4.235, 0.01, "la misma banda con 2,000 µs", "píxeles")
 
 
@@ -85,6 +96,8 @@ def _():
     from imagen import cruces
     casi(cruces([0, 0, 100, 100], 50), [1.5], 1e-9, "[0, 0, 100, 100] cruza 50", "", "el cruce está a la mitad entre la columna 1 y la 2")
     casi(cruces([0, 0, 100, 100, 0], 25), [1.25, 3.75], 1e-9, "[0, 0, 100, 100, 0] cruza 25 al subir y al bajar")
+    casi(cruces([100, 0, 0, 100], 50), [0.5, 2.5], 1e-9, "[100, 0, 0, 100] cruza 50 al bajar y al subir", "", "van de izquierda a derecha, sin importar si sube o baja")
+    casi(cruces([0, 50, 100], 50), [1.0], 1e-9, "[0, 50, 100] cruza 50", "", "un píxel que vale justo el nivel cuenta una sola vez: decide si está «arriba» y no lo cuentes de los dos lados")
     casi(cruces(np.array([200, 12], np.uint8), 106), [0.5], 1e-9, "una línea uint8 que baja de 200 a 12", "", "en uint8 los números negativos dan la vuelta: pasa a decimales")
     igual(len(cruces([7, 7, 7], 50)), 0, "una línea pareja no cruza nada")
 
@@ -98,6 +111,9 @@ def _placa(izq, der, n=400, claro=200.0, oscuro=12.0):
 def _():
     from imagen import bordes
     casi(bordes(_placa(120.3, 279.8)), (120.3, 279.8), 0.1, "una placa entre las columnas 120.3 y 279.8", "", "usa la mitad entre lo claro y lo oscuro")
+    con_malos = _placa(120.3, 279.8)
+    con_malos[[50, 200]] = 255, 0                            # un píxel caliente en el fondo y uno muerto en la placa
+    casi(bordes(con_malos), bordes(_placa(120.3, 279.8)), 0.02, "la misma placa, con un píxel caliente en 255 y uno muerto en 0", "", "que un píxel malo no decida qué es claro y qué es oscuro: usa los percentiles 5 y 95")
     casi(bordes(np.full(400, 200.0)), (NAN, NAN), 0, "sin placa")
     casi(bordes(np.minimum(_placa(120, 280), _placa(30, 50))), (NAN, NAN), 0, "con una mancha junto a la placa", "", "si no hay exactamente dos orillas, no sabes cuál es cuál")
     casi(bordes(_placa(120, 280, claro=40, oscuro=12)), (NAN, NAN), 0, "con 28 niveles de contraste", "", "con menos de 30 no hay medida")
@@ -121,6 +137,9 @@ def _():
         ancho, error = algo(medir_ancho(cam.foto(mm), cam.px), "(ancho, error)")
         casi(ancho, mm, 0.02, f"una placa de {mm} mm", "mm")
     cierto(0 < error < 0.0006, f"el error te dio {error:.5f} mm y debe andar abajo de 0.0006: es la duda del promedio, divide entre la raíz del número de renglones")
+    sucia = cam.foto(50.0)
+    sucia[:20] = 200                                         # 20 de 160 renglones sin placa: el resto alcanza de sobra
+    casi(algo(medir_ancho(sucia, cam.px), "(ancho, error)")[0], 50.0, 0.02, "una placa de 50 mm que falta en 20 de 160 renglones", "mm", "quita los renglones con nan antes de promediar")
     media = cam.foto(50.0)
     media[:100] = 200                                        # la placa solo se ve en 60 de los 160 renglones
     casi(medir_ancho(media, cam.px), (NAN, NAN), 0, "una placa que se ve en 60 de 160 renglones")
@@ -129,8 +148,10 @@ def _():
 @prueba("juzgar")
 def _():
     from imagen import juzgar
-    casi(juzgar([10.1, 10.2, 10.3], 10.0), (0.2, 0.1), 1e-9, "10.1, 10.2 y 10.3 contra 10", "mm", "el promedio salió de las mismas medidas: divide entre n − 1, con ddof=1")
-    casi(juzgar([9.8, 9.8], 10.0), (-0.2, 0.0), 1e-9, "dos veces 9.8 contra 10", "mm", "el sesgo lleva signo")
+    sesgo, dispersion = algo(juzgar([10.1, 10.2, 10.3], 10.0), "dos números: (sesgo, dispersión)")
+    casi(sesgo, 0.2, 1e-9, "sesgo de 10.1, 10.2 y 10.3 contra 10", "mm", "es el promedio de las medidas menos lo verdadero")
+    casi(dispersion, 0.1, 1e-9, "dispersión de 10.1, 10.2 y 10.3", "mm", "el promedio salió de las mismas medidas: divide entre n − 1, con ddof=1")
+    casi(juzgar([9.8, 9.8], 10.0)[0], -0.2, 1e-9, "sesgo de dos veces 9.8 contra 10", "mm", "lleva signo: aquí el medidor mide de menos")
 
 
 # ---------------------------------------------------------------- el programa completo, con la celda como está hoy

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 360 174" aria-hidden="true">
+<path class="guia" d="M40 138H350"/>
+<text x="34" y="142" text-anchor="end" class="n q">195</text>
+<path class="guia" d="M40 78H350"/>
+<text x="34" y="82" text-anchor="end" class="n q">200</text>
+<path class="guia" d="M40 18H350"/>
+<text x="34" y="22" text-anchor="end" class="n q">205</text>
+<path class="a l" d="M40 87.8H350"/>
+<circle class="pb" cx="52" cy="102" r="5.5"><title>foto 1: 198</title></circle>
+<circle class="pb" cx="71" cy="126" r="5.5"><title>foto 2: 196</title></circle>
+<circle class="pb" cx="90" cy="126" r="5.5"><title>foto 3: 196</title></circle>
+<circle class="pb" cx="109" cy="42" r="5.5"><title>foto 4: 203</title></circle>
+<circle class="pb" cx="128" cy="90" r="5.5"><title>foto 5: 199</title></circle>
+<circle class="pb" cx="147" cy="90" r="5.5"><title>foto 6: 199</title></circle>
+<circle class="pb" cx="166" cy="102" r="5.5"><title>foto 7: 198</title></circle>
+<circle class="pb" cx="185" cy="114" r="5.5"><title>foto 8: 197</title></circle>
+<circle class="pb" cx="204" cy="126" r="5.5"><title>foto 9: 196</title></circle>
+<circle class="pb" cx="223" cy="102" r="5.5"><title>foto 10: 198</title></circle>
+<circle class="pb" cx="242" cy="54" r="5.5"><title>foto 11: 202</title></circle>
+<circle class="pb" cx="261" cy="78" r="5.5"><title>foto 12: 200</title></circle>
+<circle class="pb" cx="280" cy="54" r="5.5"><title>foto 13: 202</title></circle>
+<circle class="pb" cx="299" cy="78" r="5.5"><title>foto 14: 200</title></circle>
+<circle class="pb" cx="318" cy="78" r="5.5"><title>foto 15: 200</title></circle>
+<circle class="pb" cx="337" cy="42" r="5.5"><title>foto 16: 203</title></circle>
+<text x="52" y="166" text-anchor="middle" class="n q">1</text>
+<text x="337" y="166" text-anchor="middle" class="n q">16</text>
+<text x="195" y="166" text-anchor="middle" class="q">número de foto</text>
+<text x="350" y="107.75" text-anchor="end" class="f">promedio: 199.19</text>
+</svg>

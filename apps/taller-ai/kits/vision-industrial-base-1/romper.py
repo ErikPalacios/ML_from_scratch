@@ -28,6 +28,7 @@ RAIZ = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(RAIZ)]
 ESTADO = RAIZ / ".taller" / "romper.json"
+ULTIMA = RAIZ / ".taller" / "ultima.json"
 RESPALDO = RAIZ / ".taller" / "respaldo"
 
 
@@ -132,6 +133,12 @@ def huella(sal, falla):
     return hashlib.sha256(f"{sal}|{falla}".encode()).hexdigest()
 
 
+def _ultima(fallas):
+    """La falla anterior, para no repetirla al azar. Se guarda revuelta: abrir el archivo no te la cuenta."""
+    e = json.loads(ULTIMA.read_text()) if ULTIMA.exists() else {}
+    return next((f for f in fallas if e and huella(e["sal"], f) == e["hash"]), None)
+
+
 def verificar(silencio=True):
     """Los ids que fallan. Si verificar.py ni siquiera corre, también cuenta como falla."""
     r = subprocess.run(["uv", "run", "--quiet", "verificar.py"], cwd=RAIZ, capture_output=True, text=True, timeout=600)
@@ -152,7 +159,7 @@ def romper(fallas, mostrar, cual):
     malos = verificar()
     if malos:
         raise SystemExit(f"✗ antes de romper, todo tiene que pasar verificar.py (falla: {', '.join(malos)})")
-    falla = cual or secrets.choice(list(fallas))
+    falla = cual or secrets.choice([f for f in fallas if f != _ultima(fallas)])
     f, sal = fallas[falla], secrets.token_hex(8)
     respaldar(f["toca"])
     ESTADO.parent.mkdir(exist_ok=True)
@@ -179,7 +186,7 @@ def cerrar(fallas, e, falla, como):
     if como != "✓ arreglado":
         devolver(f["toca"])
     shutil.rmtree(RAIZ / VERSION_NUEVA, ignore_errors=True)
-    ESTADO.unlink()
+    ESTADO.replace(ULTIMA)
     shutil.rmtree(RESPALDO, ignore_errors=True)
     malos = [] if como == "✓ arreglado" else verificar()          # si la arreglaste, acaba de pasar todo: no se corre dos veces
     print("✓ listo para otra falla" if not malos else f"⚠ después de cerrar falla: {', '.join(malos)}")

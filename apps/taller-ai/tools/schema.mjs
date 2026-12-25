@@ -122,6 +122,7 @@ export const estacion = obj({
     conceptos: arr(id, { min: 1 }),
     explica: txt,                                   // la explicación rápida del paso, en el momento en que se usa
     codigo: arr(codigo),
+    'figuras?': arr(obj({ svg: txt, alt: txt, pie: txt }), { min: 1, max: 3 }),   // dibujos del paso, debajo de la explicación: la ruta del .svg (se mete en la página: usa los colores de TrueML y cambia con el tema), qué se ve (para quien no lo ve, y para GUION.md) y su pie
     'funciones?': arr(check, { min: 1 }),              // las que escribe la persona en este paso: su contrato, sus pistas y su referencia salen del kit (tools/funciones.mjs)
     comandos: arr(comando),
     verifica: txt,                                  // cómo sabes que el paso quedó (lo mismo que revisa verificar.py)

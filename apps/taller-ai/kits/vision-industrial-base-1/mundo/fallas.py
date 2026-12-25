@@ -11,12 +11,12 @@ FALLAS = {
         explica="La mancha es otra cosa oscura sobre fondo claro: cada renglón tiene cuatro orillas y bordes() no adivina cuáles son. Ni el bloque se deja medir, así que tampoco hay escala. La luz promedio no cambió, por eso el check «luz» no la ve; «orillas del bloque», en el medidor, sí: cruza cuatro veces. Se limpia el vidrio."),
     "foto-quemada": dict(
         tipo="config", check="luz", toca=[C], titulo="La exposición quedó en 1,000 µs", aplicar=lambda t: t.config("optica.exposicion", 1000),
-        historia="Dos placas que calidad había aprobado con el calibrador, aquí salieron chicas. El de la noche dice que la pantalla «ya se ve mejor».",
-        explica="Entra diez veces más luz de la que cabe: el fondo se llena y la mitad entre claro y oscuro ya no cae en la orilla de verdad. La medida sale, pero corrida, y además con borrón. La exposición regresa a 100 µs en config.toml."),
+        historia="Dos placas que calidad había aprobado con el calibrador, aquí salieron grandes. El de la noche dice que la pantalla «ya se ve mejor».",
+        explica="Entra diez veces más luz: el fondo se llena y la mitad entre claro y oscuro ya no cae en la orilla de verdad. Todo se ve unos 3 píxeles más angosto. En el bloque de 40 mm eso pesa más que en una placa de 50: la escala sale grande de más, y las placas también, unas 50 µm. Además hay borrón. La exposición regresa a 100 µs en config.toml."),
     "exposicion-larga": dict(
         tipo="config", check="nitidez", toca=[E, C], titulo="Lámpara débil, y alguien la compensó con 2,000 µs de exposición", aplicar=lambda t: (t.mundo(luz=0.05), t.config("optica.exposicion", 2000)),
-        historia="Los anchos salen bien y la foto tiene buen contraste. Pero en la misma foto ya nadie alcanza a leer el número grabado en la placa.",
-        explica="La luz quedó igual que antes, pero ahora la placa avanza 0.2 mm durante la foto: 4.2 píxeles de borrón. A contraluz el ancho casi no cambia, porque se borran parejas las dos orillas; en cualquier otra medida sí. Son dos arreglos: lámpara nueva y 100 µs."),
+        historia="Los anchos salen bien y la foto tiene buen contraste. Pero en la misma foto ya nadie distingue el barreno más chico de la placa.",
+        explica="La luz quedó igual que antes, pero ahora la placa avanza 0.2 mm durante la foto: 4.2 píxeles de borrón. A contraluz el ancho casi no cambia, porque se borran parejas las dos orillas; un barreno chico o una ranura angosta sí se pierden. Son dos arreglos: lámpara nueva y 100 µs."),
     "camara-movida": dict(
         tipo="mundo", check="camara", toca=[E], titulo="La cámara quedó más lejos", aplicar=lambda t: t.mundo(campo_real=70.0),
         historia="El sábado limpiaron la celda. El lunes todo mide bien, pero la foto de hoy y la del viernes no se ven iguales, y el cliente pidió saber por qué.",

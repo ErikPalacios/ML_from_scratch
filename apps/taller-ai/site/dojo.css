@@ -219,6 +219,15 @@ details[open] > summary .d-mas i, .d-arreglo[open] summary i { transform: rotate
 .d-funcion dl > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; font: 14px/1.5 var(--sans); }
 .d-funcion dt { font-weight: 700; color: var(--tm-ink3); }
 .d-funcion dd { margin: 0; color: var(--tm-ink2); overflow-wrap: anywhere; }
+/* un dibujo dentro de un paso: SVG en línea que toma los colores del tema */
+.d-fig { margin: 4px 0; max-width: 520px; display: flex; flex-direction: column; gap: 8px; }
+.d-fig svg { display: block; width: 100%; height: auto; }
+.d-fig figcaption { font: 14px/1.5 var(--sans); color: var(--tm-ink3); }
+.d-fig text { font: 500 13px var(--sans); fill: var(--tm-ink2); }
+.d-fig .n { font: 600 13px var(--mono); } .d-fig .q { fill: var(--tm-ink3); } .d-fig .f { font-weight: 700; fill: var(--tm-ink); }
+.d-fig .eje { stroke: var(--tm-lead); stroke-width: 1; fill: none; } .d-fig .guia { stroke: var(--tm-lead); stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+.d-fig .a { stroke: var(--tm-acc); } .d-fig .b { stroke: var(--tm-warn); } .d-fig .l { stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.d-fig .pa { fill: var(--tm-acc); stroke: var(--tm-card); stroke-width: 2; } .d-fig .pb { fill: var(--tm-warn); stroke: var(--tm-card); stroke-width: 2; }
 @media (max-width: 600px) { .d-funcion { padding: 16px; } .d-funcion dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 
 /* solo */

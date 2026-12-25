@@ -1,13 +1,13 @@
 {
  "leer_pgm": [["reshape(filas, columnas)", "reshape(columnas, filas)"], ["i + 1).reshape", "i + 2).reshape"], [" or campos[3] != b\"255\"", ""]],
- "recortar": [["col0:col1].copy()", "col0:col1]"], ["if not (0 <= fila0 < fila1 <= filas and 0 <= col0 < col1 <= columnas)", "if False"], ["0 <= fila0 < fila1", "fila0 < fila1"]],
- "revisar_luz": [["np.percentile(foto, [5, 95])", "(int(foto.min()), int(foto.max()))"], ["foto >= LLENO", "foto == 255"]],
+ "recortar": [["col0:col1].copy()", "col0:col1]"], ["if not (0 <= fila0 < fila1 <= filas and 0 <= col0 < col1 <= columnas)", "if False"], ["0 <= fila0 < fila1", "fila0 < fila1"], ["0 <= fila0 < fila1 <= filas", "0 <= fila0 and fila1 <= filas"]],
+ "revisar_luz": [["np.percentile(foto, [5, 95])", "(int(foto.min()), int(foto.max()))"], ["foto >= LLENO", "foto == 255"], ["np.mean(foto >= LLENO)", "np.sum(foto >= LLENO)"]],
  "ruido": [["np.sqrt(np.mean(np.var(np.asarray(fotos, np.float64), axis=0, ddof=1)))", "np.std(np.asarray(fotos, np.float64))"], ["axis=0, ddof=1", "axis=0"], ["np.sqrt(np.mean(np.var(np.asarray(fotos, np.float64), axis=0, ddof=1)))", "np.mean(np.std(np.asarray(fotos, np.float64), axis=0, ddof=1))"]],
- "promediar": [["np.mean(np.asarray(fotos, np.float64), axis=0)", "sum(np.asarray(f) for f in fotos) / len(fotos)"]],
- "borron": [["/ 1e6 ", ""]],
- "cruces": [["    linea = np.asarray(linea, np.float64)\n    arriba", "    linea = np.asarray(linea)\n    arriba"]],
- "bordes": [["len(c) != 2", "len(c) < 2"], ["claro - oscuro < 30 or ", ""], [" or linea[0] < (oscuro + claro) / 2", ""], ["claro - oscuro < 30", "claro - oscuro < 20"]],
+ "promediar": [["np.mean(np.asarray(fotos, np.float64), axis=0)", "sum(np.asarray(f) for f in fotos) / len(fotos)"], ["np.mean(np.asarray(fotos, np.float64), axis=0)", "np.mean(np.asarray(fotos, np.float64), axis=0).astype(np.uint8)"], ["np.mean(np.asarray(fotos, np.float64), axis=0)", "np.mean(np.asarray(fotos, np.float64))"]],
+ "borron": [["/ 1e6 ", ""], ["/ 1e6 / mm_por_px", "/ 1e6 * mm_por_px"]],
+ "cruces": [["    linea = np.asarray(linea, np.float64)\n    arriba", "    linea = np.asarray(linea)\n    arriba"], ["i = np.flatnonzero(arriba[:-1] != arriba[1:])", "i = np.concatenate([np.flatnonzero(~arriba[:-1] & arriba[1:]), np.flatnonzero(arriba[:-1] & ~arriba[1:])])"], ["i = np.flatnonzero(arriba[:-1] != arriba[1:])", "i = np.flatnonzero((linea[:-1] - nivel) * (linea[1:] - nivel) <= 0)"]],
+ "bordes": [["len(c) != 2", "len(c) < 2"], ["claro - oscuro < 30 or ", ""], [" or linea[0] < (oscuro + claro) / 2", ""], ["claro - oscuro < 30", "claro - oscuro < 20"], ["np.percentile(linea, [5, 95])", "(float(min(linea)), float(max(linea)))"]],
  "escala": [["not ancho_px > 0", "ancho_px <= 0"], ["ancho_mm / ancho_px", "ancho_px / ancho_mm"]],
- "medir_ancho": [[" / np.sqrt(len(anchos))", ""], ["if len(anchos) < len(foto) / 2", "if len(anchos) < 2"]],
+ "medir_ancho": [[" / np.sqrt(len(anchos))", ""], ["if len(anchos) < len(foto) / 2", "if len(anchos) < 2"], ["    anchos = anchos[np.isfinite(anchos)]\n", ""]],
  "juzgar": [["medidas.mean() - verdadero", "abs(medidas.mean() - verdadero)"], ["medidas.std(ddof=1)", "medidas.std()"]]
 }

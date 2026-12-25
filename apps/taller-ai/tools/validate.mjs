@@ -26,6 +26,7 @@ for (const f of readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()) {
     errs.push(...cruzadas(e), ...cruzadasLinea(e), ...revisarFunciones(e, leerFunciones(ROOT, `${e.rama || e.caso}-${e.id}`)));
     if (`${e.rama || e.caso}-${e.id}.json` !== f) errs.push(`el archivo debería llamarse ${e.rama || e.caso}-${e.id}.json`);
     for (const [k, rel] of Object.entries(e.prompts)) if (!existsSync(join(ROOT, rel))) errs.push(`prompts.${k}: no existe ${rel}`);
+    for (const g of e.guiado) for (const x of g.figuras || []) if (!existsSync(join(ROOT, x.svg))) errs.push(`guiado.${g.id}.figuras: no existe ${x.svg}`);
   }
   // Las prácticas desde cero: su molde, y que sus conceptos existan en la estación o en alguna práctica.
   const ps = errs.length ? [] : (e.practicas || []).map((rel) => JSON.parse(readFileSync(join(ROOT, rel), 'utf8')));

@@ -47,8 +47,8 @@ if __name__ == "__main__":
     print(f"orillas del bloque  {orillas_que_hay(bloque)}")
     try:
         mm_por_px = sacar_escala(bloque)
-    except ValueError as e:
-        raise SystemExit(f"\nHasta aquí se pudo: {e}. Mira la foto: mis_fotos/bloque-01.png")
+    except ValueError:
+        raise SystemExit("\nHasta aquí se pudo: el bloque no se dejó medir, así que no hay escala. Mira la foto: mis_fotos/bloque-01.png")
     print(f"escala              {mm_por_px * 1000:.3f} µm por píxel")
     for placa, (sesgo, dispersion) in probar(cam, mm_por_px).items():
         print(f"placa de {placa:.2f} mm   se corre {sesgo * 1000:+6.1f} µm y brinca {dispersion * 1000:5.1f} µm")

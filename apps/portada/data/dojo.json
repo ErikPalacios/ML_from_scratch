@@ -539,7 +539,8 @@
           "id": "base-1",
           "titulo": "La imagen es una tabla de números",
           "etapa": "datos",
-          "url": null,
+          "lista": true,
+          "url": "https://dojo.trueml.app/vision-industrial/base-1/",
           "sensei": "imagenes"
         },
         {
