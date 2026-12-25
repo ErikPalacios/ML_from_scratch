@@ -426,7 +426,7 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 ### Lo que falta
 
 1. Un PLC físico, un encoder y una cámara con disparo por cable.
-2. En `laser-decidir`, los mensajes para Claude Code están publicados con `@@TITULO@@`, `@@QUE_CONSTRUYO@@` y `@@RETO@@` sin llenar. Se encontró aquí y no se tocó.
+2. **Resuelto** (`89cd6954`): los mensajes para Claude Code de `laser-decidir` salieron con `@@TITULO@@`, `@@QUE_CONSTRUYO@@` y `@@RETO@@` sin llenar. Se encontró aquí y se arregló el mismo día; el detalle está en «Piloto 4».
 3. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
 4. Que una persona haga la estación y tome el tiempo. Después de los últimos arreglos nadie la volvió a resolver desde cero.
 
@@ -468,3 +468,66 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 2. El kit en Windows (WSL2) y en un Linux que no sea el de Docker.
 3. Que una persona haga la estación y tome el tiempo. Después de los últimos arreglos nadie la volvió a resolver desde cero.
 4. **En Arma tu servidor:** `grr.py` del láser sigue con cada pieza en sus propios tres lugares. El de `lamina-acero` está bien: cada montaje es el mismo para toda la placa.
+
+## Piloto 7: lo que quedó (2026-12-25)
+
+El piloto está cerrado: las seis estaciones se volvieron a hacer desde cero con el kit bajado del sitio, se corrigió lo que falló y se enlazaron con Arma tu servidor. **Aquí se para.** El dueño lo prueba y decide si se sigue con botellas, lámina, motor, patio y robot. No se empezó ningún otro proyecto.
+
+### Lo que se probó
+
+Cuatro subagentes hicieron de alumnos, con la página, las pruebas y las pistas. No son personas: leen rápido y saben programar. Muchos errores de principiante los metieron a propósito.
+
+| Estación | Pruebas | Fallas | Renglones que escribe la persona | Palabras que hay que leer |
+|---|---|---|---|---|
+| 1 · base-1 | 16 de 16 | 6 de 6 | 49 | ≈ 5,100 |
+| 2 · base-2 | 14 de 14 | 6 de 6 | 69 | ≈ 6,500 |
+| 3 · laser-ver | 14 de 14 | 6 de 6 | ≈ 50 | ≈ 6,500 |
+| 4 · laser-decidir | 14 de 14 | 6 de 6 | 79 | ≈ 6,900 |
+| 5 · laser-conectar | 12 de 12 | 6 de 6 | 98 | ≈ 8,500 (cuenta también salidas y contratos) |
+| 6 · laser-planta | 11 de 11, y 5 exámenes | 6 de 6 | 68 | ≈ 8,600 (igual) |
+
+**Nadie ha tomado el tiempo de una persona.** Esa columna es lo que hay para calcularlo.
+
+- Los hechos: 49 afirmaciones con fuente. 31 estaban bien; se corrigieron 18 (2 equivocadas, 15 demasiado tajantes, 1 sin fuente).
+- Con el código final, los seis kits pasan su prueba completa, las dos apps pasan sus revisiones (de Arma, en Chrome, solo la parte que incluye los proyectos: `--solo base`) y los seis zips del sitio son idénticos a los probados. Commit `87b72183`, BUILD del Dojo `5bd3b41d9c1d` y de Arma `08102333c446`.
+- La coherencia entre estaciones, visor, contrato y Arma: valores, puertos y registros coinciden. Se corrigieron 7 frases confusas y 12 detalles.
+- `version`, el rojo sin explicar del piloto 6: **240 corridas en verde** (80 aquí y 160 del alumno, hasta tres a la vez). No se repitió. Queda abierto.
+
+### Lo que falló y se arregló
+
+- **Cinco fallas se cerraban sin quitar la causa:** subir la exposición con el láser cansado, bajar la banda con la cámara en modo reloj, calibrar con la cámara floja (en dos estaciones) y corregir dentro de `instalacion/`. `romper.py --verificar` ya no las acepta y dice por qué (`parche`, en el contrato, «Cómo se escribe una falla»). Tampoco cierra si `config.toml` quedó cambiado por una prueba.
+- **La ronda Romper no decía cómo arreglar nada con las manos.** `uv run correr.py manos` solo salía en el catálogo de respuestas. Ya lo dicen la página y `romper.py`.
+- **Con la cámara girada, poner 30° para confirmar la causa daba 2.56** en vez de 3.03: la cámara simulada se movía con la configuración. Ahora se queda donde quedó (`angulo_fijo`).
+- **Pruebas que dejaban pasar errores:** `sombra` con una zanja sola, `nube` mirando a un solo vecino, `decidir` con los defectos antes que las dudas, `ciclo` con la pieza 0 y sin pausa. Cada uno tiene su caso y su mutante.
+- **Mensajes que despistaban:** `orden` cuando se olvida que `leer` da una lista, `a_pixel`, y el lector de texto estructurado con `ELIF`, `THEN`, `:` y `#`.
+- **El reto de apagar el PLC prometía 2 segundos** y a veces tarda 3.5: `pymodbus` espera 2.01 s antes de avisar un corte a media pregunta (medido). La página ya lo dice.
+- **La página de `laser-conectar`** enseñaba una salida de otro comando y decía que los 1,227 perfiles incluían 20 µs que no incluyen.
+- **Cuentas a mano sin su dato**, fuera de orden o con etiquetas que no decían nada; y el análisis de varianza de `laser-planta`, sin un ejemplo con números.
+
+### Lo nuevo
+
+- En Arma, la página del láser trae **«Prográmalo tú»** (al principio y al final), que lleva a la estación 1; en inglés dice que el Dojo está en español. Se declara en `content/proyectos/indice.json`, `dojo`.
+- En cada estación, arriba: el enlace a la escena en 3D y el aviso de que todo es simulado, nada se probó con el equipo de una planta y estos programas nunca protegen a una persona. Al final, el botón a la estación que sigue. Sale de `escena`, en `ramas.json`.
+
+### Costo medido
+
+| | Límite semanal |
+|---|---|
+| Las seis estaciones (pilotos 1 a 6) | de 1 % a 5 %: **≈ 4 puntos** |
+| Esta revisión (piloto 7) | de 5 % a 7 %: **≈ 2 puntos** |
+| **El piloto completo** | **≈ 6 puntos**, cerca de 1 por estación con todo y revisión |
+| Las otras 20 estaciones, si cuestan igual | **≈ 20 puntos con la tarifa de hoy; ≈ 40 desde el 3 de enero de 2027**, cuando el uso vuelve a contar completo. Es una cuenta, no una medida |
+
+El medidor solo da enteros, así que cada lectura puede fallar por un punto: las 20 podrían ser de 17 a 23 hoy, o de 33 a 47 después. La fase 0 no se midió. El plan esperaba entre 12 y 42 puntos para el piloto, a tarifa normal. Los otros proyectos pueden salir más caros: el robot pide URSim, y el patio y el motor traen piezas que aquí no se tocaron.
+
+### Lo que falta
+
+1. **Nada se probó con equipo real:** ni cámara, ni láser, ni encoder, ni PLC físico, ni una línea. El R&R sale de un simulador.
+2. Que una persona haga el piloto y tome el tiempo.
+3. El kit en Windows (WSL2) y en un Linux que no sea el de Docker. El sitio en Safari y Firefox.
+4. Una rueda del encoder gastada no se nota en el largo que mide `planta.py`, porque pide siempre 3,700 fotos. La página lo dice.
+5. systemd levanta el programa si muere, no si se traba: falta `WatchdogSec`. La página lo dice.
+6. El hollín sobre el cordón sale NG con un poro que no existe, y un cráter lejos del cordón sale OK. Son límites de `medir`; la página los enseña como parte del reto.
+7. No se pudieron leer IEC 60825-1, IEC 61131-3 ni el manual de la AIAG, que se venden; se usó lo que publican otros.
+8. En Arma tu servidor, `grr.py` del láser sigue con cada pieza en sus propios tres lugares (viene del piloto 6).
+9. En `prueba_linux.sh` y `prueba_st.sh` no cambió nada, y no se repitieron en Docker.
