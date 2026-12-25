@@ -2695,7 +2695,7 @@ const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', '/
 // (menos el selector de idioma, que va a la otra versión: se protege con § mientras se reescribe)
 const conPrefijo = (html) => html.replace(/<a class="idioma" href="/g, '<a class="idioma" href="§')
   .replace(/(href="|href=\\"|\]\()\/(#[^"\\)]*)?(?=["\\)])/g, (m, a, h) => `${a}${PRE}/${h || ''}`)
-  .replace(/(href="|href=\\"|\]\(|"|\()\/((?:simuladores\/[a-z0-9-]+|proyectos\/[a-z0-9-]+|proyectos|casos|calculadora)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
+  .replace(/(href="|href=\\"|\]\(|"|\()\/(?!proyectos\/[a-z0-9-]+\/(?:kit\/|portada\.webp))((?:simuladores\/[a-z0-9-]+|proyectos\/[a-z0-9-]+|proyectos|casos|calculadora)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
   .replace(/<a class="idioma" href="§/g, '<a class="idioma" href="');
 for (const L of IDIOMAS) {
   LANG = L; T = textos[L]; PRE = L === 'es' ? '' : `/${L}`;

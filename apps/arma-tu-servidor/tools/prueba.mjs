@@ -2275,5 +2275,12 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
   }
 }
 
+// cada enlace y cada imagen propios de «Proyectos de visión» y de las dos portadas existen en dist/ (los archivos no llevan /en/)
+{
+  const D = new URL('../dist/', import.meta.url), rutas = ['', 'en/'].flatMap((l) => ['', 'proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `proyectos/${id}/`)].map((r) => l + r));
+  let n = 0; const rotos = []; for (const r of rutas) for (const [, u] of readFileSync(new URL(`${r}index.html`, D), 'utf8').matchAll(/(?:href|src)="\/([^"#?]*)/g)) { const f = u.replace(/^v\/[^/]+\//, ''); n++; if (!existsSync(new URL(f.endsWith('/') || !f ? `${f}index.html` : f, D))) rotos.push(`/${r} → /${u}`); }
+  ok(n > 500 && !rotos.length, `los ${n} enlaces e imágenes de los proyectos y las portadas existen${rotos.length ? `: ${rotos.length} rotos, ${rotos.slice(0, 4).join(' · ')}` : ''}`);
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);
