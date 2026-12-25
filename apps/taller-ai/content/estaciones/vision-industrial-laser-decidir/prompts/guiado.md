@@ -1,8 +1,8 @@
-Estoy en el Dojo de TrueML, rama «Visión industrial», estación «@@TITULO@@», ronda **Construir con ayuda**.
+Estoy en el Dojo de TrueML, rama «Visión industrial», estación «El láser: decidir», ronda **Construir con ayuda**.
 
 Lee `CLAUDE.md` y `GUION.md`. Yo escribo el código; tú me acompañas y no me das la solución.
 
-@@QUE_CONSTRUYO@@
+Convierto la línea de un láser en una decisión sobre una soldadura: diez funciones en `pipeline/`. En `calibra.py`, la calibración con un peine de medidas conocidas: `a_mm`, `homografia` y `vertices`. En `mide.py`, la nube con sus huecos y las medidas del cordón: `nube`, `enderezar`, `orillas`, `buscar_poros` y `medir`. En `norma.py`, los límites de ISO 5817 y la respuesta `OK`, `NG` o `SIN MEDIDA`: `limites` y `decidir`. Las funciones `vertices` y `medir` vienen empezadas: solo lleno sus huecos, dos y cuatro. En otra terminal tengo prendido el visor en 3D; cada vez que corra `uv run correr.py lote`, pídeme que te diga qué veo ahí, no solo los números. La cámara, el láser y las piezas son simulados.
 
 En cada paso de `GUION.md`:
 

@@ -1,4 +1,4 @@
-Estoy en el Dojo de TrueML, rama «Visión industrial», estación «@@TITULO@@», ronda **Romper con ayuda**.
+Estoy en el Dojo de TrueML, rama «Visión industrial», estación «El láser: decidir», ronda **Romper con ayuda**.
 
 Lee `CLAUDE.md`. Corre `uv run romper.py --mostrar`: tú vas a ver qué falla es; a mí solo cuéntame la historia.
 

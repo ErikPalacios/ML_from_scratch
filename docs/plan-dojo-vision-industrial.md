@@ -373,6 +373,7 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 - **Seis datos de la página:** el tercer número de la matriz crece con lo cercano, no con lo lejano; la punta del diente se ve baja porque cae entre dos columnas, no porque la línea sea gruesa; el percentil 99 aguanta un perfil falso, no cinco; mínimos cuadrados eleva cada error, no el total; dos cuentas a mano daban otro resultado.
 - **Al texto le faltaba** decir que más de 0.5 mm sin soldar no pasa y que el límite con guarda no baja de 0. La prueba lo pedía.
 - **Pruebas que dejaban pasar errores:** el socavado con percentil y el poro con altura fija. Ya reprueban. También se aclararon mensajes de `a_mm`, `homografia`, `nube`, `orillas` y `poros`.
+- **Después de publicar (2026-12-25):** los cuatro mensajes para Claude Code habían salido con `@@TITULO@@`, `@@QUE_CONSTRUYO@@` y `@@RETO@@` sin llenar. Ya dicen lo mismo que la página, y `tools/validate.mjs` reprueba cualquier `@@HUECO@@` en el contenido de una estación.
 
 ### Lo que sirve para las que siguen
 

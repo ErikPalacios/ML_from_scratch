@@ -1,4 +1,4 @@
-Estoy en el Dojo de TrueML, rama «Visión industrial», estación «@@TITULO@@», ronda **Romper solo**.
+Estoy en el Dojo de TrueML, rama «Visión industrial», estación «El láser: decidir», ronda **Romper solo**.
 
 Lee `CLAUDE.md`. Corre `uv run romper.py`, sin `--mostrar`, y dame solo la historia. No sabes cuál es la falla y no la busques: no abras `mundo/fallas.py`, `mundo/estado.json` ni `.taller/`.
 
