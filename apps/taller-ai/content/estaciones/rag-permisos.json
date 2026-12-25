@@ -159,7 +159,7 @@
           "cuenta": "14 personas × 26 ACL distintas",
           "valor": "364 combinaciones: se prueban todas, en segundos"
         },
-        "decide": "En el dojo la prueba es exhaustiva y la corre verificar.py. En C11 se agrupa por ACL distinta y se prueba con cuentas de prueba, una por grupo importante; la estación 12 la vuelve un monitoreo que corre solo.",
+        "decide": "En el dojo la prueba es exhaustiva y la corre verificar.py. En C11 se agrupa por ACL distinta y se prueba con cuentas de prueba, una por grupo importante; la <a href=\"/rag/monitoreo/\">estación 12</a> la vuelve un monitoreo que corre solo.",
         "conceptos": [
           "prueba-permisos"
         ],

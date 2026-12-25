@@ -1,0 +1,75 @@
+{
+ "nota": "Lo que cambia hoy en las fuentes. Lo manda mundo/cambios.py, uno por uno, con la hora de ese momento.",
+ "cambios": [
+  {
+   "fuente": "wiki",
+   "doc_id": "wiki:1030",
+   "titulo": "Horario de soporte en fiestas",
+   "url": "http://localhost:8120/wiki/api/paginas/1030",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "group:soporte@marketplace.test"
+    ]
+   ],
+   "que": "página nueva: «Horario de soporte en fiestas»",
+   "texto": "Horario de soporte en fiestas\n\n# Horario de soporte en fiestas\nEl 24 y el 31 de diciembre el chat atiende de 8:00 a 16:00 y el teléfono de 9:00 a 14:00. El 25 de diciembre y el 1 de enero solo hay chat."
+  },
+  {
+   "fuente": "drive",
+   "doc_id": "drive:d41",
+   "titulo": "Minuta del 25 de noviembre",
+   "url": "http://localhost:8120/drive/v3/files/d41",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "user:jorge.paz@marketplace.test"
+    ]
+   ],
+   "que": "la minuta de hoy",
+   "texto": "Minuta del 25 de noviembre\n\n# Minuta del 25 de noviembre\nLos cortes de almacén de la primera semana de diciembre pasan de las 17:00 a las 19:00. Lo revisa Sofía Leal cada viernes."
+  },
+  {
+   "fuente": "jira",
+   "doc_id": "jira:SOP-43",
+   "titulo": "Guías duplicadas en envíos a Sonora",
+   "url": "http://localhost:8120/jira/api/ticket/SOP-43",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "group:soporte@marketplace.test"
+    ]
+   ],
+   "que": "ticket nuevo: SOP-43",
+   "texto": "Guías duplicadas en envíos a Sonora\n\n# Guías duplicadas en envíos a Sonora\nSe imprimieron dos guías para el mismo pedido. Se cancela la segunda y se avisa a la paquetería en la incidencia del día."
+  },
+  {
+   "fuente": "politicas",
+   "doc_id": "politicas:empaque.md",
+   "titulo": "Política de empaque",
+   "url": "http://localhost:8120/repo/politicas/crudo/empaque.md",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "group:soporte@marketplace.test"
+    ]
+   ],
+   "que": "política nueva: empaque",
+   "texto": "Política de empaque\n\n# Política de empaque\nLo frágil va en caja doble con 5 cm de relleno por lado. Si llega roto y el empaque no cumplía, el costo es de quien vende."
+  },
+  {
+   "fuente": "wiki",
+   "doc_id": "wiki:1030",
+   "titulo": "Horario de soporte en fiestas",
+   "url": "http://localhost:8120/wiki/api/paginas/1030",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "group:soporte@marketplace.test"
+    ]
+   ],
+   "que": "corrigieron «Horario de soporte en fiestas»: el chat cierra a las 18:00",
+   "texto": "Horario de soporte en fiestas\n\n# Horario de soporte en fiestas\nEl 24 y el 31 de diciembre el chat atiende de 8:00 a 18:00 y el teléfono de 9:00 a 14:00. El 25 de diciembre y el 1 de enero solo hay chat."
+  }
+ ]
+}

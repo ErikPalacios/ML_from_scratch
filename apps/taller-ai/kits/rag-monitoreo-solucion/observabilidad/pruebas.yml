@@ -1,0 +1,119 @@
+# Paso 5: las pruebas de tus reglas. promtool simula el tiempo: cada serie es una lista de valores, uno por intervalo
+# («0+15x20» empieza en 0 y sube 15 veinte veces; «0x20» = 0 repetido 21 veces; «_» = no hay muestra; «stale» = la serie
+# desapareció). Con eval_time preguntas en ese momento; ALERTS es la serie que Prometheus escribe por cada alerta.
+#   python mundo/promtool.py prueba
+# Contrato: cada alerta tiene al menos un escenario donde se prende y uno donde se calla.
+rule_files: [reglas.yml]
+evaluation_interval: 5s
+tests:
+  - name: una fuga avisa en la primera evaluación
+    interval: 15s
+    input_series: [{series: rag_sonda_fugas, values: '0 0 1x20'}, {series: rag_sonda_ciegos, values: 0x22}]
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing"})', eval_time: 15s, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing", nivel="ahora"})', eval_time: 30s, exp_samples: [{labels: '{}', value: 1}]}
+  - name: el carril se para y avisa antes de los 5 min; un atraso normal no
+    interval: 15s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente"}', values: '2 0 3 1 0+15x20'}
+      - {series: 'rag_permisos_atraso_segundos{indice="anterior"}', values: 0x24}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="PermisosAtrasados", alertstate="firing"})', eval_time: 3m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="PermisosAtrasados", alertstate="firing", nivel="ahora"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: el atraso dice 0 pero la sonda sigue viendo lo revocado
+    interval: 15s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente"}', values: 0x24}
+      - {series: rag_sonda_revocacion_segundos, values: '2 2 2 2 0+15x20'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="PermisosAtrasados", alertstate="firing"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: la sonda sana no avisa; la que ya no ve su canario, sí
+    interval: 15s
+    input_series:
+      - {series: rag_sonda_fugas, values: 0x40}
+      - {series: rag_sonda_hora_segundos, values: 0+15x40}
+      - {series: rag_sonda_ciegos, values: '0x12 1x20'}
+      - {series: rag_sonda_revocacion_segundos, values: 2x40}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 3m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing", nivel="ahora"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: las métricas de la sonda dejan de llegar
+    interval: 15s
+    input_series: [{series: rag_sonda_fugas, values: '0 0 0 0 stale'}, {series: rag_sonda_hora_segundos, values: '0 15 30 45 stale'}]
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: la sonda se quedó colgada
+    interval: 15s
+    input_series: [{series: rag_sonda_fugas, values: 0x40}, {series: rag_sonda_ciegos, values: 0x40}, {series: rag_sonda_revocacion_segundos, values: 2x40}, {series: rag_sonda_hora_segundos, values: 60x40}]
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: la sonda ya no puede medir la revocación, o el medidor no puede leer los permisos
+    interval: 15s
+    input_series:
+      - {series: rag_sonda_fugas, values: 0x80}
+      - {series: rag_sonda_hora_segundos, values: 0+15x80}
+      - {series: rag_sonda_revocacion_segundos, values: '2x12 stale _x11 2x40'}
+      - {series: 'rag_medidor_error{grupo="permisos"}', values: '0x48 1x30'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 3m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 6m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 11m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 15m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: no poder medir la ingesta o el índice también avisa
+    interval: 15s
+    input_series:
+      - {series: 'rag_medidor_error{grupo="ingesta"}', values: '0x8 1x40'}
+      - {series: 'rag_medidor_error{grupo="indice"}', values: '0x8 1x40'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertstate="firing", alertname=~"IngestaAtrasada|IndiceDesfasado"})', eval_time: 2m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertstate="firing", alertname=~"IngestaAtrasada|IndiceDesfasado", nivel="manana"})', eval_time: 6m, exp_samples: [{labels: '{}', value: 2}]}
+  - name: la wiki se atrasa y la alerta dice cuál fuente es
+    interval: 1m
+    input_series:
+      - {series: 'rag_ingesta_atraso_segundos{fuente="wiki"}', values: 0+60x30}
+      - {series: 'rag_ingesta_atraso_segundos{fuente="jira"}', values: 5x30}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="IngestaAtrasada", alertstate="firing"})', eval_time: 15m, exp_samples: []}
+      - {expr: 'count by (fuente, nivel) (ALERTS{alertname="IngestaAtrasada", alertstate="firing"})', eval_time: 18m, exp_samples: [{labels: '{fuente="wiki", nivel="manana"}', value: 1}]}
+  - name: tres de cada cuatro vacías, con tráfico; los vacíos de la sonda no cuentan
+    interval: 1m
+    input_series:
+      - {series: 'rag_preguntas_total{quien="personas", resultado="contestada", motivo="ninguno"}', values: 0+3x20}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="umbral"}', values: 0+1x5 14+9x15}
+      - {series: 'rag_preguntas_total{quien="sonda", resultado="vacia", motivo="umbral"}', values: 0+20x20}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RetrievalVacio", alertstate="firing"})', eval_time: 5m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RetrievalVacio", alertstate="firing", nivel="manana"})', eval_time: 20m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: tres vacías de cuatro preguntas en la madrugada no son una tendencia
+    interval: 1m
+    input_series:
+      - {series: 'rag_preguntas_total{quien="personas", resultado="contestada", motivo="ninguno"}', values: 0 1x20}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="umbral"}', values: 0 1 2 3x18}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RetrievalVacio"})', eval_time: 15m, exp_samples: []}
+  - name: la fidelidad cayó de verdad
+    interval: 1m
+    input_series:
+      - {series: rag_fidelidad_proporcion, values: 0.5x10}
+      - {series: rag_fidelidad_alta, values: 0.72x10}
+      - {series: rag_fidelidad_control, values: 1x10}
+      - {series: rag_fidelidad_hora_segundos, values: 0x10}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FidelidadBaja", alertstate="firing", nivel="manana"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="FidelidadSinMedir"})', eval_time: 5m, exp_samples: []}
+  - name: con un juez que falla sus controles no se opina de la fidelidad, se avisa del juez
+    interval: 1m
+    input_series:
+      - {series: rag_fidelidad_proporcion, values: 0.5x10}
+      - {series: rag_fidelidad_alta, values: 0.72x10}
+      - {series: rag_fidelidad_control, values: 0.5x10}
+      - {series: rag_fidelidad_hora_segundos, values: 0x10}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FidelidadBaja"})', eval_time: 5m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="FidelidadSinMedir", alertstate="firing", nivel="manana"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: un cambio de índice tarda segundos; quedarse en el viejo, no
+    interval: 15s
+    input_series: [{series: rag_indice_desfasado, values: '0 1 0 0 1x20'}]
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="IndiceDesfasado", alertstate="firing"})', eval_time: 2m30s, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="IndiceDesfasado", alertstate="firing", nivel="manana"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}

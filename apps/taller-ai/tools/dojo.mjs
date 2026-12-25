@@ -550,7 +550,7 @@ function metro(estaciones, enlace, lista, o_ = MAPA_C01) {
   let o = '';
   // los tramos: una regla fina con su nombre y su velocidad, arriba de la fila de arriba y abajo de la de abajo
   tramos.forEach(([a, b, nom, vel]) => {
-    const xa = tramo(a)[0], xb = tramo(b)[0], arriba = a <= 5, y = arriba ? 54 : H - 44, x0 = Math.min(xa, xb) - 46, x1 = Math.max(xa, xb) + 46;
+    const xa = tramo(a)[0], xb = tramo(b)[0], arriba = a <= 5, y = arriba ? 54 : H - 30, x0 = Math.min(xa, xb) - 46, x1 = Math.max(xa, xb) + 46;
     o += `<path d="M${f(x0)} ${y}H${f(x1)}M${f(x0)} ${y - 5}V${y + 5}M${f(x1)} ${y - 5}V${y + 5}" class="m-regla"/>`;
     o += `<text x="${f(x0)}" y="${arriba ? y - 11 : y + 21}" class="m-tramo">${nom.toUpperCase()} <tspan>· ${vel}</tspan></text>`;
   });
@@ -929,13 +929,13 @@ ${conMapa ? `<section class="d-wrap d-sec d-sec-sola" id="mapa">
     ${metro(r.estaciones, enlace, lista, mapa)}
     ${metroVertical(r.estaciones, enlace, lista, mapa)}
   </div>
-  <p class="d-nota">Pasa el cursor por una estación para ver qué sale de ella. Las que ya tienen dojo abren su página.</p>
+  <p class="d-nota">Pasa el cursor por una estación para ver qué sale de ella. ${x.listas === r.estaciones.length ? 'Todas abren su página.' : 'Las que ya tienen dojo abren su página.'}</p>
 </section>` : ''}
 
 <div class="d-wrap d-home d-home-est">
 <section class="d-sec" id="estaciones">
   ${titulo(`Las ${r.estaciones.length} estaciones`, `en el orden en que se hacen · ${x.listas ? `${x.listas} ${x.listas === 1 ? 'lista' : 'listas'}` : 'temario'}`)}
-  <p class="d-p">${x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} Van en el orden en que se hacen, y el color de cada bloque es su etapa en la T. ${dondeCorren(r)}</p>
+  <p class="d-p">${x.listas === r.estaciones.length ? 'Todas están listas: cada una abre su mini-proyecto.' : x.listas ? 'Las que ya tienen dojo se abren aquí; las demás dicen qué sale de ellas mientras llega su mini-proyecto.' : 'El temario: qué sale de cada estación y en qué etapa de la T cae. Cada una llega con su kit, sus cuatro rondas y su lugar en tu tablero, igual que las de clasificación.'} Van en el orden en que se hacen, y el color de cada bloque es su etapa en la T. ${dondeCorren(r)}</p>
   <div class="d-etapas">
     ${enOrden(r.estaciones, et, lista, { enlace, rama: r.id })}
   </div>

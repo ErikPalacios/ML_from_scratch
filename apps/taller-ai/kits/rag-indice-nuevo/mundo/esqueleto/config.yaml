@@ -1,0 +1,108 @@
+# Configuración del RAG: lo de las estaciones 5 a 9 (la API y su examen) y, desde «candidato», lo de esta.
+# Los pasos de GUION.md dicen cuándo tocar cada línea. La API y el carril leen este archivo cada
+# vez que lo usan, menos los cada_s y sombra (activa, cola_max), que se leen al arrancar.
+
+embeddings:            # lo de la estación 5: el modelo con que se construye si no se dice otro
+  modelo: e5
+  lote: 16
+
+indice:
+  similitud: coseno    # la dimensión ya no va aquí: es de cada índice y está en su manifiesto
+
+bm25:
+  k1: 1.2
+  b: 0.75
+
+servicio:
+  alias: c11           # el nombre que usa la API; detrás está el índice vigente
+  modelo_consulta: del-indice   # la pregunta se embebe con el modelo del índice que la contesta
+
+retrieval:             # lo de la estación 6 (ya hecho): el top-k que recibe el LLM
+  candidatos: 30       # cuántos pide a cada índice (BM25 y vectores) antes de fusionar
+  filtro: antes        # los permisos filtran dentro de cada búsqueda
+  fusion: rrf
+  rrf_k: 60
+  rerank_n: 20         # cuántos de la fusión lee el reranker
+  k: 8                 # cuántos salen: los que van al prompt
+
+reranker:
+  lote: 8
+
+# ---- la API de la estación 8
+api:
+  host: 127.0.0.1      # solo esta Mac
+  puerto: 9932         # la API azul: la que usan las personas; el LLM está en el 9931 (servidor.env)
+  puerto_verde: 9942   # la API verde: el mismo código con el índice candidato; solo la sombra y el examen le preguntan
+  cache:               # el top-k de cada pregunta, para no recuperar dos veces lo mismo
+    clave: [pregunta, persona, indice]   # con qué campos se arma la llave de la cache
+    ttl_s: 300         # cuánto vive una entrada: 5 min, el plazo de C11 para aplicar una revocación
+    max: 256           # cuántas entradas a lo más
+
+llm:
+  max_tokens: 256      # lo más larga que puede ser una respuesta, en tokens
+  temperatura: 0       # 0 = siempre la misma respuesta para el mismo prompt
+  timeout_s: 60        # cuánto espera cada lectura del servidor del LLM
+  limite_s: 30         # cuánto le da la API al LLM para la respuesta completa
+
+prompt:
+  reserva: 64          # tokens de margen para lo que agrega la plantilla de chat
+
+citas:
+  contra: contexto     # contexto = cada [n] tiene que ser un documento que se dio · k = solo revisa que vaya de 1 a k
+
+respuesta:
+  umbral: -1.0         # el puntaje mínimo del mejor pasaje (reranker) para contestar; si no llega, «no sé»
+
+seguridad:
+  revisar_fuentes: [wiki, jira, drive, politicas]   # de qué fuentes se revisan los chunks antes del prompt
+
+presupuesto:
+  ttft_ms: 2500        # el primer token, p95, desde que llega la pregunta
+
+# ---- el examen, el juez y el gate de la estación 9
+evals:
+  api: verde           # a qué API le pregunta el examen: verde = la del candidato · azul = la vigente (para la base)
+  split: test          # con qué preguntas del golden set se decide: test (dev ya se usó para elegir el umbral)
+  sin_cache: true      # true = cada pregunta pide «Cache-Control: no-cache»: se mide el retrieval de hoy
+
+juez:
+  url: http://127.0.0.1:9933/v1   # el servidor del juez (juez.env): otro modelo, más grande que el de la API
+  max_tokens: 20       # el juez contesta {"error": true} o {"error": false}: no necesita más
+  temperatura: 0       # el mismo veredicto para la misma respuesta
+  kappa_min: 0.6       # cuánto se tiene que parecer a las personas para creerle (kappa de Cohen)
+  falso_pase_max: 0.20 # de las que las personas reprobaron, cuántas puede aprobar a lo más (C11 pide 0.10: lee GUION.md, paso 3)
+
+gate:
+  base: vigente        # contra qué se compara: vigente = la última que se promovió (corridas/VIGENTE)
+  pareado: true        # true = pregunta por pregunta, en las mismas preguntas
+  confianza_z: 1.645   # una cola, 95 %
+  margen: 0.10         # no inferioridad: la cota de abajo de la diferencia no puede bajar de −10 puntos
+  caida_max: 0.03      # y lo observado no puede caer más de 3 puntos
+  recall_min: 0.90     # el piso del recall@8, pase lo que pase con la base
+  fugas_max: 0         # cuántas preguntas pueden recibir un chunk que su persona no ve: ninguna
+
+# ---- lo de esta estación: un índice nuevo sin cortes
+candidato:
+  modelo: e5-base      # con qué modelo de embeddings se construye el índice nuevo (el vigente es de e5)
+  alias: c11-candidato # el alias que lee la API verde
+
+carril:                # las revocaciones de permisos (estación 3), ahora con más de un índice vivo
+  indices: todos       # todos = cada índice inscrito (vigente, candidato y anterior) · vigente = solo el del alias c11
+  cada_s: 2            # cada cuánto pasa el carril por la cola
+
+vivo:
+  cada_s: 1            # cada cuánto mira la API si el alias se movió
+  calentar: "¿En cuánto tiempo se reembolsa un cobro duplicado?"   # la pregunta con la que estrena un índice antes de servir con él
+
+sombra:
+  activa: false        # true = la API azul le pasa a tu sombra una copia de cada pregunta (se lee al arrancar la API)
+  cola_max: 50         # cuántas preguntas esperan turno; si se llena, la copia se tira (la respuesta de la persona no espera)
+  timeout_s: 5         # cuánto espera a la API verde
+  ventana: 60          # con cuántas de las últimas comparaciones se opina: las viejas (o de antes de un arreglo) no cuentan
+  minimo: 40           # cuántas comparaciones buenas hacen falta para opinar
+  solape_min: 0.60     # qué parte del top-8 tiene que coincidir en promedio; menos que eso es otro buscador, no uno mejor
+
+publicar:
+  espera_s: 60         # cuánto espera a que la API azul conteste con el índice nuevo antes de regresar sola
+  humo: 5              # cuántas preguntas de dev hace la prueba de humo después del cambio
+  humo_min: 4          # cuántas tienen que traer su fuente en el top

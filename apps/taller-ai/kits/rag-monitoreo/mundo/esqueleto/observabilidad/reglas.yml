@@ -1,0 +1,27 @@
+# Paso 5: qué despierta a alguien y qué espera a mañana. Prometheus evalúa cada expr cada 5 s; si da resultado durante todo
+# el «for», la alerta se prende y llega al buzón (python mundo/buzon.py leer). Después de cambiar este archivo:
+#   python mundo/promtool.py revisar && python mundo/promtool.py prueba && python mundo/promtool.py cargar
+#
+# Contrato: ocho alertas, cada una con labels.nivel («ahora» = despierta a quien está de turno; «manana» = se ve al llegar)
+# y annotations.resumen (qué pasa y qué hacer primero). Los umbrales salen de lo que se prometió en C11.
+#   FugaDePermisos     ahora   la sonda contó alguna fuga. Sin «for»: una sola ya es un incidente.
+#   PermisosAtrasados  ahora   el atraso de permisos de algún índice, o la revocación que mide la sonda, pasa de 120 s, por
+#                              30 s. El plazo es de 5 min: avisa cuando todavía se puede cumplir.
+#   SondaCiega         ahora   hay algún control ciego, o la última ronda tiene más de 120 s, o falta la métrica de fugas o
+#                              la de la revocación, o el medidor no pudo medir los permisos (rag_medidor_error), por 1 min.
+#                              Cubre también al medidor caído.
+#   IngestaAtrasada    manana  una fuente lleva más de 900 s con un cambio sin entrar (conserva {fuente}), o el medidor no
+#                              pudo medir la ingesta. Por 1 min.
+#   RetrievalVacio     manana  de lo que preguntaron las personas (no la sonda) en 10 min, más de 55 % terminó en
+#                              «vacia», y hubo al menos 30 preguntas. Por 1 min. (El 55 % sale de tu línea base, no de un
+#                              libro: 35 % en un día normal más tres veces el ruido de 60 preguntas.)
+#   FidelidadBaja      manana  el extremo alto del intervalo de fidelidad es menor que 0.85 y el juez acertó todos sus
+#                              controles. Por 1 min. (0.85 es la meta del equipo: con 16 respuestas, suena con 10 fieles o menos.)
+#   FidelidadSinMedir  manana  el juez falló algún control, o la última medición tiene más de 8 h (dos vueltas de 4 h), o no
+#                              hay medición. Por 1 min.
+#   IndiceDesfasado    manana  la API contesta con un índice que no es el del alias, o no se le pudo preguntar, por 2 min.
+groups:
+  - name: rag-permisos     # FugaDePermisos, PermisosAtrasados y SondaCiega
+    rules: []
+  - name: rag-calidad      # IngestaAtrasada, RetrievalVacio, FidelidadBaja, FidelidadSinMedir e IndiceDesfasado
+    rules: []

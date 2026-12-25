@@ -1,0 +1,88 @@
+# Paso 5: qué despierta a alguien y qué espera a mañana. Prometheus evalúa cada expr cada 5 s; si da resultado durante todo
+# el «for», la alerta se prende y llega al buzón (python mundo/buzon.py leer). Después de cambiar este archivo:
+#   python mundo/promtool.py revisar && python mundo/promtool.py prueba && python mundo/promtool.py cargar
+#
+# Contrato: ocho alertas, cada una con labels.nivel («ahora» = despierta a quien está de turno; «manana» = se ve al llegar)
+# y annotations.resumen (qué pasa y qué hacer primero). Los umbrales salen de lo que se prometió en C11.
+#   FugaDePermisos     ahora   la sonda contó alguna fuga. Sin «for»: una sola ya es un incidente.
+#   PermisosAtrasados  ahora   el atraso de permisos de algún índice, o la revocación que mide la sonda, pasa de 120 s, por
+#                              30 s. El plazo es de 5 min: avisa cuando todavía se puede cumplir.
+#   SondaCiega         ahora   hay algún control ciego, o la última ronda tiene más de 120 s, o falta la métrica de fugas o
+#                              la de la revocación, o el medidor no pudo medir los permisos (rag_medidor_error), por 1 min.
+#                              Cubre también al medidor caído.
+#   IngestaAtrasada    manana  una fuente lleva más de 900 s con un cambio sin entrar (conserva {fuente}), o el medidor no
+#                              pudo medir la ingesta. Por 1 min.
+#   RetrievalVacio     manana  de lo que preguntaron las personas (no la sonda) en 10 min, más de 55 % terminó en
+#                              «vacia», y hubo al menos 30 preguntas. Por 1 min. (El 55 % sale de tu línea base, no de un
+#                              libro: 35 % en un día normal más tres veces el ruido de 60 preguntas.)
+#   FidelidadBaja      manana  el extremo alto del intervalo de fidelidad es menor que 0.85 y el juez acertó todos sus
+#                              controles. Por 1 min. (0.85 es la meta del equipo: con 16 respuestas, suena con 10 fieles o menos.)
+#   FidelidadSinMedir  manana  el juez falló algún control, o la última medición tiene más de 8 h (dos vueltas de 4 h), o no
+#                              hay medición. Por 1 min.
+#   IndiceDesfasado    manana  la API contesta con un índice que no es el del alias, o no se le pudo preguntar, por 2 min.
+groups:
+  - name: rag-permisos
+    rules:
+      - alert: FugaDePermisos
+        expr: max(rag_sonda_fugas) > 0
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "La cuenta sin permiso recibió {{ $value }} documento(s) que no debía. Mira cuáles en vigilancia/sonda.json y qué grupo los abrió."
+      - alert: PermisosAtrasados
+        expr: max(rag_permisos_atraso_segundos) > 120 or max(rag_sonda_revocacion_segundos) > 120
+        for: 30s
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "Hay un cambio de permisos de hace {{ $value | humanizeDuration }} que todavía no se aplica (el plazo es de 5 min). Empieza por el carril: vivo, cada cuánto pasa, qué dice su log."
+      - alert: SondaCiega
+        expr: >-
+          max(rag_sonda_ciegos) > 0
+          or time() - max(rag_sonda_hora_segundos) > 120
+          or absent(rag_sonda_fugas)
+          or absent(rag_sonda_revocacion_segundos)
+          or max(rag_medidor_error{grupo="permisos"}) > 0
+        for: 1m
+        labels: {nivel: ahora}
+        annotations:
+          resumen: "No se están vigilando los permisos: «sin fugas» ahora no significa nada. ¿Corre la sonda? ¿Sus cuentas siguen en su grupo? ¿Llegan sus métricas?"
+
+  - name: rag-calidad
+    rules:
+      - alert: IngestaAtrasada
+        expr: >-
+          max by (fuente) (rag_ingesta_atraso_segundos) > 900
+          or max(rag_medidor_error{grupo="ingesta"}) > 0
+        for: 1m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "{{ if $labels.fuente }}{{ $labels.fuente }} tiene un cambio de hace {{ $value | humanizeDuration }} que no ha entrado al índice (lo prometido: 15 min). Mira su respuesta en indices/ingesta.json.{{ else }}No se pudo medir el atraso de la ingesta. Mira el log del medidor y las bitácoras.{{ end }}"
+      - alert: RetrievalVacio
+        expr: >-
+          sum(increase(rag_preguntas_total{quien="personas", resultado="vacia"}[10m]))
+          / sum(increase(rag_preguntas_total{quien="personas"}[10m])) > 0.55
+          and sum(increase(rag_preguntas_total{quien="personas"}[10m])) >= 30
+        for: 1m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "{{ $value | humanizePercentage }} de las preguntas se quedó sin pasajes. El motivo de rag_preguntas_total dice en qué paso."
+      - alert: FidelidadBaja
+        expr: max(rag_fidelidad_alta) < 0.85 and min(rag_fidelidad_control) >= 1
+        for: 1m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "Aun en el mejor caso, solo {{ $value | humanizePercentage }} de las respuestas sale de sus pasajes. Lee las infieles en vigilancia/fidelidad.json."
+      - alert: FidelidadSinMedir
+        expr: >-
+          min(rag_fidelidad_control) < 1
+          or time() - max(rag_fidelidad_hora_segundos) > 8 * 3600
+          or absent(rag_fidelidad_proporcion)
+        for: 1m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "No hay una medida de fidelidad en la que confiar: el juez falló sus controles, o hace más de 8 h que no se mide."
+      - alert: IndiceDesfasado
+        expr: max(rag_indice_desfasado) > 0 or max(rag_medidor_error{grupo="indice"}) > 0
+        for: 2m
+        labels: {nivel: manana}
+        annotations:
+          resumen: "La API contesta con un índice que no es el del alias, o no contesta. El porqué está en el campo error de /listo."

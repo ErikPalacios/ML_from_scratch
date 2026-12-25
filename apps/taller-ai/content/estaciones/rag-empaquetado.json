@@ -20,7 +20,7 @@
       "<code>Dockerfile</code> y <code>.dockerignore</code>: la imagen <code>dojo-rag/api:1</code>, sin modelos, índice ni llaves",
       "<code>pipeline/indexar.py</code>: el trabajo que construye el índice en su volumen, con su huella, y mueve el alias",
       "<code>pipeline/listo.py</code>: lo que decide si la API puede recibir preguntas",
-      "<code>compose.yaml</code>: el LLM, el índice y la API, con sus límites, sus redes, su orden de arranque y sus llaves; lo que la estación 11 lleva a Kubernetes"
+      "<code>compose.yaml</code>: el LLM, el índice y la API, con sus límites, sus redes, su orden de arranque y sus llaves; lo que en producción se escribe para Kubernetes"
     ],
     "escala": [
       {
@@ -40,7 +40,7 @@
       },
       {
         "que": "Dónde corre",
-        "ref": "Kubernetes: varias réplicas de la API detrás de un balanceador (estación 11)",
+        "ref": "Kubernetes: varias réplicas de la API detrás de un balanceador",
         "taller": "un compose con una réplica de cada cosa"
       },
       {
@@ -188,7 +188,7 @@
       "def": "Un archivo (compose.yaml) que describe varios contenedores que trabajan juntos (los servicios), sus redes, sus volúmenes y el orden en que arrancan; docker compose up los levanta todos con un comando.",
       "analogia": "Como la partitura de una orquesta: cada músico (servicio) tiene su parte, y la partitura dice quién entra primero y quién espera a quién.",
       "importa": "El RAG no es un proceso: es el LLM, el trabajo que construye el índice y la API, y cada uno pide cosas distintas (memoria, red, qué archivos ve). Escrito en compose, cualquiera lo levanta igual, y lo que dice (imágenes, límites, redes) es lo mismo que después se traduce a Kubernetes.",
-      "trampa": "Usar compose como si fuera producción. En C11, el compose sirve para desarrollar y para el CI; en producción, lo mismo vive en Kubernetes (estación 11), con varias réplicas, un balanceador y un gestor de secretos."
+      "trampa": "Usar compose como si fuera producción. En C11, el compose sirve para desarrollar y para el CI; en producción, lo mismo vive en Kubernetes, con varias réplicas, un balanceador y un gestor de secretos."
     },
     {
       "id": "volumen",
@@ -357,7 +357,7 @@
       {
         "nube": "Kubernetes con varias réplicas de la API, un balanceador y readiness probes",
         "local": "un compose con una réplica de cada servicio y su healthcheck",
-        "diferencia": "Las mismas ideas con otro nombre: el healthcheck a /listo es la readiness probe, depends_on es el orden de arranque y mem_limit es el límite del pod. La estación 11 lo lleva a Kubernetes."
+        "diferencia": "Las mismas ideas con otro nombre: el healthcheck a /listo es la readiness probe, depends_on es el orden de arranque y mem_limit es el límite del pod. Llevar esto a un clúster se practica en la estación Kubernetes del caso C01."
       },
       {
         "nube": "Un gestor de secretos que rota las llaves y las inyecta al arrancar",

@@ -180,7 +180,7 @@ Son 28 sesiones, una estación en cada una.
 
 ## Fase 0: lo que quedó (2026-12-25)
 
-La rama está declarada (`content/ramas.json`, 6 estaciones «próximamente»), con el molde, los seis kits, el visor 3D y la planta en Docker. **Ninguna página está escrita.** El contrato para escribirlas es `docs/contrato-dojo-vision.md`; las piezas compartidas viven en `apps/taller-ai/kits/vision-mundo/`. Nada está en main ni publicado.
+La rama está declarada (`content/ramas.json`, 6 estaciones «próximamente»), con el molde, los seis kits, el visor 3D y la planta en Docker. **Ninguna página está escrita.** El contrato para escribirlas es `docs/contrato-dojo-vision.md`; las piezas compartidas viven en `apps/taller-ai/kits/vision-mundo/`.
 
 ### Lo que se midió (en una Mac M4, con otras sesiones corriendo)
 

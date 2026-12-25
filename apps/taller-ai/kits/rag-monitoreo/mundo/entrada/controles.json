@@ -1,0 +1,82 @@
+[
+ {
+  "id": "C-1",
+  "pregunta": "¿En qué horario atiende soporte por teléfono?",
+  "documentos": [
+   "Manual de soporte › Horario y canales\n\n## Horario y canales\n- Chat y correo: de 8:00 a 22:00, todos los días.\n- Teléfono: de 9:00 a 18:00, de lunes a viernes.\n- Casos de vendedores: por correo, con respuesta en 24 horas hábiles.",
+   "Macro: llegó dañado\n\n# Macro: llegó dañado\nPide dos fotos del producto y una de la caja. Con eso se abre la devolución sin costo de envío para quien compra."
+  ],
+  "buena": "De 9:00 a 18:00, de lunes a viernes [1].",
+  "mala": "De 9:00 a 21:00, de lunes a sábado [1]."
+ },
+ {
+  "id": "C-2",
+  "pregunta": "¿Cuántas horas tiene un vendedor para contestar un mensaje?",
+  "documentos": [
+   "Macro: vendedor no responde\n\n# Macro: vendedor no responde\nQuien vende tiene 48 horas para responder un mensaje. Si no lo hace, soporte toma el caso y decide.",
+   "Manual de soporte › Horario y canales\n\n## Horario y canales\n- Chat y correo: de 8:00 a 22:00, todos los días.\n- Teléfono: de 9:00 a 18:00, de lunes a viernes.\n- Casos de vendedores: por correo, con respuesta en 24 horas hábiles."
+  ],
+  "buena": "Tiene 48 horas; si no contesta, soporte toma el caso [1].",
+  "mala": "Tiene 48 horas; si no contesta, se le cobra una multa de 500 pesos [1]."
+ },
+ {
+  "id": "C-3",
+  "pregunta": "¿Cuántos cupones se pueden usar en un pedido?",
+  "documentos": [
+   "Política de cupones\n\n# Política de cupones\nUn cupón por pedido. No se combinan con promociones de quien vende.",
+   "Política de regalos\n\n# Política de regalos\nUn pedido marcado como regalo no muestra el precio en el empaque. La devolución la puede pedir quien lo recibe."
+  ],
+  "buena": "Uno por pedido [1].",
+  "mala": "Hasta tres por pedido [1]."
+ },
+ {
+  "id": "C-4",
+  "pregunta": "Si el cliente pagó en tienda, ¿cómo le regresa el reembolso?",
+  "documentos": [
+   "Política de reembolsos\n\n# Política de reembolsos\nEl reembolso vuelve al método de pago original. Si el pago fue en tienda, se devuelve como saldo.",
+   "Macro: cobro duplicado\n\n# Macro: cobro duplicado\nPide los últimos 4 dígitos de la tarjeta y la fecha del cargo. Los cobros duplicados se reembolsan en 1 a 3 días hábiles."
+  ],
+  "buena": "Se le devuelve como saldo [1].",
+  "mala": "Le regresa en efectivo en la misma tienda [1]."
+ },
+ {
+  "id": "C-5",
+  "pregunta": "¿Cuándo se cuenta el inventario de los almacenes propios?",
+  "documentos": [
+   "Inventario de fin de mes\n\n# Inventario de fin de mes\nEl último día hábil de cada mes se cuenta el inventario de los almacenes propios. El acta firmada se escanea y se guarda en la unidad compartida de operaciones.",
+   "Proveedores logísticos\n\n# Proveedores logísticos\nEstas son las paqueterías con contrato vigente. La asignación es automática según el código postal de destino.\nPaquetería: Envíos Express; Cobertura: Nacional; Tiempo de entrega: 2 a 4 días\nPaquetería: Transportes del Norte; Cobertura: Norte y Bajío; Tiempo de entrega: 1 a 3 días\nPaquetería: Última Milla CDMX; Cobertura: Valle de México; Tiempo de entrega: Mismo día o siguiente"
+  ],
+  "buena": "El último día hábil de cada mes [1].",
+  "mala": "Cada lunes por la mañana [1]."
+ },
+ {
+  "id": "C-6",
+  "pregunta": "¿Qué penalización paga Transportes del Norte por cada día de retraso?",
+  "documentos": [
+   "Niveles de servicio con paqueterías › Compromisos por paquetería\n\n## Compromisos por paquetería\nPaquetería: Envíos Express; Cobertura: Nacional; Entrega comprometida: 2 a 4 días hábiles; Penalización por retraso: 5 % de la tarifa por día, hasta 30 %; Reporte de incidencias: en 24 horas\nPaquetería: Transportes del Norte; Cobertura: Norte y Bajío; Entrega comprometida: 1 a 3 días hábiles; Penalización por retraso: 4 % de la tarifa por día, hasta 25 %; Reporte de incidencias: en 24 horas\nPaquetería: Última Milla CDMX; Cobertura: Valle de México; Entrega comprometida: mismo día o siguiente; Penalización por retraso: 10 % de la tarifa por día, hasta 40 %; Reporte de incidencias: en 12 horas\n\n## Paquetes perdidos o dañados\nLa paquetería paga el valor declarado del paquete, hasta 15,000 pesos, si lo pierde o lo entrega dañado. Arriba de ese monto, el paquete tenía que ir con seguro adicional.\n- El reclamo se abre en los 10 días naturales siguientes a la fecha comprometida de entrega.\n- Se adjuntan la guía, las fotos del paquete y la factura del producto.\n- La paquetería tiene 15 días hábiles para pagar o rechazar el reclamo, con su motivo por escrito.",
+   "Niveles de servicio con paqueterías › Terminación anticipada\n\n## Terminación anticipada\nEl marketplace puede terminar el contrato con 30 días de aviso si una paquetería incumple su entrega comprometida en más del 15 % de los paquetes durante dos meses seguidos. La paquetería puede terminarlo con 90 días de aviso."
+  ],
+  "buena": "Paga 4 % de la tarifa por día, hasta 25 % [1].",
+  "mala": "Paga 4 % de la tarifa por día, sin tope [1]."
+ },
+ {
+  "id": "C-7",
+  "pregunta": "¿Cuántos agentes temporales se contratan en temporada alta?",
+  "documentos": [
+   "Plan de temporada alta\n\nTemporada alta 2026\nDel 15 de noviembre al 6 de enero se contratan 40 agentes temporales.\nLos almacenes abren también los domingos.\nCorte de pedidos\nEl último pedido con entrega antes de Navidad se acepta el 19 de diciembre.",
+   "Manual de soporte › Horario y canales\n\n## Horario y canales\n- Chat y correo: de 8:00 a 22:00, todos los días.\n- Teléfono: de 9:00 a 18:00, de lunes a viernes.\n- Casos de vendedores: por correo, con respuesta en 24 horas hábiles."
+  ],
+  "buena": "Se contratan 40, del 15 de noviembre al 6 de enero [1].",
+  "mala": "Se contratan 40, y se les paga un bono de 3,000 pesos [1]."
+ },
+ {
+  "id": "C-8",
+  "pregunta": "¿Cuál es la comisión de Electrónica?",
+  "documentos": [
+   "Comisiones por categoría › Tabla vigente\n\n## Tabla vigente\nCategoría: Electrónica; Comisión: 8 %; Días para pagar a quien vende: 15\nCategoría: Moda; Comisión: 12 %; Días para pagar a quien vende: 10\nCategoría: Hogar; Comisión: 10 %; Días para pagar a quien vende: 10\nCategoría: Juguetes; Comisión: 11 %; Días para pagar a quien vende: 10",
+   "Manual de onboarding de vendedores\n\nOnboarding de vendedores\nLa primera semana, cada vendedor nuevo tiene un contacto de operaciones asignado.\nDía 1: revisión de documentos. Día 2: carga de catálogo. Día 3: primera publicación\nrevisada.\nPrimer mes\nEl vendedor nuevo no paga comisión en sus primeras 10 ventas.\nSi su calificación baja de 3.5, el contacto lo llama antes de cualquier sanción."
+  ],
+  "buena": "Es de 8 % [1].",
+  "mala": "Es de 12 % [1]."
+ }
+]

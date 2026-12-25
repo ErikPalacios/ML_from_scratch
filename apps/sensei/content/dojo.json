@@ -195,14 +195,16 @@
           "id": "indice-nuevo",
           "titulo": "Índice nuevo sin cortes",
           "etapa": "orquestacion",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/rag/indice-nuevo/"
         },
         {
           "num": 12,
           "id": "monitoreo",
           "titulo": "Monitoreo y probe de permisos",
           "etapa": "monitoreo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/rag/monitoreo/"
         }
       ]
     },

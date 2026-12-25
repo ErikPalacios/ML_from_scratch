@@ -179,7 +179,7 @@ function objetivos(e) {
 
 function archivosKit(e) {
   const base = join(ROOT, 'kits', e.slug);
-  const fuera = /(^|\/)(data|fuentes|almacen|chunks|indice|indices|cache|corridas|golden|modelo|datos_generados|mis_fotos|instalacion|\.taller|\.venv|registros|\.respaldo|__pycache__|\.forja|\.nube|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|\.DS_Store$/;
+  const fuera = /(^|\/)(data|fuentes|almacen|chunks|indice|indices|cache|corridas|golden|modelo|datos_generados|mis_fotos|instalacion|\.taller|\.venv|registros|\.respaldo|__pycache__|\.forja|\.nube|\.pytest_cache|\.ruff_cache)(\/|$)|\.pyc$|(^|\/)comparaciones\.jsonl$|\.DS_Store$/;
   // modelos/ y secretos/ en la raíz del kit son de la corrida de la persona (un GGUF de 2.5 GB, las llaves): están en el
   // .gitignore del kit y Vercel arma desde git, pero en local romperían el zip. mundo/modelos/ sí viaja (c01-rollout).
   const deLaCorrida = /^(modelos|secretos)(\/|$)/;

@@ -150,13 +150,13 @@ e["mapa"] = {
         "<code>Dockerfile</code> y <code>.dockerignore</code>: la imagen <code>dojo-rag/api:1</code>, sin modelos, índice ni llaves",
         "<code>pipeline/indexar.py</code>: el trabajo que construye el índice en su volumen, con su huella, y mueve el alias",
         "<code>pipeline/listo.py</code>: lo que decide si la API puede recibir preguntas",
-        "<code>compose.yaml</code>: el LLM, el índice y la API, con sus límites, sus redes, su orden de arranque y sus llaves; lo que la estación 11 lleva a Kubernetes",
+        "<code>compose.yaml</code>: el LLM, el índice y la API, con sus límites, sus redes, su orden de arranque y sus llaves; lo que en producción se escribe para Kubernetes",
     ],
     "escala": [
         {"que": "La imagen", "ref": "la misma, construida en el CI para linux/amd64 y subida a un registry con su digest", "taller": f"<code>dojo-rag/api:1</code> en tu Docker, linux/arm64, {IMG}"},
         {"que": "El LLM", "ref": "vLLM en la GPU de la plataforma de modelos, compartido por varios equipos", "taller": f"llama.cpp en CPU, en un contenedor con 4 GiB: primer token ≈ {TT_CON} ms con {TT_TOK} tokens (en tu Mac con Metal, ≈ {TT_MAC})"},
         {"que": "El índice", "ref": "≈ 11.5 GB de vectores, construido en un job aparte y guardado en un disco que montan las réplicas", "taller": f"152 chunks en un volumen de Docker, construido en {IDX_S} s"},
-        {"que": "Dónde corre", "ref": "Kubernetes: varias réplicas de la API detrás de un balanceador (estación 11)", "taller": "un compose con una réplica de cada cosa"},
+        {"que": "Dónde corre", "ref": "Kubernetes: varias réplicas de la API detrás de un balanceador", "taller": "un compose con una réplica de cada cosa"},
         {"que": "Las llaves", "ref": "un gestor de secretos que las rota y las inyecta al arrancar", "taller": "<code>llm.env</code> y <code>rag.env</code>, fuera de la imagen y de git"},
     ],
 }
@@ -216,7 +216,7 @@ e["mundo"] = {
     "sustituciones": [
         {"nube": "Un registry de imágenes (ECR, Artifact Registry) donde el CI sube cada imagen con su digest", "local": "la imagen se queda en tu Docker, con el nombre <code>dojo-rag/api:1</code>", "diferencia": "En C11 la API se despliega por digest, no por etiqueta: así se sabe qué bytes corren. Subir a un registry es un <code>docker push</code> más; el contenido de la imagen es el mismo."},
         {"nube": "vLLM en la GPU de la plataforma de modelos (estación 7, la de IA Privada)", "local": "llama.cpp en CPU, en un contenedor de la pila", "diferencia": f"El LLM del dojo cabe en 4 GiB y corre en CPU: primer token ≈ {int(TT_CON) / int(TT_MAC):.1f} veces más lento que en tu Mac. En C11 la API solo cambia <code>LLM_URL</code>; el contenedor del LLM no existe en su compose."},
-        {"nube": "Kubernetes con varias réplicas de la API, un balanceador y readiness probes", "local": "un compose con una réplica de cada servicio y su healthcheck", "diferencia": "Las mismas ideas con otro nombre: el healthcheck a /listo es la readiness probe, depends_on es el orden de arranque y mem_limit es el límite del pod. La estación 11 lo lleva a Kubernetes."},
+        {"nube": "Kubernetes con varias réplicas de la API, un balanceador y readiness probes", "local": "un compose con una réplica de cada servicio y su healthcheck", "diferencia": "Las mismas ideas con otro nombre: el healthcheck a /listo es la readiness probe, depends_on es el orden de arranque y mem_limit es el límite del pod. Llevar esto a un clúster se practica en la estación Kubernetes del caso C01."},
         {"nube": "Un gestor de secretos que rota las llaves y las inyecta al arrancar", "local": "<code>llm.env</code> y <code>rag.env</code>, fuera de la imagen y de git", "diferencia": "Rotar es cambiar el archivo y recrear el contenedor. En C11 el mismo secreto lo leen los dos servicios del mismo lugar, así no se puede rotar en uno solo."},
         {"nube": "El índice en un disco de red que montan las réplicas, construido por un job", "local": "un volumen de Docker que llena el servicio <code>indexar</code>", "diferencia": "La misma regla: el índice es un dato, se construye aparte y la API lo monta de solo lectura. Cambiarlo sin reiniciar la API es la estación 11."},
     ],

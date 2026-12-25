@@ -13,18 +13,17 @@ import { LINEAS, TRONCO as tronco, RAMAS, enLinea, etapaDe, cruzadasLinea, revis
 import { estacion as molde, cruzadas, normalizar } from './schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const est = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(ROOT, 'content', 'estaciones', f), 'utf8')));
+const todas = readdirSync(join(ROOT, 'content', 'estaciones')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(ROOT, 'content', 'estaciones', f), 'utf8')));
+// Una estación de rama de prueba: la última del RAG, como si todavía no tuviera taller (se saca su JSON de `est`), hecha
+// con el contenido de una del tronco. Lo que importa aquí es su línea, su número y su etapa, no su contenido. Antes se
+// tomaba la primera que de verdad no tuviera JSON; desde el 25 de diciembre de 2026 todas las ramas están completas.
+const RAMA = RAMAS.find((r) => r.id === 'rag');
+const RAG = RAMA.estaciones.at(-1);
+const est = todas.filter((e) => !(e.rama === RAMA.id && e.id === RAG.id));
 // como en el build: cada estación en su línea (slug, url, etapa de la T); kitUrl = url basta para la plantilla
 const enSuLinea = (e) => { const x = enLinea(normalizar(JSON.parse(JSON.stringify(e)))); x.kitUrl = x.url; return x; };
 const P = plantillaTablero(est.map(enSuLinea), LINEAS);
-// Una estación de rama de prueba: la primera de IA Privada que todavía no tiene taller (era la 5; desde que la 5 tiene
-// su JSON, la siguiente sin JSON), hecha con
-// el contenido de una del tronco. Lo que importa aquí es su línea, su número y su etapa, no su contenido.
-// Desde que IA Privada tiene sus 8 estaciones con taller (2026-12-01), se toma la primera rama que aún tenga una sin él.
 const IA = RAMAS.find((r) => r.id === 'ia-privada');
-const sinJson = (r) => r.estaciones.find((s) => !s.misma && !est.some((e) => e.rama === r.id && e.id === s.id));
-const RAMA = RAMAS.find((r) => sinJson(r));
-const RAG = sinJson(RAMA);
 const SLUG = `${RAMA.id}-${RAG.id}`, URL_RAG = `/${RAMA.id}/${RAG.id}/`;
 const deRama = (() => { const x = JSON.parse(JSON.stringify(est.find((e) => e.id === 'versionado'))); delete x.caso; return { ...x, rama: RAMA.id, id: RAG.id, num: RAG.num, titulo: RAG.titulo, etapa: RAG.etapa }; })();
 const PR = plantillaTablero([...est, deRama].map(enSuLinea), LINEAS);

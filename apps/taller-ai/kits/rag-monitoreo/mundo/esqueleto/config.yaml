@@ -1,0 +1,84 @@
+# Configuración del RAG: lo de las estaciones 5 a 11 (la API, el carril y la ingesta) y, desde «sonda», lo de esta.
+# Los pasos de GUION.md dicen cuándo tocar cada línea. Todos leen este archivo cada vez que lo usan, menos los cada_s,
+# que se leen al arrancar. Los umbrales de las alertas no van aquí: van en observabilidad/reglas.yml.
+
+embeddings:            # lo de la estación 5: el modelo con que se construye si no se dice otro
+  modelo: e5
+  lote: 16
+
+indice:
+  similitud: coseno    # la dimensión ya no va aquí: es de cada índice y está en su manifiesto
+
+bm25:
+  k1: 1.2
+  b: 0.75
+
+servicio:
+  alias: c11           # el nombre que usa la API; detrás está el índice vigente
+  modelo_consulta: del-indice   # la pregunta se embebe con el modelo del índice que la contesta
+
+retrieval:             # lo de la estación 6 (ya hecho): el top-k que recibe el LLM
+  candidatos: 30       # cuántos pide a cada índice (BM25 y vectores) antes de fusionar
+  filtro: antes        # los permisos filtran dentro de cada búsqueda
+  fusion: rrf
+  rrf_k: 60
+  rerank_n: 20         # cuántos de la fusión lee el reranker
+  k: 8                 # cuántos salen: los que van al prompt
+
+reranker:
+  lote: 8
+
+# ---- la API de la estación 8
+api:
+  host: 127.0.0.1      # solo esta Mac
+  puerto: 9932         # la API que usan las personas; el LLM está en el 9931 (servidor.env)
+  cache:               # el top-k de cada pregunta, para no recuperar dos veces lo mismo
+    clave: [pregunta, persona, indice]   # con qué campos se arma la llave de la cache
+    ttl_s: 300         # cuánto vive una entrada: 5 min, el plazo de C11 para aplicar una revocación
+    max: 256           # cuántas entradas a lo más
+
+llm:
+  max_tokens: 256      # lo más larga que puede ser una respuesta, en tokens
+  temperatura: 0       # 0 = siempre la misma respuesta para el mismo prompt
+  timeout_s: 60        # cuánto espera cada lectura del servidor del LLM
+  limite_s: 30         # cuánto le da la API al LLM para la respuesta completa
+
+prompt:
+  reserva: 64          # tokens de margen para lo que agrega la plantilla de chat
+
+citas:
+  contra: contexto     # contexto = cada [n] tiene que ser un documento que se dio · k = solo revisa que vaya de 1 a k
+
+respuesta:
+  umbral: -1.0         # el puntaje mínimo del mejor pasaje (reranker) para contestar; si no llega, «no sé»
+
+seguridad:
+  revisar_fuentes: [wiki, jira, drive, politicas]   # de qué fuentes se revisan los chunks antes del prompt
+
+presupuesto:
+  ttft_ms: 2500        # el primer token, p95, desde que llega la pregunta
+
+# ---- lo que mantiene el índice al día (estaciones 1 a 5, 3 y 11), ya hecho
+ingesta:
+  cada_s: 5            # cada cuánto les pregunta a las fuentes qué cambió (en C11, cada 5 minutos)
+
+carril:                # las revocaciones de permisos: su propio camino, sin esperar a la ingesta
+  indices: todos       # todos = cada índice inscrito · vigente = solo el del alias c11
+  cada_s: 2            # cada cuánto pasa el carril por la cola
+
+vivo:
+  cada_s: 1            # cada cuánto mira la API si el alias se movió
+  calentar: "¿En cuánto tiempo se reembolsa un cobro duplicado?"   # la pregunta con la que estrena un índice
+
+# ---- lo de esta estación: vigilar un RAG en operación
+sonda:                 # pregunta como dos personas de mentira y revisa quién recibe qué
+  cada_s: 15           # cada cuánto da una ronda
+  espera_s: 10         # dentro de una ronda, cuánto espera a que la revocación de prueba se note
+
+medidor:
+  puerto: 9934         # http://127.0.0.1:9934/metrics: lo que lee Prometheus
+
+fidelidad:             # el canario de groundedness: ¿la respuesta sale de sus pasajes?
+  juez: http://127.0.0.1:9933/v1   # el servidor del juez (juez.env): otro modelo, más grande que el de la API
+  preguntas: 16        # cuántas preguntas del golden set mide cada vez, siempre las mismas (C11: 50 o más)
+  control_min: 1.0     # qué parte de los casos de control tiene que acertar el juez para creerle

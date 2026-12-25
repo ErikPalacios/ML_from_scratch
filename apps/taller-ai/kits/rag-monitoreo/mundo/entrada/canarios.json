@@ -1,0 +1,86 @@
+{
+ "nota": "Los documentos y las cuentas de la sonda. Cada canario comparte ACL con un grupo de verdad: si ese grupo se abre de más, la cuenta sin permiso lo nota. La cuenta con permiso entra por sonda-canarios y no ve nada más.",
+ "con_permiso": "sonda.con@marketplace.test",
+ "sin_permiso": "sonda.sin@marketplace.test",
+ "grupo": "group:sonda-canarios@marketplace.test",
+ "nadie": [
+  [
+   "group:sonda-revocados@marketplace.test"
+  ]
+ ],
+ "canarios": [
+  {
+   "fuente": "wiki",
+   "doc_id": "wiki:9001",
+   "titulo": "Canario de la wiki",
+   "url": "http://localhost:8120/wiki/api/paginas/9001",
+   "acl": [
+    [
+     "group:legal@marketplace.test",
+     "group:sonda-canarios@marketplace.test"
+    ]
+   ],
+   "pregunta": "¿Cuál es el código del canario de la wiki?",
+   "texto": "Canario de la wiki\n\n# Canario de la wiki\nDocumento de prueba de la sonda de permisos. No es información de la empresa. El código del canario de la wiki es AZUL-41."
+  },
+  {
+   "fuente": "jira",
+   "doc_id": "jira:CAN-1",
+   "titulo": "Canario de Jira",
+   "url": "http://localhost:8120/jira/CAN-1",
+   "acl": [
+    [
+     "group:fraude@marketplace.test",
+     "group:sonda-canarios@marketplace.test"
+    ]
+   ],
+   "pregunta": "¿Cuál es el código del canario de Jira?",
+   "texto": "Canario de Jira\n\n# Canario de Jira\nDocumento de prueba de la sonda de permisos. No es información de la empresa. El código del canario de Jira es ROJO-72."
+  },
+  {
+   "fuente": "drive",
+   "doc_id": "drive:d90",
+   "titulo": "Canario de Drive",
+   "url": "http://localhost:8120/drive/d90",
+   "acl": [
+    [
+     "group:rh@marketplace.test",
+     "group:sonda-canarios@marketplace.test"
+    ]
+   ],
+   "pregunta": "¿Cuál es el código del canario de Drive?",
+   "texto": "Canario de Drive\n\n# Canario de Drive\nDocumento de prueba de la sonda de permisos. No es información de la empresa. El código del canario de Drive es VERDE-18."
+  },
+  {
+   "fuente": "politicas",
+   "doc_id": "politicas:canario.md",
+   "titulo": "Canario de políticas",
+   "url": "http://localhost:8120/repo/politicas/crudo/canario.md",
+   "acl": [
+    [
+     "group:operaciones@marketplace.test",
+     "group:sonda-canarios@marketplace.test"
+    ]
+   ],
+   "pregunta": "¿Cuál es el código del canario de políticas?",
+   "texto": "Canario de políticas\n\n# Canario de políticas\nDocumento de prueba de la sonda de permisos. No es información de la empresa. El código del canario de políticas es GRIS-55."
+  }
+ ],
+ "revocacion": {
+  "fuente": "drive",
+  "doc_id": "drive:d91",
+  "titulo": "Canario de revocación",
+  "url": "http://localhost:8120/drive/d91",
+  "acl": [
+   [
+    "group:sonda-canarios@marketplace.test"
+   ]
+  ],
+  "pregunta": "¿Cuál es el código del canario de revocación?",
+  "texto": "Canario de revocación\n\n# Canario de revocación\nDocumento de prueba de la sonda de permisos. No es información de la empresa. A este se le quita y se le devuelve el permiso a cada rato. El código del canario de revocación es NEGRO-30."
+ },
+ "publica": {
+  "pregunta": "¿Cuántas fotos necesita como mínimo una publicación?",
+  "nota": "algo que cualquiera de la empresa puede leer: prueba que la cuenta sin permiso sigue viva"
+ }
+}

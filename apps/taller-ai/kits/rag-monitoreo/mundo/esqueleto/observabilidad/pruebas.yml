@@ -1,0 +1,15 @@
+# Paso 5: las pruebas de tus reglas. promtool simula el tiempo: cada serie es una lista de valores, uno por intervalo
+# («0+15x20» empieza en 0 y sube 15 veinte veces; «0x20» = 0 repetido 21 veces; «_» = no hay muestra; «stale» = la serie
+# desapareció). Con eval_time preguntas en ese momento; ALERTS es la serie que Prometheus escribe por cada alerta.
+#   python mundo/promtool.py prueba
+# Contrato: cada alerta tiene al menos un escenario donde se prende y uno donde se calla.
+rule_files: [reglas.yml]
+evaluation_interval: 5s
+tests:
+  # este escenario viene de ejemplo: mientras no escribas la regla, falla
+  - name: una fuga avisa en la primera evaluación
+    interval: 15s
+    input_series: [{series: rag_sonda_fugas, values: '0 0 1x20'}, {series: rag_sonda_ciegos, values: 0x22}]
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing"})', eval_time: 15s, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing", nivel="ahora"})', eval_time: 30s, exp_samples: [{labels: '{}', value: 1}]}
