@@ -1,0 +1,5 @@
+sana                         0.73 mm/s  29.6 Hz: 4.1 µm  29.6 Hz: 1.7 µm  59.2 Hz: 1.6 µm
+desbalance 80 g              4.39 mm/s  29.6 Hz: 33.2 µm  29.6 Hz: 1.7 µm  59.2 Hz: 1.6 µm
+desalineada 0.4 mm           3.94 mm/s  29.6 Hz: 4.1 µm  29.6 Hz: 13.7 µm  59.2 Hz: 13.2 µm
+pista exterior               1.58 mm/s  29.6 Hz: 4.1 µm  29.6 Hz: 1.7 µm  59.2 Hz: 1.6 µm  90.4 Hz: 3.0 µm  180.8 Hz: 0.9 µm
+a 2,400 rpm (resonancia)     5.32 mm/s  40.0 Hz: 29.2 µm  40.0 Hz: 6.6 µm  80.0 Hz: 0.7 µm

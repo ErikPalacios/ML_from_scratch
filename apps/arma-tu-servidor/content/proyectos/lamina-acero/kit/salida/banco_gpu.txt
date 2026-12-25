@@ -1,0 +1,2 @@
+aparato: mps; banco de 1000 vectores de 512; cuadros con defecto encontrados: 5 de 5
+148 cuadros por segundo en lotes de 16; la línea pide 1,831 → 12.4 aparatos como este

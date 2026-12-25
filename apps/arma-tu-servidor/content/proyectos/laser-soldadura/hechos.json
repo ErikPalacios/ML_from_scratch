@@ -1,1 +1,1075 @@
-[]
+[
+ {
+  "id": "columnas",
+  "valor": "1,440 columnas",
+  "valor_en": "1,440 columns",
+  "n": 1440,
+  "que": "El ancho de la imagen de la cámara",
+  "que_en": "Image width of the camera",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "sensor_px",
+  "valor": "1440 × 1080",
+  "que": "La resolución completa de la cámara",
+  "que_en": "Full resolution of the camera",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cuadros_full",
+  "valor": "226 cuadros por segundo",
+  "valor_en": "226 frames per second",
+  "n": 226,
+  "que": "Lo que da la cámara con el sensor completo, en Mono8 y con conversión de 10 bits",
+  "que_en": "Camera frame rate at full resolution, Mono8 with the 10-bit converter",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cuadros_240",
+  "valor": "886 cuadros por segundo",
+  "valor_en": "886 frames per second",
+  "n": 886,
+  "que": "Lo que da la cámara leyendo 320 × 240: solo importan las 240 filas",
+  "que_en": "What the camera delivers at 320 × 240: only the 240 rows matter",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "camara_med",
+  "valor": "29 × 29 × 30 mm",
+  "que": "Las medidas de la cámara, sin lente",
+  "que_en": "Camera dimensions, without the lens",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "camara_w",
+  "valor": "3 W",
+  "que": "El consumo de la cámara",
+  "que_en": "Camera power draw",
+  "fuente": "Teledyne FLIR, Blackfly S BFS-U3-16S2: Specifications and Frame Rates",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/Model/spec.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pixel",
+  "valor": "3.45 µm",
+  "n": 3.45,
+  "que": "El tamaño del píxel del sensor Sony IMX273",
+  "que_en": "Pixel size of the Sony IMX273 sensor",
+  "fuente": "Basler, acA1440-220um (mismo sensor): especificaciones",
+  "url": "https://docs.baslerweb.com/aca1440-220um",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pozo",
+  "valor": "10,662 electrones",
+  "valor_en": "10,662 electrons",
+  "n": 10662,
+  "que": "Lo que cabe en cada píxel antes de saturarse",
+  "que_en": "What each pixel holds before it saturates",
+  "fuente": "Teledyne FLIR, BFS-U3-16S2: EMVA 1288 Imaging Performance",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/EMVA/EMVA.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "opto_v",
+  "valor": "0 a 30 V",
+  "valor_en": "0 to 30 V",
+  "que": "El voltaje que acepta la entrada optoacoplada de la cámara",
+  "que_en": "Voltage range of the camera's opto-isolated input",
+  "fuente": "Teledyne FLIR, BFS-U3-16S2: GPIO Electrical Characteristics",
+  "url": "https://softwareservices.flir.com/BFS-U3-16S2/latest/40-Installation/ElectricalGPIO.htm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lente_f",
+  "valor": "25 mm",
+  "que": "La distancia focal del lente",
+  "que_en": "Focal length of the lens",
+  "fuente": "Basler, Lens C125-2522-5M-P",
+  "url": "https://docs.baslerweb.com/c125-2522-5m-p",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lente_ap",
+  "valor": "f/2.2 a f/22",
+  "valor_en": "f/2.2 to f/22",
+  "que": "El rango de apertura del lente",
+  "que_en": "Aperture range of the lens",
+  "fuente": "Basler, Lens C125-2522-5M-P",
+  "url": "https://docs.baslerweb.com/c125-2522-5m-p",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "brida_c",
+  "valor": "17.526 mm",
+  "que": "La distancia de la montura C al sensor, la que espera este lente",
+  "que_en": "Distance from a C-mount to the sensor, the one this lens expects",
+  "fuente": "Basler, Lens C125-2522-5M-P",
+  "url": "https://docs.baslerweb.com/c125-2522-5m-p",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cs_c",
+  "valor": "5 mm",
+  "que": "Lo que hay que agregar para poner un lente de montura C en una cámara CS",
+  "que_en": "What must be added to fit a C-mount lens on a CS-mount camera",
+  "calculo": "17.526 mm de la montura C − 12.526 mm de la CS",
+  "calculo_en": "17.526 mm for C-mount − 12.526 mm for CS-mount"
+ },
+ {
+  "id": "filtro",
+  "valor": "640 a 680 nm",
+  "valor_en": "640 to 680 nm",
+  "que": "La luz que deja pasar el filtro rojo",
+  "que_en": "Useful range of the red filter",
+  "fuente": "MidOpt, BP660 Dark Red Bandpass Filter",
+  "url": "https://midopt.com/filters/bp660/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "filtro_t",
+  "valor": "90 %",
+  "valor_en": "90%",
+  "que": "La luz del láser que deja pasar el filtro, como mínimo en su mejor punto",
+  "que_en": "Minimum peak transmission of the filter",
+  "fuente": "MidOpt, BP660 Dark Red Bandpass Filter",
+  "url": "https://midopt.com/filters/bp660/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cunas_com",
+  "valor": "2.4 a 15 grados",
+  "valor_en": "2.4 to 15 degrees",
+  "que": "Las inclinaciones Scheimpflug que un fabricante ofrece de fábrica en sus cámaras 3D",
+  "que_en": "Scheimpflug tilts that one maker offers from the factory in its 3D cameras",
+  "fuente": "AT Sensors, Product Finder",
+  "url": "https://www.at-sensors.com/?p=20085",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "onda",
+  "valor": "660 nm",
+  "n": 660,
+  "que": "El color del láser",
+  "que_en": "Wavelength of the laser",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_max",
+  "valor": "120 mW",
+  "que": "La potencia máxima de esa familia de láseres en ese color",
+  "que_en": "Maximum power of that laser family at that wavelength",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_v",
+  "valor": "5 a 30 V",
+  "valor_en": "5 to 30 V",
+  "que": "El voltaje que acepta el láser rojo",
+  "que_en": "Supply voltage of the red laser",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_abanico",
+  "valor": "20 grados",
+  "valor_en": "20 degrees",
+  "que": "El abanico de la línea: es uno de los ángulos que se piden de fábrica",
+  "que_en": "Fan angle of the line, one of the factory options",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_recta",
+  "valor": "0.05 %",
+  "valor_en": "0.05%",
+  "que": "Lo que se puede desviar la línea de una recta, como máximo, respecto a su largo",
+  "que_en": "Maximum deviation of the line from a straight line, relative to its length",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_med",
+  "valor": "20 mm de diámetro y 117 mm de largo",
+  "valor_en": "20 mm in diameter and 117 mm long",
+  "que": "Las medidas del láser con foco ajustable",
+  "que_en": "Dimensions of the laser with adjustable focus",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "laser_ip",
+  "valor": "IP67",
+  "que": "El sello del láser contra polvo y agua",
+  "que_en": "Ingress protection of the laser",
+  "fuente": "Z-LASER, Datasheet ZX20 (DB2407)",
+  "url": "https://ftp.stemmer-imaging.com/webdavs/docmanager/127516-Datasheet_ZX20.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "clase3b",
+  "valor": "5 a 500 mW",
+  "valor_en": "5 to 500 mW",
+  "que": "La potencia de los láseres clase 3B",
+  "que_en": "Power range of class 3B lasers",
+  "fuente": "UC Berkeley EH&S, Laser Classifications",
+  "url": "https://ehs.berkeley.edu/node/537",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "llave",
+  "valor": "llave que se puede sacar",
+  "valor_en": "removable key",
+  "que": "Lo que pide un laboratorio nacional para los láseres 3B: sin la llave, el láser no prende",
+  "que_en": "What one national laboratory requires for class 3B lasers: without the key, the laser cannot run",
+  "fuente": "SLAC, Laser Safety: Class 3B and Class 4 Control of Hazardous Energy Requirements",
+  "url": "https://www-esh.slac.stanford.edu/eshmanual/references/laserReqClass3Band4CoHE.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rueda",
+  "valor": "300 mm",
+  "que": "Lo que avanza la banda por cada vuelta de la rueda del encoder",
+  "que_en": "Belt travel per turn of the encoder wheel",
+  "fuente": "SICK, DFV60A-22PM00S06: Data Sheet",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pulsos",
+  "valor": "3,000 pulsos",
+  "valor_en": "3,000 pulses",
+  "que": "Los pulsos por vuelta a los que se programa el encoder",
+  "que_en": "Pulses per turn the encoder is programmed to",
+  "supuesto": true,
+  "n": 3000
+ },
+ {
+  "id": "pulso_mm",
+  "valor": "0.1 mm",
+  "que": "Lo que avanza la banda entre un pulso y otro",
+  "que_en": "Belt travel between two pulses",
+  "calculo": "300 mm por vuelta ÷ 3,000 pulsos",
+  "calculo_en": "300 mm per turn ÷ 3,000 pulses"
+ },
+ {
+  "id": "encoder_error",
+  "valor": "4 mm por metro",
+  "valor_en": "4 mm per meter",
+  "que": "El error de la rueda, como máximo, para bien o para mal",
+  "que_en": "Error limit of the measuring wheel, plus or minus",
+  "fuente": "SICK, DFV60A-22PM00S06: Data Sheet",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "encoder_v",
+  "valor": "4.5 a 32 V",
+  "valor_en": "4.5 to 32 V",
+  "que": "El voltaje que acepta el encoder",
+  "que_en": "Supply voltage of the encoder",
+  "fuente": "SICK, DFV60A-22PC65536: Data Sheet",
+  "url": "https://motionworld.com/assets/SICK-DFV60A_22PC65536-Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pulsos_tope",
+  "valor": "65,536 pulsos",
+  "valor_en": "65,536 pulses",
+  "que": "Los pulsos por vuelta en la ficha de este encoder, que es programable",
+  "que_en": "Pulses per turn on the data sheet of this encoder, which is programmable",
+  "fuente": "SICK, DFV60A-22PC65536: Data Sheet",
+  "url": "https://motionworld.com/assets/SICK-DFV60A_22PC65536-Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "contador",
+  "valor": "Counter",
+  "que": "La función de la cámara que cuenta lo que llega a una entrada y también las fotos que empiezan",
+  "que_en": "Camera feature that counts what arrives at an input, and also the exposures that start",
+  "fuente": "Teledyne, Using Counter and Timer Control",
+  "url": "https://www.teledynevisionsolutions.com/support/support-center/application-note/iis/using-counter-and-timer-control/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_niveles",
+  "valor": "B, C y D",
+  "valor_en": "B, C and D",
+  "que": "Los tres niveles de calidad de la norma; B es el más exigente",
+  "que_en": "The three quality levels of the standard; B is the strictest",
+  "fuente": "ISO 5817:2023 (muestra oficial de iTeh Standards)",
+  "url": "https://cdn.standards.iteh.ai/samples/80209/8c36b0ac8b8543bdbf704329da39262c/ISO-5817-2023.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_poro",
+  "valor": "0.2 veces el espesor, hasta 2 mm",
+  "valor_en": "0.2 times the thickness, up to 2 mm",
+  "que": "El poro más grande que acepta el nivel C en una unión a tope de más de 3 mm",
+  "que_en": "Largest surface pore allowed at level C in a butt weld thicker than 3 mm",
+  "fuente": "ISO 5817:2023 (muestra oficial de iTeh Standards)",
+  "url": "https://cdn.standards.iteh.ai/samples/80209/8c36b0ac8b8543bdbf704329da39262c/ISO-5817-2023.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_socavado",
+  "valor": "0.1 veces el espesor, hasta 0.5 mm",
+  "valor_en": "0.1 times the thickness, up to 0.5 mm",
+  "que": "El socavado más hondo que acepta el nivel C con más de 3 mm de espesor",
+  "que_en": "Deepest undercut allowed at level C above 3 mm of thickness",
+  "fuente": "EN ISO 5817:2023, tabla 1 (extracto en Indico, CERN)",
+  "url": "https://indico.cern.ch/event/1326947/contributions/5989897/attachments/2871172/5026744/EN_ISO_5817_2023_en_Excerpt.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_alto",
+  "valor": "1 mm más 0.15 veces el ancho, hasta 7 mm",
+  "valor_en": "1 mm plus 0.15 times the width, up to 7 mm",
+  "que": "El sobreespesor más alto que acepta el nivel C en una unión a tope",
+  "que_en": "Highest excess weld metal allowed at level C in a butt weld",
+  "fuente": "EN ISO 5817:2023, tabla 1 (extracto en Indico, CERN)",
+  "url": "https://indico.cern.ch/event/1326947/contributions/5989897/attachments/2871172/5026744/EN_ISO_5817_2023_en_Excerpt.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_sist",
+  "valor": "nivel D",
+  "valor_en": "level D",
+  "que": "El único nivel que acepta imperfecciones sistemáticas, las que se repiten a lo largo de la soldadura",
+  "que_en": "The only level that accepts systematic imperfections, the ones repeated along the weld",
+  "fuente": "ISO 5817:2023 (muestra oficial de iTeh Standards)",
+  "url": "https://cdn.standards.iteh.ai/samples/80209/8c36b0ac8b8543bdbf704329da39262c/ISO-5817-2023.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rr_bien",
+  "valor": "10 %",
+  "valor_en": "10%",
+  "que": "Con menos que esto, un medidor se acepta sin discutir",
+  "que_en": "Below this, a gauge is accepted without debate",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rr_mal",
+  "valor": "30 %",
+  "valor_en": "30%",
+  "que": "Con más que esto, el medidor no sirve",
+  "que_en": "Above this, the gauge is not acceptable",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rr_ndc",
+  "valor": "5",
+  "que": "Las categorías distintas que un medidor debe poder separar, como mínimo",
+  "que_en": "Minimum number of distinct categories a gauge should separate",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "moteado_f",
+  "valor": "δz = C · λ / (2π · sen u · sen θ)",
+  "valor_en": "δz = C · λ / (2π · NA · sin θ)",
+  "que": "El piso de ruido que pone el moteado en una triangulación láser (Dorsch, 1994)",
+  "que_en": "Speckle noise floor of laser triangulation (Dorsch, 1994); NA is the aperture of the lens on the side of the part, sin u",
+  "fuente": "Arold et al., Hand-guided 3D surface acquisition, eq. 1",
+  "url": "https://arxiv.org/pdf/1401.1946",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "picos_comp",
+  "valor": "cinco recetas",
+  "valor_en": "five recipes",
+  "que": "Las maneras de buscar el centro de la línea que comparó un estudio clásico de 1991",
+  "que_en": "Ways of finding the center of the stripe compared in a classic 1991 study",
+  "fuente": "Naidu y Fisher, BMVC 1991",
+  "url": "https://bmva-archive.org.uk/bmvc/1991/bmvc-91-028.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fabrica",
+  "valor": "10,000 perfiles por segundo",
+  "valor_en": "10,000 profiles per second",
+  "que": "Lo que alcanza un perfilómetro cerrado de fábrica",
+  "que_en": "Maximum profile rate of a factory-built profile sensor",
+  "fuente": "Micro-Epsilon, scanCONTROL 30x0: Datasheet",
+  "url": "https://www.micro-epsilon.com/fileadmin/download/excerpts/dax--scanCONTROL-30x0--en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "velocidad",
+  "valor": "100 mm/s",
+  "n": 100,
+  "que": "La velocidad de la banda",
+  "que_en": "Belt speed",
+  "supuesto": true
+ },
+ {
+  "id": "largo",
+  "valor": "300 mm",
+  "n": 300,
+  "que": "El largo de la pieza",
+  "que_en": "Length of the part",
+  "supuesto": true
+ },
+ {
+  "id": "pieza_med",
+  "valor": "300 × 150 × 6 mm",
+  "que": "La pieza: dos placas de acero unidas a tope por un cordón",
+  "que_en": "The part: two steel plates joined by a butt weld",
+  "supuesto": true
+ },
+ {
+  "id": "cordon",
+  "valor": "10 mm",
+  "n": 10,
+  "que": "El ancho del cordón bueno",
+  "que_en": "Width of a good bead",
+  "supuesto": true
+ },
+ {
+  "id": "cordon_alto",
+  "valor": "1.5 mm",
+  "n": 1.5,
+  "que": "Lo que sobresale el cordón bueno",
+  "que_en": "Height of a good bead above the plate",
+  "supuesto": true
+ },
+ {
+  "id": "hueco",
+  "valor": "300 mm",
+  "n": 300,
+  "que": "El espacio entre una pieza y la siguiente",
+  "que_en": "Gap between one part and the next",
+  "supuesto": true
+ },
+ {
+  "id": "angulo",
+  "valor": "35 grados",
+  "valor_en": "35 degrees",
+  "n": 35,
+  "que": "El ángulo entre el láser y la cámara",
+  "que_en": "Angle between the laser and the camera",
+  "supuesto": true
+ },
+ {
+  "id": "campo",
+  "valor": "68 mm",
+  "n": 68,
+  "que": "El ancho de la pieza que cabe en la imagen",
+  "que_en": "Width of the part that fits in the image",
+  "supuesto": true
+ },
+ {
+  "id": "numero_f",
+  "valor": "f/4",
+  "n": 4,
+  "que": "La apertura del lente",
+  "que_en": "Lens aperture",
+  "supuesto": true
+ },
+ {
+  "id": "focal",
+  "valor": "25 mm",
+  "n": 25,
+  "que": "La focal que usa el motor",
+  "que_en": "Focal length used by the engine",
+  "supuesto": true
+ },
+ {
+  "id": "filas",
+  "valor": "160 filas",
+  "valor_en": "160 rows",
+  "n": 160,
+  "que": "La franja del sensor que se lee",
+  "que_en": "Strip of the sensor that is read",
+  "supuesto": true
+ },
+ {
+  "id": "exposicion",
+  "valor": "100 µs",
+  "n": 100,
+  "que": "El tiempo que junta luz cada foto",
+  "que_en": "Exposure of each image",
+  "supuesto": true
+ },
+ {
+  "id": "laser_p",
+  "valor": "15 mW",
+  "n": 15,
+  "que": "La potencia a la que se ajusta el láser",
+  "que_en": "Power the laser is set to",
+  "supuesto": true
+ },
+ {
+  "id": "laser_h",
+  "valor": "300 mm",
+  "n": 300,
+  "que": "La altura del láser sobre la placa",
+  "que_en": "Height of the laser above the plate",
+  "supuesto": true
+ },
+ {
+  "id": "linea_g",
+  "valor": "0.15 mm",
+  "que": "El grosor de la línea enfocada sobre la placa",
+  "que_en": "Thickness of the focused line on the plate",
+  "supuesto": true
+ },
+ {
+  "id": "guarda",
+  "valor": "0.05 mm",
+  "que": "Lo que se le resta al límite para no aprobar por error de medida",
+  "que_en": "Guard band subtracted from the limit so that measuring error never approves a part",
+  "supuesto": true
+ },
+ {
+  "id": "rango_pide",
+  "valor": "10 mm",
+  "que": "La altura que hay que ver: las placas alabeadas, el cordón y el fondo de un bisel vacío",
+  "que_en": "Height that must fit: warped plates, the bead and the bottom of an empty groove",
+  "supuesto": true
+ },
+ {
+  "id": "tol_largo",
+  "valor": "2 mm",
+  "que": "Lo que puede variar el largo medido antes de desconfiar del sistema",
+  "que_en": "Tolerance on the measured length before the system distrusts itself",
+  "supuesto": true
+ },
+ {
+  "id": "latido",
+  "valor": "1 segundo",
+  "valor_en": "1 second",
+  "que": "El tiempo sin latido con el que el PLC detiene la banda",
+  "que_en": "Time without a heartbeat after which the PLC stops the belt",
+  "supuesto": true
+ },
+ {
+  "id": "plazo_mm",
+  "valor": "550 mm",
+  "que": "Lo que avanza la banda, desde la fotocelda, antes de que el PLC dé la pieza por no medida",
+  "que_en": "Belt travel from the photocell after which the PLC treats the part as not measured",
+  "supuesto": true
+ },
+ {
+  "id": "tapada",
+  "valor": "305 mm",
+  "que": "Si la fotocelda sigue tapada después de este avance, son dos piezas pegadas",
+  "que_en": "If the photocell is still blocked after this much travel, it is two parts touching",
+  "supuesto": true
+ },
+ {
+  "id": "empuje_mm",
+  "valor": "450 mm",
+  "que": "La distancia del láser al empujador",
+  "que_en": "Distance from the laser to the pusher",
+  "supuesto": true
+ },
+ {
+  "id": "fotocelda_mm",
+  "valor": "60 mm",
+  "que": "La distancia de la fotocelda al láser",
+  "que_en": "Distance from the photocell to the laser",
+  "supuesto": true
+ },
+ {
+  "id": "diente",
+  "valor": "8 mm de ancho y 4 mm de alto",
+  "valor_en": "8 mm wide and 4 mm high",
+  "que": "Los dientes del peine de calibración",
+  "que_en": "Teeth of the calibration comb",
+  "supuesto": true
+ },
+ {
+  "id": "bloque",
+  "valor": "3 mm",
+  "que": "El bloque patrón con el que se comprueba la altura",
+  "que_en": "Gauge block used to check height",
+  "supuesto": true
+ },
+ {
+  "id": "bloques_cal",
+  "valor": "2 y 4 mm",
+  "valor_en": "2 and 4 mm",
+  "que": "Los bloques que suben el peine para calibrar a otras dos alturas",
+  "que_en": "Blocks that raise the comb to calibrate at two more heights",
+  "supuesto": true
+ },
+ {
+  "id": "bloque_ancho",
+  "valor": "20 mm",
+  "que": "El ancho del bloque patrón: deja ver la base a los dos lados",
+  "que_en": "Width of the gauge block: it leaves the base visible on both sides",
+  "supuesto": true
+ },
+ {
+  "id": "aire",
+  "valor": "6 bar",
+  "que": "La presión del aire del empujador",
+  "que_en": "Air pressure of the pusher",
+  "supuesto": true
+ },
+ {
+  "id": "fuente_w",
+  "valor": "120 W",
+  "que": "La potencia de la fuente de corriente",
+  "que_en": "Power rating of the supply",
+  "supuesto": true
+ },
+ {
+  "id": "volts",
+  "valor": "24 V",
+  "que": "El voltaje de control de la máquina",
+  "que_en": "Control voltage of the machine",
+  "supuesto": true
+ },
+ {
+  "id": "lente_ang",
+  "valor": "0.5 grados",
+  "valor_en": "0.5 degrees",
+  "que": "El golpe a la cámara que se simuló en la revisión de arranque",
+  "que_en": "Knock to the camera simulated in the start-up check",
+  "supuesto": true
+ },
+ {
+  "id": "caja_v",
+  "valor": "5 segundos",
+  "valor_en": "5 seconds",
+  "que": "El tiempo que se espera después de bloquear la corriente",
+  "que_en": "Wait after locking out the power",
+  "supuesto": true
+ },
+ {
+  "id": "dias_auto",
+  "valor": "30 días",
+  "valor_en": "30 days",
+  "que": "El tiempo que se guarda un perfil completo de cada pieza",
+  "que_en": "How long the full profile of each part is kept",
+  "supuesto": true
+ },
+ {
+  "id": "vale_rev",
+  "valor": "26 horas",
+  "valor_en": "26 hours",
+  "que": "Lo que vale una revisión diaria antes de caducar",
+  "que_en": "How long a daily check is valid before it expires",
+  "supuesto": true
+ },
+ {
+  "id": "piezas_sombra",
+  "valor": "500 piezas",
+  "valor_en": "500 parts",
+  "que": "Las piezas que se revisan en paralelo antes de dejar decidir al sistema",
+  "que_en": "Parts inspected in parallel before the system is allowed to decide",
+  "supuesto": true
+ },
+ {
+  "id": "px_mm",
+  "valor": "47.2 µm",
+  "que": "Lo que mide de ancho un píxel sobre la pieza",
+  "que_en": "Width of one pixel on the part",
+  "calculo": "68 mm ÷ 1,440 columnas",
+  "calculo_en": "68 mm ÷ 1,440 columns"
+ },
+ {
+  "id": "fila_mm",
+  "valor": "82.3 µm",
+  "que": "La altura que vale una fila de la imagen",
+  "que_en": "Height represented by one image row",
+  "calculo": "47.2 µm ÷ sen 35° = 47.2 ÷ 0.5736",
+  "calculo_en": "47.2 µm ÷ sin 35° = 47.2 ÷ 0.5736"
+ },
+ {
+  "id": "rango",
+  "valor": "13.2 mm",
+  "que": "La altura total que cabe en la franja leída",
+  "que_en": "Total height that fits in the strip",
+  "calculo": "160 filas × 82.3 µm",
+  "calculo_en": "160 rows × 82.3 µm"
+ },
+ {
+  "id": "aumento",
+  "valor": "0.073",
+  "n": 0.0731,
+  "que": "El aumento: cuánto se encoge la pieza en el sensor",
+  "que_en": "Magnification: how much the part shrinks on the sensor",
+  "calculo": "(1,440 × 3.45 µm) ÷ 68 mm = 4.97 ÷ 68",
+  "calculo_en": "(1,440 × 3.45 µm) ÷ 68 mm = 4.97 ÷ 68"
+ },
+ {
+  "id": "distancia",
+  "valor": "367 mm",
+  "que": "La distancia del lente a la línea láser",
+  "que_en": "Distance from the lens to the laser line",
+  "calculo": "25 mm × (1 + 1 ÷ 0.0731)",
+  "calculo_en": "25 mm × (1 + 1 ÷ 0.0731)"
+ },
+ {
+  "id": "punta",
+  "valor": "340 mm",
+  "que": "La distancia del primer vidrio del lente a la línea láser",
+  "que_en": "Distance from the front glass of the lens to the laser line",
+  "calculo": "367 mm menos 26.8 mm, lo que hay del primer vidrio al plano desde el que se mide la focal: 25 + 1.83, de la ficha del Basler C125-2522-5M-P",
+  "calculo_en": "367 mm minus 26.8 mm, the distance from the front glass to the plane the focal length is measured from: 25 + 1.83, from the Basler C125-2522-5M-P page"
+ },
+ {
+  "id": "cuna",
+  "valor": "6.0 grados",
+  "valor_en": "6.0 degrees",
+  "n": 5.96,
+  "que": "La inclinación de la cuña Scheimpflug",
+  "que_en": "Tilt of the Scheimpflug wedge",
+  "calculo": "atan(0.0731 ÷ tan 35°) = atan(0.1043) = 5.96°",
+  "calculo_en": "atan(0.0731 ÷ tan 35°) = atan(0.1043) = 5.96°"
+ },
+ {
+  "id": "lee_fijo",
+  "valor": "187 µs",
+  "n": 187,
+  "que": "La parte fija de leer una foto",
+  "que_en": "Fixed part of the readout time",
+  "calculo": "Recta ajustada a la tabla de la cámara: 886 cuadros por segundo con 240 filas son 1,129 µs; 1,129 − 240 × 3.924",
+  "calculo_en": "Line fitted to the camera table: 886 frames per second at 240 rows is 1,129 µs; 1,129 − 240 × 3.924"
+ },
+ {
+  "id": "lee_fila",
+  "valor": "3.924 µs",
+  "n": 3.924,
+  "que": "Lo que tarda en leerse cada fila",
+  "que_en": "Readout time per row",
+  "calculo": "(1 ÷ 226 − 1 ÷ 886) s ÷ (1,080 − 240) filas. El ancho no cuenta: con 320 filas da 694 cuadros por segundo, y la misma recta predice 693",
+  "calculo_en": "(1 ÷ 226 − 1 ÷ 886) s ÷ (1,080 − 240) rows. Width does not count: at 320 rows it delivers 694 frames per second, and the same line predicts 693"
+ },
+ {
+  "id": "perfiles_max",
+  "valor": "1,227 perfiles por segundo",
+  "valor_en": "1,227 profiles per second",
+  "n": 1227,
+  "que": "Lo que da la cámara leyendo 160 filas",
+  "que_en": "What the camera delivers reading 160 rows",
+  "calculo": "1 ÷ (187 µs + 160 × 3.924 µs) = 1 ÷ 815 µs",
+  "calculo_en": "1 ÷ (187 µs + 160 × 3.924 µs) = 1 ÷ 815 µs"
+ },
+ {
+  "id": "paso",
+  "valor": "0.1 mm",
+  "que": "El avance de la banda entre dos perfiles",
+  "que_en": "Belt travel between two profiles",
+  "calculo": "1 pulso por perfil × 0.1 mm",
+  "calculo_en": "1 pulse per profile × 0.1 mm"
+ },
+ {
+  "id": "perfiles",
+  "valor": "1,000 perfiles por segundo",
+  "valor_en": "1,000 profiles per second",
+  "n": 1000,
+  "que": "Los perfiles que pide la línea",
+  "que_en": "Profiles the line asks for",
+  "calculo": "100 mm/s ÷ 0.1 mm",
+  "calculo_en": "100 mm/s ÷ 0.1 mm"
+ },
+ {
+  "id": "v_max",
+  "valor": "122 mm/s",
+  "que": "La banda más rápida que aguanta la cámara a ese paso",
+  "que_en": "Fastest belt the camera can follow at that spacing",
+  "calculo": "1,227 perfiles por segundo × 0.1 mm",
+  "calculo_en": "1,227 profiles per second × 0.1 mm"
+ },
+ {
+  "id": "pulsos_ancho",
+  "valor": "2,000 pulsos",
+  "valor_en": "2,000 pulses",
+  "n": 2000,
+  "que": "La programación del encoder que da un perfil cada 0.15 mm",
+  "que_en": "The encoder setting that gives one profile every 0.15 mm",
+  "calculo": "300 mm por vuelta ÷ 0.15 mm",
+  "calculo_en": "300 mm per turn ÷ 0.15 mm"
+ },
+ {
+  "id": "nube",
+  "valor": "4.3 millones de puntos",
+  "valor_en": "4.3 million points",
+  "que": "Los puntos que se miden en cada pieza",
+  "que_en": "Points measured on each part",
+  "calculo": "(300 mm ÷ 0.1 mm) × 1,440 columnas",
+  "calculo_en": "(300 mm ÷ 0.1 mm) × 1,440 columns"
+ },
+ {
+  "id": "datos_s",
+  "valor": "230 MB por segundo",
+  "valor_en": "230 MB per second",
+  "que": "Lo que manda la cámara por el cable USB",
+  "que_en": "What the camera sends over the USB cable",
+  "calculo": "1,440 × 160 bytes × 1,000 por segundo",
+  "calculo_en": "1,440 × 160 bytes × 1,000 per second"
+ },
+ {
+  "id": "ritmo",
+  "valor": "10 piezas por minuto",
+  "valor_en": "10 parts per minute",
+  "que": "El ritmo de la línea",
+  "que_en": "Line throughput",
+  "calculo": "60 s ÷ ((300 mm + 300 mm) ÷ 100 mm/s)",
+  "calculo_en": "60 s ÷ ((300 mm + 300 mm) ÷ 100 mm/s)"
+ },
+ {
+  "id": "linea_l",
+  "valor": "106 mm",
+  "que": "El largo de la línea sobre la placa",
+  "que_en": "Length of the laser line on the plate",
+  "calculo": "2 × 300 mm × tan(20° ÷ 2)",
+  "calculo_en": "2 × 300 mm × tan(20° ÷ 2)"
+ },
+ {
+  "id": "linea_util",
+  "valor": "85 mm",
+  "que": "La parte de la línea que conviene usar",
+  "que_en": "The part of the line worth using",
+  "calculo": "0.8 × 106 mm",
+  "calculo_en": "0.8 × 106 mm"
+ },
+ {
+  "id": "moteado",
+  "valor": "21.5 µm",
+  "que": "El ruido de altura que pone el moteado, por punto",
+  "que_en": "Height noise caused by speckle, per point",
+  "calculo": "0.66 µm ÷ (2π × 0.0085 × 0.5736), con sen u = (25 mm ÷ 4 ÷ 2) ÷ 367 mm",
+  "calculo_en": "0.66 µm ÷ (2π × 0.0085 × 0.5736), with sin u = (25 mm ÷ 4 ÷ 2) ÷ 367 mm"
+ },
+ {
+  "id": "senal",
+  "valor": "34 %",
+  "valor_en": "34%",
+  "n": 34,
+  "que": "La parte del pozo que llena un acero gris en 100 µs",
+  "que_en": "Share of the pixel well filled by gray steel in 100 µs",
+  "calculo": "15 mW repartidos en 106 × 0.15 mm, reflectancia 0.3, f/4, 0.765 de transmisión, 0.45 de eficiencia y 0.7 por el borrón: 3,600 de 10,662 electrones",
+  "calculo_en": "15 mW spread over 106 × 0.15 mm, reflectance 0.3, f/4, 0.765 transmission, 0.45 quantum efficiency and 0.7 for blur: 3,600 of 10,662 electrons"
+ },
+ {
+  "id": "barrido",
+  "valor": "10 µm",
+  "que": "Lo que avanza la pieza mientras se toma la foto",
+  "que_en": "Part travel during the exposure",
+  "calculo": "100 mm/s × 100 µs",
+  "calculo_en": "100 mm/s × 100 µs"
+ },
+ {
+  "id": "lim_alto",
+  "valor": "2.5 mm",
+  "que": "El límite de altura del cordón de esta pieza en el nivel C",
+  "que_en": "Bead height limit for this part at level C",
+  "calculo": "1 + 0.15 × 10 mm",
+  "calculo_en": "1 + 0.15 × 10 mm"
+ },
+ {
+  "id": "lim_socavado",
+  "valor": "0.5 mm",
+  "que": "El límite de socavado de esta pieza en el nivel C",
+  "que_en": "Undercut limit for this part at level C",
+  "calculo": "0.1 × 6 mm = 0.6 mm, y el tope de la norma es 0.5 mm",
+  "calculo_en": "0.1 × 6 mm = 0.6 mm, and the standard caps it at 0.5 mm"
+ },
+ {
+  "id": "lim_poro",
+  "valor": "1.2 mm",
+  "que": "El poro más grande que se acepta en esta pieza en el nivel C",
+  "que_en": "Largest pore allowed on this part at level C",
+  "calculo": "0.2 × 6 mm",
+  "calculo_en": "0.2 × 6 mm"
+ },
+ {
+  "id": "sombra_bisel",
+  "valor": "2.8 mm",
+  "que": "Lo que tapa el borde de un hoyo de 4 mm",
+  "que_en": "Length hidden by the edge of a 4 mm deep hole",
+  "calculo": "4 mm × tan 35°",
+  "calculo_en": "4 mm × tan 35°"
+ },
+ {
+  "id": "hoyo",
+  "valor": "4 mm",
+  "que": "La profundidad del hoyo del ejemplo",
+  "que_en": "Depth of the hole in the example",
+  "supuesto": true
+ },
+ {
+  "id": "largo_reloj",
+  "valor": "250 mm",
+  "que": "Lo que mide la pieza con reloj cuando la banda va a 120 mm/s",
+  "que_en": "Measured length with a clock when the belt runs at 120 mm/s",
+  "calculo": "300 mm × 100 ÷ 120",
+  "calculo_en": "300 mm × 100 ÷ 120"
+ },
+ {
+  "id": "v_reloj",
+  "valor": "120 mm/s",
+  "que": "La velocidad del ejemplo del reloj",
+  "que_en": "Belt speed in the clock example",
+  "calculo": "La velocidad de diseño más una quinta parte: 100 × 1.2",
+  "calculo_en": "Design speed plus one fifth: 100 × 1.2"
+ },
+ {
+  "id": "fin_escaneo",
+  "valor": "370 mm",
+  "que": "Lo que avanza la banda desde la fotocelda hasta el último perfil",
+  "que_en": "Belt travel from the photocell to the last profile",
+  "calculo": "60 + 300 mm, más 10 mm de margen",
+  "calculo_en": "60 + 300 mm, plus 10 mm of margin"
+ },
+ {
+  "id": "presupuesto",
+  "valor": "1.8 segundos",
+  "valor_en": "1.8 seconds",
+  "que": "El tiempo que queda para decidir con la banda a su velocidad de diseño",
+  "que_en": "Time left to decide with the belt at its design speed",
+  "calculo": "(550 − 370) mm ÷ 100 mm/s",
+  "calculo_en": "(550 − 370) mm ÷ 100 mm/s"
+ },
+ {
+  "id": "al_empuje",
+  "valor": "660 mm",
+  "que": "Lo que recorre el centro de la pieza de la fotocelda al empujador",
+  "que_en": "Distance the center of the part travels from the photocell to the pusher",
+  "calculo": "60 + 450 mm, más la mitad de una pieza de 300 mm",
+  "calculo_en": "60 + 450 mm, plus half of a 300 mm part"
+ },
+ {
+  "id": "largo_error",
+  "valor": "1.2 mm",
+  "que": "El error de largo que puede traer la rueda en una pieza",
+  "que_en": "Length error the wheel can add on one part",
+  "calculo": "300 mm × 4 ÷ 1,000",
+  "calculo_en": "300 mm × 4 ÷ 1,000"
+ },
+ {
+  "id": "peso",
+  "valor": "2.1 kg",
+  "que": "Lo que pesa la pieza",
+  "que_en": "Weight of the part",
+  "calculo": "30 × 15 × 0.6 cm × 7.85 g por cm³",
+  "calculo_en": "30 × 15 × 0.6 cm × 7.85 g per cm³"
+ },
+ {
+  "id": "m_cog",
+  "valor": "23.3 µm",
+  "que": "El error por punto con el centro de gravedad y moteado",
+  "que_en": "Error per point using the center of gravity, with speckle",
+  "calculo": "Medido al correr pico.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running pico.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_max",
+  "valor": "60.0 µm",
+  "que": "El error por punto si solo tomas el píxel más brillante",
+  "que_en": "Error per point if you just take the brightest pixel",
+  "calculo": "Medido al correr pico.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running pico.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_ms",
+  "valor": "0.47 ms",
+  "que": "Lo que tarda sacar un perfil de una foto",
+  "que_en": "Time to extract one profile from one image",
+  "calculo": "Medido al correr pico.py en una computadora con chip Apple M4, con el sensor simulado. Cambia con lo ocupada que esté la máquina: otras corridas dieron de 0.37 a 1.6 ms",
+  "calculo_en": "Measured by running pico.py on a computer with an Apple M4 chip, with the simulated sensor. It changes with how busy the machine is: other runs gave 0.37 to 1.6 ms"
+ },
+ {
+  "id": "ms_tope",
+  "valor": "0.7 ms",
+  "que": "Si un perfil tarda más que esto, la computadora no alcanza con holgura",
+  "que_en": "If one profile takes longer than this, the computer has no margin",
+  "calculo": "1 ms entre perfiles a 1,000 por segundo, con tres décimas de margen",
+  "calculo_en": "1 ms between profiles at 1,000 per second, minus three tenths of margin"
+ },
+ {
+  "id": "m_calib",
+  "valor": "0.7 µm",
+  "que": "El error de la calibración en las esquinas del peine",
+  "que_en": "Calibration error at the corners of the comb",
+  "calculo": "Medido al correr calibra.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running calibra.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_demora",
+  "valor": "0.69 s",
+  "que": "De la última foto al resultado, en la pieza más lenta",
+  "que_en": "From the last image to the result, on the slowest part",
+  "calculo": "Medido al correr inspecciona.py en una computadora con chip Apple M4, con el sensor simulado. Cambia con lo ocupada que esté la máquina: otras corridas dieron de 0.32 a 1.2 s",
+  "calculo_en": "Measured by running inspecciona.py on a computer with an Apple M4 chip, with the simulated sensor. It changes with how busy the machine is: other runs gave 0.32 to 1.2 s"
+ },
+ {
+  "id": "m_poro",
+  "valor": "1.70 mm",
+  "que": "Lo que midió el poro de 1.8 mm simulado",
+  "que_en": "Measured size of the simulated 1.8 mm pore",
+  "calculo": "Medido al correr inspecciona.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running inspecciona.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_falta",
+  "valor": "24.7 mm",
+  "que": "Lo que midió el tramo de 25 mm sin soldadura",
+  "que_en": "Measured length of the 25 mm stretch without weld",
+  "calculo": "Medido al correr inspecciona.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running inspecciona.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_socavado",
+  "valor": "0.74 mm",
+  "que": "Lo que midió el socavado simulado de 0.75 mm",
+  "que_en": "Measured depth of the simulated 0.75 mm undercut",
+  "calculo": "Medido al correr inspecciona.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running inspecciona.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_rr",
+  "valor": "2.5 %",
+  "valor_en": "2.5%",
+  "que": "El R&R del socavado en la simulación, contra su tolerancia",
+  "que_en": "Simulated gauge R&R for undercut, against its tolerance",
+  "calculo": "Medido al correr grr.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running grr.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "m_movida",
+  "valor": "3.037 mm",
+  "que": "Lo que mide el bloque de 3 mm cuando la cámara se movió medio grado",
+  "que_en": "Reading of the 3 mm block after the camera moved by half a degree",
+  "calculo": "Medido al correr arranque.py en una computadora con chip Apple M4, con el sensor simulado",
+  "calculo_en": "Measured by running arranque.py on a computer with an Apple M4 chip, with the simulated sensor"
+ },
+ {
+  "id": "borron",
+  "valor": "unos 2 píxeles",
+  "valor_en": "about 2 pixels",
+  "que": "Lo que se ensancha la línea en la orilla del rango, sin cuña y en f/4",
+  "que_en": "How much the line widens at the edge of the range, without the wedge and at f/4",
+  "calculo": "aumento² × desenfoque ÷ (f × (1 + aumento)) = 0.0731² × 5.4 mm ÷ (4 × 1.073) = 6.7 µm, entre 3.45 µm por píxel; desenfoque = 6.6 mm × cos 35°",
+  "calculo_en": "magnification² × defocus ÷ (f-number × (1 + magnification)) = 0.0731² × 5.4 mm ÷ (4 × 1.073) = 6.7 µm, over 3.45 µm per pixel; defocus = 6.6 mm × cos 35°"
+ }
+]

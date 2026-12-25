@@ -1,0 +1,1199 @@
+{
+ "acento": "#38E1C6",
+ "titulo": "Bottles at Full Speed",
+ "linea": "A blue flash freezes every bottle in full stride, and a shot of air knocks out only the one that came out wrong.",
+ "desc": "Build a bottle inspection station that runs at 45,000 per hour: flash, camera, encoder, PLC shift register, air pusher, and the road to production.",
+ "intro": {
+  "parrafos": [
+   "On a bottling line, a bottle goes by every {entre}. In that time you have to see it, decide whether the cap, the fill level, and the label are right, and remember which one it was so you can pull it out farther down without touching the others.",
+   "Here you build the whole system: the light that freezes the motion, the program that measures, the *PLC* (the industrial computer that runs the line), which keeps track of every bottle, and the pusher that takes it out. The code runs on your computer, with a simulated line."
+  ],
+  "datos": [
+   {
+    "que": "The line",
+    "valor": "{linea}"
+   },
+   {
+    "que": "The flash",
+    "valor": "{pulso}"
+   },
+   {
+    "que": "From photo to pusher",
+    "valor": "{viaje}"
+   },
+   {
+    "que": "Panel light when flashing",
+    "valor": "{fuerza_luz} the normal"
+   }
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "congelar"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "The light does the freezing, not the camera",
+   "parrafos": [
+    "The bottle doesn't stop for the photo. While the sensor is receiving light, the bottle keeps moving, and every bit of travel gets smeared into the image. That's *motion blur*: speed times time.",
+    "To make the bottle look still, you have to give it very little light time. The catch is that a short exposure comes out dark. The way out is an LED panel that turns on for only an instant, but with far more current than normal: an *overdriven strobe*. In {pulso} it delivers the same light the normal panel gives in {expo_cont}.",
+    "In that instant the bottle moves {borron_mm}. In this photo each pixel covers {mm_px} of bottle, so the smear is {borron}: you can't see it. With the normal panel it would be {borron_cont}, and that's where you start to lose the edge of the cap.",
+    "The camera has to be a *global shutter* model: all its pixels look at the same moment. If it read the image row by row, the bottle would come out slanted."
+   ],
+   "regla": "blur in pixels = speed × time with light ÷ millimeters of bottle that fit in one pixel",
+   "escena": {
+    "vista": "foto",
+    "accion": "borron",
+    "etiquetas": [
+     "camara",
+     "panel"
+    ]
+   }
+  },
+  {
+   "titulo": "Backlit, almost everything becomes an edge",
+   "parrafos": [
+    "Glass shines, reflects the lamps, and shows whatever is behind it. From the front it's very hard to photograph. That's why the panel goes **behind** the bottle and the camera sees it backlit.",
+    "That way the cap and the label come out black, the air in the neck comes out bright, and the tea comes out dark, because tea absorbs blue. You see the bottle in color; the camera sees the gray image next to it. There, measuring the cap, the level, and the label comes down to finding where the brightness changes.",
+    "What this photo does **not** see is what's printed on the label. Reading the lot code or checking the color takes another camera, with light from the front."
+   ],
+   "regla": "edge = the place where brightness changes fastest",
+   "escena": {
+    "vista": "silueta",
+    "accion": "silueta"
+   }
+  },
+  {
+   "titulo": "A token travels with every bottle",
+   "parrafos": [
+    "The camera is {dist} from the pusher. By the time the program says \"that one's bad,\" the bottle has moved on and others are coming behind it: there are always {fichas} on the way. Something has to remember which one it was.",
+    "That's the job of the *shift register*: a row of tokens in the PLC's memory. Each bottle gets a token with its number and the exact *encoder* count at which it will be in front of the pusher. The encoder is a wheel that turns with the belt and gives one count every {cuenta}: the whole trip is {cuentas_viaje}.",
+    "If the belt slows down, the counts slow down too, and the token stays with its bottle. A timer never hears about the slowdown, and it hits a different bottle."
+   ],
+   "regla": "firing count = photo count + distance ÷ travel per count − lead",
+   "escena": {
+    "vista": "fichas",
+    "accion": "fichas",
+    "etiquetas": [
+     "encoder",
+     "empujador",
+     "camara"
+    ]
+   }
+  },
+  {
+   "titulo": "Silence is also a reject",
+   "parrafos": [
+    "The bottle takes {viaje} to reach the pusher. In that time the photo has to leave the camera ({t_lectura}), the program has to run ({proceso}), the answer has to travel ({t_aviso}), the PLC has to react ({ciclos_plc}), and the air has to move ({t_actua}). Those are the colored blocks, in that order, and they add up to {gasto}. There's a lot left over, and that slack is what carries you through a bad day.",
+    "And if one day the answer never comes? Every token is born with **no verdict**, and a bottle with no verdict is rejected just like a bad one; if it happens several times in a row, the line stops. That's *fail-safe* design: a loose cable or a hung program costs you good bottles instead of letting bad ones through. For what this doesn't cover, like running out of air, there's the exit photocell."
+   ],
+   "regla": "trip − (camera + program + network + PLC + air) = margin",
+   "escena": {
+    "vista": "fichas",
+    "accion": "tiempo",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "The parts, one by one",
+  "parrafos": [
+   "Each part carries the data of a specific model, so the math adds up. Any other that meets the same specs will do. Tap one to see it in the scene."
+  ],
+  "escena": {
+   "vista": "piezas",
+   "etiquetas": [
+    "camara",
+    "panel",
+    "fotocelda",
+    "encoder",
+    "empujador",
+    "gabinete"
+   ]
+  },
+  "lista": [
+   {
+    "id": "banda",
+    "nombre": "Tabletop chain conveyor",
+    "corto": "Conveyor",
+    "para": "Carries the bottles in single file between two guide rails, with its motor at the end. The PLC watches over it.",
+    "ficha": "Runs at {vel}, {banda_alto} above the floor. Glass lines are sold for {lineas}."
+   },
+   {
+    "id": "botellas",
+    "nombre": "Clear glass bottles",
+    "corto": "Bottles",
+    "para": "What gets inspected: tea in clear glass, with a crown cap and a wraparound label.",
+    "ficha": "{bot_alto} tall, {diam} in diameter, {bot_cap}. Full, it weighs {masa}. The crown cap measures {tapa_diam} by {tapa_alto}."
+   },
+   {
+    "id": "cabina",
+    "nombre": "Inspection booth",
+    "corto": "Booth",
+    "para": "A dark tunnel that includes the aluminum frame and the camera post. It holds the optics, blocks the plant lighting, and keeps people from reaching in or staring at the panel up close.",
+    "ficha": "Light that leaks in: {ambiente} of the panel's."
+   },
+   {
+    "id": "panel",
+    "nombre": "Blue LED panel with strobe control",
+    "corto": "Blue panel",
+    "para": "The backlight. It has the electronics that overdrive it for an instant built in.",
+    "ficha": "Lights {panel_area} at {panel_color}. Always on, it gives {irr_continua}; when flashing, {irr_estrobo} at {panel_a}. It can't be lit more than {panel_ciclo} of the time: here it's {panel_uso}."
+   },
+   {
+    "id": "camara",
+    "nombre": "Global-shutter industrial camera",
+    "corto": "Camera",
+    "para": "Takes one photo per bottle when the photocell tells it to. It's mounted sideways, with the long side of the image along the height of the bottle.",
+    "ficha": "{cam_res}, {cam_pixel} pixels, up to {cam_fps}. {lente} lens at {apertura}. Powered through the network cable, drawing {cam_w}."
+   },
+   {
+    "id": "fotocelda",
+    "nombre": "Clear-glass photocell with its reflector",
+    "corto": "Photocell",
+    "para": "Announces that a bottle has arrived. Its signal triggers the camera and, on another wire, gives the bottle its number in the PLC.",
+    "ficha": "Responds in {t_sensor} and notices clear glass, which blocks barely {contraste} of the light."
+   },
+   {
+    "id": "encoder",
+    "nombre": "Encoder with measuring wheel",
+    "corto": "Encoder",
+    "para": "Measures how far the belt has moved. Its wheel touches the returning chain from below, where it's out of the way.",
+    "ficha": "{rueda_vuelta} wheel and {rueda_pulsos} per turn: {cuenta} per count. It can be off by up to {err_rueda}."
+   },
+   {
+    "id": "empujador",
+    "nombre": "Pneumatic pusher",
+    "corto": "Pusher",
+    "para": "A short cylinder with a padded plate and its valve on top. It strikes the bottle instead of escorting it: the bottle slides to the tray on its own.",
+    "ficha": "{carrera} stroke, {piston} bore, at {presion}: {empuje_n}. The valve opens in {valvula}."
+   },
+   {
+    "id": "charola",
+    "nombre": "Reject tray",
+    "corto": "Tray",
+    "para": "Catches the bottle that leaves the line. It has a steel floor, a padded wall, and room to check what was rejected."
+   },
+   {
+    "id": "confirma",
+    "nombre": "Exit photocell",
+    "corto": "Exit",
+    "para": "Watches what happened after the pusher. If a bottle shows up that should be gone, one that should arrive is missing, or one comes out that nobody counted, the PLC stops the line.",
+    "ficha": "{dist_salida} from the pusher."
+   },
+   {
+    "id": "aire",
+    "nombre": "Air preparation unit",
+    "corto": "Air",
+    "para": "Filters the air, sets the pressure and, with the padlock on, shuts it off and vents the hose. The emergency stop cuts it too."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Control cabinet",
+    "corto": "Cabinet",
+    "para": "The steel box with the main disconnect, the fuses, the motor contactor, the *terminal blocks* (screw terminals), and the electronics that must stay dry."
+   },
+   {
+    "id": "fuente",
+    "nombre": "DC power supply",
+    "corto": "Power supply",
+    "para": "Converts plant power for the sensors, valve, PLC, and panel. A capacitor next to the panel delivers the jolt of current for each flash.",
+    "ficha": "With {capacitor}, the voltage drops only {panel_caida} per flash."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "The computer that runs the machine. It counts the encoder, keeps the tokens, and fires the pusher, with a task that runs every {ciclo_plc}.",
+    "ficha": "{plc_io}. It counts both encoder signals up to {plc_hsc}; here they reach {cuentas_hz}."
+   },
+   {
+    "id": "computo",
+    "nombre": "Industrial computer",
+    "corto": "Computer",
+    "para": "Receives the photos, measures, runs the model, and sends the verdict to the PLC. Fanless, with a port that powers the camera.",
+    "ficha": "Checks {trabajadores} photos at once, with {proceso} budgeted for each one."
+   },
+   {
+    "id": "seguridad",
+    "nombre": "Safety relay",
+    "corto": "Safety relay",
+    "para": "When someone hits the stop, it cuts the motor and the air through wiring, without asking any program for permission. It does it by releasing two things: the *contactor*, which is the motor's big switch, and the valve that dumps the air.",
+    "ficha": "The stop follows {iso_paro}."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Operator screen",
+    "corto": "Screen",
+    "para": "Shows the latest photo with its measurements, the rejects by reason, and the button to acknowledge an alarm."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Stack light",
+    "corto": "Stack light",
+    "para": "Green: making decisions. Amber: check something soon. Red: the line stopped and needs a person."
+   },
+   {
+    "id": "paro",
+    "nombre": "Emergency stop",
+    "corto": "E-stop",
+    "para": "The red button on a yellow background, within the operator's reach. It goes straight to the safety relay."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "banda",
+   "fase": "armado",
+   "titulo": "Lock out the line and measure the conveyor",
+   "que": [
+    "The conveyor is almost always there already, and you come to mount your equipment on it. Before loosening a single screw, you shut off and lock out the energy: electrical, and also the air, which hits too.",
+    "What you're looking for is a straight stretch where the bottles run **in single file, spaced apart, and at a steady speed**. If they come touching, the pusher can't take one out without touching the next."
+   ],
+   "como": [
+    "Shut off the power and the air, put on your lock and your tag, and check that it really won't start.",
+    "Mark the camera axis and the center of the pusher with tape, {dist} apart.",
+    "Check that the bottles sit {paso} center to center: the gap between two is {hueco}.",
+    "Adjust the rails so the bottle doesn't wander sideways, because that changes its size in the photo."
+   ],
+   "seguridad": "Lockout happens before and during the work, as {nom} requires. You remove your own lock; nobody else does.",
+   "comprueba": "With the lock on, the start button does nothing and the pressure gauge reads zero.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "banda",
+     "botellas"
+    ],
+    "pon": [
+     "banda",
+     "botellas"
+    ]
+   }
+  },
+  {
+   "id": "cabina",
+   "fase": "armado",
+   "titulo": "Put up the dark booth",
+   "que": [
+    "A window, a skylight, or a forklift with headlights changes the photo without warning. The booth keeps that light out, so the only light that counts is the panel's.",
+    "It's also the frame that the optics bolt to, and it includes the camera post. It's anchored **to the floor, not to the conveyor**: the conveyor shakes all day long."
+   ],
+   "como": [
+    "Anchor the posts and square the crossbars before tightening.",
+    "Leave open only the two holes the bottles pass through, as snug as you can.",
+    "Fit the door with a switch. Its cable goes to the panel control later on: opening the door turns the panel off."
+   ],
+   "seguridad": "The panel is blue and in {panel_riesgo}: don't look at it up close or stare at it. A closed booth takes care of that for anyone walking by.",
+   "comprueba": "Push a post with your hand: the booth doesn't move with the conveyor, and the conveyor doesn't move with the booth.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "cabina"
+    ],
+    "pon": [
+     "cabina"
+    ]
+   }
+  },
+  {
+   "id": "panel",
+   "fase": "armado",
+   "titulo": "Mount the panel behind the bottles",
+   "que": [
+    "The panel stands upright, long side vertical, and it has to be fully visible around the bottle: above the cap and on both sides of the neck.",
+    "The farther it sits from the bottle, the straighter the light arrives and the finer the edge of the glass comes out. Too close, and light floods the glass from the sides and it loses its outline."
+   ],
+   "como": [
+    "Bolt it on by the four points on the back, with its center at the height of the bottle's center.",
+    "Remove the rails along that short stretch, or swap them for a thin rod level with the base: anything that crosses the photo gets mistaken for the bottle.",
+    "Leave the air free behind it: that's where it cools.",
+    "Protect the front with a glass pane you can clean: tea splashes will come."
+   ],
+   "comprueba": "From where the camera will go, with a bottle on the axis, you see panel around the entire bottle.",
+   "escena": {
+    "vista": "botella",
+    "accion": "cerca",
+    "etiquetas": [
+     "panel"
+    ],
+    "pon": [
+     "panel"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Mount the camera on its post",
+   "que": [
+    "The camera looks straight at the panel, with the bottle in between. With a {lente} lens, {lejos} from the bottle, the photo covers {campo}: the whole bottle and a bit of air.",
+    "It will be focused on the center of the bottle, not on its near face. At {apertura}, a depth of {campo_prof} comes out sharp, so the whole bottle fits. There's no power and no image yet: here it just goes in place, and focusing happens on installation day."
+   ],
+   "como": [
+    "Turn the camera a quarter turn so the long side of the image is vertical.",
+    "Measure with a tape from the front of the lens to the bottle axis: {lejos}.",
+    "Level it and aim it at the center of the panel. Tighten the mount, and leave the focus and aperture rings loose."
+   ],
+   "comprueba": "A taut string from the center of the lens to the center of the panel passes through the middle of a bottle standing on the axis, and it sits level.",
+   "escena": {
+    "vista": "foto",
+    "accion": "cerca",
+    "etiquetas": [
+     "camara",
+     "panel"
+    ],
+    "pon": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "fotocelda",
+   "fase": "armado",
+   "titulo": "The photocell that triggers the photo",
+   "que": [
+    "The photocell sends a beam to a reflector on the other side of the conveyor. When glass breaks the beam, a bottle has arrived. It has to be one made for glass, because clear glass blocks barely {contraste} of the light.",
+    "It's placed so that the **edge** of the bottle breaks the beam exactly when its **center** is in front of the camera. That way there's no delay to program, and the photo is centered at any speed.",
+    "Its output is *NPN*: instead of supplying voltage, it connects the wire to ground. From the factory it does that when it **sees** the light, meaning when there's no bottle. Switch it to *dark-on* mode so that it signals when the bottle enters and not when it leaves."
+   ],
+   "como": [
+    "Set it level with the base, below the label: there it doesn't block anything you measure.",
+    "Shift it half a bottle downstream of the camera axis.",
+    "Put the reflector across from it, at the same height, and aim the photocell at its center.",
+    "Leave the switch in dark-on mode. Teaching it the glass waits until there's power."
+   ],
+   "comprueba": "Stretch a string from the photocell to the reflector. As you push a bottle by hand, its edge touches the string just as its center reaches the marked axis.",
+   "escena": {
+    "vista": "botella",
+    "accion": "cerca",
+    "etiquetas": [
+     "fotocelda"
+    ],
+    "pon": [
+     "fotocelda"
+    ]
+   }
+  },
+  {
+   "id": "encoder",
+   "fase": "armado",
+   "titulo": "The wheel that measures the belt",
+   "que": [
+    "The encoder is this system's clock, except that it counts millimeters instead of seconds. Its wheel rests on the chain with a spring and turns with it.",
+    "A worn or dirty wheel measures too much or too little. The datasheet allows up to {err_rueda}, so it pays to put the pusher **close**: less distance, less error."
+   ],
+   "como": [
+    "Rest the wheel on the part of the chain that returns underneath, away from broken glass.",
+    "Compress the spring to half its travel: if the wheel bounces, it loses counts.",
+    "Hold the body so that only the wheel turns."
+   ],
+   "comprueba": "Make a chalk mark on the chain, move it one meter by hand, and watch the wheel turn with it: it doesn't slip or bounce.",
+   "escena": {
+    "vista": "fichas",
+    "etiquetas": [
+     "encoder"
+    ],
+    "pon": [
+     "encoder"
+    ]
+   }
+  },
+  {
+   "id": "rechazo",
+   "fase": "armado",
+   "titulo": "The pusher, the tray, and the witness",
+   "que": [
+    "The pusher has very little time: from the moment it touches a bottle until the next one reaches its plate, {ventana} go by. Even a fast conventional cylinder takes about {cil_comun} to go out and back, according to a 1992 patent, and that leaves almost no margin. That's why you use a short-stroke one, which hits and returns in {ciclo_empuje}.",
+    "The plate strikes at the height of the full bottle's center of mass, so it slides without tipping over. The exit photocell comes next, and checks that the reject really happened."
+   ],
+   "como": [
+    "Put the center of the plate on the second tape mark, with its stroke across the conveyor.",
+    "The tray goes opposite, flush with the chain: a step tips the bottle over.",
+    "Open the rail on that side just enough for one bottle to pass.",
+    "Put the exit photocell {dist_salida} from the pusher, also in dark-on mode."
+   ],
+   "seguridad": "The cylinder moves without warning and there's glass involved. It gets a cover that keeps hands out, and safety glasses always.",
+   "comprueba": "With no air, push the plate by hand to the end of its stroke: it takes out one bottle and doesn't brush the next one.",
+   "escena": {
+    "vista": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola",
+     "confirma"
+    ],
+    "pon": [
+     "empujador",
+     "charola",
+     "confirma"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Build the cabinet",
+   "que": [
+    "Inside, the jobs are kept apart. The PLC runs the machine and never gets distracted. The computer looks and gives an opinion. The safety relay has no opinions: it cuts.",
+    "That separation matters. The camera is for quality; **it is not protection for people**. What keeps people safe is the guards, the stop, and the relay, all hardwired."
+   ],
+   "como": [
+    "The power supply goes at the top because it gives off heat and hot air rises. Leave free space around it and around the computer.",
+    "Next to the supply go the fuses for each circuit and the motor contactor; the main disconnect goes where you can reach it from the door.",
+    "Power cables go up the right-hand duct and signal cables up the left.",
+    "Label every terminal with the same name it has on the drawing."
+   ],
+   "comprueba": "Everything sits firmly on its rail, the main disconnect turns and clicks into both positions, and the door closes without touching anything.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "fuente",
+     "seguridad",
+     "plc",
+     "computo"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "seguridad",
+     "plc",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "The signal wiring",
+   "que": [
+    "The photo's path is direct and short: the photocell triggers the camera, and the camera triggers the panel. Neither the PLC nor the computer is in the middle, because both do other things and sometimes run late.",
+    "One detail that ruins photos: the camera has an output protected by an *optocoupler*, a part that passes the signal as light to isolate it, and that is slow. It takes {opto} to rise, and in a {pulso} flash that's an eternity. The panel signal goes out through the other one, the *GPIO* (a general-purpose pin with no isolation), which takes {gpio}.",
+    "That output, line 3 of the camera, **goes to ground** when it's time to light up. It goes to the panel's NPN input, with a shared ground. On the PNP input it would work backwards: the panel would stay lit almost all the time."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/senales.txt"
+    }
+   ],
+   "como": [
+    "Two wires leave the photocell: one to the camera and one to the PLC. Since the signal pulls to ground, the PLC's input common goes to positive, and the camera line gets a pull-up resistor to positive.",
+    "Lower the filter on that PLC input to {plc_filtro}. With a {plc_filtro_largo} one, the bottle has already moved {filtro_mm} by the time the PLC finds out.",
+    "The encoder signals go to the high-speed inputs, on *shielded* cable (with a braid that stops electrical noise). Each pulse lasts {pulso_enc}: their filter has to let it through.",
+    "The booth door switch goes to the panel control.",
+    "Connect the camera, the computer, and the PLC on a network separate from the office one."
+   ],
+   "comprueba": "With a multimeter, each wire end reaches the terminal shown on the drawing and no other.",
+   "escena": {
+    "vista": "cables",
+    "accion": "senales",
+    "etiquetas": [
+     "fotocelda",
+     "camara",
+     "panel",
+     "plc"
+    ],
+    "pon": [
+     "c_foto",
+     "c_copia",
+     "c_estrobo",
+     "c_camara",
+     "c_encoder",
+     "c_confirma",
+     "c_valvula",
+     "c_puerta",
+     "c_red"
+    ]
+   }
+  },
+  {
+   "id": "energia",
+   "fase": "armado",
+   "titulo": "The stop, the power, and the air, last",
+   "que": [
+    "First you connect what stops things, then what moves them. The emergency stop gets tested before anything else.",
+    "The panel demands {panel_a} all at once on every flash, but almost nothing on average. The capacitor next to it delivers that jolt, so the sensors don't feel it.",
+    "The air is opened last, and little by little. A valve that was left open launches the cylinder as soon as pressure arrives."
+   ],
+   "como": [
+    "Connect the stop to the safety relay. The relay cuts two things: the coil of the motor contactor and the valve that dumps the air. The PLC also gives the contactor its permission, but the relay has the last word.",
+    "Connect the stack light and the screen. Then the power supply, through its fuses, to the PLC, the computer, and the panel, and the motor to the contactor. Last of all, the *incoming feed*: the cable that brings in plant power.",
+    "Remove the locks, turn on the power, and check the voltage before putting in each circuit's fuses.",
+    "Press the stop with only the conveyor running and no air: the motor cuts out even if you unplug the computer.",
+    "Open the air slowly, hands clear, up to {presion}. Repeat the stop and watch the gauge fall to zero.",
+    "With power on, teach each photocell an empty, clean bottle, which is the hardest one to see."
+   ],
+   "seguridad": "A qualified electrician connects the incoming feed. The stop runs through certified hardware ({iso_paro}): never through the standard PLC program or the camera.",
+   "comprueba": "With the stop pressed, the gauge downstream of the valve reads zero and the motor won't start. With the conveyor stopped, pass a bottle by hand: the PLC input light turns on when the bottle **enters** the beam, not when it leaves.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "paro",
+     "torreta",
+     "pantalla",
+     "aire"
+    ],
+    "pon": [
+     "pantalla",
+     "torreta",
+     "paro",
+     "aire",
+     "c_paro",
+     "c_permiso",
+     "c_aire",
+     "c_torreta",
+     "c_pantalla",
+     "c_24v",
+     "c_panel",
+     "c_motor",
+     "m_aire",
+     "c_fuerza"
+    ]
+   }
+  },
+  {
+   "id": "simular",
+   "fase": "software",
+   "titulo": "A simulated photo, blur included",
+   "que": [
+    "Before touching the line, you program against a pretend one. The simulator draws how much light each point of the bottle lets through, shifts it by however far the bottle moved, and adds the noise the sensor would have.",
+    "Look at the last sum: even though the panel flashes for only an instant, **the plant light comes in the whole time the shutter is open**. It's a second photo, dimmer and longer, on top of the good one."
+   ],
+   "codigo": [
+    {
+     "archivo": "simulador.py",
+     "region": "fisica"
+    },
+    {
+     "archivo": "linea.toml"
+    }
+   ],
+   "comprueba": "The real camera (`camara_basler.py`) and the simulator deliver the same thing: an image. The rest of the code doesn't know which is which.",
+   "escena": {
+    "vista": "botella",
+    "accion": "congelar"
+   }
+  },
+  {
+   "id": "medir",
+   "fase": "software",
+   "titulo": "Measure in millimeters",
+   "que": [
+    "Measuring means finding edges. You take a narrow strip, average each row, and look for where the brightness changes most. A parabola through the three highest values gives you a fraction of a pixel.",
+    "The level is measured on two sides of the neck and averaged, because the tea sloshes and arrives tilted. Whatever couldn't be measured **is also a reason to reject**.",
+    "Before all that, the program checks the photo itself: if the panel isn't giving its usual light or the edges come out wide, it doesn't trust what it measures."
+   ],
+   "codigo": [
+    {
+     "archivo": "medir.py",
+     "region": "bordes"
+    },
+    {
+     "archivo": "medir.py",
+     "region": "medir",
+     "salida": "salida/medir.txt"
+    }
+   ],
+   "comando": "uv run medir.py",
+   "comprueba": "The five faults that have a rule get rejected. The foreign object and the chipped bottle pass: no rule names them. That's the next step.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "medir"
+   }
+  },
+  {
+   "id": "modelo",
+   "fase": "software",
+   "titulo": "A model that only knows good necks",
+   "que": [
+    "Nobody can write a rule for every strange thing. Instead of collecting photos of every defect, which barely exist, you show it **only good bottles**.",
+    "The model is a *PCA* (principal component analysis): it finds the few ways a good neck varies and uses them to try to redraw each photo. Whatever it can't redraw is the strange part. This is called *anomaly detection*.",
+    "It's small, runs without a graphics card, and can be explained. If one day it isn't enough, you swap it for a neural network and the rest of the system stays the same."
+   ],
+   "codigo": [
+    {
+     "archivo": "anomalia.py",
+     "region": "modelo",
+     "salida": "salida/anomalia.txt"
+    }
+   ],
+   "comando": "uv run anomalia.py",
+   "comprueba": "The model catches what the rules let through and sees spots of {k_punto}. It doesn't see the label, because it only looks at the neck: you need both.",
+   "escena": {
+    "vista": "botella",
+    "accion": "raro"
+   }
+  },
+  {
+   "id": "registro",
+   "fase": "software",
+   "titulo": "The row of tokens",
+   "que": [
+    "This is the heart of the project, in Python so you can follow it. Each bottle gets a token with the count at which to fire. The verdict is looked up **by bottle number**, because the photos are checked in parallel and the answers arrive out of order.",
+    "The pusher takes {t_actua} to touch the bottle, and that's time, not distance. Meanwhile the belt moves {adelanto} at normal speed, and less if it's running slow. That's why the lead is calculated from the speed at that moment.",
+    "The `PorTiempo` (by time) class is the version that fools you: with a steady belt it works perfectly, and that's how it passes the acceptance test."
+   ],
+   "codigo": [
+    {
+     "archivo": "registro.py",
+     "region": "registro",
+     "salida": "salida/registro.txt"
+    }
+   ],
+   "comando": "uv run registro.py",
+   "comprueba": "At a fixed speed, both make zero errors. When the belt changes, the timer throws out good bottles and lets bad ones through; the encoder stays at zero.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "cronometro",
+    "etiquetas": [
+     "encoder",
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "software",
+   "titulo": "The PLC program",
+   "que": [
+    "This is what gets loaded at the plant, in *structured text*, the PLC language that looks most like the others. It runs in a fixed task every {ciclo_plc}, not in the normal scan, which takes however long it takes.",
+    "The most important line is `Dictamen[i] <> PASA` (verdict is not \"pass\"): the bad one goes, and so does the one nobody answered for.",
+    "Another that looks like a quirk: it subtracts instead of comparing directly, because the counter wraps around every {vuelta} of belt. That's about two days of work.",
+    "The kit includes a small translator that runs **this very file** against the simulated belt. It also plays dirty: it cuts the photocell, freezes the encoder, and restarts the PLC mid-run. It doesn't replace the PLC, but the logic arrives tested."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "alta"
+    },
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "disparo",
+     "salida": "salida/corre_st.txt"
+    }
+   ],
+   "comando": "uv run corre_st.py",
+   "comprueba": "With stops, starts, and the counter wrapping around, no bad bottle gets through and no good one is thrown out. If something comes unplugged or the bottles slip, the line stops itself.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "sin_dictamen",
+    "etiquetas": [
+     "plc",
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "enlace",
+   "fase": "software",
+   "titulo": "The computer and the PLC agree on a number",
+   "que": [
+    "Both count bottles, and one day one of them will count an extra. The camera's documentation says it plainly: if a trigger arrives too early, [it ignores it](https://docs.baslerweb.com/triggered-image-acquisition). From then on, every verdict would go to the wrong bottle.",
+    "That's why **the PLC assigns the number** and the computer asks for it on receiving each photo. If the difference between the two counts changes, a photo was lost or came in late. That photo isn't used: its bottle is left with no verdict and gets rejected.",
+    "The number and the verdict travel together in a single 16-bit number, so they can never arrive mixed up. And the *heartbeat* says \"I'm still deciding,\" not just \"I'm still on.\""
+   ],
+   "codigo": [
+    {
+     "archivo": "enlace.py",
+     "region": "enlace"
+    },
+    {
+     "archivo": "inspector.py",
+     "region": "inspector",
+     "salida": "salida/inspector.txt"
+    },
+    {
+     "archivo": "camara_basler.py",
+     "region": "camara"
+    }
+   ],
+   "comando": "uv run inspector.py --ensayo 40",
+   "comprueba": "Out of the bottles in the rehearsal, one lost its photo on purpose: the program catches it and doesn't make up a verdict. On this computer, almost every photo was settled in under {k_lento}.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "enlace",
+    "etiquetas": [
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "pruebas",
+   "fase": "software",
+   "titulo": "Tests that change the speed mid-run",
+   "que": [
+    "The tests don't check that the code runs: they check that the **physics** and the **decision** still hold. One turns off the strobe and demands that the photo be rejected. Another slows the belt with bottles on the way. Another delivers a photo late.",
+    "There's also one that checks that the timer **does** fail. If that test ever stops seeing the failure, the simulation no longer resembles the line."
+   ],
+   "codigo": [
+    {
+     "archivo": "probar.py",
+     "region": "pruebas",
+     "salida": "salida/probar.txt"
+    }
+   ],
+   "comando": "uv run probar.py",
+   "comprueba": "Flip the sign of the lead in `plc/rechazo.st` and run it again: the PLC tests blow up.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "instala",
+   "fase": "produccion",
+   "titulo": "Install it and take the first photo",
+   "que": [
+    "Up to here everything ran against a pretend line. Now the same programs move to the real computer and the real PLC.",
+    "The program is installed **next to** the previous version, not over it. A shortcut named `actual` (current) points to the version in use: updating means pointing it at the new one, and going back means pointing it at the old one. It takes seconds.",
+    "The first photo is taken with the system in *shadow mode*: it gives its opinion, but it always tells the PLC \"pass.\""
+   ],
+   "codigo": [
+    {
+     "archivo": "inspector.service"
+    }
+   ],
+   "comando": "sudo ln -sfn /opt/inspector/v1 /opt/inspector/actual",
+   "como": [
+    "On the PLC: load `rechazo.st` into a fixed {ciclo_plc} task and connect its variables to the inputs and outputs in `plc/senales.txt`.",
+    "On the computer: copy the kit to `/opt/inspector/v1`. In `linea.toml`, change the PLC's address and port to the plant's.",
+    "Run `uv run --with pypylon inspector.py --calibrar` and, through the mouth of the booth, push a bottle up to the axis: breaking the beam takes the photo. It's saved in `regla.png`, and the program tells you how wide the edge came out.",
+    "Move the focus and repeat until the edge of the crown cap is as narrow as it gets. Tighten the rings and paint a small line across them: that way you can tell if someone moved them.",
+    "With an oscilloscope on the panel input, check that the pulse lasts {pulso} and that the panel is off at rest."
+   ],
+   "seguridad": "Opening the door turns the panel off, and that's how it should be: move the focus with the door open and close it to take each photo. Don't bypass the switch, and keep the conveyor locked out.",
+   "comprueba": "With the camera stopped, the panel is off. When a bottle passes there's one flash, and its photo appears on the screen, with the edge of the cap spanning two or three pixels.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "primera"
+   }
+  },
+  {
+   "id": "marcha",
+   "fase": "produccion",
+   "titulo": "Commissioning: tune the hit",
+   "que": [
+    "You start with empty bottles and a slow belt. The first thing to measure is what nobody can calculate well: **how long the pusher really takes**. The example's value, {t_actua}, is an assumption.",
+    "Then you raise the speed in steps. If the lead is right, the hit lands on the same spot of the bottle at any speed. If it drifts to one side, the lead is wrong."
+   ],
+   "como": [
+    "Put a piece of carbon paper on the plate: the mark on the bottle tells you where it hit.",
+    "Adjust `DISTANCIA` (distance) at low speed and `T_ACTUA` (actuation time) at high speed, in that order.",
+    "Lower the pressure until the bottle barely makes it across, then raise it a little. Too much breaks it.",
+    "Repeat with full bottles, which weigh almost three times as much."
+   ],
+   "seguridad": "This is the riskiest moment, because you have to look up close. Use *jog mode* (the belt moves only while you hold the button), keep the guards on, and use a phone in slow motion instead of your face.",
+   "comprueba": "From the lowest speed to the highest, the mark stays within {tol_tiro} of center.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola",
+     "confirma"
+    ]
+   }
+  },
+  {
+   "id": "patron",
+   "fase": "produccion",
+   "titulo": "The master bottle and the gauge R&R study",
+   "que": [
+    "Is the machine measuring the bottle, or how the camera ended up mounted? A *gauge R&R study* (repeatability and reproducibility) answers that: ten bottles, three setups, three passes of each. In camera inspection, \"a different person measuring\" means \"the camera was mounted again.\"",
+    "The result is compared with the tolerance: {rr_bien} is good, {rr_mal} is useless. In our trial, the cap height came out at {k_rr_sin} just from remounting the camera.",
+    "The cure is a *master bottle*: one measured with a caliper that gets photographed after every setup and gives the program its millimeters back. With it, that dropped to {k_rr_con}, and the level to {k_nivel_rr}. The cap lands in \"it depends,\" because its tolerance is very tight: that's where you decide whether to accept it or improve the optics."
+   ],
+   "codigo": [
+    {
+     "archivo": "medir.py",
+     "region": "calibrar"
+    },
+    {
+     "archivo": "rr.py",
+     "region": "rr",
+     "salida": "salida/rr.txt"
+    }
+   ],
+   "comando": "uv run rr.py",
+   "como": [
+    "With the conveyor locked out, run `uv run --with pypylon inspector.py --calibrar`.",
+    "Push the master, by itself, up to the camera axis: breaking the beam takes the photo, and its millimeters are saved in `regla.json`. If the camera ended up way out of place, the program refuses.",
+    "The inspector reads `regla.json` at startup: from then on it measures with the new scale."
+   ],
+   "comprueba": "Remove the camera, mount it again, run the master, and measure ten bottles: the measurements are the same as before.",
+   "escena": {
+    "vista": "botella",
+    "accion": "patron"
+   }
+  },
+  {
+   "id": "limites",
+   "fase": "produccion",
+   "titulo": "Set the limits with quality, and run in shadow",
+   "que": [
+    "The programmer doesn't choose the limits. Here the level can vary by {nivel_tol}, which in the neck is only {ml_tol}: each millimeter is {ml_mm}. The international recommendation tolerates a shortage of {oiml}, or {oiml_ml} in this bottle. The line's limit is stricter on purpose.",
+    "Next comes the *shadow run*: for {sombra} the system gives its opinion but rejects nothing. It saves every photo of what it would have taken out and a sample of the ones that passed, and quality reviews both.",
+    "You also prepare a set of *challenge bottles*: one with each fault, just past the limit. In the scene they're marked, and the pusher lets them through because it's in shadow."
+   ],
+   "como": [
+    "Start the shadow run with `uv run --with pypylon inspector.py --sombra --guardar fotos/`. It sorts the photos into `fotos/pasa` (pass) and `fotos/rechaza` (reject).",
+    "Count the two errors separately: bad ones that get through and good ones thrown out. They don't cost the same.",
+    "Train the model on good photos **from this line**, already reviewed: `uv run anomalia.py fotos/pasa cuello.npz regla.json`.",
+    "With quality's signature, copy `regla.json` and `cuello.npz` to `/var/lib/inspector` and turn on the service: `sudo systemctl enable --now inspector`. From then on it rejects for real and starts by itself with the computer.",
+    "Run each challenge bottle thirty times, at top speed."
+   ],
+   "comprueba": "Every challenge bottle gets rejected every time, and quality signs off on how many good ones it's willing to lose.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "reto",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "fallar",
+   "fase": "produccion",
+   "titulo": "Break it on purpose",
+   "que": [
+    "A fail-safe system is only fail-safe once it's been tested. You disconnect each thing and watch what it does.",
+    "The PLC has four ways of noticing: the heartbeat, bottles in a row with no verdict, the exit photocell, which doesn't ask what was ordered but **what happened**, and the bottle that comes out without anyone having counted it."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "confirma"
+    },
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "vigilancia"
+    }
+   ],
+   "como": [
+    "Cover the camera: it can't see the panel, and everything gets rejected.",
+    "Unplug the computer's network: the belt stops within half a second.",
+    "Unplug the camera photocell: the first uncounted bottle to reach the exit stops the line.",
+    "Unplug the encoder: the count freezes, and the same thing happens.",
+    "Shut off the air: the first bad bottle that stays on the belt sets off the alarm.",
+    "With the belt stopped, take away a good bottle by hand: one is missing, and it notices that too.",
+    "Hit the stop with everything running: the motor and the air cut out, whatever the programs say.",
+    "After every alarm, or if the PLC restarted, clear the stretch from the camera to the exit before acknowledging it: those bottles no longer have a token."
+   ],
+   "seguridad": "Touch the connections and the air only with the line stopped. To see the result, start it with test bottles, the guards on, nobody near the pusher, and one person at the stop.",
+   "comprueba": "There's a signed sheet with every fault, what should have happened, and what did. You repeat it every time the PLC program changes.",
+   "escena": {
+    "vista": "linea",
+    "accion": "muda",
+    "etiquetas": [
+     "torreta",
+     "plc",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "vigilar",
+   "fase": "produccion",
+   "titulo": "Watch what changes slowly, and keep the spare ready",
+   "que": [
+    "Almost nothing breaks all at once. The LED ages, the panel glass gets dirty, the filler drifts. The program publishes two slow averages, the panel brightness and the level, and *Prometheus*, the program that collects those measurements, reads `alertas.yml` and warns you **before** the rejects start.",
+    "Distrust silence, too. If an hour went by without a single reject, the system most likely stopped seeing; the filler didn't become perfect. That's why the challenge bottles run every {retos}: it's the only test that checks everything together.",
+    "What changes between products lives in the recipe (`linea.toml`), with its own number. A different bottle means another recipe, another master, and another model, never another program."
+   ],
+   "codigo": [
+    {
+     "archivo": "alertas.yml"
+    },
+    {
+     "archivo": "alertas_prueba.yml"
+    }
+   ],
+   "comando": "promtool test rules alertas_prueba.yml",
+   "como": [
+    "On the shelf: a preconfigured camera, its lens, a panel, two photocells, an encoder with its wheel, a valve, a cylinder, and a cloned disk of the computer.",
+    "With each one, a sheet: how to swap it, what to calibrate, and which test clears it.",
+    "Keep the PLC program, the recipe, and the model in the same place and under the same version."
+   ],
+   "comprueba": "Shorten the panel pulse from {pulso} to {pulso_corto}: the bottles keep passing, and ten minutes later the light alert arrives. And someone on the night shift swaps the camera with the sheet in hand, without calling you.",
+   "escena": {
+    "vista": "botella",
+    "accion": "oscuro",
+    "etiquetas": [
+     "panel"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Play with the numbers",
+  "parrafos": [
+   "Change the speed, the light, and the timing, and see what breaks first. The speed change happens once the bottle has already left the photo, which is when it hurts. It's all design math, with the assumptions listed at the end."
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "bph",
+    "etiqueta": "Line speed",
+    "tipo": "rango",
+    "min": 24000,
+    "max": 72000,
+    "paso": 1000,
+    "valor": 45000,
+    "unidad": "per hour"
+   },
+   {
+    "id": "estrobo",
+    "etiqueta": "Panel light",
+    "tipo": "opciones",
+    "valor": true,
+    "opciones": [
+     {
+      "v": true,
+      "t": "Flash"
+     },
+     {
+      "v": false,
+      "t": "Always on"
+     }
+    ]
+   },
+   {
+    "id": "expo",
+    "etiqueta": "Shutter time",
+    "tipo": "rango",
+    "min": 25,
+    "max": 2000,
+    "paso": 25,
+    "valor": 100,
+    "unidad": "µs"
+   },
+   {
+    "id": "proceso",
+    "etiqueta": "Program time per photo",
+    "tipo": "rango",
+    "min": 5,
+    "max": 400,
+    "paso": 5,
+    "valor": 25,
+    "unidad": "ms"
+   },
+   {
+    "id": "dist",
+    "etiqueta": "From camera to pusher",
+    "tipo": "rango",
+    "min": 200,
+    "max": 1500,
+    "paso": 50,
+    "valor": 800,
+    "unidad": "mm"
+   },
+   {
+    "id": "seguimiento",
+    "etiqueta": "How bottles are tracked",
+    "tipo": "opciones",
+    "valor": "encoder",
+    "opciones": [
+     {
+      "v": "encoder",
+      "t": "With encoder"
+     },
+     {
+      "v": "tiempo",
+      "t": "With timer"
+     }
+    ]
+   },
+   {
+    "id": "cambio",
+    "etiqueta": "Belt speed change after the photo",
+    "tipo": "rango",
+    "min": -50,
+    "max": 30,
+    "paso": 5,
+    "valor": 0,
+    "unidad": "%"
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "borron",
+    "etiqueta": "Blur",
+    "ayuda": "How much the bottle smears in the photo"
+   },
+   {
+    "id": "brillo",
+    "etiqueta": "Background brightness",
+    "ayuda": "How full a pixel looking at the panel gets"
+   },
+   {
+    "id": "margen",
+    "etiqueta": "Time to spare",
+    "ayuda": "The trip minus everything the system spends"
+   },
+   {
+    "id": "carga",
+    "etiqueta": "Computer load",
+    "ayuda": "How busy it is"
+   },
+   {
+    "id": "tiro",
+    "etiqueta": "Hit error",
+    "ayuda": "How far from center the pusher lands"
+   },
+   {
+    "id": "empuje",
+    "etiqueta": "Time to return",
+    "ayuda": "Before the next bottle arrives"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "As built",
+    "estado": {},
+    "que_pasa": "All green. The bottle comes out sharp, almost the whole trip is left over, and the hit lands near the center."
+   },
+   {
+    "nombre": "Light always on",
+    "estado": {
+     "estrobo": false,
+     "expo": 275,
+     "bph": 60000
+    },
+    "que_pasa": "The photo is just as bright, but the shutter had to stay open longer and the bottle came out smeared. The program doesn't trust the photo and rejects everything. A shorter shutter freezes it and leaves it in the dark. That's why the flash exists."
+   },
+   {
+    "nombre": "Shutter left open",
+    "estado": {
+     "expo": 2000
+    },
+    "que_pasa": "The flash did freeze the bottle, but the plant light kept coming in and drew another bottle on top, shifted. The blur looks fine as a number and bad in the photo, so the program doesn't trust it and rejects everything. The fix is a shorter shutter, not more light."
+   },
+   {
+    "nombre": "Timer and a belt that slows down",
+    "estado": {
+     "seguimiento": "tiempo",
+     "cambio": -25
+    },
+    "que_pasa": "The bad bottle hasn't arrived yet when the timer goes off. The pusher takes out a healthy one that was two places ahead, and the bad one goes on to the case. Switch to the encoder without touching anything else."
+   },
+   {
+    "nombre": "Heavy model, close pusher",
+    "estado": {
+     "proceso": 250,
+     "dist": 300
+    },
+    "que_pasa": "The computer keeps up, but every answer arrives after the bottle has gone by. With no verdict, the PLC rejects; after five in a row it stops throwing product away, halts the belt, and lights the red lamp. No bad bottle gets out, and no product does either. Move the pusher away or use a faster model."
+   },
+   {
+    "nombre": "Faster than the air",
+    "estado": {
+     "bph": 72000
+    },
+    "que_pasa": "The photo, the program, and the hit are fine. What can't keep up is the cylinder: when the next bottle arrives, the plate is still out, and they collide. Here the mechanics set the limit, not the vision."
+   }
+  ],
+  "textos": {
+   "f_bien": "It holds: {n} bottles per hour with {ms} ms to spare on every trip.",
+   "f_quemada": "The photo is blown out: the background asks for {b}% of what the sensor can hold.",
+   "f_oscura": "The photo comes out nearly black: the background only reaches {b}%.",
+   "f_borron": "The bottle is smeared by {px} pixels: the program doesn't trust the photo and rejects everything.",
+   "f_fantasma": "The plant light draws a second bottle: {p}% of the light, shifted {px} pixels. Everything gets rejected.",
+   "f_tarde": "The verdict arrives {ms} ms late. With no answer, five in a row are rejected and the PLC stops the line.",
+   "f_cola": "The computer can't keep up: from bottle {n} on, nobody answers in time, and after the fifth the PLC stops the line.",
+   "f_vecina": "The hit is off by {mm} mm: it takes out another bottle and the bad one stays in line.",
+   "f_hueco": "The hit is off by {mm} mm and lands in the gap: the bad one stays in line.",
+   "f_roza": "The hit lands {mm} mm from center: the bottle spins and tips over.",
+   "f_choca": "The next bottle arrives in {ms} ms and the pusher needs {ciclo} ms: they collide.",
+   "n_borron": "The bottle moves {mm} mm while lit",
+   "n_fantasma": "Plus a second image: {p}% of the light, {px} px long",
+   "n_quemada": "Over the top: nothing can be told apart anymore",
+   "n_oscura": "Too little light: noise eats the edges",
+   "n_margen": "{viaje} ms trip, {gasto} ms spent",
+   "n_carga": "A bottle arrives every {ms} ms",
+   "n_cola": "The queue grows: from bottle {n} on, no answer",
+   "n_vecina": "It hits a different bottle",
+   "n_tiempo": "The timer doesn't know whether the belt changed",
+   "n_encoder": "The wheel and two PLC cycles, worst case",
+   "n_empuje": "The pusher needs {ciclo} ms to go out and back",
+   "f_luz": "The background sits at {b}% and must be between {min} and {max}: the program doesn't trust the photo and rejects everything.",
+   "n_clara": "Too much light: the edges get thin",
+   "n_hueco": "The hit lands in the gap between two bottles"
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "The edges come out wide even though the flash is set up",
+   "causa": "The panel is getting a longer pulse, or outside light is coming in. It's typical when the panel signal was wired to the optocoupled output, when it ended up on the input that works backwards, or when someone opened the shutter \"to see better.\"",
+   "arreglo": "Measure the pulse at the panel with an oscilloscope: it should be {pulso}. If it's longer, move it to the GPIO line. Then bring the shutter down to {expo}. Don't raise the *gain* (multiplying the sensor's signal): it brightens the photo and the noise along with it.",
+   "escena": {
+    "vista": "botella",
+    "accion": "obturador"
+   }
+  },
+  {
+   "sintoma": "After every start, it throws out good bottles",
+   "causa": "The firing depends on a timer, or the lead was set as a fixed distance. It works with a steady belt and fails on the startup ramp. If the belt slows by a quarter, the hit lands {err_tiempo} from its bottle.",
+   "arreglo": "Fire on the encoder count and calculate the lead from the speed at that moment. And add a stop with bottles on the way to the acceptance test.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "cronometro"
+   }
+  },
+  {
+   "sintoma": "Rejecting one knocks over the next",
+   "causa": "The plate doesn't make it back in time. It could be low pressure, a long thin hose, a sticky cylinder, or bottles running closer together than planned.",
+   "arreglo": "Record the hit in slow motion. Move the valve closer to the cylinder, check the pressure **during** the hit and not at rest, and confirm the bottles are still {paso} apart. If the line got faster, you need a different pusher.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "choca"
+   }
+  },
+  {
+   "sintoma": "Suddenly, every reject is one bottle off",
+   "causa": "The camera and the PLC lost count of each other. The camera ignored a trigger, or the photocell counted the same bottle twice because of a drop or a glint on the glass.",
+   "arreglo": "Always let the PLC assign the number, and have the computer watch the difference between the two counts. Clean the reflector, teach the photocell the glass again, and let anything doubtful be rejected.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "desfase"
+   }
+  },
+  {
+   "sintoma": "The line stops by itself: \"missing bottle\"",
+   "causa": "The chain moves forward and the bottles not quite as much. They slip because of too much lubricant, a sudden slowdown, or something holding them up farther along. The encoder measures the chain, not the bottle.",
+   "arreglo": "The alarm did its job: nobody knows which bottle is which anymore, so clear the stretch before acknowledging it. Soften the ramp: with this friction, stopping in less than {frenado} makes them slip. Adjust the lubrication and move the pusher closer to the camera.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "resbala"
+   }
+  },
+  {
+   "sintoma": "\"Photo\" rejects climb every week",
+   "causa": "The background is fading. It's almost always dried tea and dust on the panel glass; sometimes it's the aging LED or a tired capacitor.",
+   "arreglo": "Clean the glass and compare the brightness with day one. If it doesn't come back, check the voltage next to the panel during the flash. Moving the limit so it stops warning you is like turning off the smoke detector.",
+   "escena": {
+    "vista": "botella",
+    "accion": "oscuro"
+   }
+  }
+ ],
+ "honesto": [
+  "None of this ran on hardware. The camera, the PLC, the panel, and the pusher come from their datasheets, and `camara_basler.py` and the service are written from the documentation, untested.",
+  "The kit's bottles are drawings with physics: blur, backlight, and noise. They have no droplets, bubbles, foam, glass seams, or reflections of the bottle next door. At the plant the numbers will be worse, and the model gets retrained with photos from there.",
+  "The PLC program ran translated to Python, not on a PLC. What's left is running it through the manufacturer's compiler, measuring how long it takes in its {ciclo_plc} task, and connecting the high-speed counter and the communication server, which vary by brand. On many of them you have to assign the inputs and the valve to that task; otherwise it works with stale data.",
+  "These are assumptions to be measured on site: the pusher's {t_actua}, the network's {t_aviso}, the light that leaks in, the friction of the glass, the lens transmission, and how strongly tea absorbs blue.",
+  "The {ciclo_empuje} cycle comes from the rate advertised for a commercial rejector, {ram}, which depends on the product. With full glass bottles, you test before you buy.",
+  "That the camera output goes to ground when it switches on comes from Basler's table for this model; that the panel lights when its NPN input is at ground is normal for that kind of input, but its datasheet doesn't say so. Confirm it with the manufacturer or with the oscilloscope before leaving it powered on.",
+  "The camera's output timing is published for the USB 3.0 family. For this one, which runs over the network, confirm it with an oscilloscope.",
+  "The speed trial ran on a Mac, with the photos already loaded in memory: it doesn't include the camera cable or the plant network. With that same Mac maxed out on other things, almost all of them took under {k_lento_carga}, more than the {proceso} budgeted. That's why the line's computer does nothing else.",
+  "This photo doesn't read what's printed on the label, doesn't see fine cracks in the body, and doesn't measure vacuum or gas. It isn't a safety function either."
+ ]
+}

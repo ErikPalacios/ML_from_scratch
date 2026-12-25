@@ -16,6 +16,7 @@ function activar(t, animar = true) {
   paso.textContent = `${tarjetas.indexOf(t) + 1} ${D.textos.de} ${tarjetas.length}`; ponDesp(false);
   if (E3) E3.mostrar(leer.get(t), animar);
   $$('.proy__nav a').forEach((a) => { const c = document.getElementById(a.hash.slice(1)); a.toggleAttribute('aria-current', !!c && !!(c.compareDocumentPosition(t) & 4) && !$$('.proy__nav a').some((b) => { const d = document.getElementById(b.hash.slice(1)); return d !== c && (c.compareDocumentPosition(d) & 4) && (d.compareDocumentPosition(t) & 4); })); });
+  const nav = $('.proy__nav'), aqui = $('.proy__nav a[aria-current]'); nav.scrollLeft = aqui ? aqui.offsetLeft - (nav.clientWidth - aqui.offsetWidth) / 2 : 0;
 }
 function ponDesp(si) { despiece = si; bDesp.setAttribute('aria-pressed', String(si)); }
 const angosta = () => matchMedia('(max-width: 899px)').matches;

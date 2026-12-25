@@ -58,6 +58,7 @@
 @media (min-width: 900px) {
   .proy { grid-template-columns: minmax(0, 1.62fr) minmax(380px, 1fr); gap: 18px; align-items: start; }
   .proy__esc { top: 68px; height: calc(100vh - 80px); margin: 0; border-radius: 24px; }
-  .proy-t { scroll-margin-top: 14vh; } .proy-cab { scroll-margin-top: 4vh; } .proy__col { padding-bottom: 30vh; }
+  .proy-t { scroll-margin-top: 14vh; } .proy-cab { scroll-margin-top: 4vh; } .proy__col { padding-bottom: 8vh; }
 }
 @media print { .proy__esc { display: none; } }
+@media (max-width: 560px) { .proy__esc { top: 66px; } .proy-cab { scroll-margin-top: calc(44vh + 70px); } .proy-t { scroll-margin-top: calc(44vh + 78px); } }

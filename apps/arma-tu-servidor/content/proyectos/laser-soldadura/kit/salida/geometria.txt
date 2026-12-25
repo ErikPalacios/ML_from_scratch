@@ -1,0 +1,10 @@
+aumento                    0.0731
+distancia lente-línea      367 mm
+un píxel a lo ancho        47.2 µm
+una fila, en altura        82.3 µm
+rango de altura            13.2 mm
+moteado, por punto         21.5 µm
+cuña Scheimpflug           5.96 grados
+z = -6, 0, +6 mm caen en   filas [151.4, 79.5, 5.6]
+perfiles pedidos           1000 por segundo
+perfiles que da la cámara  1227 por segundo con 160 filas

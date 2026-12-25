@@ -1,0 +1,1154 @@
+{
+ "acento": "#FFB547",
+ "titulo": "El robot que saca piezas del cajón",
+ "linea": "Una cámara 3D barre con franjas de luz una caja de pernos revueltos, encuentra cada uno y el brazo saca el que sí se deja agarrar.",
+ "desc": "Arma una celda de bin picking: cámara 3D de luz estructurada, robot de seis ejes, calibración mano-ojo, pose 6D, agarres, seguridad y puesta en marcha.",
+ "intro": {
+  "parrafos": [
+   "Muchas máquinas piden las piezas de una en una y bien acomodadas, pero las piezas llegan aventadas en una caja. Alguien pasa el turno metiendo la mano, sacando una y poniéndola derecha. Que lo haga un robot se llama *bin picking*, y es difícil por una razón: ninguna pieza está donde estuvo la anterior.",
+   "Aquí armas la celda completa. Una cámara mide la pila en 3D, el programa encuentra cada perno con su posición y su giro, revisa por dónde caben los dedos y el brazo lo deja en una charola, siempre con la cabeza hacia el mismo lado. Todo el código corre en tu compu, con una pila de piezas simulada que cae y se acomoda con física."
+  ],
+  "datos": [
+   {
+    "que": "La pieza",
+    "valor": "Perno de aluminio, {masa}"
+   },
+   {
+    "que": "En la caja",
+    "valor": "{n_piezas} revueltas"
+   },
+   {
+    "que": "Error de cada pose",
+    "valor": "{e_pose} (simulador)"
+   },
+   {
+    "que": "Cada pieza tarda",
+    "valor": "{ciclo} (simulador)"
+   }
+  ],
+  "escena": {
+   "vista": "celda",
+   "accion": "ciclo"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "Franjas de luz para medir profundidad",
+   "parrafos": [
+    "Una foto dice hacia dónde está cada punto, pero no qué tan lejos. Para saberlo se necesitan dos puntos de vista. Aquí uno es la cámara y el otro es un proyector, a {base_cam} de distancia. El proyector pinta franjas sobre la pila y la cámara mira cómo se corren: donde la pieza está más alta, la franja cae en otro lugar. A esto se le llama *luz estructurada* (*structured light*).",
+    "Hay que saber cuál franja es cuál. Primero se proyectan patrones de blanco y negro que le dan a cada zona un número único (*código Gray*). Luego, franjas suaves que se corren de a poquito, para saber en qué parte de la franja cae cada pixel (*corrimiento de fase*, *phase shifting*). En nuestro simulador son {patrones} patrones. Con eso, cada pixel de la cámara se vuelve un punto en 3D. Todos juntos son la *nube de puntos*."
+   ],
+   "regla": "error de una franja entera = {franja_z} de altura · error de una centésima de franja = {centesima}",
+   "escena": {
+    "vista": "optica",
+    "accion": "franjas",
+    "etiquetas": [
+     "camara3d",
+     "caja"
+    ]
+   }
+  },
+  {
+   "titulo": "El metal brillante engaña a la cámara",
+   "parrafos": [
+    "El método supone que cada punto recibe la luz directo del proyector. Un metal pulido rompe esa regla dos veces. El reflejo directo quema la imagen y ahí no queda dato. Y la luz rebota de un perno al vecino, que recibe la franja que le tocaba al otro. El programa la lee, le cree y pone el punto donde no hay nada. Ese rebote se llama *interreflexión*.",
+    "Lo medimos en el simulador: con metal mate, {malos_mate} de los puntos se equivoca por más de un milímetro. Con metal de espejo, {malos_espejo}. Se ataca con varias exposiciones (*HDR*), con patrones que [aguantan mejor el rebote](https://www.cs.cmu.edu/~ILIM/projects/IL/lightscan/lightscanindex.html) y, sobre todo, con un programa que desconfía de los puntos sueltos."
+   ],
+   "escena": {
+    "vista": "caja",
+    "accion": "rebote",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  },
+  {
+   "titulo": "Traducir de la cámara al robot",
+   "parrafos": [
+    "La cámara dice dónde está la pieza vista desde ella. El robot solo entiende distancias desde su propia base. Cada uno tiene su *marco de referencia*: un origen y tres ejes. Falta la traducción entre los dos, y conseguirla se llama *calibración mano-ojo* (*hand-eye calibration*).",
+    "El robot sostiene un tablero impreso y lo enseña en varias posturas. En cada una sabemos dónde dice el robot que está su mano y dónde ve la cámara el tablero. Hay una sola traducción que hace cuadrar todas a la vez. El giro es lo delicado: la cámara está lejos, así que un error de {cal_gr} corre la punta de los dedos {palanca1}. Con {tres_decimas} ya son {palanca3} y los dedos caen encima de la pieza."
+   ],
+   "regla": "dónde está la pieza para el robot = (base → cámara) × (cámara → pieza)",
+   "escena": {
+    "vista": "calibra",
+    "accion": "marcos",
+    "etiquetas": [
+     "robot",
+     "camara3d",
+     "tablero"
+    ]
+   }
+  },
+  {
+   "titulo": "Verla no basta: hay que poder agarrarla",
+   "parrafos": [
+    "Saber dónde está un perno es saber seis números: tres de posición y tres de giro. Es su *pose 6D*. Con ella se pone la garra encima y se pregunta lo que importa: ¿bajan los dos dedos sin pegarle a otra pieza ni a la pared de la caja?",
+    "Casi siempre la respuesta es no. En la caja del ejemplo el programa encuentra {poses} pernos y solo {agarrables} se pueden agarrar en ese momento. No importa, porque basta uno. Sale el mejor, la pila se mueve, se toma otra foto y vuelve a empezar."
+   ],
+   "escena": {
+    "vista": "garra",
+    "accion": "candidatos",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Todo lo que lleva la celda",
+  "parrafos": [
+   "Toca cada pieza para verla en la escena. Los modelos que se nombran son referencias concretas para que las cuentas cierren con datos reales; otra marca con los mismos números sirve igual."
+  ],
+  "escena": {
+   "vista": "celda",
+   "etiquetas": [
+    "robot",
+    "camara3d",
+    "caja",
+    "charola",
+    "gabinete",
+    "cortina"
+   ]
+  },
+  "lista": [
+   {
+    "id": "pedestal",
+    "nombre": "Pedestal del robot",
+    "corto": "Pedestal",
+    "para": "Una columna de acero anclada al piso. Si se mueve, la calibración deja de servir.",
+    "ficha": "Altura: {altura_base}. La base del brazo mide {base_robot} de diámetro."
+   },
+   {
+    "id": "robot",
+    "nombre": "Brazo de seis ejes",
+    "corto": "Robot",
+    "para": "Seis articulaciones alcanzan para poner la mano en cualquier posición y con cualquier giro, dentro de su alcance.",
+    "ficha": "Referencia: Universal Robots UR10e. Carga {carga}, alcanza {alcance}, repite a {repite} y pesa {peso_robot}."
+   },
+   {
+    "id": "garra",
+    "nombre": "Garra eléctrica con dedos a la medida",
+    "corto": "Garra",
+    "para": "Dos dedos que se cierran al mismo tiempo. Llevan una canal en V que centra el perno, y una extensión para que la muñeca no entre a la caja.",
+    "ficha": "Referencia: Robotiq Hand-E. Abre {carrera}, aprieta {fuerza}, pesa {peso_garra}, {ip_garra}. Con extensión y dedos mide {largo_garra}."
+   },
+   {
+    "id": "mesa",
+    "nombre": "Mesa de trabajo",
+    "corto": "Mesa",
+    "para": "Una placa de acero gruesa y nivelada. Carga la caja, la charola y todo lo que las mantiene en su lugar."
+   },
+   {
+    "id": "topes",
+    "nombre": "Topes, sensores y perno maestro",
+    "corto": "Topes",
+    "para": "Dos topes en L y un broche dejan la caja siempre igual, y dos sensores avisan si falta la caja o la charola. El *perno maestro* nunca sale: la cámara lo mide en cada foto para saber si algo se movió."
+   },
+   {
+    "id": "caja",
+    "nombre": "Caja de plástico industrial",
+    "corto": "Caja",
+    "para": "La caja apilable con la que ya se mueven las piezas en la planta.",
+    "ficha": "Tamaño estándar KLT: {caja_fuera} por fuera, {caja_dentro} por dentro. Aguanta unos {caja_carga}."
+   },
+   {
+    "id": "pernos",
+    "nombre": "Los pernos",
+    "corto": "Pernos",
+    "para": "Torneados de aluminio, con cuerpo y cabeza. Vienen revueltos y brillan.",
+    "ficha": "{pieza} con la cabeza de {cabeza}. Cada uno pesa {masa}; la caja del ejemplo lleva {peso_caja}."
+   },
+   {
+    "id": "charola",
+    "nombre": "Charola con nidos",
+    "corto": "Charola",
+    "para": "Doce lugares en V donde el perno queda acostado y con la cabeza hacia el mismo lado."
+   },
+   {
+    "id": "arco",
+    "nombre": "Arco de la cámara",
+    "corto": "Arco",
+    "para": "Dos postes y un brazo de perfil grueso, anclados al piso. No toca el pedestal, para que el robot no lo haga temblar."
+   },
+   {
+    "id": "camara3d",
+    "nombre": "Cámara 3D de luz estructurada",
+    "corto": "Cámara 3D",
+    "para": "Un proyector y una cámara en la misma caja. En una captura entrega una *nube de puntos* en milímetros.",
+    "ficha": "Referencia: Zivid 2+ MR130. {megas}, ve {campo} a {foco}, un pixel cubre {detalle} y cada punto baila {precision}. Pesa {peso_cam}."
+   },
+   {
+    "id": "tablero",
+    "nombre": "Tablero de calibración",
+    "corto": "Tablero",
+    "para": "Un ajedrez con marcas que se identifican solas (*ChArUco*). El robot se lo enseña a la cámara para calibrar.",
+    "ficha": "{tablero}, pegado a una placa rígida."
+   },
+   {
+    "id": "controlador",
+    "nombre": "Controlador del robot",
+    "corto": "Controlador",
+    "para": "Mueve los seis motores y corre el programa del brazo. Su tableta sirve para enseñarle posiciones a mano y para moverlo despacio.",
+    "ficha": "{caja_control}. El cable hacia el brazo mide {cable_robot} y el robot gasta hasta {pot_robot}."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Gabinete eléctrico",
+    "corto": "Gabinete",
+    "para": "Guarda el PLC, el relevador de seguridad, la fuente y la compu, lejos del polvo y con llave."
+   },
+   {
+    "id": "computo",
+    "nombre": "Computadora industrial con GPU",
+    "corto": "Compu de visión",
+    "para": "Recibe la nube, calcula las poses y contesta por la red. Nunca mueve el robot directamente.",
+    "ficha": "El programa de la cámara pide una GPU con {gpu} o más y una red de {red_cam}."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "La computadora que gobierna la celda: da permiso, cuenta piezas y pide ayuda."
+   },
+   {
+    "id": "seguridad",
+    "nombre": "Relevador de seguridad",
+    "corto": "Seguridad",
+    "para": "Junta el paro y la cortina en un circuito doble y certificado. Si algo se abre, le corta el permiso al robot sin preguntarle a ningún programa."
+   },
+   {
+    "id": "cortina",
+    "nombre": "Cortina de luz",
+    "corto": "Cortina",
+    "para": "Una reja de rayos invisibles en el lado por donde entra la persona. Si alguien la cruza, el robot se detiene.",
+    "ficha": "Referencia: SICK deTec4. Resolución de {cortina_res}, responde en {cortina_t}, protege {cortina_alto} de alto."
+   },
+   {
+    "id": "resguardo",
+    "nombre": "Reja perimetral",
+    "corto": "Reja",
+    "para": "Cierra los tres lados por los que nadie tiene que entrar."
+   },
+   {
+    "id": "paro",
+    "nombre": "Botón de paro",
+    "corto": "Paro",
+    "para": "El hongo rojo sobre amarillo, al alcance de la mano y fuera de la celda. Junto va el botón para restablecer."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Pantalla del operador",
+    "corto": "Pantalla",
+    "para": "Enseña la última foto, qué pernos encontró y cuáles se dejan agarrar. El kit publica los números; la pantalla se arma con lo que ya use tu planta."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Torreta de luces",
+    "corto": "Torreta",
+    "para": "Verde si trabaja, ámbar si necesita a alguien, roja si está parada. Se ve desde lejos."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "base",
+   "fase": "armado",
+   "titulo": "Ancla el pedestal y la mesa",
+   "que": [
+    "Todo lo que mida esta celda se va a medir desde la base del robot. Por eso se empieza por el piso: un pedestal que se mece un milímetro arruina cualquier calibración.",
+    "Deja la mesa y el pedestal a la misma altura, {altura_base}, y revisa que la caja y la charola queden cómodas dentro de los {alcance} de alcance. Cerca del límite, el brazo se estira por completo y pierde libertad para inclinar la mano."
+   ],
+   "como": [
+    "Marca en el piso el centro del robot y el de la caja.",
+    "Perfora y ancla las dos placas con taquetes de expansión para concreto.",
+    "Nivela con calzas antes de dar el apriete final."
+   ],
+   "comprueba": "Le apoyas todo tu peso al pedestal y un indicador de carátula en la punta no se mueve. El nivel marca parejo en las dos direcciones.",
+   "escena": {
+    "vista": "banco",
+    "etiquetas": [
+     "pedestal",
+     "mesa"
+    ],
+    "pon": [
+     "pedestal",
+     "mesa"
+    ]
+   }
+  },
+  {
+   "id": "robot",
+   "fase": "armado",
+   "titulo": "Atornilla el brazo",
+   "que": [
+    "El brazo pesa {peso_robot} y viene doblado en su caja. Se levanta entre dos personas o con un polipasto, tomado de los tubos y nunca de las articulaciones.",
+    "Va sujeto con cuatro tornillos M8 y dos pasadores guía, unos cilindros de acero que lo centran. El cable sale hacia atrás, lejos de la caja, con una curva amplia."
+   ],
+   "como": [
+    "Presenta el brazo sobre los pasadores guía.",
+    "Aprieta los tornillos en cruz, en dos vueltas.",
+    "Marca cada cabeza con una línea de pintura."
+   ],
+   "seguridad": "Un brazo sin corriente tiene los frenos puestos, pero sigue pesando. No metas las manos entre los tubos mientras lo levantas.",
+   "comprueba": "Los cuatro tornillos quedaron a {torque} con el torquímetro y marcados con pintura. Si alguno se afloja, la marca se parte y se ve.",
+   "escena": {
+    "vista": "banco",
+    "etiquetas": [
+     "robot"
+    ],
+    "pon": [
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "arco",
+   "fase": "armado",
+   "titulo": "Levanta el arco de la cámara",
+   "que": [
+    "La cámara va a {altura} del fondo de la caja. Desde ahí ve {campo} y un pixel cubre {detalle}. También queda aire para el brazo: el codo sube hasta {codo_alto} sobre la base del robot y le sobran {aire_codo} para llegar a la cámara.",
+    "El arco se ancla al piso por su cuenta. Si lo atornillas al pedestal, cada arrancón del robot sacude la cámara y las franjas salen movidas."
+   ],
+   "como": [
+    "Ancla los dos postes detrás de la mesa, fuera del camino del brazo.",
+    "Monta el travesaño y el brazo que llega al centro de la caja.",
+    "Pon escuadras en las uniones: el perfil solo, sin ellas, se tuerce."
+   ],
+   "comprueba": "Empujas el brazo del arco con un dedo y deja de vibrar casi de inmediato. La distancia de la placa de la cámara al fondo de la caja es la del plano.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "arco"
+    ],
+    "pon": [
+     "arco"
+    ],
+    "accion": "pie"
+   }
+  },
+  {
+   "id": "reja",
+   "fase": "armado",
+   "titulo": "Cierra la celda",
+   "que": [
+    "Un robot que se mueve rápido con una pieza de metal en la mano necesita distancia. La reja cierra tres lados. El cuarto, por donde se cambian la caja y la charola, lleva la cortina de luz.",
+    "¿Qué tan lejos va la cortina? Lo suficiente para que el robot ya esté quieto cuando llegue tu mano. La cuenta viene de la norma ISO 13855 y supone que te acercas a {k_mano}. Con un paro total de {t_paro}, que aquí es un supuesto, la distancia mínima es {dist_cortina}. La ponemos a {plano} del límite que el robot tiene prohibido cruzar. La edición de {norma_dist} [agrega márgenes](https://www.sick.com/au/en/from-theory-to-safe-implementation-/w/blog-separation-distance-iso-138552024-interview) que esta cuenta no trae: pídele la final a quien certifique tu celda."
+   ],
+   "como": [
+    "Ancla los postes de la reja y atornilla los paneles con herramienta: que no se puedan quitar a mano.",
+    "Fija el emisor y el receptor de la cortina a la misma altura, de frente.",
+    "Marca en el piso la zona del robot con pintura amarilla."
+   ],
+   "seguridad": "Entre la cortina y la mesa cabe una persona parada, y ahí la cortina ya no la ve. Por eso el botón para restablecer va afuera, desde donde se ve toda la celda, y donde nadie lo alcance desde adentro. La evaluación de riesgos decide si además hace falta un escáner de piso o un tapete de seguridad. Mientras no midas el tiempo de paro en tu celda, no trabaja en automático.",
+   "comprueba": "Mides de la cortina al límite del robot y hay más de {dist_cortina}. No se puede pasar el brazo por arriba, por abajo ni por los lados. Alguien se para entre la cortina y la mesa, y desde el botón de restablecer se le ve completo.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "resguardo",
+     "cortina"
+    ],
+    "pon": [
+     "resguardo",
+     "cortina"
+    ]
+   }
+  },
+  {
+   "id": "caja",
+   "fase": "armado",
+   "titulo": "Dale un lugar fijo a la caja y a la charola",
+   "que": [
+    "La cámara mide las piezas, pero la caja la damos por sabida: el programa cree que las paredes están donde dice la configuración. Si la caja puede quedar corrida, los dedos le van a pegar. Dos topes en L y un broche la dejan siempre igual.",
+    "La charola lleva sus propios pasadores guía. Cada nido tiene forma de V para que el perno se centre solo, aunque la garra lo suelte un poco corrido. Junto a la caja va un perno que nunca sale, el *perno maestro*. Está atornillado a la mesa y la cámara lo mide en cada foto: si aparece corrido, lo que se movió fue ella."
+   ],
+   "como": [
+    "Atornilla los topes, el broche, los dos sensores y el bloque del perno maestro.",
+    "Pon la caja contra los topes, cierra el broche y mide sus cuatro esquinas interiores desde la base del robot.",
+    "Escribe en `celda.toml` esas medidas y el centro del perno maestro."
+   ],
+   "comprueba": "Quitas y pones la caja diez veces y el espacio contra el tope no cambia. Los dos sensores prenden su foco con la caja y la charola puestas, y lo apagan cuando faltan.",
+   "escena": {
+    "vista": "charola",
+    "etiquetas": [
+     "topes",
+     "caja",
+     "charola"
+    ],
+    "pon": [
+     "topes",
+     "caja",
+     "pernos",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "garra",
+   "fase": "armado",
+   "titulo": "Monta la garra y sus dedos",
+   "que": [
+    "La garra va en la punta del brazo con una extensión de {extension}. Sin ella, para tocar el fondo la muñeca tendría que meterse a la caja, y no cabe.",
+    "Los dedos se hacen a la medida: {largo_dedo} de largo, {dedo} de grueso y una canal en V para el cuerpo del perno, que mide {cuerpo}. Entre más delgados, por más huecos entran. Al bajar, la garra se abre {abre}: el perno y {holgura} de aire de cada lado."
+   ],
+   "como": [
+    "Atornilla la extensión a la *brida*, el disco con agujeros donde termina el brazo, y la garra a la extensión.",
+    "Pon los dedos y cierra sin pieza: las puntas deben tocarse parejas.",
+    "Mide de la brida a la punta y anota esa distancia: es el punto que el robot va a mover."
+   ],
+   "comprueba": "Metes un perno entre los dedos y asienta en la V sin bailar. El total en la muñeca es de unos {mano_robot}, muy por debajo de los {carga} que aguanta el brazo.",
+   "escena": {
+    "vista": "garra",
+    "etiquetas": [
+     "garra"
+    ],
+    "pon": [
+     "garra"
+    ],
+    "accion": "puesta"
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Cuelga la cámara y prepara el tablero",
+   "que": [
+    "La cámara mira recta hacia abajo. El lado largo de su imagen va con el lado largo de la caja. Debajo de cada tornillo la superficie tiene que estar plana a {planitud}: si la placa está chueca, al apretar doblas la cámara y la medida cambia.",
+    "El tablero de calibración se guarda en su propio soporte, atrás de la mesa y dentro de la celda. No es para un solo día. Vas a usarlo cada vez que alguien toque la cámara."
+   ],
+   "como": [
+    "Limpia la placa y presenta la cámara con sus pasadores guía.",
+    "Aprieta sus tres tornillos M5 alternando, de a poco, hasta {par_cam}. Deben entrar {rosca_cam} en la cámara: con uno más largo la dañas.",
+    "Quítale el protector al lente hasta el final, cuando ya no caiga polvo."
+   ],
+   "comprueba": "Desde el lente hasta el fondo hay {altura}. El tablero, puesto sobre una mesa plana, no se mece en ninguna esquina.",
+   "escena": {
+    "vista": "lente",
+    "etiquetas": [
+     "camara3d"
+    ],
+    "pon": [
+     "camara3d",
+     "tablero"
+    ]
+   },
+   "seguridad": "El proyector de esta cámara es del [Grupo de Riesgo 2](https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf): un vistazo no lastima, quedarse viéndolo sí puede. Nadie se asoma a la ventana mientras dispara, y para limpiar el lente se apaga la cámara."
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Mete el control al gabinete",
+   "que": [
+    "Aquí viven cuatro computadoras con trabajos distintos. El controlador mueve el brazo. La compu de visión piensa. El *PLC*, una computadora industrial que lee sensores y prende salidas, manda la celda. El relevador de seguridad solo sabe hacer una cosa, detener, y por eso es el único al que se le confía el paro.",
+    "Deja afuera, donde está la persona, lo que ella usa: la pantalla, el botón de paro y la torreta."
+   ],
+   "como": [
+    "Fija el PLC, el relevador y la fuente de {volt_ctrl} en riel.",
+    "Pon la compu donde le llegue aire, sin tapar sus ventilas.",
+    "Deja el controlador del robot a menos de {cable_robot} del brazo, que es lo que mide su cable."
+   ],
+   "comprueba": "Todo está rotulado con el mismo nombre que en el plano. La puerta cierra con llave y se llega al botón de paro sin cruzar la cortina.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "plc",
+     "seguridad",
+     "computo",
+     "controlador"
+    ],
+    "pon": [
+     "controlador",
+     "gabinete",
+     "computo",
+     "plc",
+     "seguridad",
+     "pantalla",
+     "paro",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "datos",
+   "fase": "armado",
+   "titulo": "Conecta los datos y las señales",
+   "que": [
+    "Cada cable tiene un solo trabajo. El de la cámara lleva la nube a {red_cam}. El de red, verde, lleva la plática entre el robot y la compu. El gris lleva señales entre el robot y el PLC: permiso, ayuda, charola. El de la garra corre por fuera del brazo y es el que más sufre, porque dobla en cada ciclo.",
+    "La cámara se alimenta aparte con {volt_cam}. La fuente debe poder dar {amp_cam}, porque el proyector pide mucha corriente cuando dispara."
+   ],
+   "como": [
+    "Lleva la red de la cámara directo a la compu, sin pasar por la red de la oficina, y al PLC los dos sensores de la mesa.",
+    "Sujeta el cable de la garra al brazo con abrazaderas que lo dejen girar.",
+    "Separa los cables de datos de los de corriente en canaletas distintas."
+   ],
+   "comprueba": "Cada cable tiene holgura para que el brazo llegue a sus extremos sin estirarlo ni doblarlo en seco, y ninguno cruza el campo de la cámara. Lo vuelves a ver en el primer movimiento lento.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "camara3d",
+     "computo",
+     "plc"
+    ],
+    "pon": [
+     "c_camara",
+     "c_cam24",
+     "c_robot",
+     "c_garra",
+     "c_red",
+     "c_senales",
+     "c_torreta"
+    ],
+    "accion": "tendido"
+   }
+  },
+  {
+   "id": "seguridad",
+   "fase": "armado",
+   "titulo": "Cablea la seguridad y, al final, la corriente",
+   "que": [
+    "El paro y la cortina llegan al relevador por dos hilos cada uno. Si uno se rompe o se pega, el otro todavía detiene, y el relevador nota que no coinciden. Del relevador salen otros dos hilos, los amarillos, directo a la entrada de seguridad del robot. Ningún programa está en medio.",
+    "La corriente entra al último, cuando todo lo demás ya está revisado."
+   ],
+   "como": [
+    "Cablea los dos canales del paro y de la cortina.",
+    "Conecta la tierra y luego la corriente.",
+    "Vuelve a cortar, quita un hilo del paro a propósito y energiza: el relevador no debe dejarte arrancar."
+   ],
+   "seguridad": "Corta la corriente, pon tu candado y tu tarjeta, y comprueba con un multímetro que no hay voltaje antes de tocar. En México lo pide la NOM-004-STPS. La conexión al tablero eléctrico la hace un electricista.",
+   "comprueba": "Con el robot moviéndose despacio, aprietas el paro y se detiene. Lo sueltas y no arranca solo: hay que restablecer con el botón. Repites lo mismo cruzando la cortina.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "seguridad",
+     "paro"
+    ],
+    "pon": [
+     "c_paro",
+     "c_cortina",
+     "c_seg",
+     "c_ac"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "software",
+   "titulo": "Convierte franjas en distancias",
+   "que": [
+    "Este archivo hace el trabajo de adentro de la cámara, para que veas de dónde sale la nube. Dibuja los patrones, lee en cada pixel qué columna del proyector lo iluminó y cruza las dos direcciones para sacar la distancia.",
+    "Una cámara comercial te entrega este paso hecho. Vale la pena entenderlo: cuando veas picos raros en la nube, vas a saber que son franjas mal leídas."
+   ],
+   "codigo": [
+    {
+     "archivo": "luz.py",
+     "region": "decodificar",
+     "salida": "salida/luz.txt"
+    },
+    {
+     "archivo": "luz.py",
+     "region": "triangular"
+    }
+   ],
+   "comando": "uv run luz.py",
+   "comprueba": "La prueba sin escena da un error típico de una centésima de columna. Una franja mide dieciséis columnas, así que en altura eso es apenas una décima de milímetro.",
+   "escena": {
+    "vista": "optica",
+    "accion": "decodifica",
+    "etiquetas": [
+     "camara3d"
+    ]
+   },
+   "como": [
+    "Instala [uv](https://docs.astral.sh/uv/getting-started/installation/), que corre cada archivo con las librerías que pide.",
+    "Descarga todos los archivos del kit a una misma carpeta y abre ahí una terminal.",
+    "La primera vez que corras cada uno va a tardar: está bajando sus librerías."
+   ]
+  },
+  {
+   "id": "sensor",
+   "fase": "software",
+   "titulo": "Simula una cámara que se equivoca",
+   "que": [
+    "Probar con datos perfectos no enseña nada. Este sensor simulado lanza rayos contra la pila, agrega ruido, quema los reflejos y deja que la luz rebote una vez entre piezas. Sus errores tienen la misma causa que los de la cámara de verdad.",
+    "Las piezas también caen de verdad: un motor de física suelta los pernos y espera a que se acomoden. El archivo para la cámara real tiene la misma interfaz y **no lo hemos corrido**, porque no tenemos la cámara."
+   ],
+   "codigo": [
+    {
+     "archivo": "escaner.py",
+     "region": "rebote",
+     "salida": "salida/escaner.txt"
+    },
+    {
+     "archivo": "escaner_real.py",
+     "region": "camara"
+    }
+   ],
+   "comando": "uv run escaner.py",
+   "comprueba": "Al subir el brillo, las columnas `más de 1 mm` y `más de 5 mm` crecen en cada renglón. Si no crecen, el rebote no está entrando.",
+   "escena": {
+    "vista": "caja",
+    "accion": "nube",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  },
+  {
+   "id": "mano_ojo",
+   "fase": "software",
+   "titulo": "Calibra la cámara con el robot",
+   "que": [
+    "El robot enseña el tablero en varias posturas y el programa busca la traducción que las hace cuadrar. El fabricante de la cámara recomienda {posturas}. Lo que más importa es que sean distintas: que el tablero se incline hacia todos lados.",
+    "Mira el último renglón. Quince posturas casi iguales dejan un *residuo*, lo que no terminó de cuadrar, de {residuo_malo}. Parece aceptable. En la prueba del toque, esa calibración falla por {toque_malo}. Con quince posturas variadas falla por {toque_bueno}. **El residuo no te dice si la calibración sirve. Tocar un punto conocido, sí.**"
+   ],
+   "codigo": [
+    {
+     "archivo": "mano_ojo.py",
+     "region": "resolver",
+     "salida": "salida/mano_ojo.txt"
+    }
+   ],
+   "comando": "# en tu compu, con el simulador\nuv run mano_ojo.py\n\n# en la celda: no lo hemos corrido con una cámara de verdad\nuv run escaner_real.py ajustes.yml posturas/\nuv run mano_ojo.py posturas/ calibracion.json",
+   "comprueba": "En el simulador, quince posturas distintas fallan por menos de medio milímetro en la prueba del toque. En la celda no hay columna de error que mirar: ahí el toque lo haces con el robot, en «Arranca despacio».",
+   "escena": {
+    "vista": "calibra",
+    "accion": "posturas",
+    "etiquetas": [
+     "tablero",
+     "camara3d",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "pose",
+   "fase": "software",
+   "titulo": "Encuentra cada perno y su giro",
+   "que": [
+    "Primero se quitan la caja y los puntos sueltos, y lo que queda se parte en pedazos. A cada pedazo se le acomoda el modelo del perno, un poquito a la vez, hasta que los puntos quedan sobre su superficie. Ese ajuste se llama *ICP* (*iterative closest point*).",
+    "Falta la trampa: visto de lado, un perno al derecho y uno al revés se parecen mucho. Por eso el programa dibuja cómo se vería cada opción desde la cámara y la compara con la foto. Si ninguna gana con claridad, esa pieza no se intenta."
+   ],
+   "codigo": [
+    {
+     "archivo": "pose.py",
+     "region": "verificar",
+     "salida": "salida/pose.txt"
+    },
+    {
+     "archivo": "pose.py",
+     "region": "encontrar"
+    }
+   ],
+   "comando": "uv run pose.py",
+   "comprueba": "La columna de la cabeza dice «bien» en todos los renglones, y el error de lado es mucho menor que los {holgura} de aire de la garra.",
+   "escena": {
+    "vista": "caja",
+    "accion": "pose"
+   }
+  },
+  {
+   "id": "agarre",
+   "fase": "software",
+   "titulo": "Escoge por dónde agarrar",
+   "que": [
+    "A cada perno se le proponen muchos agarres: en el centro, hacia una punta, más o menos inclinado. De cada uno se revisa si los dedos y el cuerpo de la garra chocan con la nube, con los otros pernos o con las paredes. Los que sobran se ordenan por puntaje.",
+    "Ganan los que están arriba, bien visibles, cerca del centro de peso y con espacio de sobra. La garra se inclina hasta {inclina}, lo que ayuda cuando el perno está pegado a la pared."
+   ],
+   "codigo": [
+    {
+     "archivo": "agarre.py",
+     "region": "libre",
+     "salida": "salida/agarre.txt"
+    },
+    {
+     "archivo": "agarre.py",
+     "region": "proponer"
+    }
+   ],
+   "comando": "uv run agarre.py",
+   "comprueba": "Ninguno de los agarres propuestos sale mal cuando se comparan con la posición verdadera de las piezas, que el simulador sí conoce.",
+   "escena": {
+    "vista": "garra",
+    "accion": "puntaje"
+   }
+  },
+  {
+   "id": "ciclo",
+   "fase": "software",
+   "titulo": "Mueve el brazo y mide el ciclo",
+   "que": [
+    "El agarre dice dónde va la mano. Falta saber cuánto gira cada articulación para llevarla ahí. Eso es la *cinemática inversa* (*inverse kinematics*), y en este brazo puede tener hasta ocho respuestas. Se escoge la que no obliga al robot a dar una vuelta de más ni a bajar el codo.",
+    "Con los tiempos de cada tramo sale el ciclo: {ciclo} por pieza, {por_hora} por hora. La cámara dispara mientras el brazo deja la pieza anterior, así que pensar no cuesta tiempo. Cabe apenas, con {t_foto} de foto y {pensar} de cálculo, lo que tardó en nuestra compu: con una más lenta, el brazo espera."
+   ],
+   "codigo": [
+    {
+     "archivo": "cinematica.py",
+     "region": "inversa",
+     "salida": "salida/cinematica.txt"
+    },
+    {
+     "archivo": "ciclo.py",
+     "region": "ciclo",
+     "salida": "salida/ciclo.txt"
+    }
+   ],
+   "comando": "uv run cinematica.py\nuv run ciclo.py",
+   "comprueba": "En dos mil posturas al azar, ir y volver con las cuentas regresa al mismo punto. En el desglose, la espera a la visión es cero.",
+   "escena": {
+    "vista": "celda",
+    "accion": "reloj",
+    "etiquetas": [
+     "robot",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "dialogo",
+   "fase": "software",
+   "titulo": "Que el robot pregunte y la visión conteste",
+   "que": [
+    "El programa del brazo corre dentro de su propio controlador. Cuando necesita una pieza manda la palabra `PIDE`, y la compu contesta ocho números: si hay o no, tres de posición en metros, tres de giro en radianes y el número de foto. Si no hay ninguna que agarrar, la posición dice por dónde revolver la pila.",
+    "Si la compu no contesta en {espera_red}, el robot se va a su *casa* (*home*), la postura donde espera sin estorbar, y pide ayuda. Una foto sirve para un solo agarre, porque al sacar una pieza las demás se mueven. Si tiene más de {edad_foto}, se toma otra antes de contestar."
+   ],
+   "codigo": [
+    {
+     "archivo": "servidor.py",
+     "region": "protocolo",
+     "salida": "salida/servidor.txt"
+    },
+    {
+     "archivo": "recoger.script",
+     "region": "ciclo"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    }
+   ],
+   "comando": "uv run robot_falso.py 4\nuv run prueba.py",
+   "comprueba": "El robot falso saca cuatro piezas. La prueba termina en «todo bien»: entre otras cosas, repite una foto que se hizo vieja, avisa si la cámara se cae y para si el perno maestro aparece corrido.",
+   "escena": {
+    "vista": "celda",
+    "accion": "dialogo",
+    "etiquetas": [
+     "computo",
+     "controlador"
+    ]
+   }
+  },
+  {
+   "id": "riesgos",
+   "fase": "produccion",
+   "titulo": "Evalúa los riesgos antes de soltarlo",
+   "que": [
+    "Que un robot sea *colaborativo* no hace segura a la celda. El brazo puede limitar su fuerza, pero lleva dedos de metal y un perno con orillas. Una persona calificada tiene que revisar cada tarea: cambiar la caja, destrabar una pieza, limpiar el lente, dar mantenimiento, y qué pasa si alguien se queda entre la cortina y la mesa.",
+    "La norma de robots industriales es la ISO 10218. Su edición de {norma} ya incluye lo que antes venía aparte en la ISO/TS 15066 para trabajar junto a personas. La evaluación decide qué funciones de seguridad hacen falta y con qué confiabilidad."
+   ],
+   "como": [
+    "Lista cada tarea y cada forma de lastimarse, también las del mantenimiento.",
+    "Fija en el robot los límites de zona y de velocidad, y protégelos con contraseña.",
+    "Prueba cada función de seguridad y guarda el registro."
+   ],
+   "seguridad": "La cámara, el programa y el PLC no son funciones de seguridad. No uses la visión para decidir si una persona está cerca: el paro va por equipo certificado.",
+   "comprueba": "El tiempo de paro está medido con instrumento en tu celda, con el brazo estirado, cargado y a toda velocidad. Con ese número se recalcula la distancia de la cortina, y el documento queda firmado.",
+   "escena": {
+    "vista": "celda",
+    "accion": "cruce",
+    "etiquetas": [
+     "cortina",
+     "seguridad",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "arranque",
+   "fase": "produccion",
+   "titulo": "Arranca despacio y toca antes de agarrar",
+   "que": [
+    "Los primeros movimientos van en modo manual, con la tableta en la mano y a menos de {v_manual}. Ahí se hace la *prueba del toque*. Pones una placa sobre la caja y encima el tablero, acostado. La cámara le mide nueve cruces y `toque.py` escribe un programa que pasas a la tableta con una USB. El robot, con una punta en lugar de los dedos, se detiene encima de cada cruce para que midas cuánto falló.",
+    "Después todos salen, se restablece la cortina y el robot pasa a *modo remoto*, donde acepta programas por la red. Va un ciclo a {v_arranque} de velocidad con un solo perno. Luego cinco. Luego la caja llena. La tabla dice por qué importa calibrar: con la cámara corrida {alarma} y girada {tres_decimas}, el acierto baja a {acierto_030}."
+   ],
+   "como": [
+    "En modo manual, corre `toque.script` desde la tableta y mide los nueve puntos.",
+    "Quita el tablero y anota dónde quedó el perno maestro con `--fija-maestro`.",
+    "Sal, restablece y pasa a modo remoto. Si `estado` dice que la seguridad está normal, manda `cargar`.",
+    "A esa velocidad un ciclo no cabe en el minuto que espera el PLC: súbele a `Vigila` mientras pruebas y regrésalo al final."
+   ],
+   "codigo": [
+    {
+     "archivo": "toque.py",
+     "region": "toque"
+    },
+    {
+     "archivo": "robot_ur.py",
+     "region": "cargar"
+    },
+    {
+     "archivo": "barrido.py",
+     "salida": "salida/barrido_calibracion.txt"
+    }
+   ],
+   "comando": "# modo manual: la prueba del toque\nuv run escaner_real.py ajustes.yml toque/\nuv run toque.py toque/01.png toque/lente.json calibracion.json\nuv run --with zivid==2.19.0 servidor.py --ajustes ajustes.yml --calibracion calibracion.json --fija-maestro\n\n# todos afuera, modo remoto\nuv run robot_ur.py 192.168.10.20 estado\nuv run robot_ur.py 192.168.10.20 cargar",
+   "seguridad": "Nadie dentro de la celda en automático, ni con el robot lento. En modo manual entra una sola persona, con la tableta y su *habilitador* de tres posiciones: a medio apretar, el robot se mueve; si lo sueltas o lo aprietas hasta el fondo, [se detiene](https://www.universal-robots.com/manuals/EN/HTML/SW5_26/Content/prod-usr-man/software/PolyScope/content/operational_modes_g5/operational_mode_selection_g5_en.htm). Ten el botón de paro a la mano.",
+   "comprueba": "La punta toca los nueve puntos con menos de medio milímetro de error, y veinte pernos seguidos salen sin que nadie meta la mano.",
+   "escena": {
+    "vista": "calibra",
+    "accion": "toque",
+    "etiquetas": [
+     "robot",
+     "tablero"
+    ]
+   }
+  },
+  {
+   "id": "aprueba",
+   "fase": "produccion",
+   "titulo": "Demuestra que mide igual todos los días",
+   "que": [
+    "Haz un juego de *piezas patrón*: pernos fijos en un bloque cuya posición midió un laboratorio. Fotografíalas muchas veces, quita la cámara, vuelve a ponerla, recalibra y repite. El estudio se llama *gauge R&R* y separa cuánto varía el equipo de cuánto varía quien lo calibra.",
+    "Se compara contra el espacio que tienes, los {holgura} de cada lado. Por debajo de {grr_ok} se acepta y por arriba de {grr_no} se rechaza. El simulador da {grr}, en condiciones mucho más limpias que las de una planta."
+   ],
+   "codigo": [
+    {
+     "archivo": "repetibilidad.py",
+     "region": "anova",
+     "salida": "salida/repetibilidad.txt"
+    }
+   ],
+   "comando": "uv run repetibilidad.py",
+   "comprueba": "El estudio queda abajo de {grr_ok}. Luego, {corrida} seguidas con cajas normales, brillantes y casi vacías, con menos de {ayudas} de ayudas.",
+   "escena": {
+    "vista": "optica",
+    "accion": "maestra",
+    "etiquetas": [
+     "camara3d"
+    ]
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "Deja que el PLC mande",
+   "que": [
+    "El robot pide permiso para cada pieza y el PLC lo da solo si están la caja y la charola. Cuando el robot sube una señal (amarilla en la gráfica), el PLC la contesta (verde) y **la sostiene** hasta que el robot la baja. Un aviso de un instante se pierde, y la celda se queda esperando para siempre. La azul es el permiso.",
+    "Si se cae la red, el robot espera {espera_red}, se va a su casa y pide ayuda: la torreta pasa a ámbar. La roja es para lo que nadie avisó. Si en {vigila} no sale una pieza y el robot no ha dicho nada, el PLC quita el permiso y para."
+   ],
+   "codigo": [
+    {
+     "archivo": "celda.st",
+     "region": "estados"
+    }
+   ],
+   "comprueba": "Desconectas la red de la compu a media jornada: el robot termina su movimiento, se va a su casa y la torreta pasa a ámbar. Nada queda en el aire y nadie tuvo que apretar el paro.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "permiso",
+    "etiquetas": [
+     "plc",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Vigila la deriva, no solo las paradas",
+   "que": [
+    "Una celda así casi nunca falla de golpe. El arco se afloja, el lente se ensucia, los dedos se gastan, y un día el acierto ya bajó diez puntos. Por eso se guardan el acierto, las poses por foto, las ayudas y el tiempo de cálculo, y se mira la tendencia.",
+    "En cada foto, la cámara también mide el perno maestro atornillado a la mesa. Si aparece corrido más de {alarma}, algo cambió de lugar: el programa deja de dar agarres y toca recalibrar. La tabla lo enseña con la cámara golpeada a propósito. Dale {calienta} de calentamiento antes de creerle."
+   ],
+   "como": [
+    "Limpia el lente y la ventana del proyector con paño para óptica cada semana.",
+    "Mide los dedos cada mes y cámbialos con {cambio_dedos} de desgaste.",
+    "Ten en el almacén un juego de dedos, el cable de la garra, un cable de la cámara y una compu ya configurada."
+   ],
+   "codigo": [
+    {
+     "archivo": "vision.py",
+     "region": "vision"
+    },
+    {
+     "archivo": "maestro.py",
+     "region": "medir",
+     "salida": "salida/maestro.txt"
+    }
+   ],
+   "comprueba": "Aflojas la cámara a propósito, la corres un poco y la revisión del perno maestro lo detecta antes de que el robot saque una sola pieza.",
+   "escena": {
+    "vista": "celda",
+    "accion": "deriva",
+    "etiquetas": [
+     "pantalla",
+     "camara3d"
+    ]
+   },
+   "comando": "uv run maestro.py"
+  },
+  {
+   "id": "cambia",
+   "fase": "produccion",
+   "titulo": "Actualiza con regreso asegurado",
+   "que": [
+    "Tarde o temprano hay que cambiar algo: otra pieza, otro umbral, otra versión. Cada versión vive en su carpeta y un enlace dice cuál está activa. Antes de cambiar corren las pruebas en esa misma compu. Si no pasan, no se mueve nada. Si pasan, pero la nueva no contesta bien en un minuto, el script regresa solo a la anterior.",
+    "La calibración y los ajustes de la cámara viven en `/etc/bin-picking`, fuera de esas carpetas, porque pertenecen a la celda y no al programa. Los ajustes son el archivo `.yml` que exportas del programa de la cámara. Guarda también un respaldo del robot, con sus ajustes de seguridad, y otro del PLC."
+   ],
+   "codigo": [
+    {
+     "archivo": "desplegar.sh"
+    },
+    {
+     "archivo": "bin-picking.service"
+    }
+   ],
+   "comando": "./desplegar.sh 2027-01-15\n./desplegar.sh volver",
+   "comprueba": "Pones una versión con un error a propósito y el script se niega. Pones una buena, regresas a la anterior con `volver` y la celda queda como antes.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "version",
+    "etiquetas": [
+     "computo"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "¿Cuántas saca y cuántas se le van?",
+  "parrafos": [
+   "Mueve la calibración y mira caer los dedos fuera de lugar. Lo que se puede agarrar en cada foto salió de correr el simulador con muchas pilas. El error es geometría, y los intentos que fallan siguen una curva que pasa cerca de lo que medimos."
+  ],
+  "escena": {
+   "vista": "caja",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "altura",
+    "etiqueta": "Altura de la cámara",
+    "tipo": "rango",
+    "min": 900,
+    "max": 1700,
+    "paso": 20,
+    "valor": 1300,
+    "unidad": "mm",
+    "dec": 0
+   },
+   {
+    "id": "cal_mm",
+    "etiqueta": "Calibración corrida",
+    "tipo": "rango",
+    "min": 0,
+    "max": 3,
+    "paso": 0.1,
+    "valor": 0.5,
+    "unidad": "mm",
+    "dec": 1
+   },
+   {
+    "id": "cal_gr",
+    "etiqueta": "Calibración girada",
+    "tipo": "rango",
+    "min": 0,
+    "max": 0.5,
+    "paso": 0.01,
+    "valor": 0.05,
+    "unidad": "°",
+    "dec": 2
+   },
+   {
+    "id": "brillo",
+    "etiqueta": "Brillo del metal",
+    "tipo": "rango",
+    "min": 0,
+    "max": 100,
+    "paso": 5,
+    "valor": 40,
+    "unidad": "%",
+    "dec": 0
+   },
+   {
+    "id": "piezas",
+    "etiqueta": "Pernos en la caja",
+    "tipo": "rango",
+    "min": 5,
+    "max": 90,
+    "paso": 1,
+    "valor": 60,
+    "unidad": "",
+    "dec": 0
+   },
+   {
+    "id": "holgura",
+    "etiqueta": "Aire de cada lado del perno",
+    "tipo": "rango",
+    "min": 1,
+    "max": 13,
+    "paso": 0.5,
+    "valor": 6,
+    "unidad": "mm",
+    "dec": 1
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "vista",
+    "etiqueta": "Caja que ve la cámara",
+    "ayuda": "Qué parte de la caja cabe en la imagen"
+   },
+   {
+    "id": "codo",
+    "etiqueta": "Aire entre codo y cámara",
+    "ayuda": "Lo que le sobra al brazo por arriba"
+   },
+   {
+    "id": "error",
+    "etiqueta": "Error al llegar",
+    "ayuda": "Cuánto se corren los dedos en el peor caso"
+   },
+   {
+    "id": "agarres",
+    "etiqueta": "Pernos que se dejan agarrar",
+    "ayuda": "En una foto, en promedio"
+   },
+   {
+    "id": "acierto",
+    "etiqueta": "Intentos que salen bien",
+    "ayuda": "De cada cien"
+   },
+   {
+    "id": "ciclo",
+    "etiqueta": "Tiempo por pieza buena",
+    "ayuda": "Con todo y reintentos"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "Como se entrega",
+    "estado": {},
+    "que_pasa": "El error al llegar es mucho menor que el aire de la garra. Casi todos los intentos salen bien y el tiempo se va en mover el brazo."
+   },
+   {
+    "nombre": "Le pegaron a la cámara",
+    "estado": {
+     "cal_mm": 1,
+     "cal_gr": 0.3
+    },
+    "que_pasa": "Un giro que no se nota a simple vista corre los dedos varios milímetros. Caen encima del perno y el robot se detiene una y otra vez."
+   },
+   {
+    "nombre": "Metal de espejo",
+    "estado": {
+     "brillo": 100
+    },
+    "que_pasa": "Los rebotes ensucian la nube. Se encuentran menos pernos, con más error, y quedan menos por dónde escoger."
+   },
+   {
+    "nombre": "Cámara muy abajo",
+    "estado": {
+     "altura": 900
+    },
+    "que_pasa": "Ve más fino, pero ya no le cabe toda la caja y el codo del brazo le pega. La celda no puede trabajar así."
+   },
+   {
+    "nombre": "Garra casi cerrada",
+    "estado": {
+     "holgura": 1
+    },
+    "que_pasa": "Los dedos caben en más huecos, pero ya no perdonan ningún error. Un corrimiento normal alcanza para pegarle al perno."
+   },
+   {
+    "nombre": "Muy abierta y caja llena",
+    "estado": {
+     "holgura": 13,
+     "piezas": 90
+    },
+    "que_pasa": "Perdona todos los errores, pero los dedos abiertos encuentran pocos huecos entre tantos pernos. En algunas fotos no hay ninguno, y toca revolver con la garra cerrada."
+   }
+  ],
+  "textos": {
+   "choca": "choca",
+   "parado": "parado",
+   "n_vista": "un pixel cubre {px} mm",
+   "n_codo": "el codo pasa por debajo de la cámara",
+   "n_error": "los dedos dejan {holgura} mm de aire por lado",
+   "n_agarres": "de {poses} pernos con pose confiable",
+   "n_acierto": "el dedo cae libre y no le pega a la vecina",
+   "n_ciclo": "unas {hora} piezas por hora",
+   "n_parado": "así no saca piezas",
+   "f_bien": "Los dedos llegan con {error} mm de error y tienen {holgura} mm de aire por lado. Salen unas {hora} piezas por hora.",
+   "f_justo": "Todavía funciona, pero va justo: {error} mm de error contra {holgura} mm de aire. Cualquier golpe a la cámara lo saca de tolerancia.",
+   "f_dedo": "Los dedos se corren hasta {error} mm y solo hay {holgura} mm de aire. Muchas veces caen encima del perno.",
+   "f_vecina": "El perno todavía cabe entre los dedos, pero con {error} mm de corrimiento ya le pegan a los vecinos. Salen bien {acierto} de cada 100.",
+   "f_atorada": "La garra se abre {abre} mm y hay pocos huecos por dónde bajarla. En la foto quedan unos {agarres} pernos posibles, y a veces ninguno: ahí toca revolver.",
+   "f_brillo": "El metal de espejo llena la nube de puntos falsos. Quedan {poses} pernos confiables y el error sube a {error} mm.",
+   "f_codo": "La cámara quedó en el camino del codo. Súbela antes de mover el robot."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "Los dedos caen encima, siempre hacia el mismo lado",
+   "causa": "La cámara se movió. Alguien recargó una escalera en el arco o se aflojó un tornillo, y la traducción entre cámara y robot ya no corresponde.",
+   "arreglo": "Si es más de {alarma}, el perno maestro ya lo dijo y la visión dejó de contestar. Aprieta el montaje, recalibra y repite la prueba del toque. No lo «corrijas» sumando milímetros a mano: un error de giro cambia en cada rincón de la caja.",
+   "escena": {
+    "vista": "garra",
+    "accion": "descalibrada"
+   }
+  },
+  {
+   "sintoma": "La nube tiene hoyos y picos que no existen",
+   "causa": "El metal refleja la luz del proyector. Donde va directo a la cámara no hay dato, y donde rebota de un perno a otro aparece una altura falsa.",
+   "arreglo": "Agrega exposiciones, tapa la luz de la nave y gira la cámara para que el proyector quede sobre la pared que más rebota. Si la pieza lo permite, un recubrimiento mate lo resuelve de raíz.",
+   "escena": {
+    "vista": "caja",
+    "accion": "espejo"
+   }
+  },
+  {
+   "sintoma": "Las últimas piezas nunca salen",
+   "causa": "Los pernos pegados a la pared o en una esquina no dejan que baje el dedo de ese lado. El programa los ve, pero todos sus agarres chocan.",
+   "arreglo": "El kit ya revuelve: la garra cerrada entra por la orilla más baja de la pila y barre hacia el centro. Si aun así quedan, inclina más la mano, usa dedos más delgados o acepta un sobrante y cambia la caja. Perseguir la última pieza cuesta más tiempo que las anteriores.",
+   "escena": {
+    "vista": "caja",
+    "accion": "pared"
+   }
+  },
+  {
+   "sintoma": "Encuentra pernos donde está el brazo",
+   "causa": "La foto se tomó antes de que el robot saliera del campo de la cámara. El programa le ajustó un perno al tubo del brazo.",
+   "arreglo": "La orden de foto va después de llegar a la charola, nunca antes. Revisa que ninguna *mezcla de movimientos*, cuando el robot redondea la esquina entre dos tramos para no frenar, adelante el aviso.",
+   "escena": {
+    "vista": "optica",
+    "accion": "tapada"
+   }
+  },
+  {
+   "sintoma": "Suelta la pieza a medio camino",
+   "causa": "Los dedos se gastaron, hay aceite en los pernos o la garra aprieta muy poco. Al frenar, el perno resbala.",
+   "arreglo": "Para este perno hacen falta al menos {sujeta} por dedo, ya con margen. Aquí se usan {f_cierre}. Limpia los dedos, mídelos y haz que el robot revise si trae pieza antes de llegar a la charola.",
+   "escena": {
+    "vista": "garra",
+    "accion": "resbala"
+   }
+  },
+  {
+   "sintoma": "El robot se para solo al bajar a la caja",
+   "causa": "Tocó algo que no esperaba y entró en *paro de protección*. Casi siempre la caja quedó fuera de sus topes, o un perno quedó parado y la cámara no lo vio completo.",
+   "arreglo": "Revisa los topes y el sensor de la caja. Luego abre la nube de ese intento: se guarda en la carpeta `malas` cuando el robot vuelve a conectarse. No lo reinicies desde la tableta hasta saber qué tocó.",
+   "escena": {
+    "vista": "caja",
+    "accion": "choque"
+   }
+  }
+ ],
+ "honesto": [
+  "**Nada de esto corrió en un robot ni con una cámara de verdad.** Corrieron en una compu la simulación, las cuentas y la conversación con un robot falso. No probamos en su equipo `recoger.script`, `toque.py`, `escaner_real.py`, `celda.st` ni la calibración con fotos. El servicio y `desplegar.sh` tampoco corrieron en Linux: el script lo ensayamos con comandos de mentira.",
+  "El fabricante del brazo ofrece un simulador de su controlador, [URSim](https://hub.docker.com/r/universalrobots/ursim_e-series), que corre en Docker. Tampoco lo ejecutamos. Es el primer lugar donde deberías probar `recoger.script`, antes de encender un brazo.",
+  "La cámara simulada usa una cuarta parte de los pixeles por lado, un solo rebote y un ruido escogido para parecerse a la ficha. Tu metal, con aceite y rayones, va a dar otros números. El tiempo de cálculo, {pensar}, es el de nuestra compu.",
+  "Las tasas de acierto salen de pocas pilas y pocos intentos. Sirven para ver qué empeora qué. No son una promesa de rendimiento.",
+  "El simulador revisa si la mano choca, pero no todos los choques del brazo completo, ni cómo se deforma la pila cuando un dedo la empuja. Revolver tampoco está simulado, y `recoger.script` lo hace sin sentir la fuerza: si se atora, lo detiene el límite del propio robot.",
+  "Las funciones de la garra en `recoger.script` usan una salida y una entrada de la muñeca, y así no se le puede decir cuánto abrir: eso pide la función de cada marca. Las medidas de su cuerpo, de la extensión y de los dedos son supuestos nuestros.",
+  "El tiempo de paro de la celda es un supuesto. La distancia de la cortina solo vale cuando lo midas en tu equipo.",
+  "La escena 3D calcula su propia pila con una cámara más gruesa que la del kit, para que corra en tu navegador. Sus conteos se parecen a los de las tablas, pero no son los mismos. Los errores de calibración se dibujan más grandes de lo que son."
+ ]
+}

@@ -1,0 +1,10 @@
+bien  luz_y_distancia      0.4 s
+bien  poses                3.7 s
+bien  agarres              2.0 s
+bien  calibracion          1.2 s
+bien  fotos_de_la_celda    1.8 s
+bien  brazo                0.1 s
+bien  conversacion         9.5 s
+bien  controlador          2.2 s
+bien  mismos_numeros       0.0 s
+todo bien

@@ -1,0 +1,1157 @@
+{
+ "acento": "#C99BFF",
+ "titulo": "La cámara que ve vibrar un motor",
+ "linea": "Cada píxel avisa en microsegundos cuando algo se mueve, y con eso se mide, sin tocarla, una vibración más delgada que un cabello.",
+ "desc": "Mide la vibración de un motor industrial con una cámara de eventos: física, armado, código en Python, espectro, fallas, ISO 20816, OPC UA y PLC.",
+ "intro": {
+  "parrafos": [
+   "Casi toda máquina que gira avisa antes de romperse: empieza a temblar distinto. El problema es que tiembla muy poco y muy rápido. Cuando este motor de {potencia} pide atención, la tapa de su rodamiento se mueve {micras_bc}, casi treinta veces por segundo. No lo ves, y una cámara común tampoco.",
+   "Aquí vas a usar una cámara que no toma fotos. Cada píxel avisa por su cuenta en el instante en que cambia la luz. Con esos avisos vas a reconstruir el movimiento, separarlo en frecuencias y saber si al motor le sobra peso, si está mal alineado o si un rodamiento ya tiene daño."
+  ],
+  "datos": [
+   {
+    "que": "La máquina",
+    "valor": "motor de {potencia} a {rpm}"
+   },
+   {
+    "que": "Movimiento que importa",
+    "valor": "{micras_bc} de punta a punta"
+   },
+   {
+    "que": "Un píxel mide",
+    "valor": "{um_px}"
+   },
+   {
+    "que": "Posiciones por segundo",
+    "valor": "{muestras}"
+   }
+  ],
+  "escena": {
+   "vista": "conjunto",
+   "accion": "reposo"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "Un píxel que solo habla cuando algo cambia",
+   "parrafos": [
+    "Una cámara normal toma fotos: cada cierto tiempo apunta toda la escena, se haya movido o no. Una *cámara de eventos* (*event camera*, también llamada neuromórfica porque imita a la retina) no toma fotos. Cada píxel trabaja solo. Recuerda la última luz que reportó y se queda callado hasta que la luz cambia {umbral}. Entonces suelta un *evento*: aquí, en este microsegundo, hay más luz. O menos. Eso es todo lo que dice.",
+    "En la escena, un recuadro marca un solo píxel. La línea blanca es la luz que le llega. Las dos rayas punteadas son su umbral: cuando la línea toca una, el píxel suelta un evento, que se dibuja como un punto, y las rayas se acomodan alrededor del nivel nuevo. Azul es más luz y rojo es menos. Fíjate dónde salen las chispas: en las orillas de lo que se mueve, nunca en lo liso ni en lo quieto.",
+    "El píxel compara *logaritmos*, o sea proporciones. Por eso ve igual un borde blanco y negro a mediodía que en la tarde: el blanco sigue siendo diez veces más claro que el negro."
+   ],
+   "regla": "evento = |ln(luz de ahora) − ln(luz guardada)| ≥ ln(1 + umbral) · umbral de fábrica: {umbral}",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "evento"
+   }
+  },
+  {
+   "titulo": "Por qué una cámara común ve quieto un motor que tiembla",
+   "parrafos": [
+    "Este motor da casi treinta vueltas por segundo. Fílmalo a {c30} y en cada foto lo agarras casi en el mismo punto de la vuelta: en el video parece quieto. Es lo mismo que pasa en las películas con las ruedas que giran al revés. Se llama *alias* (*aliasing*), y ningún programa lo arregla después, porque lo que pasó entre foto y foto nunca se guardó.",
+    "La regla es de Nyquist: con cierto número de fotos por segundo solo distingues frecuencias de hasta la mitad. Con {c30}, {nyq30}. En la escena, una marca blanca gira en el cople, la pieza que une los dos ejes, y sus eventos forman una hélice: dos ejes son el lugar y el tercero es el tiempo. La hélice es continua. Los planos son las fotos: la cortan siempre en el mismo lado."
+   ],
+   "regla": "lo que se ve = distancia de {fr} al múltiplo más cercano de 30 = {alias30}",
+   "escena": {
+    "vista": "cople",
+    "accion": "helice",
+    "etiquetas": [
+     "cople"
+    ]
+   }
+  },
+  {
+   "titulo": "Sumar eventos es medir micras",
+   "parrafos": [
+    "Pega una etiqueta de rayas en la tapa del motor. Cuando la tapa sube, cada borde pasa sobre los píxeles y estos avisan. Cada evento vale un pedacito fijo de cambio de luz, así que la cuenta es directa: **suma los eventos con su signo y tienes cuánto se movió el borde**. Hay miles de columnas viendo bordes al mismo tiempo, y su promedio alcanza a ver mucho menos que un píxel.",
+    "Hace falta, porque el movimiento es diminuto. En el límite entre «puede seguir» y «hay que atenderla», la tapa se mueve {micras_bc} de punta a punta. En la imagen son {px_bc}. El movimiento más chico que hace hablar a un solo píxel es {borde_px}; de ahí para abajo ayuda que la etiqueta esté girada {giro}, porque cada columna ve el borde en otra parte del píxel."
+   ],
+   "regla": "movimiento = suma de eventos con signo × ln(1 + umbral) ÷ ln(contraste) ÷ columnas × {um_px}",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "bordes"
+   }
+  },
+  {
+   "titulo": "Cada falla vibra con su propio ritmo",
+   "parrafos": [
+    "Una sola cifra dice qué tanto vibra una máquina. Para saber por qué, separas el movimiento en sus frecuencias, como un prisma separa la luz. La cuenta se llama *transformada de Fourier* y el resultado, *espectro*. Un peso de más empuja {fl_1x}: eso es *desbalance*. Dos ejes que no quedaron en línea empujan {fl_2x}: *desalineación*.",
+    "El rodamiento, o *balero*, es el más interesante. Si la pista de afuera tiene una picadura, suena un golpe cada vez que le pasa una bola encima. Cuántas pasan por vuelta depende solo de la geometría: en un {balero_mod}, {bolas} bolas de {bola} corren por un círculo de {paso_bolas}, el *paso* (*pitch diameter*), y salen {bpfo_x}. El número no es entero, y eso lo delata: ninguna otra cosa en la máquina lleva ese ritmo. En los programas se llama *BPFO*, por *outer*, la pista de afuera; la de adentro es *BPFI*, por *inner*."
+   ],
+   "regla": "pista exterior = bolas ÷ 2 × (1 − bola ÷ paso) × {fr} = {bpfo} · pista interior, con signo más = {bpfi}",
+   "escena": {
+    "vista": "corte",
+    "accion": "espectro",
+    "etiquetas": [
+     "motor"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Del motor a la torreta",
+  "parrafos": [
+   "Toca una pieza para verla en la escena. Las marcas son referencias concretas, para que las cuentas cierren con datos reales. Otra con los mismos números sirve igual."
+  ],
+  "escena": {
+   "vista": "conjunto",
+   "etiquetas": [
+    "motor",
+    "bomba",
+    "camara",
+    "luz",
+    "transmisor",
+    "gabinete",
+    "pantalla"
+   ]
+  },
+  "lista": [
+   {
+    "id": "motor",
+    "nombre": "Motor eléctrico",
+    "corto": "Motor",
+    "para": "Mueve la bomba. En la escena va cortado para que veas el rotor y sus dos rodamientos.",
+    "ficha": "Referencia: WEG W22, marco {marco}, {potencia}, {motor_kg}, rodamiento {balero_mod} del lado del cople ({balero_med}). Gira a {rpm}."
+   },
+   {
+    "id": "bomba",
+    "nombre": "Bomba centrífuga",
+    "corto": "Bomba",
+    "para": "La carga. Su impulsor tiene {alabes} álabes, así que también deja su propia huella en el espectro."
+   },
+   {
+    "id": "cople",
+    "nombre": "Cople flexible",
+    "corto": "Cople",
+    "para": "Une los dos ejes y perdona errores chicos de alineación. Lleva la marca del tacómetro y los tornillos donde se coloca un contrapeso.",
+    "ficha": "Tornillos a {radio_cople} del centro."
+   },
+   {
+    "id": "base",
+    "nombre": "Base y cimiento",
+    "corto": "Base",
+    "para": "Un bastidor de acero relleno de mortero y anclado al piso. Si la base es débil, toda la máquina vibra más."
+   },
+   {
+    "id": "guarda",
+    "nombre": "Guarda del cople",
+    "corto": "Guarda",
+    "para": "Una jaula que impide tocar lo que gira. En la escena va abierta por los lados para que veas el cople; la de verdad lo cierra por completo. Se quita solo con la energía bloqueada."
+   },
+   {
+    "id": "etiqueta",
+    "nombre": "Etiqueta de rayas",
+    "corto": "Etiqueta",
+    "para": "Lo que la cámara mira. Rayas acostadas para medir arriba y abajo, rayas paradas para medir a lo largo del eje. Va en un bloque de acero pegado a la tapa del rodamiento.",
+    "ficha": "{eti}, rayas de {raya}, contraste {contraste}, girada {giro}. Bloque de {taco}."
+   },
+   {
+    "id": "testigo",
+    "nombre": "Etiqueta fija",
+    "corto": "Etiqueta fija",
+    "para": "La misma impresión, en un brazo que no toca la máquina. Lo que se mueva aquí es temblor de la cámara, y se resta.",
+    "ficha": "{eti_fija}, en la misma imagen."
+   },
+   {
+    "id": "poste",
+    "nombre": "Poste de la cámara",
+    "corto": "Poste",
+    "para": "Sostiene la cámara y la luz. Va anclado al piso, nunca a la base de la máquina."
+   },
+   {
+    "id": "camara",
+    "nombre": "Cámara de eventos",
+    "corto": "Cámara",
+    "para": "Entrega lugar, instante y signo de cada cambio de luz.",
+    "ficha": "Referencia: LUCID Triton2 EVS, sensor Sony IMX636 de {sensor_px} píxeles de {pixel}, {cam_med}, {cam_peso}, {cam_v}. Retraso de cada píxel: menos de {latencia} con {lux_ficha}."
+   },
+   {
+    "id": "lente",
+    "nombre": "Lente",
+    "corto": "Lente",
+    "para": "Acerca la etiqueta hasta que un píxel mide {um_px}. El *iris* es la abertura que deja pasar la luz: entre más grande su número F, más cerrada. Enfoque e iris se aprietan con tornillo para que la vibración no los mueva.",
+    "ficha": "Referencia: Computar M7528-MP, {lente_mm}, enfoca desde {lente_min}, {lente_med}. Aquí, a {dist} y en {fnum}."
+   },
+   {
+    "id": "luz",
+    "nombre": "Barra de luz continua",
+    "corto": "Luz",
+    "para": "Ilumina la etiqueta sin parpadear. Es la pieza que más se subestima.",
+    "ficha": "Referencia: Smart Vision Lights LXE300, blanca, {luz_v}, {luz_w}, {luz_med}."
+   },
+   {
+    "id": "tacometro",
+    "nombre": "Sensor de vueltas",
+    "corto": "Tacómetro",
+    "para": "Un sensor inductivo que suelta un pulso por vuelta. Sin las vueltas exactas no se puede nombrar ninguna falla."
+   },
+   {
+    "id": "transmisor",
+    "nombre": "Transmisor de vibración",
+    "corto": "Transmisor",
+    "para": "Un acelerómetro industrial atornillado a la misma tapa. Es la protección de la máquina, y no depende de la cámara ni de la computadora.",
+    "ficha": "Referencia: ifm VTV122, {tx_rango}, salida {tx_ma}, {banda_iso}, error de {tx_err} de la escala."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Gabinete",
+    "corto": "Gabinete",
+    "para": "Guarda lo eléctrico del polvo y del agua, con las corrientes separadas de las señales. Ahí va también el relevador con el que el PLC le quita el permiso al motor."
+   },
+   {
+    "id": "fuente",
+    "nombre": "Fuente de corriente directa",
+    "corto": "Fuente",
+    "para": "Alimenta cámara, luz, computadora y PLC.",
+    "ficha": "{luz_v}, {fuente_a}. La cámara, la luz y la computadora usan cerca de {ma_total}."
+   },
+   {
+    "id": "computo",
+    "nombre": "Computadora industrial",
+    "corto": "Computadora",
+    "para": "Recibe los eventos, calcula y publica. Sin ventilador, en riel.",
+    "ficha": "Referencia: IEI DRPC-124-EHL, {pc_red}, {pc_v}, {pc_temp}."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "La computadora que gobierna la máquina. Lee la cámara por red y el transmisor por cable, y decide si el motor tiene permiso."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Dos pantallas",
+    "corto": "Pantallas",
+    "para": "A la izquierda, lo que vería una cámara de cuadros. A la derecha, los eventos y el espectro."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Torreta de luces",
+    "corto": "Torreta",
+    "para": "Verde, ámbar o roja, visible desde el pasillo."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "maquina",
+   "fase": "armado",
+   "titulo": "Empieza con la máquina parada y sana",
+   "que": [
+    "Vas a poner una referencia, así que primero deja la máquina como debe estar. El motor y la bomba van sobre la misma base, unidos por el cople. Aprieta las patas en cruz y revisa la *pata coja*: afloja un tornillo a la vez y mira si esa esquina se levanta. Si se levanta, el motor está torcido por su propio montaje.",
+    "Luego alinea los ejes con un alineador láser o con relojes comparadores. Si mides una máquina desalineada y la llamas «normal», el sistema aprenderá que eso es normal."
+   ],
+   "como": [
+    "Bloquea y etiqueta el interruptor del motor.",
+    "Limpia las patas y la base; quita pintura y rebabas.",
+    "Mide la pata coja y corrígela con lainas de acero.",
+    "Alinea los ejes y anota lo que quedó."
+   ],
+   "seguridad": "Antes de tocar el cople: {nom}. Lo pide la NOM-004-STPS. Las válvulas de la bomba también se cierran: el agua que regresa puede hacerla girar sola.",
+   "comprueba": "Con la energía bloqueada, el eje gira a mano, parejo y sin roces, y ninguna pata se levanta al aflojar su tornillo.",
+   "escena": {
+    "vista": "conjunto",
+    "etiquetas": [
+     "motor",
+     "cople",
+     "bomba",
+     "base"
+    ],
+    "pon": [
+     "base",
+     "motor",
+     "bomba",
+     "cople"
+    ]
+   }
+  },
+  {
+   "id": "tacometro",
+   "fase": "armado",
+   "titulo": "Pon el sensor de vueltas y cierra la guarda",
+   "que": [
+    "El sensor inductivo ve pasar la cabeza de un tornillo del cople y suelta un pulso por vuelta. Con ese pulso, el programa sabe la velocidad exacta y busca cada falla en su lugar, aunque el motor lleve *variador*, el equipo que le cambia la velocidad.",
+    "Después va la guarda. A partir de aquí nadie necesita volver a meter la mano: la cámara mide desde afuera, y esa es una de sus ventajas."
+   ],
+   "como": [
+    "Fija el soporte del sensor a la base, no a la guarda.",
+    "Con una lámina calibrada, deja entre el sensor y el tornillo la distancia que pide su ficha.",
+    "Gira el eje a mano, una vuelta completa: el tornillo no debe tocar el sensor.",
+    "Pon la guarda con sus cuatro tornillos."
+   ],
+   "seguridad": "Un cople girando atrapa ropa y guantes. La guarda se atornilla antes de quitar el candado, sin excepción.",
+   "comprueba": "La separación del sensor es la de su ficha en toda la vuelta, y la guarda no se mueve al jalarla. El foquito del sensor se revisa después, cuando haya corriente.",
+   "escena": {
+    "vista": "tacometro",
+    "etiquetas": [
+     "tacometro"
+    ],
+    "pon": [
+     "tacometro",
+     "guarda"
+    ]
+   }
+  },
+  {
+   "id": "etiqueta",
+   "fase": "armado",
+   "titulo": "Pega la etiqueta donde la norma mide",
+   "que": [
+    "La vibración se mide en la tapa del rodamiento, porque por ahí sale la fuerza del eje. Una lámina, una aleta o la caja de conexiones vibran por su cuenta y te darían otro número.",
+    "La etiqueta va sobre un bloque de acero de {taco}, pegado con epóxico rígido al metal limpio, sin pintura. No uses cinta de espuma: es un resorte. Y no la pongas derecha: gírala {giro}. Si los bordes quedaran alineados con las filas de píxeles, todas las columnas avisarían al mismo tiempo y la medición subiría por escalones."
+   ],
+   "como": [
+    "Lija la pintura de la tapa hasta ver metal y límpiala con alcohol.",
+    "Pega el bloque con epóxico estructural y espera el curado completo de su ficha.",
+    "Pega la etiqueta mate, impresa a láser, y presiona sin dejar burbujas."
+   ],
+   "comprueba": "El bloque suena macizo al golpearlo con una moneda, igual que la tapa. Con una escuadra se nota que las rayas no están a nivel.",
+   "escena": {
+    "vista": "etiqueta",
+    "etiquetas": [
+     "etiqueta"
+    ],
+    "pon": [
+     "etiqueta"
+    ]
+   }
+  },
+  {
+   "id": "transmisor",
+   "fase": "armado",
+   "titulo": "Atornilla el transmisor que protege",
+   "que": [
+    "La cámara diagnostica muy bien, pero depende de una luz, un lente limpio y una computadora con programa. Eso no debe ser lo único entre un rodamiento roto y tú. El transmisor es un acelerómetro sellado que entrega {tx_ma} según la velocidad de vibración. Va directo al PLC.",
+    "Tiene un segundo trabajo: es otro testigo sobre la misma pieza. Mide en una sola dirección, la de su tornillo. Aquí va de pie, así que se compara con lo que la cámara ve hacia arriba y hacia abajo. Si él y la cámara no se parecen, uno de los dos miente, y conviene saberlo."
+   ],
+   "como": [
+    "Haz una rosca {tx_rosca} en la tapa, o usa la que ya trae para sensor.",
+    "Limpia y pon una capa delgada de grasa entre las dos caras.",
+    "Aprieta a {tx_par} con llave de par."
+   ],
+   "comprueba": "La base del transmisor asienta completa, sin pintura debajo, y la llave llegó a {tx_par}. Su corriente se mide después, cuando esté conectado.",
+   "escena": {
+    "vista": "transmisor",
+    "etiquetas": [
+     "transmisor"
+    ],
+    "pon": [
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "poste",
+   "fase": "armado",
+   "titulo": "Ancla el poste al piso, lejos de la base",
+   "que": [
+    "Si la cámara se apoya en la base del motor, vibra junto con él y no ve nada: los dos se mueven igual. El poste va anclado al concreto, por separado. Aun así el piso tiembla un poco, con los montacargas y con las otras máquinas.",
+    "Por eso va la etiqueta fija. Es un brazo rígido que sale del mismo piso y pone una segunda etiqueta junto a la del motor, dentro de la misma imagen y a la misma distancia. **Lo que se mueve en las dos es la cámara. Lo que se mueve en una sola es el motor.**"
+   ],
+   "como": [
+    "Barrena el concreto y pon anclas mecánicas, con el motor todavía bloqueado.",
+    "Nivela el poste y aprieta sus cuatro tuercas.",
+    "Acerca el brazo de la etiqueta fija hasta que las dos caras queden a la misma distancia de la cámara."
+   ],
+   "comprueba": "La etiqueta fija queda junto a la del motor, sin tocarla: pasa una hoja de papel entre las dos. Al empujar el poste con un dedo, no se mece.",
+   "escena": {
+    "vista": "poste",
+    "etiquetas": [
+     "testigo"
+    ],
+    "pon": [
+     "poste",
+     "testigo"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Monta la cámara y el lente",
+   "que": [
+    "Con {lente_mm} de lente a {dist}, el aumento es {aumento} y cada píxel ve {um_px} de la etiqueta. El campo completo mide {campo}: caben las dos etiquetas y nada más. Si te alejas, cabe más, pero la vibración se hace chica en la imagen.",
+    "La cámara mira de frente y a la altura del eje. Ve lo que sube y baja y lo que corre a lo largo del eje. **No ve lo que se acerca o se aleja de ella.** Si te importa la vibración horizontal, hace falta otra cámara, o moverla y medir desde arriba."
+   ],
+   "como": [
+    "Atornilla la cámara a su placa sin apretar de más.",
+    "Enrosca el lente, ábrelo por completo y quítale la tapa.",
+    "Centra las dos etiquetas y aprieta la placa al poste."
+   ],
+   "comprueba": "La distancia del lente a la etiqueta mide {dist} con flexómetro, y la cámara queda paralela a la cara de la etiqueta.",
+   "escena": {
+    "vista": "lente",
+    "pon": [
+     "camara",
+     "lente"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "armado",
+   "titulo": "Pon una luz que no parpadea",
+   "que": [
+    "Muchas lámparas conectadas a la red parpadean {luz_red}, el doble de la red. Tus ojos no lo notan. Esta cámara sí: para ella, un parpadeo es cada píxel gritando al mismo tiempo. La barra trabaja con corriente directa y su luz es constante.",
+    "Va arriba de la cámara e inclinada, para que el reflejo de la etiqueta salga hacia abajo y no entre al lente. Por ahora solo la montas. El enfoque y la medida de luz van al final, cuando haya corriente."
+   ],
+   "como": [
+    "Pon la barra arriba de la cámara, inclinada hacia la etiqueta.",
+    "Aprieta los dos tornillos de la bisagra: si la barra se mueve, cambia la luz.",
+    "Tapa con una visera la luz que venga de otras lámparas."
+   ],
+   "comprueba": "Agáchate junto a la etiqueta y mira hacia arriba: la barra se ve completa. Ni la cámara ni el lente le hacen sombra.",
+   "escena": {
+    "vista": "camara",
+    "etiquetas": [
+     "luz"
+    ],
+    "pon": [
+     "luz"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Llena el gabinete",
+   "que": [
+    "Adentro van la fuente, la computadora y el PLC, sobre riel. La red eléctrica llega por la derecha al *interruptor general*, pasa por los *termomagnéticos*, que cortan solos si hay un corto, y termina en la fuente. Las señales llegan por abajo a los *bornes*, la fila de conectores donde se atornilla cada cable de afuera. Si corren juntas, el ruido del variador se mete en la señal del transmisor.",
+    "Deja aire alrededor de la computadora. No tiene ventilador: su caja es el disipador. Trabaja {pc_temp}. Dentro de un gabinete cerrado al sol y sin aire, ese límite llega pronto."
+   ],
+   "comprueba": "Cada equipo jala firme de su riel, la puerta cierra sin aplastar cables y el cable verde y amarillo llega a la barra de tierra, atornillada a la placa.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuente",
+     "computo",
+     "plc"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "Conecta las señales",
+   "que": [
+    "La cámara usa dos cables. Uno es la red, a {red}, por donde salen los eventos. El otro trae la alimentación y el pulso del tacómetro. Ese pulso entra a la cámara y sale fechado con el mismo reloj que los eventos, así que no hay que sincronizar nada.",
+    "El transmisor va al PLC con cable blindado, y el blindaje se aterriza en un solo extremo. La computadora habla con el PLC por una red aparte de la de la cámara.",
+    "Falta el cable que le da fuerza a la protección. El motor se prende con un *contactor*: un interruptor grande que se cierra cuando su bobina recibe corriente. El PLC mueve un relevador chico, y ese relevador va en serie con la bobina. Si el PLC quita el permiso, el contactor se abre y el motor se detiene."
+   ],
+   "como": [
+    "Lleva los cables por la charola. Donde pasa gente, cúbrelos con un pasacables; mejor aún, súbelos por arriba.",
+    "Usa cable CAT6A o mejor para la cámara, y deja una curva de holgura en cada equipo que vibra.",
+    "Reparte la corriente directa desde los bornes a cada equipo. Deja sueltos los cables del lado de la fuente.",
+    "Lleva la salida de permiso del PLC al circuito de control del arrancador del motor, en serie, sin tocar el paro de emergencia.",
+    "Etiqueta las dos puntas de cada cable."
+   ],
+   "comprueba": "Al jalar suavemente cada conector no se afloja, y con el multímetro no hay corto entre positivo y negativo antes de energizar.",
+   "escena": {
+    "vista": "conjunto",
+    "etiquetas": [
+     "camara",
+     "transmisor",
+     "tacometro",
+     "gabinete"
+    ],
+    "pon": [
+     "c_taco",
+     "c_trans",
+     "c_gpio",
+     "c_red",
+     "c_luz",
+     "c_opcua",
+     "c_24v",
+     "c_24c",
+     "c_permiso",
+     "c_arranca"
+    ]
+   }
+  },
+  {
+   "id": "energia",
+   "fase": "armado",
+   "titulo": "La torreta, la corriente y, al final, el enfoque",
+   "que": [
+    "La torreta se pone donde se vea desde el pasillo. Las pantallas ayudan mucho durante el arranque; después, lo que importa es la alarma. La corriente va al último, y primero en el gabinete solo, con el motor todavía bloqueado.",
+    "Ya con luz, enfoca. Tiene su truco: con todo quieto, la imagen está vacía. Mueve la etiqueta fija un poco, con un golpecito del dedo, y aparecerán los bordes. Cuando están más delgados, está en foco. Luego cierra el iris a {fnum}. Tienes {prof} de *profundidad de campo*: todo lo que cae en ese espesor sale nítido, y ahí caben las dos etiquetas."
+   ],
+   "como": [
+    "Con los bornes de salida sueltos, energiza la fuente y mide {luz_v}. Apaga, conecta y prende un equipo a la vez.",
+    "Carga el programa del PLC.",
+    "Enfoca con golpecitos en la etiqueta fija, cierra el iris a {fnum} y aprieta los dos tornillos del lente.",
+    "Cierra el gabinete y retira candados y tarjetas. Lo hace la misma persona que los puso."
+   ],
+   "seguridad": "Dentro del gabinete hay tensión de red. Lo energiza personal eléctrico calificado, con la puerta señalizada y el circuito protegido.",
+   "comprueba": "La torreta está en ámbar: el PLC ya trabaja y todavía nadie le publica. Sin medición no hay verde. El luxómetro marca al menos {luz_lux} sobre la etiqueta y casi no salen eventos; si toda la imagen chispea, una lámpara de la nave parpadea. El transmisor da el mínimo de su escala, y en el primer arranque el foquito del tacómetro pulsa.",
+   "escena": {
+    "vista": "conjunto",
+    "pon": [
+     "pantalla",
+     "torreta",
+     "c_video",
+     "c_torre",
+     "c_24f",
+     "c_ac3",
+     "c_ac2",
+     "c_ac"
+    ],
+    "accion": "enfoque"
+   }
+  },
+  {
+   "id": "sensor",
+   "fase": "software",
+   "titulo": "Haz una cámara de eventos que cabe en tu compu",
+   "que": [
+    "Estas cámaras cuestan y tardan en llegar. Mientras, puedes escribir una. El simulador mueve un borde borroso sobre los píxeles y aplica la regla a cada uno: si el logaritmo de la luz cambió más que el umbral, avisa, y guarda el nivel nuevo. También le pone lo que tiene la de verdad: umbrales que no son idénticos, ruido y un *tiempo muerto* (*refractory period*) de {ref} en que el píxel queda ciego después de avisar.",
+    "Mira la tercera línea de lo que imprimió. Con una lámpara que parpadea, la escena genera {k_mev} (millones de eventos por segundo), y a la cámara se le puso un tope de {erc}. Los eventos llegan en ráfagas que lo rebasan por mucho, y se pierde {k_tira}."
+   ],
+   "codigo": [
+    {
+     "archivo": "maquina.py",
+     "region": "fuerzas"
+    },
+    {
+     "archivo": "sensor_sim.py",
+     "region": "pixel",
+     "salida": "salida/sensor_sim.txt"
+    },
+    {
+     "archivo": "config.toml"
+    }
+   ],
+   "comando": "uv run sensor_sim.py",
+   "comprueba": "La máquina sana da pocos eventos, la desbalanceada da varias veces más y la lámpara que parpadea hace que se tiren.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "evento"
+   }
+  },
+  {
+   "id": "borde",
+   "fase": "software",
+   "titulo": "Convierte eventos en micras",
+   "que": [
+    "El programa junta los eventos de cada borde, 250 microsegundos por renglón: {muestras} posiciones por segundo. Antes tiene que saber el signo de cada borde. En uno que pasa de negro a blanco, subir da más luz; en el siguiente, menos. Lo aprende solo, comparando cada borde con el primero.",
+    "Lo último es la *superficie de tiempo* (*time surface*): una imagen donde cada píxel dice hace cuánto avisó. No sirve para medir, sino para mirar. En ella el borde sale como una franja inclinada, porque la etiqueta está girada {giro}."
+   ],
+   "codigo": [
+    {
+     "archivo": "borde.py",
+     "region": "mapa"
+    },
+    {
+     "archivo": "borde.py",
+     "region": "desplazamiento"
+    },
+    {
+     "archivo": "borde.py",
+     "region": "superficie",
+     "salida": "salida/borde.txt"
+    }
+   ],
+   "comando": "uv run borde.py",
+   "comprueba": "El movimiento medido se parece al real, un poco más chico. Esa diferencia se corrige en el paso que sigue.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "bordes"
+   }
+  },
+  {
+   "id": "calibrar",
+   "fase": "software",
+   "titulo": "Mide lo que se pierde y devuélvelo",
+   "que": [
+    "Cada vez que el borde cambia de sentido, los píxeles se callan hasta juntar otro umbral completo. Son unas cuantas micras perdidas por vuelta. En una vibración grande casi no se nota. En una chica puede ser {k_perdida} de la lectura, y siempre hacia abajo: el lado peligroso.",
+    "La solución es de laboratorio. Pones la misma etiqueta en una mesa vibratoria con movimiento conocido, pruebas varias amplitudes y ajustas una curva. Aquí la mesa es simulada, y el peor error quedó en {k_cal}. Eso vale para un solo vaivén. Un golpe chico montado sobre uno grande, como el de un rodamiento, se sigue leyendo de menos. Un detalle curioso: con la cámara temblando un poco, la curva sale más suave. El temblor ajeno mantiene despiertos a los píxeles."
+   ],
+   "codigo": [
+    {
+     "archivo": "calibrar.py",
+     "region": "ajuste",
+     "salida": "salida/calibrar.txt"
+    },
+    {
+     "archivo": "diagnostico.py",
+     "region": "espectro"
+    }
+   ],
+   "comando": "uv run calibrar.py",
+   "comprueba": "La columna «corregido» se parece a la de la mesa en todos los renglones.",
+   "escena": {
+    "vista": "camara",
+    "accion": "calibra",
+    "etiquetas": [
+     "camara",
+     "etiqueta"
+    ]
+   }
+  },
+  {
+   "id": "diagnostico",
+   "fase": "software",
+   "titulo": "Del espectro a una causa con nombre",
+   "que": [
+    "El programa contesta dos preguntas. La primera es *qué tan grave*: la velocidad total entre {banda_iso}, en milímetros por segundo, se compara con las zonas de ISO 20816-3. Es velocidad *eficaz* (*RMS*), una especie de promedio que pesa más los momentos fuertes. Un *apoyo rígido* es el que no se mece al ritmo del giro. Para un motor {grupo2} en apoyo rígido, la zona A acaba en {rig_ab}, la B en {rig_bc} y la C en {rig_cd}. Arriba de eso, D: ya hay daño probable. La segunda es *qué lo causa*, y sale de buscar el pico de cada falla en su frecuencia.",
+    "Fíjate en la pista exterior: lee {k_bal}, zona A, y sin embargo el rodamiento está dañado. De verdad vibra a {k_ext}, apenas en la B. La cámara lee {k_ext_pierde} de menos porque los golpes chicos, encimados en el giro, se le escapan en parte. Con cualquiera de los dos números dirías «puede seguir». La propia norma avisa que no evalúa {norma_no}. Por eso las dos preguntas van por separado.",
+    "Dos reglas más. La cámara mide dos direcciones, hacia arriba y a lo largo del eje, y manda la peor. Y una máquina puede traer dos fallas: el programa nombra el rodamiento, lo aparta y juzga lo que queda."
+   ],
+   "codigo": [
+    {
+     "archivo": "diagnostico.py",
+     "region": "diagnostico",
+     "salida": "salida/diagnostico.txt"
+    }
+   ],
+   "comando": "uv run diagnostico.py",
+   "comprueba": "Los seis casos con buena luz salen con su causa correcta, también el que trae dos fallas. El séptimo sale «dudosa», y eso también es lo correcto.",
+   "escena": {
+    "vista": "corte",
+    "accion": "diagnostico"
+   }
+  },
+  {
+   "id": "comparar",
+   "fase": "software",
+   "titulo": "Compárala con cámaras de cuadros, sin trampa",
+   "que": [
+    "Es fácil hacer quedar mal a la otra cámara. Aquí se simula a su favor: enfoque perfecto, poco ruido y exposición cortísima. La de {c30} lee {k_30} en una máquina que está en zona D. Se la perdió por completo.",
+    "La de {c60} es más traicionera. Ve el giro, pero la pista exterior, de {bpfo}, se dobla y cae casi exactamente encima de él. Da un número creíble y esconde el rodamiento. La de {c1000} sí ve todo; a cambio entrega {mb1000}, que no caben en esta red, y necesita mucha más luz."
+   ],
+   "codigo": [
+    {
+     "archivo": "comparar.py",
+     "region": "cuadros",
+     "salida": "salida/comparar.txt"
+    }
+   ],
+   "comando": "uv run comparar.py",
+   "comprueba": "En la última tabla, con {c60} el giro y la pista caen en la misma frecuencia.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "alias",
+    "etiquetas": [
+     "pantalla"
+    ]
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "software",
+   "titulo": "Publica por OPC UA, con calma",
+   "que": [
+    "OPC UA es el idioma con que se hablan los equipos de una planta: cada dato tiene nombre, tipo y hora, y puede ir cifrado. El servicio publica la velocidad, la zona, la causa, el nivel de alarma, si la medición es confiable y un *latido*, un contador que sube en cada ciclo. Mientras el latido se mueva, el PLC sabe que hay alguien del otro lado.",
+    "El aviso se pone {sube_aviso} arriba de lo normal de esta máquina, y la alarma en {alarma}. Ninguno brinca a la primera. Cada medición es una *ventana* de {ventana}; el nivel sube con tres ventanas seguidas y baja con seis. En la corrida, las dos primeras salen dudosas: el programa acaba de arrancar y no promete nada con tan poco. Luego el desbalance crece poco a poco. En la ventana siete se mete una lámpara que parpadea: la lectura cae y parece que la máquina mejora. El programa marca la medición como dudosa y **no toca la alarma**.",
+    "El nivel también se guarda en disco. Si la computadora se reinicia con la máquina en alarma, despierta en alarma. En planta, `url` lleva la dirección de la computadora en la red del PLC, la conexión va con certificados y el puerto se abre solo para ese equipo."
+   ],
+   "codigo": [
+    {
+     "archivo": "servicio.py",
+     "region": "alarma"
+    },
+    {
+     "archivo": "servicio.py",
+     "region": "opcua",
+     "salida": "salida/servicio.txt"
+    }
+   ],
+   "comando": "uv run servicio.py --ciclos 10",
+   "comprueba": "El nivel sube a 1 y luego a 2, y no se mueve en la ventana dudosa.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "publica",
+    "etiquetas": [
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "driver",
+   "fase": "software",
+   "titulo": "La cámara de verdad, en su propio archivo",
+   "que": [
+    "Todo lo anterior recibe eventos sin saber de dónde vienen. Para cambiar el simulador por la cámara solo cambia un archivo, `driver_evs.py`, que entrega lo mismo: tiempo, columna, renglón y signo. **Está escrito con la documentación de Metavision HAL y no lo corrimos en hardware.** Solo lo probamos con una cámara de mentiras que tiene los mismos métodos. Necesita el SDK de Prophesee y el complemento del fabricante de la cámara, que no se instalan con `uv`. Como la cámara real entrega la etiqueta completa, aquí se guarda una de cada ocho columnas: alcanza para promediar y la computadora no se ahoga.",
+    "Lee el segundo ajuste. Estas cámaras traen un filtro contra parpadeo que borra lo que se repite {afk}. Suena bien. Pero ahí adentro viven el doble del giro y las dos pistas del rodamiento: el filtro borraría justo lo que buscas. Se apaga, y la luz se arregla con la luz."
+   ],
+   "codigo": [
+    {
+     "archivo": "driver_evs.py",
+     "region": "ajustes"
+    }
+   ],
+   "comprueba": "El visor del fabricante muestra las dos etiquetas y un borde delgado en cada raya. Al apagar la luz, el programa se queja en lugar de seguir como si nada.",
+   "escena": {
+    "vista": "camara",
+    "accion": "driver",
+    "etiquetas": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "arranque",
+   "fase": "produccion",
+   "titulo": "El primer día: contra dos patrones y con un golpe",
+   "que": [
+    "Antes de creerle, compárala. Primero, un calibrador de vibración de mano: vibra a {cal_hz} con {cal_v} eficaces y carga hasta {cal_g}. Le pones una etiqueta igual, frente a la cámara, y la lectura debe coincidir. Es tu *muestra patrón*, y se repite cada mes. Segundo, un analizador con acelerómetro en la misma tapa, con el motor en marcha.",
+    "Falta una prueba más: con el motor parado, dale un golpe con un martillo de goma y mira a qué frecuencia se queda sonando. Esa es la *frecuencia natural*. En este ejemplo son {natural}. Le gana al giro por más de {margen_rigido}: por eso el apoyo cuenta como rígido. Si el motor lleva variador, prohíbe trabajar cerca de {rpm_nat}: ahí hasta la máquina sana llega a {res24}.",
+    "Después, dos semanas solo mirando. El sistema mide y registra sin mover la torreta. De ahí sale lo normal de **esta** máquina, a su carga y su velocidad."
+   ],
+   "como": [
+    "Compara con el calibrador y guarda el resultado con fecha.",
+    "Compara con el analizador a tres cargas distintas.",
+    "Haz la prueba del golpe en las dos direcciones que ve la cámara.",
+    "Registra dos semanas y pon lo normal en `base`."
+   ],
+   "seguridad": "La prueba del golpe se hace con el motor bloqueado. El analizador se coloca con la guarda puesta.",
+   "comprueba": "La lectura del calibrador y la del analizador caen dentro del margen que acordaste por escrito, y lo normal queda anotado en `config.toml`.",
+   "escena": {
+    "vista": "camara",
+    "accion": "golpe",
+    "etiquetas": [
+     "camara",
+     "motor"
+    ]
+   }
+  },
+  {
+   "id": "grr",
+   "fase": "produccion",
+   "titulo": "¿Cambia la máquina o cambia el medidor?",
+   "que": [
+    "Si mides tres veces lo mismo, ¿sale lo mismo? ¿Y si otra persona quita la cámara y la vuelve a poner? El estudio se llama *R&R* (*gauge R&R*): repetibilidad y reproducibilidad. Tomas varios niveles de vibración, los mides varias veces con varios montajes y separas la variación que es del medidor.",
+    "Debajo de {grr_ok} se acepta. Arriba de {grr_mal}, no sirve. El kit da {k_grr}, pero cuidado con ese número: el simulador no tiene mugre, ni sol por la ventana, ni un lente que se afloja. El que cuenta es el que saques en la planta, con la mesa vibratoria y dos turnos de personas."
+   ],
+   "codigo": [
+    {
+     "archivo": "repetibilidad.py",
+     "region": "grr",
+     "salida": "salida/repetibilidad.txt"
+    }
+   ],
+   "comando": "uv run repetibilidad.py",
+   "comprueba": "Tu estudio en sitio queda por debajo de {grr_ok}, o por debajo de {grr_mal} con una razón escrita para aceptarlo.",
+   "escena": {
+    "vista": "camara",
+    "accion": "grr"
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "El PLC decide, y la cámara no es la protección",
+   "que": [
+    "Reparto claro. La cámara **diagnostica**: avisa temprano y pide una orden de trabajo. El transmisor **protege**: si pasa de {disparo} sostenidos por {sostiene}, el PLC suelta el relevador del permiso, el contactor se abre y el motor se detiene, aunque la cámara esté apagada. Y el paro de emergencia no pasa por ninguno de los dos: es un circuito de seguridad aparte, con su propio cable.",
+    "Ahora lo que pasa cuando algo se rompe. Si el latido se detiene {mudo}, la cámara está muda, y muda no es sana: prende ámbar. Si la corriente del transmisor baja de {ma_roto}, hay un cable roto: ámbar, y **la máquina se quedó sin protección**. El PLC espera {roto_min} para que alguien la pare con orden. Después la para él, y no la deja arrancar hasta que el cable sirva. Si los dos medidores difieren más de {difieren} por varios minutos, alguien tiene que ir a ver.",
+    "Al arrancar se espera {espera}, porque el motor cruza su resonancia. El disparo se queda guardado aunque se vaya la luz, y solo se borra apretando el botón de rearme con el motor parado. Por eso la orden de arranque debe ser un pulso: si quedara sostenida, el motor arrancaría solo en cuanto regresa el permiso."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "proteccion"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "latido"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "avisos"
+    }
+   ],
+   "seguridad": "Un disparo por vibración cuida la máquina, no a las personas. Las funciones de seguridad van por hardware certificado, con su propia evaluación de riesgos.",
+   "comprueba": "Arranca el motor y espera más de {espera}. Desconecta la red de la cámara: ámbar, y el motor sigue. Con un *simulador de lazo*, un aparato que finge la corriente del transmisor, inyecta {ma_prueba}, que equivalen a {v_prueba}, y sostén más de {sostiene}: rojo, y el motor se detiene. Rearma, arranca otra vez y baja la corriente a cero: ámbar.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "protege",
+    "etiquetas": [
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "romper",
+   "fase": "produccion",
+   "titulo": "Rómpelo tú antes que la planta",
+   "que": [
+    "Haz una lista de todo lo que puede salir mal y provócalo a propósito: tapa el lente, apaga la luz, prende una lámpara barata, desconecta la red, reinicia la computadora a media medición, mueve el poste. En cada caso la pregunta es la misma: ¿el sistema avisa que no sabe, o inventa un número?",
+    "Las pruebas del kit hacen parte de eso en un minuto y se corren antes de cada cambio. Una exige que la lámpara que parpadea salga marcada como dudosa. Otra tapa el lente: sin eventos, la lectura es casi cero, y una máquina que gira y no vibra nada no está sana, está sin medir. Otra reinicia el programa en plena alarma. Y otra le pone a un rodamiento sano una vibración normal, casi pegada a la frecuencia de la pista, y exige que nadie lo acuse."
+   ],
+   "codigo": [
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "prueba_planta.py"
+    }
+   ],
+   "comando": "uv run prueba.py",
+   "comprueba": "Cada falla provocada termina en ámbar o en rojo. Ninguna termina en verde.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "parpadeo",
+    "etiquetas": [
+     "pantalla"
+    ]
+   }
+  },
+  {
+   "id": "vigilar",
+   "fase": "produccion",
+   "titulo": "Lo que se revisa cada semana y cada mes",
+   "que": [
+    "Un medidor óptico envejece. La etiqueta junta aceite, y con la mitad del contraste la lectura baja {sucia}. Nada truena: la máquina parece mejorar sola. Por eso se vigila la diferencia entre la cámara y el transmisor, que se ensucian de maneras distintas. La tolerancia no puede ser muy fina: el transmisor mismo puede errar {tx_error_v}.",
+    "El servicio escribe `metricas.prom` en cada ciclo: velocidad, eventos por segundo, eventos perdidos, calidad y hora de la última medición. Con eso se arma un tablero y una alerta de «lleva rato sin medir». Guarda también el espectro de cada hora. Cuando un rodamiento falle, querrás ver cuándo empezó."
+   ],
+   "como": [
+    "Cada semana: limpia la etiqueta y el lente con paño sin pelusa.",
+    "Cada mes: calibrador de mano y prueba de la torreta.",
+    "Cada año, o después de cambiar un rodamiento: vuelve a tomar lo normal.",
+    "En el almacén: una cámara ya configurada, un lente con su enfoque marcado, una barra de luz, una fuente, dos cables de cada tipo y diez etiquetas."
+   ],
+   "comprueba": "Hay una gráfica del último mes con la cámara, el transmisor y la diferencia entre los dos, y alguien con nombre la revisa.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "vigila",
+    "etiquetas": [
+     "camara",
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "versiones",
+   "fase": "produccion",
+   "titulo": "Actualiza sin miedo y con regreso",
+   "que": [
+    "Cada versión vive en su propia carpeta y un enlace llamado `actual` apunta a la que corre. Actualizar es mover el enlace y reiniciar el servicio. Regresar es moverlo otra vez, y se tarda segundos. La versión se publica por OPC UA junto con cada medición, así que siempre sabes con qué programa se tomó un dato.",
+    "Antes de poner una versión nueva, corre las grabaciones guardadas de las semanas difíciles y compara. Luego déjala una semana en paralelo, sin mover la torreta. Si cambias el umbral, el lente o la etiqueta, eso no es una actualización: es otro medidor, y hay que calibrarlo de nuevo."
+   ],
+   "codigo": [
+    {
+     "archivo": "motor-vibra.service"
+    }
+   ],
+   "comprueba": "Regresaste a la versión anterior una vez, a propósito: la torreta pasó a ámbar mientras el programa juntaba sus primeras tres mediciones, sin rojo falso, y volvió sola a verde.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "versiones",
+    "etiquetas": [
+     "computo"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Descompón el motor",
+  "parrafos": [
+   "Elige un caso o mueve los controles. La primera lectura es lo que hace la máquina; la segunda, lo que la cámara alcanza a ver. Cuando las dos lecturas no coinciden, busca por qué.",
+   "En las pantallas de la escena, la de la izquierda es la cámara de cuadros y la de la derecha, la de eventos. El marco encendido dice cuál alimenta las lecturas. El contorno vacío es la barra que esa cámara no ve."
+  ],
+  "escena": {
+   "vista": "pantallas",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "rpm",
+    "etiqueta": "Velocidad del motor",
+    "tipo": "rango",
+    "min": 900,
+    "max": 2700,
+    "paso": 5,
+    "valor": 1775,
+    "unidad": "rpm"
+   },
+   {
+    "id": "desbalance",
+    "etiqueta": "Masa de más en el cople",
+    "tipo": "rango",
+    "min": 0,
+    "max": 150,
+    "paso": 5,
+    "valor": 10,
+    "unidad": "g"
+   },
+   {
+    "id": "desalineacion",
+    "etiqueta": "Desalineación de los ejes",
+    "tipo": "rango",
+    "min": 0,
+    "max": 0.5,
+    "paso": 0.05,
+    "valor": 0.05,
+    "unidad": "mm",
+    "dec": 2
+   },
+   {
+    "id": "balero",
+    "etiqueta": "Rodamiento del lado del cople",
+    "tipo": "opciones",
+    "valor": "sano",
+    "opciones": [
+     {
+      "v": "sano",
+      "t": "Sano"
+     },
+     {
+      "v": "exterior",
+      "t": "Pista exterior dañada"
+     },
+     {
+      "v": "interior",
+      "t": "Pista interior dañada"
+     }
+    ]
+   },
+   {
+    "id": "camara",
+    "etiqueta": "Cámara (cuadros por segundo)",
+    "tipo": "opciones",
+    "valor": "eventos",
+    "opciones": [
+     {
+      "v": "eventos",
+      "t": "De eventos"
+     },
+     {
+      "v": 30,
+      "t": "De cuadros, a 30"
+     },
+     {
+      "v": 60,
+      "t": "De cuadros, a 60"
+     },
+     {
+      "v": 1000,
+      "t": "De cuadros, a 1,000"
+     }
+    ]
+   },
+   {
+    "id": "umbral",
+    "etiqueta": "Umbral del píxel (solo la de eventos)",
+    "tipo": "rango",
+    "min": 10,
+    "max": 50,
+    "paso": 5,
+    "valor": 25,
+    "unidad": "%"
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Lámpara",
+    "tipo": "opciones",
+    "valor": "cd",
+    "opciones": [
+     {
+      "v": "cd",
+      "t": "Corriente directa"
+     },
+     {
+      "v": "red",
+      "t": "Parpadea con la red"
+     }
+    ]
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "real",
+    "etiqueta": "Vibración de verdad",
+    "ayuda": "velocidad eficaz en la tapa"
+   },
+   {
+    "id": "medida",
+    "etiqueta": "Lo que reporta la cámara",
+    "ayuda": "debe coincidir con la de verdad"
+   },
+   {
+    "id": "causa",
+    "etiqueta": "Diagnóstico",
+    "ayuda": "la causa que nombra el programa"
+   },
+   {
+    "id": "pico",
+    "etiqueta": "Pico más alto que ve",
+    "ayuda": "la frecuencia que domina"
+   },
+   {
+    "id": "techo",
+    "etiqueta": "Frecuencia más alta que alcanza",
+    "ayuda": "el límite de Nyquist"
+   },
+   {
+    "id": "datos",
+    "etiqueta": "Datos que salen",
+    "ayuda": "contra lo que aguanta la salida"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "Un peso de más",
+    "estado": {
+     "desbalance": 80
+    },
+    "que_pasa": "Alguien cambió un tornillo del cople por otro más pesado. {desbalance_g} a {radio_cople} del centro empujan con {fuerza} en cada vuelta. La barra de {fr} crece sola y la máquina se acerca a la zona D."
+   },
+   {
+    "nombre": "Ejes fuera de línea",
+    "estado": {
+     "desalineacion": 0.4
+    },
+    "que_pasa": "La barra que más crece no es la del giro, sino la del doble: {fr2}. El cople se dobla dos veces por vuelta. Balancear no serviría de nada; hay que alinear."
+   },
+   {
+    "nombre": "La velocidad prohibida",
+    "estado": {
+     "rpm": 2400
+    },
+    "que_pasa": "No hay nada descompuesto. A {rpm_nat} el giro cae justo en la frecuencia natural del apoyo, y un empujón chico, repetido a tiempo, se vuelve grande. Es la *resonancia*. Se arregla con otra velocidad o con una base más rígida."
+   },
+   {
+    "nombre": "El mismo peso, en video normal",
+    "estado": {
+     "desbalance": 80,
+     "camara": 30
+    },
+    "que_pasa": "La máquina está igual de mal que en el primer caso, pero la cámara la ve quieta. Cada foto la agarra casi en el mismo punto de la vuelta. El sistema diría «sano» con toda confianza."
+   },
+   {
+    "nombre": "El rodamiento escondido",
+    "estado": {
+     "balero": "exterior",
+     "camara": 60
+    },
+    "que_pasa": "A {c60}, los golpes de la pista, de {bpfo}, se doblan y caen encima del giro, de {fr}. La lectura es la de una máquina sana y el rodamiento dañado desaparece del diagnóstico."
+   },
+   {
+    "nombre": "La lámpara que parpadea",
+    "estado": {
+     "desbalance": 80,
+     "luz": "red"
+    },
+    "que_pasa": "Todos los píxeles avisan a la vez, {luz_red}. La cámara no puede sacar tantos eventos y tira la mayoría, sin escoger. La lectura cae a la mitad, a zona B, mientras la máquina sigue cerca de la D. Si el programa no contara lo que se perdió, te daría una buena noticia falsa."
+   }
+  ],
+  "textos": {
+   "causas": {
+    "sano": "Sano",
+    "desbalance": "Desbalance",
+    "desalineacion": "Desalineación",
+    "exterior": "Pista exterior",
+    "interior": "Pista interior",
+    "resonancia": "Resonancia",
+    "sin_nombre": "Sin nombre"
+   },
+   "no_confiable": "No confiable",
+   "n_rigido": "zona {zona}, apoyo rígido",
+   "n_flexible": "zona {zona}, apoyo flexible",
+   "n_medida": "con esto diría zona {zonam}",
+   "n_dudosa": "se perdieron eventos: no se usa",
+   "n_pico": "el más alto de verdad: {q} Hz",
+   "n_techo": "la mitad de {fps} cuadros por segundo",
+   "n_techo_ev": "4,000 posiciones por segundo",
+   "n_datos_ev": "tope de la cámara: 40 Mev/s",
+   "n_tira": "se tira el {tirados} %",
+   "n_datos": "la red da 2.5 Gbps",
+   "n_acierta": "es lo que tiene la máquina",
+   "n_verdad": "la verdad: {causa}",
+   "f_parpadeo": "La lámpara llena la salida de la cámara y se tira el {tirados} % de los eventos. La máquina vibra a {real} mm/s y el número que sale es {medida}. El programa lo marca como no confiable.",
+   "f_satura": "Hay tantos eventos que la cámara tira el {tirados} %. Sube el umbral, recorta la imagen o frena la máquina: la vibración ya es enorme.",
+   "f_quieta": "La cámara ve la máquina quieta y vibra a {real} mm/s. El giro, de {fr} Hz, es más rápido de lo que {fps} cuadros por segundo pueden seguir.",
+   "f_alias": "Con {fps} cuadros por segundo, lo rápido se dobla y aparece en otra frecuencia. La cámara diría «{dicho}»; la verdad es «{causa}».",
+   "f_alias_sano": "La máquina está sana, pero con {fps} cuadros por segundo esta cámara no podría saberlo: diría lo mismo si estuviera mal.",
+   "f_red": "Esta cámara sí ve la frecuencia correcta. El problema es que sus datos no caben en la red.",
+   "f_resonancia": "La velocidad cae cerca de una resonancia: el apoyo amplifica cada empujón. Mueve las rpm y mira cómo baja.",
+   "f_umbral": "La calibración se hizo con el umbral en 25 %. Con otro umbral la lectura se corre: {medida} contra {real} mm/s. Cambiarlo obliga a calibrar de nuevo.",
+   "f_balero": "La vibración total está en zona {zona} y aun así el rodamiento tiene daño. Un solo número no basta.",
+   "f_errada": "La cámara diría «{dicho}» y la verdad es «{causa}»: la señal de la falla quedó demasiado chica o encimada con otra.",
+   "f_sano": "Máquina sana: {real} mm/s, zona {zona}. Este es el punto de partida contra el que se compara todo.",
+   "f_falla": "{causa}: {real} mm/s, zona {zona}. La cámara lo ve bien y nombra la causa correcta.",
+   "n_ciega": "casi nada que medir: ¿lente tapado?",
+   "n_orilla": "depende de en qué punto cae cada foto",
+   "n_resonancia": "el giro cae en la frecuencia natural",
+   "n_dos": "las dos que tiene la máquina",
+   "f_cero": "Sin peso de más, sin desalineación y sin daño, no hay nada que empuje. En la vida real eso no existe: si la cámara lee cero en una máquina que gira, el programa piensa que el lente está tapado y marca la medición como dudosa.",
+   "f_orilla": "El giro, de {fr} Hz, cae justo en la mitad de {fps} cuadros por segundo. Según en qué punto de la vuelta caiga cada foto, la lectura puede salir completa o en cero. En ese borde no hay medición confiable.",
+   "f_dos": "Hay dos fallas a la vez: {causa}. La vibración total, {real} mm/s, está en zona {zona}. El programa nombra primero el rodamiento y luego juzga lo que queda.",
+   "n_nada": "no hay nada que medir"
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "La máquina suena fuerte y la lectura bajó de golpe",
+   "causa": "Alguien prendió una lámpara que parpadea {luz_red}. La salida de la cámara se llena y se tira {k_tira} de los eventos. En el kit, una máquina de {k_80} se leyó como {k_par}, una zona más abajo.",
+   "arreglo": "Usa luz de corriente directa y una visera, y vigila los eventos perdidos. Una medición con pérdidas no debe mover ninguna alarma.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "parpadeo"
+   }
+  },
+  {
+   "sintoma": "Desaparecieron el doble del giro y los rodamientos",
+   "causa": "Para quitar un parpadeo, alguien encendió el filtro de la cámara. Borra lo que se repite {afk}, y ahí están también las fallas que buscas.",
+   "arreglo": "Apaga el filtro, quita la lámpara que parpadea y deja los ajustes de la cámara en git, para que el servicio los ponga cada vez que arranca.",
+   "escena": {
+    "vista": "corte",
+    "accion": "filtro"
+   }
+  },
+  {
+   "sintoma": "Sale un vaivén lento que la máquina no tiene",
+   "causa": "Es la cámara la que se mueve. El poste se aflojó, pasa un montacargas o la etiqueta fija quedó fuera de foco y ya no se resta.",
+   "arreglo": "Mira primero el movimiento de la etiqueta fija. Aprieta las anclas y revisa que las dos etiquetas estén a la misma distancia.",
+   "escena": {
+    "vista": "camara",
+    "accion": "poste"
+   }
+  },
+  {
+   "sintoma": "La lectura bajó sola en un mes",
+   "causa": "Buena noticia sospechosa. La etiqueta tiene aceite. Con la mitad del contraste, cada borde da menos eventos y la lectura baja {sucia}.",
+   "arreglo": "Limpia o cambia la etiqueta y confirma con el calibrador. Que el PLC compare siempre la cámara con el transmisor.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "sucia"
+   }
+  },
+  {
+   "sintoma": "Un aviso de rodamiento que va y viene",
+   "causa": "La pista exterior del {balero_mod} da {bpfo_x} golpes por vuelta, casi tres. La tercera *armónica* del giro, o sea tres veces por vuelta, está a solo {separa}. Con ventanas de {corta}, las dos se ven como una sola barra.",
+   "arreglo": "Mide {ventana} seguidos: las rayitas del espectro quedan a {raya_hz} una de otra y a {rpm} los dos picos se separan. Abajo de {rpm_min} ya no alcanza y el programa marca la medición como dudosa: ahí, alarga la ventana. Confirma además con el doble de la frecuencia de la pista.",
+   "escena": {
+    "vista": "corte",
+    "accion": "ventana"
+   }
+  },
+  {
+   "sintoma": "Con el variador, a cierta velocidad todo tiembla",
+   "causa": "No es una pieza rota. El giro llegó a la frecuencia natural del motor en su base, cerca de {rpm_nat}.",
+   "arreglo": "Programa en el variador una banda de velocidades prohibidas, o rigidiza la base. Desde {rpm_rigido} en adelante, además, el apoyo ya no cuenta como rígido y los límites son otros.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "resonancia"
+   }
+  }
+ ],
+ "honesto": [
+  "**No lo corrimos en hardware.** Los eventos salen de un simulador que escribimos con la física del píxel. `driver_evs.py`, el programa del PLC y el servicio de Linux están escritos con la documentación. Al del PLC le revisamos la sintaxis y seguimos su lógica en Python. La conexión cifrada la probamos en una sola computadora, con un certificado de prueba.",
+  "La máquina simulada es una masa sobre un resorte. La masa, la frecuencia natural, el amortiguamiento y lo que empuja una desalineación son supuestos. En la tuya se miden. La parte para jugar usa una versión corta del kit: con buena luz, sin eventos perdidos y con el umbral en {umbral}, se quedó a {motor_err} o menos de lo que lee el kit.",
+  "Los dos daños de rodamiento del ejemplo son avanzados. Al principio, una picadura suena en miles de hertz y mueve la tapa mucho menos de una micra: **ahí un acelerómetro ve antes que esta cámara**, y por mucho.",
+  "La cámara ve dos direcciones. La vibración que va hacia el lente no la mide, y en muchas máquinas la horizontal es la más fuerte.",
+  "Una cámara rápida de cuadros, con la imagen recortada a la etiqueta, también puede medir esto. La de eventos gana cuando quieres cuadro completo, poca red y luz modesta.",
+  "La lectura necesita que la luz llegue a {luz_lux} en la etiqueta y que nada tape la vista. Vapor, neblina de aceite o una manguera colgando la dejan ciega.",
+  "Los límites de zona vienen de artículos que explican ISO 20816-3, porque la norma es de pago. La segunda edición salió en {norma_fecha}: confirma ahí los números. Esa parte cubre el motor. La bomba, desde {bomba_kw}, se juzga con ISO 10816-7.",
+  "El ejemplo de vibración que trae el SDK del fabricante pide moverse al menos {un_px}. Lo nuestro baja de ahí porque promedia miles de columnas y se calibra; en planta hay que demostrarlo con el calibrador."
+ ]
+}

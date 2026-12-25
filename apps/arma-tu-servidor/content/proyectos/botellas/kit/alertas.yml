@@ -1,0 +1,21 @@
+# Reglas de Prometheus, el programa que junta las métricas. Avisan ANTES de que la línea pare; el que para la línea es el PLC.
+# Se prueban con: promtool test rules alertas_prueba.yml
+groups:
+  - name: inspector
+    rules:
+      - alert: PanelPerdiendoLuz              # el LED envejece o el vidrio está sucio
+        expr: panel_brillo < 190
+        for: 10m
+      - alert: NivelSeCorre                   # las botellas aún pasan, pero la llenadora va hacia el límite
+        expr: abs(nivel_mm - 157.5) > 2.5
+        for: 5m
+      - alert: RechazoRaro                    # tres de cada cien es demasiado; cero en una hora tampoco se cree
+        expr: >
+          sum(rate(botellas_total{dictamen="rechaza"}[10m])) / sum(rate(botellas_total[10m])) > 0.03
+          or (sum(increase(botellas_total{dictamen="rechaza"}[1h])) or vector(0)) == 0 and sum(increase(botellas_total[1h])) > 10000
+        for: 5m
+      - alert: SinDictamen
+        expr: increase(errores_total[5m]) > 0 or increase(fotos_perdidas_total[5m]) > 0
+      - alert: DictamenLento                  # el margen de la línea es mucho mayor; esto avisa que algo cambió
+        expr: histogram_quantile(0.99, sum(rate(dictamen_segundos_bucket[5m])) by (le)) > 0.04
+        for: 5m

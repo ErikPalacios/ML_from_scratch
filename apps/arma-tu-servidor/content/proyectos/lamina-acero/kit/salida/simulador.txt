@@ -1,0 +1,1 @@
+bloque (512, 1024), primera línea 0; campo claro 146, campo oscuro 13 (de 255)

@@ -1,0 +1,3 @@
+2000 botellas, leer el número y dejar el dictamen: mediana 0.64 ms, el más lento de cada mil 2.84 ms
+última palabra: 8002 = botella 2000, dictamen 2
+(todo en la misma compu: en la planta hay que sumar la red y el ciclo del PLC)

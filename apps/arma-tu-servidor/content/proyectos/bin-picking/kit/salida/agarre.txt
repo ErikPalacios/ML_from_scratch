@@ -1,0 +1,11 @@
+60 piezas, 35 con pose, 5 se pueden agarrar de 29 maneras
+lugar  pieza  puntaje  inclina  agarra en  se ve   qué pasaría
+    1     52     0.73      2°      15 mm     90 %  bien (de lado +0.04 mm)
+    2     50     0.73      8°     -15 mm     98 %  bien (de lado -0.10 mm)
+    3     52     0.72      2°       0 mm     90 %  bien (de lado +0.05 mm)
+    4     16     0.72     10°      15 mm     96 %  bien (de lado -0.19 mm)
+    5     50     0.71     15°      15 mm     98 %  bien (de lado -0.04 mm)
+    6     52     0.70      2°      15 mm     90 %  bien (de lado +0.04 mm)
+    7     52     0.70      2°       0 mm     90 %  bien (de lado +0.05 mm)
+    8     50     0.67     15°     -15 mm     98 %  bien (de lado -0.10 mm)
+de los 29, saldrían mal 0

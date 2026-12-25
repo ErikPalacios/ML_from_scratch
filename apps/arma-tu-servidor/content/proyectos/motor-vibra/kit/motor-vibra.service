@@ -1,0 +1,23 @@
+# /etc/systemd/system/motor-vibra.service
+[Unit]
+Description=Vibración por cámara de eventos, BOMBA-07
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vibra
+WorkingDirectory=/opt/motor-vibra/actual
+Environment=MV_HAL_PLUGIN_PATH=/opt/evs/hal_plugins
+# El SDK de la cámara vive en el Python del sistema; el entorno lo hereda (--system-site-packages) y ya trae lo demás.
+ExecStart=/opt/motor-vibra/actual/.venv/bin/python servicio.py --camara evs --estado /var/lib/motor-vibra/alarma.json
+# La memoria de la alarma vive fuera de la versión: sobrevive a un reinicio y a una actualización.
+StateDirectory=motor-vibra
+Restart=always
+RestartSec=5
+# Cada versión vive en /opt/motor-vibra/2026.12-1 y «actual» es un enlace: regresar es mover el enlace y reiniciar.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/motor-vibra
+
+[Install]
+WantedBy=multi-user.target

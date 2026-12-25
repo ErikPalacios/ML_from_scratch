@@ -1,0 +1,33 @@
+# La receta de la línea: todo lo que cambia entre plantas o entre productos vive aquí, no en el código.
+# Se versiona en git. El número de receta viaja con cada dictamen.
+receta = 7
+
+[linea]
+paso_mm = 100.0            # de centro a centro de botella
+botellas_hora = 45000
+mm_por_cuenta = 0.05       # rueda de 300 mm y encoder de 6000 pulsos por vuelta
+rechazador_mm = 800.0      # del eje de la cámara al centro de la placa
+salida_mm = 120.0          # del rechazador al sensor que confirma
+
+[foto]
+alto_px = 1440             # la cámara va parada: su lado largo es la altura de la botella
+ancho_px = 1080
+mm_px = 0.18
+base_px = 1362             # renglón de la imagen donde está la superficie de la banda
+exposicion_us = 100.0
+estrobo_us = 50.0
+
+[limites]                  # fuera de esto, la botella se rechaza
+tapa_luz = 0.15             # cuánta luz puede pasar donde va la tapa
+tapa_alto_mm = [228.0, 230.0]
+tapa_giro_grados = 2.0
+nivel_mm = [152.5, 162.5]
+etiqueta_base_mm = [15.0, 21.0]
+etiqueta_giro_grados = 1.5
+fondo = [170, 235]         # brillo del panel sin botella: fuera de esto, la foto no sirve
+borde_px = 2.4             # ancho del borde de la tapa: más ancho, la foto salió movida
+
+[enlace]
+plc = "127.0.0.1"          # la línea de mentiras; en la planta, "192.168.10.10"
+puerto = 5020              # en la planta, 502
+trabajadores = 4

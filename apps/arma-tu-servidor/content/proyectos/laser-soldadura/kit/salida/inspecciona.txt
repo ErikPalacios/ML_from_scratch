@@ -1,0 +1,25 @@
+   pieza                       alto  ancho  socav.  poro  falta   largo   resultado
+1  buena                       1.56  10.05    0.02  0.00    0.0   300.1   OK
+   PLC: la deja pasar
+2  con socavado                1.56  10.05    0.74  0.00    0.0   300.1   NG
+   PLC: la aparta. socavado 0.74 > 0.45 (límite 0.50 menos la guarda)
+3  con un poro                 1.56  10.05    0.02  1.70    0.0   300.1   NG
+   PLC: la aparta. poro 1.70 > 1.15 (límite 1.20 menos la guarda)
+4  falta soldadura             1.56  10.05    0.02  0.00   24.7   300.1   NG
+   PLC: la aparta. faltan 24.7 mm de soldadura
+5  socavado que sí pasa        1.86  10.00    0.30  0.00    0.0   300.1   OK
+   PLC: la deja pasar
+6  socavado bajo hollín        1.56  10.05    0.02  0.00    0.0   300.1   SIN MEDIDA
+   PLC: la aparta. la orilla del cordón no se ve: falta 100% en un tramo
+7  buena, banda a 150 mm/s     1.54  10.00    0.02  0.00    0.0   150.1   SIN MEDIDA
+   PLC: la aparta. la pieza mide 150.1 mm de largo y debe medir 300
+
+de la última foto al resultado: 0.69 s la más lenta
+
+soldadura_brillo_mediano 96
+soldadura_disparos_perdidos_total 1500
+soldadura_largo_mm 150.1
+soldadura_piezas_total{resultado="NG"} 3
+soldadura_piezas_total{resultado="OK"} 2
+soldadura_piezas_total{resultado="SIN MEDIDA"} 2
+soldadura_puntos_invalidos 0

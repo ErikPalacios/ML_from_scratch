@@ -32,8 +32,8 @@ const seg = Number(op('seg', 3)), caso = op('caso', null);
 const poner = async (t, c = caso) => { if (c !== null && c !== undefined) await js(`document.querySelectorAll('[data-caso]')[${Number(c)}].click()`); return js(`(async () => { const p = __proyecto, el = document.getElementById('${t}'); if (!el) return 'no existe'; el.scrollIntoView({ block: 'start', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); p.activar('${t}', false); p.E3 && p.E3.adelantar(${seg}); return JSON.stringify(p.E3 && { ...p.E3.estado(), dibujos: p.E3.dibujos, triangulos: p.E3.triangulos }); })()`); };
 if (id === 'indice' || id === 'portada') { await abrir(Number(op('ancho', 1440)), Number(op('alto', 1000))); await foto(join(DIR, `${id}.png`)); }
 else if (op('portada', null)) {
-  const [t, c] = op('portada').split(':'); await abrir(1280, 800); await js(`(() => { const s = document.createElement('style'); s.textContent = '.proy{display:block!important}.proy__esc{position:fixed!important;inset:0!important;height:800px!important;width:1280px!important;border-radius:0!important;margin:0!important;z-index:99}.proy__nav,.proy__barra,.proy3d__etiquetas{display:none!important}'; document.head.append(s); })()`); await pausa(300); console.log(await poner(t, c)); await pausa(60);
-  await foto(join(ROOT, 'content', 'proyectos', id, 'portada.webp'), { x: 0, y: 0, width: 1280, height: 800 }, 'webp', 82);
+  const [t, c] = op('portada').split(':'); await abrir(1280, 800); await js(`(() => { const s = document.createElement('style'); s.textContent = '.proy{display:block!important}.proy__esc{position:fixed!important;inset:0!important;height:800px!important;width:1280px!important;border-radius:0!important;margin:0!important;z-index:99}.proy__nav,.proy__barra,.proy3d__etiquetas{display:none!important}'; document.head.append(s); })()`); await pausa(300); console.log(await poner(t, c)); await pausa(60); const y0 = await js('scrollY');
+  await foto(join(ROOT, 'content', 'proyectos', id, 'portada.webp'), { x: 0, y: y0, width: 1280, height: 800 }, 'webp', 82);
 } else if (si('revisar')) {
   for (const [w, h, m] of [[1440, 900, false], [375, 812, true]]) {
     await abrir(w, h, m);
@@ -48,6 +48,6 @@ else if (op('portada', null)) {
 } else {
   const cel = si('celular'); await abrir(cel ? 375 : Number(op('ancho', 1440)), cel ? 812 : Number(op('alto', 900)), cel);
   let ts = op('tarjetas', 'inicio').split(','); if (ts[0] === 'todas') ts = await js('__proyecto.tarjetas');
-  for (const t of ts) { console.log(t, await poner(t)); await pausa(40); const c = si('solo-escena') ? JSON.parse(await js(`(() => { const r = document.getElementById('escena').getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y, width: r.width, height: r.height }); })()`)) : null; await foto(join(DIR, `${id}-${t}${caso !== null ? `-caso${caso}` : ''}${cel ? '-cel' : ''}.png`), c); }
+  for (const t of ts) { console.log(t, await poner(t)); await pausa(40); const c = si('solo-escena') ? JSON.parse(await js(`(() => { const r = document.getElementById('escena').getBoundingClientRect(); return JSON.stringify({ x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }); })()`)) : null; await foto(join(DIR, `${id}-${t}${caso !== null ? `-caso${caso}` : ''}${cel ? '-cel' : ''}.png`), c); }
 }
 console.log(mal ? `[captura] ${mal} problema(s)` : '[captura] todo bien'); fin(mal ? 1 : 0);

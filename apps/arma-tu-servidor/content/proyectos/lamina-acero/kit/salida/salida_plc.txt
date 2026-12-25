@@ -1,0 +1,9 @@
+  PLC: folio 1, rollo 1, metro 1.900, orilla 40 mm, gravedad 2
+visión: defecto en 1.900 m → acuse: True
+  PLC: folio 2, rollo 1, metro 3.150, orilla 121 mm, gravedad 3
+visión: defecto en 3.150 m → acuse: True
+la visión se reinició
+  PLC: folio 3, rollo 1, metro 5.480, orilla 84 mm, gravedad 3
+visión: defecto en 5.480 m → acuse: True
+PLC dormido: tres intentos con el folio 4 y sin acuse → la visión suelta «Lista»
+  PLC: folio 4, rollo 1, metro 9.400, orilla 22 mm, gravedad 3

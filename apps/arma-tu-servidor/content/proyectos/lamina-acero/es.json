@@ -1,0 +1,1154 @@
+{
+ "acento": "#7FB2FF",
+ "titulo": "Lámina de acero, línea por línea",
+ "linea": "Una cámara que solo ve un renglón pinta kilómetros de acero, encuentra cada raya y dice qué rodillo la está dejando.",
+ "desc": "Inspección de lámina de acero con cámara de línea: luz, encoder, fibra, GPU, banco de memoria y mapa de defectos por metro, del hardware a producción.",
+ "intro": {
+  "parrafos": [
+   "Un rollo de acero es una hoja larguísima: {largo_rollo} de lámina de {ancho} de ancho que pasa a {velocidad}. El rollo completo tarda {tiempo_rollo}. Un hoyo de {defecto_min} puede arruinar la puerta de un coche, y a esa velocidad nadie alcanza a verlo.",
+   "Aquí armas la estación que sí lo ve. La cámara toma un renglón a la vez, a {disparos} disparos por segundo, y con ellos arma la foto del rollo completo. Al final tienes un mapa: en qué metro está cada defecto, a qué distancia de la orilla y, si se repite, qué rodillo lo dejó."
+  ],
+  "datos": [
+   {
+    "que": "Lo que ve cada píxel",
+    "valor": "{pixel}"
+   },
+   {
+    "que": "Disparos por segundo",
+    "valor": "{disparos}"
+   },
+   {
+    "que": "Luz para cada línea",
+    "valor": "{exposicion}"
+   },
+   {
+    "que": "Imagen cruda por rollo",
+    "valor": "{datos_rollo}"
+   }
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "pinta"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "Un escáner del tamaño de una línea de acero",
+   "parrafos": [
+    "Una cámara normal toma cuadros completos. Con una lámina que nunca se detiene, eso da fotos borrosas y pedazos encimados. La *cámara de línea* (line scan) tiene una sola fila: {pixeles}, acostados a lo ancho de la lámina. Ella ve un renglón y el movimiento de la lámina pone el resto, igual que en un escáner de oficina.",
+    "Cada píxel ve {pixel}, así que el defecto más chico ocupa unos {def_px}. Para que la foto salga con su forma real, hay que tomar un renglón cada vez que la lámina avanza justo eso. ¿Quién avisa? El *encoder*: un sensor pegado al eje de un rodillo que suelta un pulso por cada pedacito que gira. Si la línea acelera, los pulsos llegan más rápido y la foto no cambia.",
+    "Así se lee la pantalla de la escena. La lámina avanza de lado, de modo que cada renglón se ve como una columna parada, y el más nuevo entra por la derecha. Hay dos fotos del mismo acero; la siguiente tarjeta explica por qué. A la izquierda va el mapa del rollo. Cada cuadro encierra un hallazgo: naranja, una raya; amarillo, una *picadura* (un hoyito); morado, *cascarilla* (óxido aplastado contra la lámina); azul, la marca de un rodillo."
+   ],
+   "regla": "líneas por segundo = velocidad ÷ lo que ve un píxel = {lineas}",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "pinta"
+   }
+  },
+  {
+   "titulo": "Dos luces: una ve sombras, la otra ve destellos",
+   "parrafos": [
+    "El acero brilla casi como un espejo. Si la lámpara está donde ese espejo rebota hacia la cámara, la lámina se ve clara y un hoyo se ve negro. Es el *campo claro* (bright field). Si la lámpara está fuera de ese rebote, la lámina se ve casi negra y solo brilla lo que desvía la luz, como el filo de una raya. Es el *campo oscuro* (dark field).",
+    "Ninguna de las dos encuentra todo, así que se turnan. Cada renglón se toma dos veces, una con cada luz: por eso son {disparos} disparos por segundo, el doble de los renglones. De una sola pasada salen dos fotos: en la pantalla, la clara va arriba y la oscura abajo. El campo oscuro cuesta: un estudio con acero laminado midió que pide casi {ocho} más luz."
+   ],
+   "regla": "campo claro: la lámpara en el rebote · campo oscuro: la lámpara fuera del rebote",
+   "escena": {
+    "vista": "optica",
+    "accion": "campos"
+   }
+  },
+  {
+   "titulo": "{exposicion} de luz",
+   "parrafos": [
+    "Con dos luces que se turnan, entre un disparo y el siguiente hay {periodo}. Quítale {tiempo_muerto} para apagar una lámpara y encender la otra, y quedan {exposicion}. La lámina avanza {corrida} con la luz encendida: menos de medio píxel, así que no sale borrosa. En ese tiempo cada píxel tiene que juntar suficientes *fotones*, los granitos de los que está hecha la luz. El sensor vuelve electrones a buena parte de ellos, hasta {qe_pico} en el mejor color, y un píxel guarda {pozo} antes de quemarse.",
+    "Los *lux* miden cuánta luz cae sobre una superficie, y los de una oficina no alcanzan ni para empezar. Por eso hay barras de LED que ponen {lux} sobre una franja muy delgada. Aun así, un defecto en campo oscuro junta {e_oscuro}: el píxel queda al {e_lleno}. Al doble de velocidad queda menos de la mitad de luz, porque el tiempo entre disparos se parte en dos y los {tiempo_muerto} del cambio de lámpara no se encogen.",
+    "El lente también cuenta. Su *número f* dice qué tan cerrado está: más grande, más cerrado y menos luz, aunque enfoca mejor de cerca a lejos."
+   ],
+   "regla": "luz por píxel = brillo × tiempo × lado del píxel² ÷ número f²",
+   "escena": {
+    "vista": "optica",
+    "accion": "fotones"
+   }
+  },
+  {
+   "titulo": "Aprender solo cómo se ve lo bueno",
+   "parrafos": [
+    "Una *red neuronal* es un programa que aprende de ejemplos. Para enseñarle defectos harían falta miles, y en una buena línea casi no hay. En cambio, lámina buena sobra. El truco es al revés: se guarda un *banco de memoria* con vectores (listas de números) que describen pedacitos de lámina normal. Un pedacito nuevo se compara con el banco: si no se parece a nada de lo guardado, algo tiene. En la escena, la nube es lo normal y el número rojo dice cuántas veces más lejos que el límite cayó el pedacito raro.",
+    "La idea se llama *detección de anomalías sin supervisión*, y el método del banco es *PatchCore*. No hace falta guardarlo todo: con {core_1} de los vectores, bien escogidos, encuentra casi lo mismo y el tiempo por imagen baja {core_t}."
+   ],
+   "regla": "rareza = distancia al vector más parecido del banco",
+   "escena": {
+    "vista": "banco",
+    "accion": "banco"
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Lo que lleva la estación",
+  "parrafos": [
+   "La línea de acero ya existe: desenrolla, plancha y vuelve a enrollar. Lo que se agrega es un puente con la óptica, un encoder, un gabinete y un servidor lejos del aceite y del ruido."
+  ],
+  "escena": {
+   "vista": "linea",
+   "etiquetas": [
+    "skinpass",
+    "rodillo",
+    "camara",
+    "gabinete",
+    "placas",
+    "servidor",
+    "pantalla"
+   ]
+  },
+  "lista": [
+   {
+    "id": "desenrollador",
+    "nombre": "Desenrollador con su rollo",
+    "corto": "Desenrollador",
+    "para": "Sostiene el rollo de acero y lo suelta con tensión pareja.",
+    "ficha": "En una línea real, hasta {real_peso} por rollo."
+   },
+   {
+    "id": "skinpass",
+    "nombre": "Molino de planchado (skin-pass)",
+    "corto": "Skin-pass",
+    "para": "Dos rodillos de trabajo que le dan a la lámina su acabado final. Si uno se marca, copia la marca en cada vuelta.",
+    "ficha": "Rodillos de {rodillo_marca} de diámetro; una vuelta son {vuelta_marca}. En una línea real se usan de {rodillo_real}."
+   },
+   {
+    "id": "enrollador",
+    "nombre": "Enrollador",
+    "corto": "Enrollador",
+    "para": "Jala la lámina ya inspeccionada y forma el rollo de salida."
+   },
+   {
+    "id": "rodillo",
+    "nombre": "Rodillo de inspección",
+    "corto": "Rodillo",
+    "para": "La lámina lo abraza, así que ahí no vibra ni sube ni baja. La cámara ve justo la línea donde se apoya.",
+    "ficha": "{rodillo_insp} de diámetro."
+   },
+   {
+    "id": "lamina",
+    "nombre": "Lámina de acero",
+    "corto": "Lámina",
+    "para": "Lo que se inspecciona. En la escena trae una raya, picaduras, cascarilla y una marca que se repite.",
+    "ficha": "{ancho} de ancho, a {velocidad}."
+   },
+   {
+    "id": "resguardo",
+    "nombre": "Resguardo",
+    "corto": "Resguardo",
+    "para": "Malla y barra que alejan las manos de donde la lámina entra al rodillo. También corta la luz de las lámparas hacia el pasillo."
+   },
+   {
+    "id": "arco",
+    "nombre": "Puente de la óptica",
+    "corto": "Puente",
+    "para": "Sostiene la cámara y las lámparas sin tocar la línea, para que la vibración de los motores no llegue a la imagen. Una canaleta de metal pegada a su pata sube el cable del encoder."
+   },
+   {
+    "id": "camara",
+    "nombre": "Cámara de línea con su lente",
+    "corto": "Cámara",
+    "para": "Una fila de píxeles que ve todo el ancho de la lámina. Vive en una carcasa con ventana de vidrio y un soplo de aire que aleja el polvo. Manda la imagen por fibra.",
+    "ficha": "{pixeles} de {pixel_sensor}, hasta {camara_lineas}, salida de {enlace}, {camara_dims}, {camara_potencia}. Lente de {lente_focal} a {lente_f_txt}. Referencia: Emergent LR-8KG7."
+   },
+   {
+    "id": "luz_clara",
+    "nombre": "Lámpara de campo claro",
+    "corto": "Campo claro",
+    "para": "Barra de LED en el ángulo del rebote. La lámina se ve clara y los hoyos, negros.",
+    "ficha": "{luz_clara_largo} de largo: más larga que la lámina, porque la cámara la ve reflejada como en un espejo."
+   },
+   {
+    "id": "luz_oscura",
+    "nombre": "Lámpara de campo oscuro",
+    "corto": "Campo oscuro",
+    "para": "Barra de LED fuera del rebote. La lámina se ve negra y las rayas brillan.",
+    "ficha": "{luz_oscura_largo} de largo; {lux} en su curva típica y {lux_min} garantizados. Referencia: Corona II, reflector C."
+   },
+   {
+    "id": "placas",
+    "nombre": "Placas de referencia",
+    "corto": "Placas",
+    "para": "Dos placas y una base con riel que las desliza bajo la cámara, a la altura de la lámina y con la línea bloqueada. La blanca mate enseña cómo es la luz; la de acero trae defectos medidos en laboratorio.",
+    "ficha": "Tan largas como el ancho de la lámina: {ancho}."
+   },
+   {
+    "id": "encoder",
+    "nombre": "Encoder del rodillo",
+    "corto": "Encoder",
+    "para": "Suelta un pulso cada {medio_pixel} de lámina. Es el metro de todo el sistema.",
+    "ficha": "{pulsos} pulsos por vuelta; se le programan hasta {encoder_max}. Referencia: SICK DFS60."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Gabinete de la línea",
+    "corto": "Gabinete",
+    "para": "Caja cerrada, con filtro o clima, para la electrónica que debe quedar cerca. Trae la fuente de {corriente}."
+   },
+   {
+    "id": "disparo",
+    "nombre": "Caja de disparo",
+    "corto": "Disparo",
+    "para": "Un microcontrolador que por cada pulso manda un disparo a la cámara y enciende una sola de las dos lámparas. También dispara con reloj, para ajustar la óptica con la línea parada."
+   },
+   {
+    "id": "drivers",
+    "nombre": "Controles de las lámparas",
+    "corto": "Control de luz",
+    "para": "Dan corriente pareja a los LED y la cortan en microsegundos.",
+    "ficha": "Hasta {luz_canal} por canal y {luz_destello} de destello, con pulsos de {pulso_min} o más; {luz_control_dims}. Referencia: XLC4-1A, la variante rápida; la básica no alcanza este ritmo."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "La computadora de la línea. Recibe los avisos de la visión y decide: retener el rollo, avisar en la tijera que corta entre rollo y rollo, o marcarlo como no inspeccionado."
+   },
+   {
+    "id": "servidor",
+    "nombre": "Servidor con las GPU",
+    "corto": "Servidor",
+    "para": "Recibe la imagen, la corrige, busca lo raro y arma el mapa. Vive en un cuarto limpio, con un respaldo de energía (UPS) abajo del rack.",
+    "ficha": "{gpus} y una tarjeta de red de {enlace} por fibra."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Pantalla de la línea",
+    "corto": "Pantalla",
+    "para": "Enseña la lámina mientras se va pintando, con los defectos encerrados y el mapa del rollo."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Torreta",
+    "corto": "Torreta",
+    "para": "Verde: inspeccionando. Ámbar: rollo retenido. Rojo: la visión no está viendo."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "linea",
+   "fase": "armado",
+   "titulo": "Conoce la línea y elige dónde mirar",
+   "que": [
+    "La estación va después del skin-pass y antes del enrollador: ahí la lámina ya tiene su acabado final y todavía se puede retener el rollo. Este proyecto toma como ejemplo una línea de {velocidad}, o sea {velocidad_s}; una línea real de galvanizado llega a {real_velocidad} en su proceso y maneja láminas de {real_ancho}.",
+    "Más adelante hay una *tijera* que corta la lámina entre un rollo y el siguiente. Entre la cámara y ella la lámina todavía recorre {tijera}, subiendo y bajando por otros rodillos; en la escena ese tramo no se ve.",
+    "Apunta tres cosas antes de comprar nada: la velocidad más alta, el ancho más grande y el defecto más chico que el cliente rechaza. Con esas tres sale todo lo demás."
+   ],
+   "como": [
+    "Pide la lista de rodillos que tocan la lámina, con su diámetro **medido**, no el del plano.",
+    "Mide cuánto se mueve la lámina hacia los lados durante un rollo completo.",
+    "Busca un tramo con rodillo donde quepa un puente y donde no caiga aceite ni agua."
+   ],
+   "seguridad": "Con la línea parada, bloquea y etiqueta la energía (LOTO) antes de cruzar cualquier resguardo. Los motores van a {fuerza} y la lámina guarda tensión aunque nada se mueva.",
+   "comprueba": "Tienes por escrito velocidad, ancho y defecto mínimo, firmados por calidad y por producción.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "desenrollador",
+     "skinpass",
+     "enrollador"
+    ],
+    "pon": [
+     "desenrollador",
+     "skinpass",
+     "enrollador"
+    ]
+   }
+  },
+  {
+   "id": "rodillo",
+   "fase": "armado",
+   "titulo": "Haz que la lámina abrace un rodillo",
+   "que": [
+    "Una lámina en el aire vibra. Si sube y baja, se desenfoca y el rebote de la luz se sale de la cámara. Por eso se inspecciona **sobre** un rodillo: la lámina lo abraza y en esa línea siempre está a la misma altura.",
+    "El rodillo tiene que girar con la lámina, sin patinar. Ese giro va a ser el metro de todo el sistema."
+   ],
+   "como": [
+    "Monta el rodillo a escuadra con la lámina y nivelado.",
+    "Antes de pasar la lámina, gíralo a mano con un indicador de carátula apoyado en él y mide cuánto baila.",
+    "Mide su diámetro real en tres puntos y apúntalo: más adelante va en el archivo de configuración.",
+    "Pasa la lámina con el ángulo de abrazo suficiente para que no patine."
+   ],
+   "comprueba": "El indicador casi no se mueve en una vuelta completa y el diámetro es el mismo en los tres puntos.",
+   "escena": {
+    "vista": "rodillo",
+    "etiquetas": [
+     "rodillo",
+     "lamina"
+    ],
+    "pon": [
+     "rodillo",
+     "lamina"
+    ]
+   },
+   "seguridad": "Todo esto es con los motores bloqueados y etiquetados. El rodillo se gira a mano solo cuando no hay lámina sobre él; con lámina tensa, nadie se acerca a la entrada."
+  },
+  {
+   "id": "puente",
+   "fase": "armado",
+   "titulo": "El puente y el resguardo",
+   "que": [
+    "El puente se ancla al piso, aparte de la línea. Si lo atornillas a la estructura de los rodillos, la cámara vibra con los motores y cada raya sale en zigzag. Junto a él se cuelgan las placas de referencia, a la mano y lejos de los golpes.",
+    "Junto con el puente va el resguardo. El punto donde la lámina entra al rodillo jala una mano sin avisar."
+   ],
+   "como": [
+    "Ancla las cuatro patas al concreto y nivela la viga.",
+    "Pon la malla y la barra de resguardo antes de volver a mover la lámina.",
+    "Deja una puerta con interruptor de seguridad para limpiar la óptica."
+   ],
+   "seguridad": "El resguardo y el paro de emergencia van por circuitos de seguridad certificados, según el análisis de riesgo de la máquina (ISO 12100). La visión **no** es una función de seguridad y nunca debe ser lo que detiene la línea para proteger a alguien.",
+   "comprueba": "Con los resguardos cerrados y la línea a velocidad máxima, un acelerómetro atornillado a la viga marca casi lo mismo que con la línea parada. Un sensor láser de distancia, fijo y leído desde fuera, dice que la lámina no sube ni baja sobre el rodillo.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "arco",
+     "resguardo",
+     "placas"
+    ],
+    "pon": [
+     "arco",
+     "resguardo",
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "La cámara y su lente",
+   "que": [
+    "La distancia sale de una división: el sensor mide {sensor_ancho} y hay que ver {campo}: la lámina y {margen_lado} de más a cada lado, porque se mueve. Con un lente de {lente_focal}, la cámara queda a {distancia} de la lámina. El lente tiene que cubrir todo el sensor; los de línea de esa focal dan un círculo de {lente_circulo}.",
+    "La cámara no mira a plomo. Se inclina {ang_camara}, porque así puede ver el rebote de una lámpara y quedar fuera del de la otra."
+   ],
+   "como": [
+    "Monta la cámara en una base que gire en tres ejes y tenga tope.",
+    "Mide con cinta la distancia del lente a la cresta del rodillo, y la inclinación con un inclinómetro.",
+    "Alinea la fila de píxeles con el eje del rodillo: la carcasa trae una marca.",
+    "Deja los tornillos a medio apretar. El enfoque se hace después, cuando haya corriente e imagen."
+   ],
+   "comprueba": "La cinta marca {distancia} y el inclinómetro {ang_camara}. Un hilo tenso del lente al rodillo llega justo a la cresta.",
+   "escena": {
+    "vista": "camara",
+    "pon": [
+     "camara"
+    ]
+   },
+   "seguridad": "Vas a trabajar en alto y encima de la lámina: línea bloqueada, arnés y herramienta amarrada."
+  },
+  {
+   "id": "luz_clara",
+   "fase": "armado",
+   "titulo": "La lámpara de campo claro",
+   "que": [
+    "Va del otro lado de la vertical, con el mismo ángulo que la cámara: {ang_camara} y {ang_camara}. Un estudio con acero laminado encontró que los defectos de campo claro se ven bien con ángulos de {ang_claro}. Con unos grados de error el rebote pasa junto al lente y la imagen se apaga: por eso el ajuste fino se hace viendo el brillo.",
+    "Tiene que ser más larga que la lámina. En un espejo solo ves la lámpara si está en el rebote, y en las orillas ese rebote cae más afuera. La cuenta pide {luz_largo}; aquí se usa una de {luz_clara_largo}."
+   ],
+   "como": [
+    "Ponla a {luz_dist} de la lámina; confirma en la ficha de la lámpara que elijas que esa distancia le queda.",
+    "Mide su ángulo con el inclinómetro y deja los tornillos a medio apretar.",
+    "Centra la barra: debe sobresalir lo mismo en las dos orillas."
+   ],
+   "seguridad": "No mires la barra encendida de frente. La blanca de referencia es de {luz_riesgo} según IEC 62471, pero la azul y la ultravioleta suben de grupo. Por fuera puede llegar a {luz_caliente}: apágala y espera antes de tocarla.",
+   "comprueba": "El inclinómetro marca {ang_camara} de cada lado de la vertical, uno para la cámara y otro para la lámpara.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "luz_clara"
+    ],
+    "pon": [
+     "luz_clara"
+    ],
+    "accion": "espejo"
+   }
+  },
+  {
+   "id": "luz_oscura",
+   "fase": "armado",
+   "titulo": "La lámpara de campo oscuro",
+   "que": [
+    "Va del mismo lado que la cámara, a {ang_oscuro} de la vertical. Desde ahí el rebote se va lejos del lente. La lámina se ve casi negra, y solo regresa la luz que tropieza con un filo.",
+    "Hay una trampa: una raya **paralela** al avance casi no brilla, porque sus filos mandan la luz hacia los lados. Para esas se inclinan los LED a lo ancho, o se agrega una luz lateral. Pregúntale a calidad si esas rayas le importan antes de comprar la lámpara."
+   ],
+   "como": [
+    "Ponla a {luz_dist}, apuntando a la misma línea que la otra. Su distancia de trabajo es de {luz_dist_rango}.",
+    "Revisa con un hilo tenso, del lente al rodillo, que su cuerpo no le tape la vista a la cámara.",
+    "Deja también estos tornillos a medio apretar."
+   ],
+   "comprueba": "El hilo llega del lente al renglón sin tocar ninguna de las dos lámparas.",
+   "escena": {
+    "vista": "optica",
+    "accion": "campos",
+    "etiquetas": [
+     "luz_oscura"
+    ],
+    "pon": [
+     "luz_oscura"
+    ]
+   }
+  },
+  {
+   "id": "encoder",
+   "fase": "armado",
+   "titulo": "El encoder en el eje del rodillo",
+   "que": [
+    "Se pone en el mismo rodillo donde mira la cámara. Una vuelta son {vuelta_insp} y queremos un pulso cada {medio_pixel}: salen {pulsos} pulsos por vuelta. Es un número raro, por eso se usa un encoder programable.",
+    "Así cada pulso es un disparo y no hay que multiplicar ni dividir nada. Los pulsos llegan a {disparos_k}, muy por debajo de los {encoder_frec} que da el encoder."
+   ],
+   "como": [
+    "Usa un cople flexible: un eje desalineado mete una onda en la imagen, una por vuelta.",
+    "Prográmale los pulsos con el diámetro medido.",
+    "Usa cable de pares trenzados y conecta las cuatro señales: A, A negada, B y B negada.",
+    "Conecta la malla en los dos extremos, como pide la ficha: a la carcasa del encoder y a la tierra del gabinete, con una abrazadera que abrace todo el cable. Une las tierras de la línea y del gabinete."
+   ],
+   "comprueba": "El cople no tiene juego y el brazo no deja que el cuerpo del encoder gire. Los pulsos se cuentan después, cuando haya corriente.",
+   "escena": {
+    "vista": "rodillo",
+    "etiquetas": [
+     "encoder",
+     "rodillo"
+    ],
+    "pon": [
+     "encoder"
+    ]
+   },
+   "seguridad": "El eje del rodillo está junto al punto de entrada: motores bloqueados y etiquetados, y la lámina sin tensión."
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "El gabinete de la línea",
+   "que": [
+    "Junto a la línea queda solo lo que debe estar cerca: los controles de luz, porque un cable largo deforma pulsos de microsegundos, y la caja de disparo. También el PLC, que en muchas plantas ya existe.",
+    "La computadora no va aquí. El polvo de hierro conduce la electricidad y se mete en los ventiladores."
+   ],
+   "como": [
+    "Fija todo en riel y deja aire arriba y abajo de los controles de luz.",
+    "Separa los cables de fuerza de los de señal.",
+    "Etiqueta las dos puntas de cada cable antes de meterlo a la canaleta.",
+    "Cuando ya haya corriente, déjalo prendido una hora con la puerta cerrada: adentro no debe pasar de la temperatura que piden las fichas."
+   ],
+   "seguridad": "Trabaja con el interruptor general abierto, bloqueado y etiquetado. Verifica con el multímetro que no hay voltaje, y solo personal eléctrico calificado abre la parte de {fuerza}.",
+   "comprueba": "Los cables de fuerza y los de señal entran por lados distintos, y cada uno tiene su etiqueta en las dos puntas.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "drivers",
+     "disparo",
+     "plc",
+     "torreta"
+    ],
+    "pon": [
+     "gabinete",
+     "drivers",
+     "disparo",
+     "plc",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "servidor",
+   "fase": "armado",
+   "titulo": "El servidor, lejos y limpio",
+   "que": [
+    "La cámara saca la imagen por fibra, que llega hasta {fibra_max} y no le hace caso al ruido de los motores. Entonces el servidor puede estar a {fibra}, en un cuarto con clima.",
+    "Lleva {gpus}. La imagen se corta en cuadros de {tile} por lado, que son {tile_mm} de lámina, y la línea pide {tiles} por segundo. Los revisa una *red compacta*: una red neuronal chica que también se entrena solo con lámina buena. La de referencia, EfficientAD-S, hace {tiles_compacto} cuadros por segundo por tarjeta en una prueba publicada, así que las tarjetas trabajan al {gpu_carga}."
+   ],
+   "como": [
+    "Monta el servidor en el rack, con el respaldo de energía (UPS) abajo, que es lo más pesado.",
+    "Dale a la cámara su propia tarjeta de red, sin compartirla con nada.",
+    "Sube los paquetes a 9,000 bytes (*jumbo frames*) en la tarjeta y en cualquier equipo intermedio.",
+    "Pon la pantalla donde la vea quien opera la línea."
+   ],
+   "comprueba": "El servidor arranca, ve las cuatro tarjetas y sigue encendido cuando desconectas el UPS de la pared.",
+   "escena": {
+    "vista": "rack",
+    "etiquetas": [
+     "servidor"
+    ],
+    "pon": [
+     "servidor"
+    ]
+   }
+  },
+  {
+   "id": "cables",
+   "fase": "armado",
+   "titulo": "Los cables, y al final la corriente",
+   "que": [
+    "La fibra de la cámara lleva {datos}, o sea {datos_g}: una quinta parte de lo que aguanta. El cable de disparo lleva un pulso cada {periodo}. El orden importa: primero señales, luego luz y al final la alimentación. En la charola, un separador de metal deja la señal de un lado y la fuerza del otro.",
+    "La corriente llega de dos circuitos: el del gabinete, con su interruptor, y el del rack, que pasa por el UPS. Se prende por partes. Los programas todavía no están cargados, así que con todo energizado ninguna lámpara debe encender."
+   ],
+   "como": [
+    "Del encoder a la caja de disparo, por la canaleta de metal del puente; de ahí a la cámara y a los controles de luz.",
+    "De la cámara al servidor, por fibra. Limpia las puntas y respeta la curva mínima del cable.",
+    "Cuelga la pantalla en su propio marco, detrás de la línea, y llévale su cable de video. Del servidor al PLC va la red de control, separada de la red de oficinas.",
+    "Al último, la alimentación de {corriente}."
+   ],
+   "seguridad": "Antes de energizar: herramienta fuera, gente fuera, resguardos puestos y una sola persona con la llave.",
+   "comprueba": "Prenden los indicadores de la cámara, los controles y la caja. El enlace de fibra marca {enlace} y un minuto de tráfico de prueba pasa sin perder un solo paquete. Ninguna lámpara enciende.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "camara",
+     "encoder",
+     "servidor",
+     "pantalla"
+    ],
+    "pon": [
+     "pantalla",
+     "c_encoder",
+     "c_disparo",
+     "c_destello",
+     "c_luz_clara",
+     "c_luz_oscura",
+     "c_fibra",
+     "c_plc",
+     "c_torreta",
+     "c_pantalla",
+     "c_camara"
+    ]
+   }
+  },
+  {
+   "id": "cuentas",
+   "fase": "software",
+   "titulo": "Las cuentas, en un archivo",
+   "que": [
+    "Todo empieza en `config.yaml`: la velocidad, el lente, la luz, el diámetro de los rodillos. Ningún otro archivo trae números sueltos. `fisica.py` lee eso y dice si la estación puede funcionar, antes de gastar un peso.",
+    "Fíjate en la luz. En campo claro, con la lámpara al máximo, un píxel juntaría {e_claro}: tres veces lo que le cabe, así que se baja. En campo oscuro, con todo prendido, un defecto apenas llega al {e_lleno}. La lámpara se elige por el campo oscuro.",
+    "Lee bien la ficha de la lámpara. Los {lux} son su curva típica; lo que garantiza son {lux_min}, y con eso el defecto junta {e_min}: el píxel queda al {e_min_lleno}. Pide la medición de la lámpara que te van a entregar, o compra con margen."
+   ],
+   "codigo": [
+    {
+     "archivo": "fisica.py",
+     "region": "electrones",
+     "salida": "salida/fisica.txt"
+    },
+    {
+     "archivo": "config.yaml"
+    }
+   ],
+   "comando": "uv run fisica.py",
+   "comprueba": "Los disparos quedan por debajo del tope de la cámara y, con la luz **medida** de tu lámpara, el campo oscuro llega al menos a la quinta parte del píxel.",
+   "escena": {
+    "vista": "optica",
+    "accion": "fotones"
+   }
+  },
+  {
+   "id": "disparo",
+   "fase": "software",
+   "titulo": "Un pulso, un disparo, una lámpara",
+   "que": [
+    "La caja de disparo cuenta los pulsos del encoder. Con cada uno hace dos cosas: dispara la cámara y enciende una lámpara, la clara en los pares y la oscura en los nones.",
+    "Las líneas de acero a veces se regresan unos centímetros al parar. Si contaras esos pulsos, el mapa tendría lámina que no existe. Por eso solo se dispara cuando la lámina llega **más lejos** que nunca.",
+    "Una lámina parada también tiembla. El encoder manda dos señales desfasadas, A y B, y comparándolas se sabe si cada cambio fue hacia adelante o hacia atrás. Así el temblor suma uno, resta uno y queda en cero."
+   ],
+   "codigo": [
+    {
+     "archivo": "disparo.cpp",
+     "region": "logica",
+     "salida": "salida/disparo.txt"
+    }
+   ],
+   "comando": "c++ -std=c++17 disparo.cpp -o /tmp/disparo && /tmp/disparo",
+   "comprueba": "La prueba da 25,000 disparos para dos metros, aunque a la mitad la lámina se regrese y tiemble 8,000 veces, y las lámparas nunca coinciden.",
+   "escena": {
+    "vista": "optica",
+    "accion": "disparo"
+   }
+  },
+  {
+   "id": "camara_sw",
+   "fase": "software",
+   "titulo": "Una cámara de mentiras, una de verdad y la óptica en su punto",
+   "que": [
+    "El simulador hace lo mismo que la estación: avanza la lámina, turna las luces, junta electrones con su ruido y entrega bloques de 512 líneas, uno cada {bloque_t}. También trae los defectos de una lámpara real: más brillo al centro y píxeles unos más sensibles que otros.",
+    "La cámara real va en `camara_real.py`, con la misma función `leer()`. El resto del código no sabe cuál de las dos está usando. **Esa parte no la corrimos en el hardware.** Con ella ya hay imagen, y es el momento de ajustar lo que quedó a medio apretar."
+   ],
+   "codigo": [
+    {
+     "archivo": "simulador.py",
+     "region": "leer",
+     "salida": "salida/simulador.txt"
+    },
+    {
+     "archivo": "camara_real.py",
+     "region": "real"
+    }
+   ],
+   "comando": "uv run simulador.py",
+   "comprueba": "En la regla se distinguen rayas de {regla}, y el contraste de las dos orillas se parece al del centro. Una raya hecha a propósito, atravesada, se ve blanca en campo oscuro.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "pinta"
+   },
+   "como": [
+    "Bloquea la línea, pon la caja de disparo en modo reloj y corre `camara_real.py`: enseña brillo y enfoque en ocho tramos, de orilla a orilla.",
+    "Pon una regla de rayitas sobre el rodillo. Enfoca con el lente abierto y luego ciérralo a {lente_f_txt}, para que un cambio de grosor no lo desenfoque.",
+    "Gira poco a poco la lámpara de campo claro hasta que el brillo llegue al máximo. Después bájale hasta que el píxel quede al {senal_objetivo}. La de campo oscuro se queda a toda su potencia.",
+    "Aprieta los tornillos, márcalos con pintura y apunta los ángulos en la hoja de la estación.",
+    "Saca todo, cierra los resguardos y avanza la línea en marcha lenta (*jog*) desde el tablero. Entre dos marcas pintadas a {marcas_dist}, el contador debe sumar {marcas_pulsos}."
+   ],
+   "seguridad": "Ajustar la óptica es meter las manos junto al rodillo: motores bloqueados y etiquetados. Las lámparas sí van encendidas: no las mires de frente ni las toques."
+  },
+  {
+   "id": "anillo",
+   "fase": "software",
+   "titulo": "El anillo: que la cámara nunca espere",
+   "que": [
+    "La cámara no se detiene a esperar a que termines. Su hilo escribe en un *anillo* (ring buffer): 64 lugares de memoria que se apartan al arrancar y se reúsan en círculo. El detector va leyendo atrás de ella.",
+    "Con {anillo} de memoria, el detector puede atorarse {anillo_t} sin que se pierda nada. Si se atrasa más, ese bloque se tira, se **cuenta** y el mapa dice «sin inspección» en esos metros. Lo peor que puede hacer un sistema así es perder lámina en silencio.",
+    "Si la cámara falla, su hilo cierra el anillo y el programa cae con el error a la vista. Suena mal, pero es lo que conviene: el servicio lo levanta solo. Uno colgado se queda así toda la noche."
+   ],
+   "codigo": [
+    {
+     "archivo": "anillo.py",
+     "region": "anillo"
+    },
+    {
+     "archivo": "anillo.py",
+     "region": "hilo"
+    }
+   ],
+   "comprueba": "La prueba atora al detector a propósito: la cámara no espera, y los metros «sin inspección» del mapa suman justo los bloques perdidos.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "anillo"
+   }
+  },
+  {
+   "id": "parejo",
+   "fase": "software",
+   "titulo": "Quitarle la lámpara a la foto",
+   "que": [
+    "La imagen cruda trae rayas a lo largo de la lámina (en la pantalla, acostadas) que no son del acero: son del lente, de los LED y de cada píxel. Se quitan con la *corrección de campo plano* (flat field). Con la línea bloqueada y la caja en modo reloj, se apoya la placa blanca en el rodillo, se guarda lo que vio cada píxel, y desde entonces cada píxel se divide entre lo suyo.",
+    "Antes de eso hay que separar los dos campos. Si la cámara deja un disparo sin atender, pares y nones quedan cambiados. El código lo nota renglón por renglón, porque el campo claro siempre es el más claro de los dos: marca ese bloque como «sin inspección» y sigue con la cuenta corregida.",
+    "La lámpara se va gastando. El código sigue su brillo despacio, lo compensa y lo reporta. Despacio, para no borrar una mancha que cubra todo el ancho."
+   ],
+   "codigo": [
+    {
+     "archivo": "correccion.py",
+     "region": "separar"
+    },
+    {
+     "archivo": "correccion.py",
+     "region": "plano"
+    }
+   ],
+   "comprueba": "La placa blanca pasa de cambiar varios puntos de orilla a orilla a casi nada. El número exacto sale en el primer renglón de la inspección completa.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "parejo"
+   }
+  },
+  {
+   "id": "detector",
+   "fase": "software",
+   "titulo": "El detector que solo conoce lo bueno",
+   "que": [
+    "Primero se busca la orilla de la lámina, porque la cámara ve de más y la lámina camina. Lo de adentro se parte en celdas de {celda}. De cada una se sacan 12 medidas: el promedio, el contraste y los bordes, en los dos campos. Luego cada celda mira también a sus vecinas, porque una marca tenue se nota mejor en grupo.",
+    "El banco se llena con lámina buena, pasada con la lámpara al {luces_banco}: así también conoce el grano que trae una lámpara vieja. Se queda con 400 vectores, escogidos para cubrir todo lo normal. El umbral sale de **otra** lámina buena: la celda más rara que hubo, con un margen encima. Funciona en una CPU, con pura `numpy`.",
+    "`banco_gpu.py` hace lo mismo con los rasgos de una red neuronal grande ya entrenada (la baja la primera vez) y mide la velocidad. En la compu donde lo corrimos salieron muchos menos cuadros de los que pide la línea. Por eso en producción la red compacta revisa todo y el banco grande solo confirma lo dudoso: en el tiempo que les sobra a las tarjetas caben {confirma} confirmaciones por segundo. La red compacta **no viene** en este código; entra en el lugar de `banco.distancia()`."
+   ],
+   "codigo": [
+    {
+     "archivo": "correccion.py",
+     "region": "orillas"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "rasgos"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "banco"
+    },
+    {
+     "archivo": "banco_gpu.py",
+     "region": "puntos",
+     "salida": "salida/banco_gpu.txt"
+    }
+   ],
+   "comando": "uv run banco_gpu.py",
+   "comprueba": "Con lámina buena que nunca vio no marca nada, ni con la lámpara al {luz_minima}.",
+   "escena": {
+    "vista": "banco",
+    "accion": "banco"
+   }
+  },
+  {
+   "id": "mapa",
+   "fase": "software",
+   "titulo": "El mapa del rollo y el rodillo culpable",
+   "que": [
+    "Cada mancha se convierte en un evento con su metro, que sale del encoder y nunca del reloj, y su distancia a la orilla de la lámina. Una raya larga llega en pedazos, uno por bloque; si los pedazos se tocan, cuenta como una sola.",
+    "Un rodillo marcado deja su huella una vez por vuelta. El código enrolla los metros sobre un cilindro del tamaño de cada rodillo: si las marcas son suyas, caen todas en el mismo punto. En la prueba se repiten cada {vuelta_marca}, y eso señala al rodillo de trabajo del skin-pass.",
+    "Hacen falta al menos {dos_vueltas} de lámina para empezar a ver el patrón. Aquí se piden cuatro marcas, y mientras menos hay, más exactas deben caer: cuatro defectos sueltos a veces se alinean por casualidad."
+   ],
+   "codigo": [
+    {
+     "archivo": "inspecciona.py",
+     "region": "ciclo",
+     "salida": "salida/inspecciona.txt"
+    },
+    {
+     "archivo": "rodillos.py",
+     "region": "periodo"
+    }
+   ],
+   "comando": "uv run inspecciona.py",
+   "comprueba": "Encuentra los 13 defectos puestos, ninguno de más, y nombra al rodillo correcto.",
+   "escena": {
+    "vista": "rodillo",
+    "accion": "culpable"
+   }
+  },
+  {
+   "id": "sombra",
+   "fase": "produccion",
+   "titulo": "Puesta en marcha: primero en la sombra",
+   "que": [
+    "Las primeras semanas el sistema mira y anota, pero no manda. Se llama *modo sombra*. En {sombra} seguidos se compara su mapa contra lo que encuentra la persona que inspecciona hoy, defecto por defecto.",
+    "De ahí salen dos números que calidad y producción firman juntas: cuántos defectos graves se escaparon y cuántas falsas alarmas hubo por rollo. Con ellos se ajusta el margen del umbral, por tipo de acero y de acabado."
+   ],
+   "como": [
+    "Limpia el rodillo y las ventanas, y mide la placa blanca.",
+    "Llena el banco con varios rollos buenos de cada acabado, no con uno solo.",
+    "Guarda la imagen de todo lo que el sistema marcó y de todo lo que se le fue.",
+    "Que dos personas etiqueten por separado: donde no coinciden, el criterio está mal escrito."
+   ],
+   "comprueba": "Hay una hoja con los dos números, por acabado, y la firma de quien va a usar el mapa.",
+   "escena": {
+    "vista": "linea",
+    "accion": "mapa"
+   }
+  },
+  {
+   "id": "patron",
+   "fase": "produccion",
+   "titulo": "Placa patrón y prueba de repetición",
+   "que": [
+    "Una placa de acero con defectos conocidos y medidos en laboratorio es tu *patrón* (golden sample). Al inicio de cada turno, con la línea bloqueada, se pone en su base sobre el rodillo; un motorcito la desliza bajo la cámara, siempre a la misma velocidad. Si un hoyo de la placa no aparece, la estación no está lista para trabajar.",
+    "Además se hace un *gauge R&R*: medir lo mismo muchas veces, quitando y poniendo la placa, para saber cuánto cambia la medida por culpa del que mide. Si ese cambio es menos de {rr_bueno} de la variación total, el sistema es bueno; arriba de {rr_malo}, no sirve para decidir. El simulador da muy por debajo; en planta, con suciedad y vibración, saldrá más."
+   ],
+   "codigo": [
+    {
+     "archivo": "grr.py",
+     "region": "varianzas",
+     "salida": "salida/grr.txt"
+    }
+   ],
+   "comando": "uv run grr.py",
+   "comprueba": "El R&R sale por debajo de {rr_bueno} con la placa real, y la hoja del turno lo dice.",
+   "escena": {
+    "vista": "optica",
+    "accion": "patron"
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "El saludo con el PLC, y qué pasa si algo falla",
+   "que": [
+    "La visión escribe el rollo, el metro, la orilla y la gravedad, y al final sube un número de *folio*. El PLC lee cuando el folio cambia y contesta con el mismo número. Sin respuesta, el aviso se repite con el **mismo** folio, para que nadie lo cuente doble. A la tercera, la visión dice que no está lista y el PLC marca el rollo. La tijera está {tijera} adelante y un defecto tarda {tijera_t} en llegar, así que hay tiempo de sobra.",
+    "Lo más importante es lo que pasa cuando la visión **se calla**. Cada medio segundo manda un latido, pero solo si de verdad está revisando lámina. Si el PLC no lo recibe en {latido}, marca el rollo como «sin inspeccionar». La línea no se detiene, pero ese rollo no sale como bueno. En esos segundos pasan {latido_m} de lámina que nadie vio.",
+    "El PLC guarda el resultado de cada rollo en memoria que sobrevive a un apagón. Así un rollo retenido no sale como bueno porque alguien reinició, y los avisos del rollo que ya va hacia la tijera no se borran cuando entra el siguiente."
+   ],
+   "codigo": [
+    {
+     "archivo": "salida_plc.py",
+     "region": "enlace",
+     "salida": "salida/salida_plc.txt"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "latido"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "defecto"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "rollo"
+    }
+   ],
+   "comando": "uv run salida_plc.py --prueba",
+   "comprueba": "Desconectas la red del servidor con la línea corriendo: la torreta se pone roja, el rollo queda retenido y la línea sigue.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "saludo"
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Que arranque solo, se actualice y se pueda regresar",
+   "que": [
+    "`servicio.py` junta todo: el ciclo sin fin, el mapa de cada rollo, la gravedad de cada defecto, el latido y los avisos al PLC. Corre como servicio: arranca con la compu y vuelve solo si se cae. Va en un contenedor con su número de versión. Las pruebas corren **al construirlo**: si la física o el detector se rompen, esa versión no llega a existir.",
+    "Para actualizar, la versión nueva corre en sombra junto a la vieja con los mismos rollos. Cada versión vive en su carpeta, y un enlace llamado `actual` dice cuál se usa. Cambiar de versión, o regresar, es mover ese enlace y reiniciar entre dos rollos. `config.yaml` viaja dentro del contenedor, y el banco y el umbral se guardan con el mismo número de receta."
+   ],
+   "como": [
+    "Pasa a la versión nueva: `ln -sfn /opt/lamina/v7 /opt/lamina/actual && systemctl restart lamina`. Para regresar es lo mismo, con `v6`.",
+    "Revisa qué versión y qué receta arrancaron: `journalctl -u lamina -n 20`.",
+    "Mira tres rollos completos en la pantalla.",
+    "Guarda la versión anterior al menos un mes."
+   ],
+   "codigo": [
+    {
+     "archivo": "servicio.py",
+     "region": "servicio",
+     "salida": "salida/servicio.txt"
+    },
+    {
+     "archivo": "hilo_plc.py",
+     "region": "plc"
+    },
+    {
+     "archivo": "prueba.py",
+     "region": "pruebas",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "lamina.service"
+    },
+    {
+     "archivo": "version.env"
+    },
+    {
+     "archivo": "Containerfile"
+    }
+   ],
+   "comando": "uv run prueba.py && uv run servicio.py --prueba",
+   "comprueba": "Cambias a la versión anterior y vuelves, entre dos rollos, sin que producción lo note.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "version"
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Vigila la estación, no solo la lámina",
+   "que": [
+    "Los LED envejecen, el lente se empaña, el rodillo se rectifica. El sistema sigue dando números, pero cada vez peores. A eso se le llama *deriva* (drift). Se vigila con cosas simples: el brillo de la placa blanca, los bloques perdidos, los disparos perdidos, las alarmas por rollo y la rareza promedio de la lámina buena.",
+    "Si el brillo baja a {luz_minima} del primer día, se limpia o se cambia la lámpara. Hasta ahí el código lo compensa; más abajo, el grano empieza a parecer defecto. Si la rareza sube en **todos** los rollos, cambió el acero o el acabado: se llena otro banco, con lámina que calidad ya aprobó. Nunca se aprende solo de lo que va pasando, porque terminaría creyendo que una marca es normal.",
+    "Cada vez que rectifiquen el rodillo hay que hacer dos cosas: capturar su diámetro nuevo en `config.yaml`, que ya es una versión nueva, **y** reprogramar los pulsos del encoder. Si pierde {rectificado} y nadie avisa, el metro sale mal por {rect_error}: al final del rollo son {rect_metros}. Si capturas el diámetro y olvidas el encoder, el programa no arranca y te dice cuántos pulsos ponerle."
+   ],
+   "como": [
+    "Un letrero en el taller de rodillos: «¿Ya capturaste el diámetro y reprogramaste el encoder?».",
+    "Una alarma por bloques perdidos: cualquiera arriba de cero se investiga.",
+    "Una revisión al mes de lo que el sistema dejó pasar."
+   ],
+   "comprueba": "Hay una gráfica del brillo por día y un aviso que llega a una persona con nombre.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "envejece"
+   }
+  },
+  {
+   "id": "refacciones",
+   "fase": "produccion",
+   "titulo": "Refacciones y limpieza",
+   "que": [
+    "Una estación así vive en un lugar sucio. La ventana de la cámara y las de las lámparas se limpian en cada cambio de turno, con la línea parada. La niebla de aceite en una ventana se ve como un cambio en el acero y suelta falsas alarmas.",
+    "En el almacén deben esperar: una lámpara, un control de luz, un encoder ya programado, un juego de fibras, una cámara con su lente enfocado y una caja de disparo cargada. Lo que tarda semanas en llegar se compra antes de necesitarlo."
+   ],
+   "como": [
+    "Cambia la pieza y corre la placa patrón: esa es la prueba de que quedó.",
+    "Después de mover la cámara o una lámpara, repite el campo plano.",
+    "Practica el cambio una vez al año, con reloj."
+   ],
+   "seguridad": "Limpiar la óptica es entrar a la zona de la lámina: línea parada, energía bloqueada y etiquetada, y lámparas frías.",
+   "comprueba": "Una persona de mantenimiento cambia el encoder y la placa patrón pasa, sin llamar a nadie de sistemas.",
+   "escena": {
+    "vista": "optica",
+    "accion": "polvo",
+    "etiquetas": [
+     "camara",
+     "luz_oscura",
+     "encoder"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Mueve la línea hasta que truene",
+  "parrafos": [
+   "Cambia un control y mira la pantalla de la escena. Cada parte se rompe por su cuenta: la cámara, la luz, el encoder o las tarjetas.",
+   "En la orilla de arriba de la pantalla están la velocidad, los disparos, los datos y una casilla por tarjeta. Abajo, lo que ve un píxel y qué tan lleno queda. Si la foto se estira o se encoge, ahí aparece en rojo la distancia entre las marcas del rodillo."
+  ],
+  "escena": {
+   "vista": "pantalla",
+   "accion": "pinta"
+  },
+  "controles": [
+   {
+    "id": "velocidad",
+    "etiqueta": "Velocidad de la lámina",
+    "tipo": "rango",
+    "min": 10,
+    "max": 1200,
+    "paso": 10,
+    "valor": 150,
+    "unidad": "m/min"
+   },
+   {
+    "id": "ancho",
+    "etiqueta": "Ancho de la lámina",
+    "tipo": "rango",
+    "min": 600,
+    "max": 2000,
+    "paso": 50,
+    "valor": 1200,
+    "unidad": "mm"
+   },
+   {
+    "id": "pixeles",
+    "etiqueta": "Píxeles de la cámara",
+    "tipo": "opciones",
+    "valor": 8192,
+    "opciones": [
+     {
+      "v": 4096,
+      "t": "4k"
+     },
+     {
+      "v": 8192,
+      "t": "8k"
+     },
+     {
+      "v": 16384,
+      "t": "16k"
+     }
+    ]
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Luz",
+    "tipo": "opciones",
+    "valor": "ambas",
+    "opciones": [
+     {
+      "v": "claro",
+      "t": "Solo claro"
+     },
+     {
+      "v": "oscuro",
+      "t": "Solo oscuro"
+     },
+     {
+      "v": "ambas",
+      "t": "Se turnan"
+     }
+    ]
+   },
+   {
+    "id": "encoder",
+    "etiqueta": "Pulsos de más o de menos en el encoder",
+    "tipo": "rango",
+    "min": -20,
+    "max": 20,
+    "paso": 0.5,
+    "valor": 0,
+    "unidad": "%",
+    "dec": 1
+   },
+   {
+    "id": "modelo",
+    "etiqueta": "Quién revisa cada cuadro",
+    "tipo": "opciones",
+    "valor": "compacto",
+    "opciones": [
+     {
+      "v": "compacto",
+      "t": "Red compacta"
+     },
+     {
+      "v": "banco",
+      "t": "Banco con red grande"
+     }
+    ]
+   },
+   {
+    "id": "gpus",
+    "etiqueta": "Tarjetas GPU",
+    "tipo": "rango",
+    "min": 1,
+    "max": 12,
+    "paso": 1,
+    "valor": 4,
+    "unidad": ""
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "pixel",
+    "etiqueta": "Lo que ve un píxel",
+    "ayuda": "Mientras más chico, más fino el defecto que encuentra."
+   },
+   {
+    "id": "lineas",
+    "etiqueta": "Disparos por segundo",
+    "ayuda": "Los que pide la velocidad."
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Qué tan lleno queda el píxel",
+    "ayuda": "Con el campo más débil de los que uses."
+   },
+   {
+    "id": "forma",
+    "etiqueta": "Un metro real sale de",
+    "ayuda": "Si no da un metro, la foto está estirada o encogida."
+   },
+   {
+    "id": "datos",
+    "etiqueta": "Datos de la cámara",
+    "ayuda": "Lo que viaja por la fibra."
+   },
+   {
+    "id": "gpu",
+    "etiqueta": "Trabajo de las GPU",
+    "ayuda": "Arriba del cien, se atrasan."
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "El diseño",
+    "estado": {},
+    "que_pasa": "Todo cabe: la cámara trabaja a la quinta parte de lo que puede, la luz alcanza para los dos campos y las tarjetas van al {gpu_carga}."
+   },
+   {
+    "nombre": "Cámara de 4k",
+    "estado": {
+     "pixeles": 4096
+    },
+    "que_pasa": "Sale barata y le sobra luz, porque cada píxel es más grande. Pero un defecto de {defecto_min} ya no llega ni a dos píxeles: se confunde con el grano del acero."
+   },
+   {
+    "nombre": "Un molino a toda velocidad",
+    "estado": {
+     "velocidad": 1200
+    },
+    "que_pasa": "A {molino_m} harían falta más disparos de los que aguantan las dos lámparas turnándose: cada destello pide {pulso_min} o más. Se pierde más de la mitad de los renglones y la foto sale encogida. Los molinos rápidos usan varias cámaras, o una para cada luz."
+   },
+   {
+    "nombre": "El encoder cuenta de más",
+    "estado": {
+     "encoder": 10
+    },
+    "que_pasa": "La foto se estira. Los defectos se ven más largos, el metro del mapa está mal, y la marca del rodillo se mide a una distancia que no es de ningún rodillo: el sistema no puede decir quién la dejó."
+   },
+   {
+    "nombre": "Lámina ancha con 16k",
+    "estado": {
+     "ancho": 1600,
+     "pixeles": 16384,
+     "gpus": 12
+    },
+    "que_pasa": "El detalle es excelente y hay tarjetas de sobra. Lo que falta es luz: en el mismo largo de sensor caben el doble de píxeles, cada uno con la cuarta parte del área, y además el tiempo por línea es más corto. En campo oscuro, los defectos tenues se pierden en el ruido."
+   },
+   {
+    "nombre": "El banco con la red grande",
+    "estado": {
+     "modelo": "banco"
+    },
+    "que_pasa": "Encuentra muy bien, pero hace {tiles_banco} cuadros por segundo en una tarjeta. Harían falta {gpus_banco}. Por eso se deja para confirmar lo dudoso."
+   }
+  ],
+  "textos": {
+   "n_pixel": "El defecto más chico ocupa {n} píxeles; se buscan 3.",
+   "n_lineas": "El tope es {t} kHz.",
+   "n_pierde": "El tope es {t} kHz: se pierde {n} % de los renglones.",
+   "n_luz": "{t} µs de luz; un defecto tenue sale a {s} veces el ruido y se piden {m}.",
+   "n_forma": "La marca del rodillo se mide cada {p} mm; la real es cada {r}.",
+   "n_datos": "{n} TB por hora de imagen cruda.",
+   "n_gpu": "La línea pide {t} cuadros por segundo.",
+   "n_atraso": "Pide {t} cuadros por segundo: cada minuto se atrasan {n} segundos.",
+   "f_bien": "La estación aguanta: ve todo el ancho, con las dos luces y a tiempo.",
+   "f_lineas": "Los renglones llegan más rápido de lo que se pueden tomar. La lámina pasa y nadie la ve completa.",
+   "f_luz": "No hay luz suficiente en tan poco tiempo: los defectos tenues se pierden en el grano de la imagen.",
+   "f_forma": "La foto no tiene la forma del acero, y el mapa miente sobre el metro.",
+   "f_gpu": "La cámara puede, las tarjetas no. El anillo se llena y empieza a perder lámina.",
+   "f_pixel": "Los píxeles son muy grandes para el defecto que buscas.",
+   "f_claro": "Todo cabe, pero solo con campo claro las rayas finas casi no se notan.",
+   "f_oscuro": "Todo cabe, pero solo con campo oscuro las manchas planas no se ven."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "Los hoyos redondos salen ovalados",
+   "causa": "La foto está estirada: el encoder y la lámina no dicen lo mismo. Si se nota a simple vista, le programaron otros pulsos o la lámina patina sobre el rodillo. Un rodillo rectificado estira apenas {rect_error}: eso no se ve, se descubre porque el mapa marca más metros que el rollo. La escena lo exagera con una tira de círculos: el aro verde es la forma real.",
+   "arreglo": "Mide el rodillo, corrige el diámetro y reprograma los pulsos. Pinta dos marcas en la lámina a una distancia conocida: el mapa debe dar la misma. Si patina, falta tensión o ángulo de abrazo.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "estira"
+   }
+  },
+  {
+   "sintoma": "De golpe, la foto clara se vuelve oscura y la oscura, clara",
+   "causa": "La cámara no atendió un disparo. Desde ahí los pares y los nones quedaron cambiados: lo que el programa cree campo claro es campo oscuro.",
+   "arreglo": "El código pierde un bloque, lo marca y se endereza solo, pero hay que hallar el motivo. Revisa que el pulso dure y tenga el voltaje que pide la entrada de la cámara, y el cable de disparo con sus conectores. El encoder no tiene la culpa: la lámpara y la cámara salen de la misma cuenta.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "rayado"
+   }
+  },
+  {
+   "sintoma": "Una línea delgada aparece en todos los rollos, siempre a la misma distancia de la orilla",
+   "causa": "Es una mota en la ventana de la carcasa o en el sensor. Como la cámara siempre ve con el mismo píxel, un grano de polvo pinta una raya de kilómetros.",
+   "arreglo": "Limpia la ventana y repite el campo plano con la placa blanca. Si sigue, la mota está en el sensor. Nunca hagas el campo plano con lámina: borrarías una raya real que venga a todo lo largo.",
+   "escena": {
+    "vista": "optica",
+    "accion": "polvo"
+   }
+  },
+  {
+   "sintoma": "Las rayas a lo largo no se detectan, y las atravesadas sí",
+   "causa": "Es la geometría de la luz. Los filos de una raya paralela al avance mandan el destello a los lados, no hacia la cámara.",
+   "arreglo": "Agrega luz con inclinación a lo ancho, o una lámpara lateral. Subir la sensibilidad no ayuda: esa luz nunca llega al lente.",
+   "escena": {
+    "vista": "optica",
+    "accion": "paralela"
+   }
+  },
+  {
+   "sintoma": "El mapa trae metros «sin inspección» cuando la línea acelera",
+   "causa": "Las tarjetas no alcanzan y el anillo se llena. Puede ser la velocidad, una tarjeta que se calienta y baja su ritmo, u otro programa usando la misma GPU.",
+   "arreglo": "Mira la ocupación del anillo y la temperatura. Quita lo que comparta la tarjeta, agrega una GPU o usa la red compacta. No agrandes el anillo: solo retrasa el problema.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "atraso"
+   }
+  },
+  {
+   "sintoma": "De un día para otro, todo es defecto",
+   "causa": "Cambió lo que el sistema conoce como normal: otro acabado, más aceite, o una lámpara con un tramo apagado.",
+   "arreglo": "Pasa la placa patrón. Si sale bien, el acero cambió: usa el banco de ese acabado o llena uno nuevo con lámina aprobada. Si sale mal, el problema es la estación: revisa luz, ventanas y campo plano.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "envejece"
+   }
+  }
+ ],
+ "honesto": [
+  "Nada de esto se corrió en una línea de acero. La cámara, las lámparas, el PLC y la caja de disparo están simulados; `camara_real.py`, el servicio y el contenedor están escritos pero no probados en hardware. El programa del PLC no se ha compilado en ninguno.",
+  "El servicio completo se probó con una cámara simulada y un PLC de mentiras. Usa el banco sencillo de `numpy`: la red compacta con la que se calcularon las tarjetas **no viene incluida**, y sin ella una CPU no alcanza a revisar los {pixeles} a toda velocidad.",
+  "Los defectos del simulador son más limpios que los reales. Encontrar los 13 de la prueba demuestra que el código funciona, no qué tan bien le irá a tu acero. Eso lo dice el modo sombra.",
+  "La cuenta de la luz usa aproximaciones: cuánta luz devuelve el acero, un promedio de color para el LED blanco y un lente sin caída en las orillas. Sirve para saber si estás cerca; el brillo se mide con la placa real. Los {lux} son la curva típica de la ficha, no lo garantizado.",
+  "Junto a la orilla se dejan sin revisar dos píxeles, donde se mezclan la lámina y el rodillo. Una orilla real también brilla y trae rebabas: ajústalo con lámina de verdad.",
+  "Los cuadros por segundo de las redes salen de un artículo que usó una tarjeta RTX A6000 y otras imágenes. Mide los tuyos con `banco_gpu.py` en tu tarjeta antes de comprar cuatro.",
+  "La prueba corre en una franja de 1,024 de los {pixeles}. La línea completa es ocho veces más ancha.",
+  "Aquí se inspecciona una sola cara. Para la otra se repite la estación sobre un rodillo donde la lámina dé la vuelta.",
+  "Las rayas paralelas al avance necesitan una luz lateral que este diseño no incluye.",
+  "Las marcas y los modelos son solo la referencia de donde salen los datos. No te estamos diciendo cuál comprar."
+ ]
+}

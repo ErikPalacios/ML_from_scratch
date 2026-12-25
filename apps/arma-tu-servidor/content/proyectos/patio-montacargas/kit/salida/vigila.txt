@@ -1,0 +1,3 @@
+{"hora": "2026-12-24T21:07:46.869-06:00", "t": 0.75, "suceso": "prende", "falta_s": 3.3, "pasarian_a_m": 0.3}
+{"hora": "2026-12-24T21:07:46.973-06:00", "t": 6.75, "suceso": "apaga", "falta_s": null, "pasarian_a_m": null}
+150 vueltas · 0.63 ms por vuelta para fusionar, decidir y mandar

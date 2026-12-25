@@ -1,0 +1,26 @@
+# /etc/systemd/system/bin-picking.service: el servicio de visión arranca solo y se levanta si se cae
+[Unit]
+Description=Vision para sacar piezas del cajon
+After=network-online.target
+Wants=network-online.target
+# si la cámara está desconectada, sigue intentando cada diez segundos: mientras, el robot pide ayuda por el PLC
+StartLimitIntervalSec=0
+
+[Service]
+User=vision
+WorkingDirectory=/opt/bin-picking/actual
+# zivid debe ser la misma versión que el SDK instalado en la compu
+ExecStart=/usr/local/bin/uv run --with zivid==2.19.0 servidor.py --calibracion /etc/bin-picking/calibracion.json --ajustes /etc/bin-picking/ajustes.yml --malas /var/lib/bin-picking/malas
+Restart=always
+RestartSec=10
+MemoryMax=6G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+# con la carpeta personal cerrada, uv guarda aquí sus paquetes y su Python; systemd la crea a nombre de «vision»
+StateDirectory=bin-picking bin-picking/malas
+Environment=UV_CACHE_DIR=/var/lib/bin-picking/uv
+Environment=UV_PYTHON_INSTALL_DIR=/var/lib/bin-picking/python
+
+[Install]
+WantedBy=multi-user.target

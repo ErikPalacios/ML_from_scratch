@@ -1,0 +1,44 @@
+# La línea y la óptica, en un solo archivo con versión. Todo lo demás lee de aquí.
+receta: "lamina-1200-v7"          # cambia el número cuando cambies cualquier renglón
+linea:
+  velocidad_m_min: 150
+  ancho_mm: 1200
+camara:
+  tipo: simulada                  # en planta: «real»
+  cti: /opt/gentl/productor.cti   # el controlador GenTL que instala el fabricante de la cámara
+  pixeles: 8192
+  pixel_um: 7.0
+  campo_mm: 1310.72               # 8192 píxeles × 0.16 mm
+  pozo_e: 10000                   # electrones que caben en un píxel (ficha del sensor)
+  ruido_e: 6.8
+  lineas_max_hz: 150000
+lente:
+  focal_mm: 85
+  f: 8
+  transmision: 0.9
+luz:
+  lux: 1500000                    # a 200 mm, la del campo oscuro al 100 %: la curva típica de la ficha
+  lux_min: 550000                 # lo mínimo que garantiza la misma ficha, con el LED caliente
+  q_claro: 0.8                    # qué parte de la luz vuelve hacia la cámara, contra un blanco mate
+  q_oscuro: 0.1                   # lo que devuelve un defecto en campo oscuro
+  tiempo_muerto_us: 4             # entre apagar una luz y encender la otra
+encoder:
+  rodillo_mm: 600                 # diámetro MEDIDO del rodillo de inspección; cambia cuando lo rectifican
+  pulsos_por_vuelta: 23562        # lo que tiene programado el encoder: π × 600 mm / 0.08 mm
+detector:
+  celda_px: 16
+  tile_px: 256
+  banco: 400                      # vectores que quedan en el banco de memoria
+  margen: 1.35                    # el umbral: el peor caso bueno, por este margen
+  luces: [1.0, 0.9, 0.85]         # con cuánta luz se aprende lo bueno: hasta ahí se tolera que envejezca la lámpara
+gravedad:                         # 1 leve, 2 media, 3 grave; esta tabla la firma calidad
+  tipos: {raya: 2, picadura: 3, cascarilla: 3, marca tenue: 1}
+  largo_grave_mm: 100             # cualquier defecto más largo que esto es grave
+plc:
+  url: "opc.tcp://192.168.10.5:4840"
+rodillos:                         # los que tocan la lámina antes de la cámara, con su diámetro medido (mm)
+  trabajo del skin-pass: 450
+  tensor de entrada: 800
+  prensor: 300
+  deflector: 650
+  rodillo de inspección: 600

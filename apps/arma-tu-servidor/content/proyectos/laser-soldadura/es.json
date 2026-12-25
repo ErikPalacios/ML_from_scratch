@@ -1,16 +1,29 @@
 {
  "acento": "#FF5B4D",
  "titulo": "El láser que mide soldaduras",
- "linea": "prueba",
- "desc": "prueba",
+ "linea": "Una línea de luz recorre cada soldadura, una cámara mira cómo se dobla y la máquina decide en segundos si la pieza pasa.",
+ "desc": "Arma un perfilómetro láser industrial que mide soldaduras en 3D sobre una banda: óptica, encoder, calibración, código en Python, PLC y puesta en marcha.",
  "intro": {
   "parrafos": [
-   "x"
+   "Una soldadura puede verse bien y estar mal. Le falta un milímetro de relleno, tiene un poro o la orilla de la placa quedó comida, y por ahí se rompe. Un inspector lo revisa con una galga y una lámpara, unas cuantas veces por pieza. Este sistema mide {nube} en cada una, sin tocarla y sin detener la banda.",
+   "La técnica se llama *triangulación láser* (*laser triangulation*). Con ella vas a sacar una nube de puntos en milímetros, compararla con los límites de la norma ISO 5817 y decirle a un PLC, la computadora que gobierna la máquina, si deja pasar la pieza."
   ],
   "datos": [
    {
-    "que": "a",
-    "valor": "b"
+    "que": "La pieza",
+    "valor": "{pieza_med}"
+   },
+   {
+    "que": "El ritmo",
+    "valor": "{ritmo}"
+   },
+   {
+    "que": "Un perfil cada",
+    "valor": "{paso}"
+   },
+   {
+    "que": "Una fila de la imagen vale",
+    "valor": "{fila_mm} de altura"
    }
   ],
   "escena": {
@@ -19,107 +32,217 @@
  },
  "idea": [
   {
-   "titulo": "La línea se dobla",
+   "titulo": "La línea se dobla con la altura",
    "parrafos": [
-    "x"
+    "El láser no hace un punto: un lente lo abre en abanico y dibuja una línea delgada a través de la pieza. Cae a plomo, siempre en el mismo lugar. Si la miras desde arriba, es una recta. Si la miras inclinado, cada cosa que sobresale empuja la línea hacia un lado, y entre más alta es, más se corre.",
+    "La cámara mira desde {angulo}, medidos a partir del rayo del láser. Reparte {campo} de pieza en {columnas}: cada píxel cubre {px_mm}. Cuando un punto sube, su luz se mueve unas filas en la imagen. Cuentas las filas, las pasas a milímetros, divides entre el seno del ángulo y tienes la altura. Eso es todo el truco: **un corrimiento en la foto se convierte en milímetros**."
    ],
+   "regla": "altura = corrimiento ÷ sen(ángulo) · una fila = {px_mm} ÷ sen {angulo} = {fila_mm}",
    "escena": {
-    "vista": "optica"
+    "vista": "optica",
+    "accion": "triangulo",
+    "etiquetas": [
+     "laser",
+     "camara"
+    ]
    }
   },
   {
-   "titulo": "nube",
+   "titulo": "Más ángulo ve más fino, pero deja sombra",
    "parrafos": [
-    "x"
+    "Si acuestas la cámara, la misma altura mueve la línea más filas y mides más fino. ¿Por qué no acostarla casi por completo? Porque entonces no ve el fondo de los hoyos: el borde se lo tapa. A eso se le llama *oclusión*.",
+    "Con {angulo}, un hoyo de {hoyo} de hondo esconde {sombra_bisel} de su fondo, junto al borde del lado de la cámara. Si la línea cae ahí, la foto sale con un hueco. El ángulo es un trato entre dos cosas que quieres: ver fino y ver el fondo. Por eso, en este programa, un lugar que la cámara no alcanza a ver dentro del cordón cuenta como sospechoso, no como bueno."
    ],
+   "regla": "sombra = profundidad × tan(ángulo)",
    "escena": {
-    "vista": "nube"
+    "vista": "linea",
+    "accion": "oclusion",
+    "etiquetas": [
+     "camara"
+    ]
    }
   },
   {
-   "titulo": "linea",
+   "titulo": "El encoder manda, no el reloj",
    "parrafos": [
-    "x"
+    "Cada foto da un solo corte de la pieza, un *perfil*. La tercera dimensión sale del movimiento: la banda avanza, tomas otro corte, y otro. Pero para juntarlos necesitas saber cuánto avanzó la pieza entre uno y otro.",
+    "Si disparas la cámara con un reloj, supones que la banda va siempre igual. No va igual. Cuando sube a {v_reloj}, una pieza de {largo} mide {largo_reloj}. La solución es una rueda que gira sobre la banda y suelta pulsos, un *encoder*. La cámara dispara cada {paso} de avance real. Si la banda frena, las fotos también."
    ],
+   "regla": "perfiles por segundo = velocidad ÷ paso = {velocidad} ÷ {paso} = {perfiles}",
    "escena": {
-    "vista": "linea"
+    "vista": "nube",
+    "accion": "encoder",
+    "etiquetas": [
+     "encoder"
+    ]
+   }
+  },
+  {
+   "titulo": "La cuña que enfoca una línea inclinada",
+   "parrafos": [
+    "Una cámara normal enfoca un plano paralelo a su sensor. Aquí lo que quieres enfocar es el plano del láser, y ese lo ves de lado. Arriba y abajo de la placa la línea sale borrosa. Podrías cerrar el lente para que enfoque más profundidad, pero entra menos luz y crece el *moteado* (*speckle*): los granitos que hace la luz láser sobre el metal, que son el verdadero límite de este sistema.",
+    "Lo que se hace es inclinar el lente respecto al sensor hasta que el plano de enfoque cae justo sobre el láser. Es la *condición de Scheimpflug*. Aquí basta una cuña de {cuna} entre la cámara y el lente. Sin ella, en las orillas del rango la línea se ensancha {borron}. Con ella trabajas en {numero_f}, un lente bastante abierto (entre más chico ese número, más luz entra), con toda la altura en foco. Cuánto se inclina depende del ángulo y del *aumento*, que es cuánto se encoge la pieza en el sensor."
+   ],
+   "regla": "tan(cuña) = aumento ÷ tan(ángulo) = {aumento} ÷ tan {angulo} → {cuna}",
+   "escena": {
+    "vista": "sensor",
+    "accion": "cuna",
+    "etiquetas": [
+     "cuna",
+     "lente",
+     "camara"
+    ]
    }
   }
  ],
  "piezas": {
-  "titulo": "t",
-  "parrafos": [],
+  "titulo": "Todo lo que lleva la celda",
+  "parrafos": [
+   "Toca cada pieza para verla en la escena. Los modelos que se nombran son referencias concretas para que las cuentas cierren con datos reales; otra marca con los mismos números sirve igual.",
+   "Todavía no compres nada. El primer paso de software, [las cuentas](#paso-numeros), no necesita ningún equipo y te dice si estas piezas le quedan a *tu* soldadura."
+  ],
   "escena": {
    "vista": "celda",
    "etiquetas": [
-    "banda",
-    "placas",
-    "arco",
-    "laser",
     "camara",
     "encoder",
-    "gabinete",
-    "computo",
-    "plc",
-    "pantalla",
-    "torreta"
+    "empujador",
+    "guarda",
+    "pantalla"
    ]
   },
   "lista": [
    {
     "id": "banda",
-    "nombre": "banda",
-    "para": "x"
+    "nombre": "Banda transportadora",
+    "corto": "Banda",
+    "para": "Lleva las piezas bajo el láser. Su velocidad puede variar, y no importa.",
+    "ficha": "Va a {velocidad}, con {hueco} libres entre una pieza y otra."
    },
    {
     "id": "placas",
-    "nombre": "placas",
-    "para": "x"
+    "nombre": "Las piezas soldadas",
+    "corto": "Pieza soldada",
+    "para": "Dos placas de acero unidas a tope. El cordón es la tira de metal que las une.",
+    "ficha": "{pieza_med} y {peso}. El cordón bueno mide {cordon} de ancho y sobresale {cordon_alto}."
    },
    {
     "id": "arco",
-    "nombre": "arco",
-    "para": "x"
+    "nombre": "Arco de perfil de aluminio",
+    "corto": "Arco",
+    "para": "Sostiene el láser y la cámara en la misma viga, para que si algo vibra, vibren juntos."
    },
    {
     "id": "laser",
-    "nombre": "laser",
-    "para": "x"
+    "nombre": "Láser de línea rojo",
+    "corto": "Láser",
+    "para": "Dibuja la línea a plomo sobre la pieza. Un láser y no una lámpara, porque la línea debe ser delgada y del mismo color siempre.",
+    "ficha": "Referencia: Z-LASER ZX20, {onda}, hasta {laser_max}; aquí, a {laser_p}. Abanico de {laser_abanico}, línea recta a {laser_recta} de su largo, sello {laser_ip} (aguanta polvo y agua), {laser_v}, {laser_med}."
    },
    {
     "id": "camara",
-    "nombre": "camara",
-    "para": "x"
+    "nombre": "Cámara de obturador global",
+    "corto": "Cámara",
+    "para": "Toma una foto por disparo. *Obturador global* quiere decir que todos los píxeles miran al mismo tiempo, así la pieza en movimiento no sale chueca.",
+    "ficha": "Referencia: Teledyne FLIR BFS-U3-16S2M, {sensor_px}, píxel de {pixel}, {camara_med}, {camara_w}. Montura CS. Ve {campo} de ancho. Completo da {cuadros_full}; aquí se leen solo {filas} para ir más rápido."
+   },
+   {
+    "id": "cuna",
+    "nombre": "Cuña Scheimpflug",
+    "corto": "Cuña",
+    "para": "Inclina el lente para que toda la línea láser quede en foco. También pone la distancia que falta entre una cámara de montura CS y un lente de montura C, las dos roscas más comunes en cámaras industriales.",
+    "ficha": "{cuna}, rosca C de los dos lados y {cs_c} de espesor en el centro: ocupa el lugar del anillo que se pone entre CS y C. Un fabricante de cámaras 3D ofrece las suyas con {cunas_com}. Lo normal es mandarla maquinar."
+   },
+   {
+    "id": "lente",
+    "nombre": "Lente con filtro y ventana",
+    "corto": "Lente y filtro",
+    "para": "El lente forma la imagen. El filtro solo deja pasar el color del láser: las lámparas de la nave y las chispas de al lado casi desaparecen. Delante de los dos va una ventana de vidrio barata, que recibe el humo en su lugar y se cambia.",
+    "ficha": "Referencia: Basler C125-2522-5M-P, montura C, {lente_f}, {lente_ap}; aquí, en {numero_f}. Filtro MidOpt BP660: deja pasar de {filtro}, con {filtro_t} o más en su mejor punto."
+   },
+   {
+    "id": "guarda",
+    "nombre": "Resguardo con interruptor",
+    "corto": "Resguardo",
+    "para": "Encierra la luz láser. Si alguien abre la puerta, un interruptor de seguridad apaga el láser y detiene la banda."
+   },
+   {
+    "id": "fotocelda",
+    "nombre": "Fotocelda",
+    "corto": "Fotocelda",
+    "para": "Avisa que llegó una pieza, para que el PLC pida la medida.",
+    "ficha": "El sensor va de un lado de la banda y su reflector del otro, {fotocelda_mm} antes de la línea láser. La pieza corta el haz."
    },
    {
     "id": "encoder",
-    "nombre": "encoder",
-    "para": "x"
+    "nombre": "Encoder con rueda",
+    "corto": "Encoder",
+    "para": "Rueda sobre la banda y cuenta su avance real. Dispara la cámara y le sirve al PLC para seguir a cada pieza.",
+    "ficha": "Referencia: SICK DFV60A en versión programable. Su ficha marca {pulsos_tope} por vuelta; aquí se programa a {pulsos} por vuelta de {rueda}: uno cada {pulso_mm}. Acepta de {encoder_v}."
+   },
+   {
+    "id": "empujador",
+    "nombre": "Empujador y rampa",
+    "corto": "Empujador",
+    "para": "Un cilindro de aire que saca de la banda la pieza que no trae un «pasa».",
+    "ficha": "A {empuje_mm} del láser, con aire a {aire}."
    },
    {
     "id": "gabinete",
-    "nombre": "gabinete",
-    "para": "x"
+    "nombre": "Gabinete eléctrico",
+    "corto": "Gabinete",
+    "para": "Guarda lo eléctrico del polvo y de las manos. Trae el interruptor general, que se puede bloquear con candado, los fusibles y los *contactores*, los interruptores grandes que le dan corriente al motor de la banda. En la puerta van los botones «reponer» y «avance»."
    },
    {
-    "id": "computo",
-    "nombre": "computo",
-    "para": "x"
+    "id": "fuente",
+    "nombre": "Fuente de corriente",
+    "corto": "Fuente",
+    "para": "Convierte la corriente de la nave en la que usan los sensores.",
+    "ficha": "{volts}, {fuente_w}."
+   },
+   {
+    "id": "rele",
+    "nombre": "Relé de seguridad",
+    "corto": "Relé seguridad",
+    "para": "Vigila el paro y la puerta con dos canales, y corta el láser, la banda y el aire. No pasa por la computadora ni por el programa del PLC. Un selector con llave lo pone en modo de *ajuste*, para alinear el láser con la puerta abierta y la banda muerta."
    },
    {
     "id": "plc",
-    "nombre": "plc",
-    "para": "x"
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "La computadora de la máquina. Mueve la banda, pide las medidas y decide si actúa el empujador."
+   },
+   {
+    "id": "computo",
+    "nombre": "Computadora sin ventilador",
+    "corto": "Computadora",
+    "para": "Convierte fotos en medidas. Sin ventilador, porque el polvo de esmeril es metálico y tapa todo.",
+    "ficha": "Recibe {datos_s}. Un perfil toma {m_ms} en una computadora con chip Apple M4, que es donde lo medimos. Mide la tuya con `pico.py`."
+   },
+   {
+    "id": "paro",
+    "nombre": "Botón de paro",
+    "corto": "Paro",
+    "para": "El hongo rojo. Al alcance de quien carga las piezas."
    },
    {
     "id": "pantalla",
-    "nombre": "pantalla",
-    "para": "x"
+    "nombre": "Pantalla del operador",
+    "corto": "Pantalla",
+    "para": "Enseña el perfil, la medida y el motivo de cada rechazo."
    },
    {
     "id": "torreta",
-    "nombre": "torreta",
-    "para": "x"
+    "nombre": "Torreta de luces",
+    "corto": "Torreta",
+    "para": "Verde, todo bien. Ámbar, se apartó una pieza. Rojo, la celda está detenida."
+   },
+   {
+    "id": "patron",
+    "nombre": "Peine y bloque patrón",
+    "corto": "Peine patrón",
+    "para": "Un peine de acero con dientes rectificados enseña al sistema a pasar de píxeles a milímetros. Un bloque de altura conocida lo comprueba.",
+    "ficha": "Dientes de {diente}. Bloque de {bloque}, con {bloque_ancho} de ancho, sobre una base rectificada. Y dos bloques más, de {bloques_cal}, para subir el peine al calibrar. Todos llevan certificado."
    }
   ]
  },
@@ -127,174 +250,966 @@
   {
    "id": "mesa",
    "fase": "armado",
-   "titulo": "mesa",
+   "titulo": "Nivela la banda y pasa una pieza",
    "que": [
-    "prueba"
+    "Empieza por lo que se mueve. El láser mide altura, así que una banda que brinca se ve en los datos como si la soldadura brincara. Lo que importa es que la pieza pase derecha y sin saltos por la zona de medición.",
+    "Pon una placa de apoyo de acero debajo de la banda, justo donde caerá la línea. Ahí la banda no se cuelga con el peso de la pieza."
    ],
-   "comprueba": "x",
+   "como": [
+    "Fija las patas al piso con anclas.",
+    "Nivela a lo largo y a lo ancho.",
+    "Ajusta la tensión hasta que la banda no patine con una pieza encima.",
+    "Pon guías laterales para que el cordón pase siempre cerca del centro de la imagen."
+   ],
+   "seguridad": "Con la banda suelta, desconéctala y pon tu candado antes de meter las manos. Los rodillos y la cadena van cubiertos.",
+   "comprueba": "Apoya un *reloj comparador*, el medidor de aguja que marca centésimas de milímetro, en la cara de arriba de una pieza buena. Mientras la pieza pasa, la aguja casi no se mueve. Anota cuánto sube y baja: el programa quita la inclinación de la placa, pero ahí se gasta rango de altura.",
    "escena": {
-    "pon": [
-     "banda",
-     "placas"
-    ],
     "vista": "celda",
     "etiquetas": [
+     "banda"
+    ],
+    "pon": [
      "banda",
      "placas"
-    ]
+    ],
+    "accion": "nivel"
    }
   },
   {
-   "id": "optica",
+   "id": "arco",
    "fase": "armado",
-   "titulo": "optica",
+   "titulo": "Levanta el arco sobre el piso, no sobre la banda",
    "que": [
-    "prueba"
+    "El arco lleva la óptica. Si lo atornillas a la banda, el motor lo hace vibrar. Si lo anclas al piso, cada cosa vibra por su lado y la óptica queda quieta.",
+    "El láser y la cámara van en **la misma viga**. Así el ángulo entre los dos no cambia aunque el arco se mueva un poco, y el ángulo es lo que convierte píxeles en milímetros."
    ],
-   "comprueba": "x",
+   "como": [
+    "Ancla las dos columnas al piso, una a cada lado.",
+    "Atornilla el travesaño y revisa que quede a escuadra con la banda.",
+    "Aprieta en cruz y marca cada tornillo con pintura: si la marca se rompe, alguien lo movió."
+   ],
+   "comprueba": "Con la banda prendida, apoyas la punta de un reloj comparador en la viga, le das un golpe con el puño al arco y la aguja regresa a donde estaba.",
    "escena": {
+    "vista": "celda",
+    "etiquetas": [],
     "pon": [
-     "arco",
-     "laser",
-     "camara"
+     "arco"
     ],
+    "accion": "firme"
+   }
+  },
+  {
+   "id": "laser",
+   "fase": "armado",
+   "titulo": "Cuelga el láser a plomo",
+   "que": [
+    "El láser va a {laser_h} de la placa. Con un abanico de {laser_abanico}, a esa altura la línea mide {linea_l}. Es más de lo que ve la cámara, a propósito: las puntas de la línea son más débiles y no se usan.",
+    "La línea debe caer perpendicular al avance de la banda. Si queda girada, cada columna de la imagen mide un lugar distinto de la pieza y el ancho del cordón sale inflado."
+   ],
+   "como": [
+    "Usa la abrazadera del fabricante. Es de metal y también le saca el calor.",
+    "Déjala lo bastante floja para girar el láser con la mano.",
+    "Tapa la salida con la caperuza hasta que el resguardo esté cerrado."
+   ],
+   "seguridad": "Este láser puede entregar hasta {laser_max}, y la clase 3B va de {clase3b}: daña el ojo antes de que puedas parpadear, también con el reflejo de un metal brillante. La clase exacta viene en la etiqueta del módulo, según su potencia y su óptica (IEC 60825-1). Hasta medirlo, trátalo como 3B: caperuza puesta y nadie sin capacitación.",
+   "comprueba": "Todavía sin corriente, una escuadra confirma que el cuerpo del láser está a plomo en las dos direcciones. La línea se ajusta cuando haya luz.",
+   "escena": {
     "vista": "optica",
     "etiquetas": [
-     "arco",
-     "laser",
-     "camara"
+     "laser"
+    ],
+    "pon": [
+     "laser"
     ]
    }
   },
   {
-   "id": "gab",
+   "id": "camara",
    "fase": "armado",
-   "titulo": "gab",
+   "titulo": "Arma la cámara con su cuña y su filtro",
    "que": [
-    "prueba"
+    "Primero la cuña, luego el lente, después el filtro en la punta y al final la ventana que los protege. La cuña tiene un lado grueso: va puesta de modo que el lente se incline **en el mismo plano** que forman el láser y la cámara. Girada noventa grados no sirve de nada.",
+    "Fíjate en las roscas. La cámara es CS y el lente es C: comparten rosca, pero el lente C espera estar {cs_c} más lejos del sensor. Normalmente se pone un anillo. Aquí esa distancia la pone la cuña, y **el anillo no va**. Con los dos, no enfoca.",
+    "La punta del lente queda a unos {punta} de la línea y la cámara mira con {angulo} de inclinación, después del láser en el sentido en que avanza la banda. La fila de la imagen debe quedar paralela a la línea."
    ],
-   "comprueba": "x",
+   "como": [
+    "Arma todo en una mesa limpia, con la cámara boca abajo para que no caiga polvo al sensor.",
+    "Atornilla la cuña y marca hacia dónde queda su lado grueso.",
+    "Enrosca el lente, ábrelo a {numero_f} y ponle el filtro.",
+    "Pon la ventana en su marco, delante del filtro. El lente no se vuelve a tocar para limpiarlo.",
+    "Fija la cámara a la viga con dos tornillos y un perno guía. Con el perno, si la cambias, regresa al mismo lugar."
+   ],
+   "comprueba": "Un transportador digital, apoyado en el láser y luego en la cámara, marca {angulo} de diferencia. No tiene que ser perfecto, porque la calibración mide el ángulo real. Tiene que ser *firme*.",
    "escena": {
-    "pon": [
-     "encoder",
-     "gabinete",
-     "computo",
-     "plc"
+    "vista": "sensor",
+    "etiquetas": [
+     "camara",
+     "cuna",
+     "lente"
     ],
-    "vista": "gabinete",
+    "pon": [
+     "camara",
+     "cuna",
+     "lente"
+    ]
+   }
+  },
+  {
+   "id": "sensores",
+   "fase": "armado",
+   "titulo": "Pon la rueda del encoder y la fotocelda",
+   "que": [
+    "La rueda va apoyada en la banda con un brazo de resorte, *antes* del láser y lejos de donde caen salpicaduras. No la montes en el eje del motor: cuando la banda patina, el motor gira y la pieza no avanza. Prográmala a {pulsos} por vuelta con la herramienta de su fabricante: cada pulso será un perfil.",
+    "La fotocelda va {fotocelda_mm} antes de la línea. De un lado de la banda está el sensor y del otro su reflector: avisa cuando la placa corta el haz. Con ese margen, el PLC alcanza a pedir la medida antes de que llegue la orilla de la pieza."
+   ],
+   "como": [
+    "Ajusta el resorte a la mitad de su carrera.",
+    "Revisa que la rueda gire derecha y no camine de lado.",
+    "Pon sensor y reflector a la altura del canto de la placa, frente a frente. El acero brillante engaña a los sensores que miran desde arriba."
+   ],
+   "comprueba": "Mueves la banda un metro exacto a mano, entre dos marcas, y la rueda cuenta lo mismo. El fabricante permite hasta {encoder_error}: en esta pieza son {largo_error}.",
+   "escena": {
+    "vista": "celda",
+    "accion": "sensores",
     "etiquetas": [
      "encoder",
-     "gabinete",
-     "computo",
-     "plc"
+     "fotocelda"
+    ],
+    "pon": [
+     "encoder",
+     "fotocelda"
     ]
    }
   },
   {
-   "id": "fin",
+   "id": "resguardo",
    "fase": "armado",
-   "titulo": "fin",
+   "titulo": "Cierra la luz y prepara la salida",
    "que": [
-    "prueba"
+    "El resguardo es una caja con paneles que no dejan pasar la luz roja, abierta solo por dos ranuras bajas: por una entra la pieza y por la otra sale. Desde afuera, de pie o agachado, no debes poder ver la línea ni su reflejo.",
+    "Más adelante va el empujador, a {empuje_mm} del láser. Entre el último perfil y ese punto, el sistema tiene que haber decidido."
    ],
-   "comprueba": "x",
+   "como": [
+    "Arma el marco y atornilla los paneles con tornillos que pidan herramienta.",
+    "Monta el interruptor de seguridad en la puerta, del tipo que no se engaña con un imán cualquiera.",
+    "Fija el cilindro y la rampa, y cubre la zona donde podrían entrar los dedos.",
+    "Pon el botón de paro donde se carga la pieza, a la vista."
+   ],
+   "seguridad": "Un cilindro con aire a {aire} rompe huesos. Trabaja con la válvula de corte cerrada, descargada y con candado. El paro completa a los resguardos; no los sustituye. La evaluación de riesgos sigue ISO 12100.",
+   "comprueba": "Con una lámpara roja encendida donde va el láser y las luces de la nave apagadas, una hoja blanca alrededor de la caja no se pinta de rojo en ningún lado.",
    "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "guarda",
+     "empujador",
+     "paro"
+    ],
+    "pon": [
+     "guarda",
+     "empujador",
+     "paro"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Acomoda el gabinete",
+   "que": [
+    "Arriba, la fuente y la computadora, que se calientan. Abajo, el PLC y el relé de seguridad. Todo en riel, con espacio para que suba el aire caliente.",
+    "El relé de seguridad es una pieza aparte por una razón: **la visión no es una función de seguridad**. Una computadora se puede trabar. El paro y la puerta cortan el láser, la banda y el aire por cable y por hardware certificado, aunque el programa esté colgado."
+   ],
+   "como": [
+    "Separa en canaletas distintas la corriente de la nave y las señales.",
+    "Monta el contactor del motor abajo, junto al relé que lo va a mandar.",
+    "Pon un fusible por ramal: láser, cámara, PLC y salidas.",
+    "Conecta a tierra la placa, la puerta y el arco.",
+    "Etiqueta los dos extremos de cada cable antes de meterlo."
+   ],
+   "comprueba": "Sin corriente, jalas cada riel y cada módulo y nada se mueve. Cada etiqueta coincide con el diagrama eléctrico.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuente",
+     "computo",
+     "plc",
+     "rele"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "computo",
+     "plc",
+     "rele"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "Tiende los cables de señal",
+   "que": [
+    "El encoder tiene dos clientes. Una señal va directo a la cámara, por su entrada *optoacoplada*: la señal cruza como un destello de luz, así el ruido eléctrico del motor no pasa. Acepta de {opto_v}. Otra copia va a la entrada rápida del PLC, que la usa para seguir a cada pieza hasta el empujador.",
+    "Que el disparo vaya **directo a la cámara** importa. Si pasara por la computadora o por el programa del PLC, llegaría tarde y con un retraso distinto cada vez."
+   ],
+   "como": [
+    "De la cámara a la computadora: cable USB industrial, con tornillos en los dos lados.",
+    "Del encoder a la cámara y al PLC: cable blindado, con la malla a tierra de un solo lado.",
+    "De la fotocelda al PLC, y del PLC a la torreta.",
+    "De la computadora al PLC: cable de red. De la computadora a la pantalla: video.",
+    "Pasa todo por la canaleta del arco, lejos del cable del motor.",
+    "Deja una vuelta de cable en la cámara para poder moverla sin jalar el conector."
+   ],
+   "comprueba": "Con el multímetro, cada hilo tiene continuidad de punta a punta y ninguno toca al de junto. Cuando haya corriente, en la primera luz, mueve la banda a mano: el contador de pulsos de la cámara y el del PLC deben subir igual.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "pantalla",
+     "torreta",
+     "encoder"
+    ],
     "pon": [
      "pantalla",
      "torreta",
      "c_camara",
-     "c_laser",
+     "c_disparo",
      "c_encoder",
-     "c_red"
-    ],
-    "vista": "celda",
-    "etiquetas": [
-     "pantalla",
-     "torreta"
+     "c_fotocelda",
+     "c_red",
+     "c_pantalla",
+     "c_torreta"
     ]
    }
   },
   {
-   "id": "sw",
-   "fase": "software",
-   "titulo": "sw",
+   "id": "corriente",
+   "fase": "armado",
+   "titulo": "Conecta la seguridad y al final la corriente",
    "que": [
-    "prueba"
+    "El paro y el interruptor de la puerta van al relé con dos hilos independientes cada uno. Si un cable se corta o se pega, el relé lo nota y no deja arrancar. El láser, el contactor de la banda y la válvula del aire toman su corriente **después** del relé.",
+    "El relé manda poca corriente, así que no mueve el motor él solo: mueve el contactor, y el contactor mueve el motor. De la fuente salen los {volts} a los fusibles, y de ahí al PLC, a la computadora y al relé.",
+    "Al relé también va un selector con llave. En *automático*, abrir la puerta apaga el láser. En *ajuste*, el láser puede prender a su potencia mínima con la puerta abierta, y a cambio la banda y el aire quedan cortados. Se usa para alinear, en el paso que sigue. El interruptor de la puerta **nunca se puentea**.",
+    "La última conexión de todas es la de la nave."
    ],
-   "comprueba": "x",
+   "como": [
+    "Pon candado y etiqueta al interruptor general de la nave.",
+    "Espera {caja_v} y comprueba con el multímetro que no hay voltaje.",
+    "Conecta tierra, neutro y fase, en ese orden.",
+    "Quita los fusibles de los ramales, retira tu candado, da corriente y mide {volts} en la fuente. Luego pon los fusibles uno por uno."
+   ],
+   "seguridad": "Bloqueo y etiquetado (LOTO): tu candado, tu llave en tu bolsa. El láser lleva además una {llave}: sin ella no prende.",
+   "comprueba": "Con la caperuza del láser puesta, todo se corta al oprimir el paro, al abrir la puerta y al desconectar un hilo de cualquier canal. Al soltar el paro **nada** vuelve a arrancar solo: hay que oprimir «reponer».",
    "escena": {
-    "pon": [],
-    "vista": "nube",
-    "etiquetas": []
-   },
+    "vista": "celda",
+    "accion": "prueba_paro",
+    "etiquetas": [
+     "rele",
+     "paro"
+    ],
+    "pon": [
+     "c_24v",
+     "c_paro",
+     "c_guarda",
+     "c_laser",
+     "c_empujador",
+     "c_motor",
+     "c_corriente"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "armado",
+   "titulo": "Primera luz: alinea y enfoca",
+   "que": [
+    "Instala en la computadora el visor gratuito del fabricante de la cámara. Ahí ves la imagen en vivo y mueves la exposición sin escribir código.",
+    "Con el láser **apagado**, pon el peine patrón donde va a caer la línea. Cerca la zona, pasa el selector a *ajuste* y ponte los lentes de seguridad para {onda}. Ahora sí: quita la caperuza y prende el láser a su potencia mínima. En el visor aparece un zigzag brillante sobre negro.",
+    "Enfoca primero el láser y después el lente. Con la cuña bien puesta, las puntas altas y los valles se ven nítidos **al mismo tiempo**. Si solo una de las dos se enfoca, la cuña está girada."
+   ],
+   "como": [
+    "Acerca o aleja la cámara sobre su eje hasta que quepan {campo} del peine a lo ancho.",
+    "Gira el láser hasta que la línea quede paralela a las filas de la imagen.",
+    "Recorta la lectura a {filas} con la placa al centro.",
+    "Ajusta la exposición a {exposicion}. Que el acero gris llene cerca de una tercera parte de la escala.",
+    "Aprieta todo, márcalo con pintura y no vuelvas a tocar el foco sin recalibrar.",
+    "Apaga el láser, quita el peine, cierra la puerta, regresa el selector a automático y guarda la llave."
+   ],
+   "seguridad": "En modo de ajuste solo trabaja gente capacitada, y nadie más entra a la zona. Los lentes deben decir la longitud de onda y su densidad óptica; unos de sol no protegen. Nunca pongas la cara a la altura de la línea.",
+   "comprueba": "La línea mide {linea_g} sobre la placa, unos tres píxeles de grueso, en todo el peine. Con la puerta cerrada y el láser a {laser_p}, prender las luces de la nave no cambia la imagen.",
+   "escena": {
+    "vista": "linea",
+    "accion": "enfocar",
+    "etiquetas": [
+     "patron",
+     "laser",
+     "lente"
+    ],
+    "pon": [
+     "patron"
+    ]
+   }
+  },
+  {
+   "id": "numeros",
+   "fase": "software",
+   "titulo": "Haz las cuentas antes de comprar",
+   "que": [
+    "Aunque lo leas después del armado, este paso va **antes de comprar** y no pide ningún equipo. El código trae un sensor simulado que inventa las fotos. Baja todos los archivos de «El código completo», al final de esta página, a una sola carpeta. Luego instala [uv](https://docs.astral.sh/uv/), un programa que consigue Python y las librerías por ti.",
+    "Todo el diseño cabe en un archivo. Le das el ángulo, el lente y el ancho que quieres ver, y te dice a qué distancia va la cámara, cuánto vale una fila en altura y de cuántos grados es la cuña. También revisa que quepa todo: hay que ver al menos {rango_pide} de altura, y aquí caben {rango}.",
+    "En la escena, la curva azul es la altura que vale una fila: entre más baja, más fino mides. La roja es la parte del fondo de un poro que queda escondida. La franja verde, alrededor de {angulo}, es donde las dos son aceptables.",
+    "Y te dice algo que las hojas de venta no cuentan: el *moteado* pone un piso de ruido de {moteado} por punto, según la fórmula {moteado_f}. Más píxeles no lo bajan. Lo bajan un lente más abierto, más ángulo o promediar puntos vecinos, que es lo que haremos."
+   ],
    "codigo": [
     {
-     "archivo": "perfil.py",
-     "salida": "salida/perfil.txt"
+     "archivo": "geometria.py",
+     "region": "optica",
+     "salida": "salida/geometria.txt"
+    },
+    {
+     "archivo": "config.toml"
     }
+   ],
+   "comando": "uv run geometria.py",
+   "comprueba": "Al subir el ángulo en `config.toml` y volver a correrlo, cada fila vale menos milímetros y el rango de altura se encoge.",
+   "escena": {
+    "vista": "optica",
+    "accion": "cuentas",
+    "etiquetas": [
+     "laser",
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "pico",
+   "fase": "software",
+   "titulo": "Encuentra la línea con fracciones de píxel",
+   "que": [
+    "En cada columna de la imagen hay una campana de luz: la línea láser vista de cerca. Podrías quedarte con el píxel más brillante, pero te equivocas en {m_max} por punto. La línea ocupa varios píxeles y su centro casi nunca cae justo en uno.",
+    "La receta es el *centro de gravedad*: un promedio de las filas, donde pesa más la más brillante. Usa siete píxeles y baja el error a {m_cog}, casi todo por el moteado. Hay otras: un estudio clásico comparó {picos_comp}, y encontró que promediar solo tres píxeles sale mal y que siete van bien.",
+    "El mismo código busca una segunda línea en la columna. Si la hay, una de las dos es un reflejo. Como no sabe cuál, no usa ninguna."
+   ],
+   "codigo": [
+    {
+     "archivo": "pico.py",
+     "region": "pico",
+     "salida": "salida/pico.txt"
+    },
+    {
+     "archivo": "sensor_sim.py",
+     "region": "cuadro"
+    }
+   ],
+   "comando": "uv run pico.py",
+   "comprueba": "En tu tabla, sin moteado, el centro de gravedad es casi perfecto. Con moteado las tres recetas empeoran, y él es el que menos.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "pico",
+    "etiquetas": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "calibra",
+   "fase": "software",
+   "titulo": "Pasa de píxeles a milímetros con el peine",
+   "que": [
+    "La cámara mira inclinada, así que un milímetro no ocupa lo mismo arriba que abajo de la imagen. No hace falta medir a mano ni el ángulo ni la distancia. Se le enseña una pieza de medidas conocidas y ella despeja lo demás.",
+    "El peine tiene dientes de {diente}. En cada flanco se ajusta una recta con decenas de puntos, y donde dos rectas se cruzan está la esquina. Con el peine a tres alturas distintas se calcula una *homografía*: una matriz de nueve números que lleva cualquier píxel a su lugar en milímetros, con todo y perspectiva."
+   ],
+   "codigo": [
+    {
+     "archivo": "calibra.py",
+     "region": "vertices"
+    },
+    {
+     "archivo": "calibra.py",
+     "region": "homografia",
+     "salida": "salida/calibra.txt"
+    }
+   ],
+   "comando": "uv run calibra.py",
+   "comprueba": "En la simulación, las esquinas quedan a {m_calib} de su lugar y una superficie {bloque} más alta mide eso mismo. Con un lente de verdad vas a ver más error, sobre todo en las orillas: si pasa de una quinta parte de tu tolerancia, agrega corrección de distorsión.",
+   "escena": {
+    "vista": "linea",
+    "accion": "calibrar",
+    "etiquetas": [
+     "patron"
+    ]
+   },
+   "como": [
+    "Peine directo en la banda.",
+    "Peine sobre el bloque más bajo de los dos, de {bloques_cal}.",
+    "Peine sobre el bloque más alto."
    ]
   },
   {
-   "id": "prod",
-   "fase": "produccion",
-   "titulo": "prod",
+   "id": "ritmo",
+   "fase": "software",
+   "titulo": "Dispara con el encoder y cuida el límite",
    "que": [
-    "prueba"
+    "Aquí se ve en números lo que ya sabes: con reloj, la pieza se estira cuando la banda frena y se encoge cuando acelera. Con encoder siempre mide lo mismo.",
+    "Pero el encoder tiene su propia trampa. La cámara lee {perfiles_max} como máximo. Si la banda va tan rápido que pide más, los disparos que llegan mientras la cámara lee **se pierden**, y muchas cámaras ni avisan. Con un perfil cada {paso}, el límite es {v_max}. Para ir más rápido, programa el encoder a menos pulsos por vuelta: los perfiles salen más separados, pero salen todos."
    ],
-   "comprueba": "x",
+   "codigo": [
+    {
+     "archivo": "sensor_sim.py",
+     "region": "disparo"
+    },
+    {
+     "archivo": "disparo.py",
+     "salida": "salida/disparo.txt"
+    }
+   ],
+   "comando": "uv run disparo.py",
+   "comprueba": "Los dos últimos renglones de tu tabla muestran la misma velocidad con dos finales. Con el encoder a {pulsos} por vuelta se pierde la mitad de los perfiles; a {pulsos_ancho}, la pieza mide bien.",
    "escena": {
-    "pon": [],
-    "vista": "celda",
-    "etiquetas": []
+    "vista": "nube",
+    "accion": "ritmo",
+    "etiquetas": [
+     "encoder",
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "mide",
+   "fase": "software",
+   "titulo": "Saca de la nube lo que le importa al inspector",
+   "que": [
+    "Ya tienes una nube de {nube}. Lo primero es quitar la placa. Se ajusta una recta de cada lado, lejos del cordón, y se resta. Así da igual que la pieza venga ladeada, alabeada por el calor o un poco más alta: lo que queda es altura **sobre la placa**.",
+    "Después salen las medidas. El alto es el punto más alto del cordón. El ancho va de orilla a orilla. El *socavado* (*undercut*) es la zanja que a veces deja el arco junto al cordón. Un *poro* es un lugar que cae de golpe, o que la cámara no puede ver porque su propio borde lo tapa. Y si el cordón queda más bajo que la placa, ahí falta soldadura.",
+    "Un punto malo no debe decidir nada. Por eso cada medida se apoya en varios vecinos: el socavado, por ejemplo, tiene que repetirse en once perfiles."
+   ],
+   "codigo": [
+    {
+     "archivo": "mide.py",
+     "region": "placa"
+    },
+    {
+     "archivo": "mide.py",
+     "region": "medir"
+    },
+    {
+     "archivo": "mide.py",
+     "region": "poros"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    }
+   ],
+   "comando": "uv run prueba.py",
+   "comprueba": "Pasan todas las pruebas. Una mete poros de distintos tamaños, desde apenas malos hasta hoyos grandes. Al escribir este código, un cambio inocente dejó pasar uno, y una prueba así nos obligó a corregirlo.",
+   "escena": {
+    "vista": "nube",
+    "accion": "medir",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "norma",
+   "fase": "software",
+   "titulo": "Compara con la norma y atrévete a decir «no sé»",
+   "que": [
+    "La norma ISO 5817 define los niveles {iso_niveles}. Los límites dependen de la pieza. En el nivel C, el cordón puede sobresalir {iso_alto}: aquí, {lim_alto}. El socavado puede tener de hondo {iso_socavado}: aquí, {lim_socavado}. Un poro puede medir {iso_poro}: aquí, {lim_poro}. Tú eliges el nivel en la configuración; quien lo define es el plano de la pieza.",
+    "A cada límite se le resta una *banda de guarda* de {guarda}. Es por la duda de la medida: si algo queda pegado al límite, se aparta.",
+    "Y hay una tercera respuesta además de sí y no: **sin medida**. La pieza debe medir {largo} de largo. Si mide otra cosa, lo que falló es el sistema: el encoder, la cámara o la banda. Una pieza sin medida nunca pasa. Tampoco pasa si la cámara no alcanzó a ver la orilla del cordón, porque ahí es donde se esconde el socavado."
+   ],
+   "codigo": [
+    {
+     "archivo": "norma.py",
+     "region": "limites"
+    },
+    {
+     "archivo": "norma.py",
+     "region": "decidir"
+    }
+   ],
+   "comprueba": "Al cambiar el nivel a B en `config.toml`, la pieza con el socavado leve, que antes pasaba, ahora se aparta.",
+   "escena": {
+    "vista": "linea",
+    "accion": "defecto",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "saludo",
+   "fase": "software",
+   "titulo": "Ponte de acuerdo con el PLC",
+   "que": [
+    "El PLC pide, la visión contesta y el PLC dice «enterado». Ese ir y venir se llama *handshake*. Va por Modbus TCP, un protocolo sencillo que casi cualquier PLC habla. Tres detalles lo hacen confiable.",
+    "Uno: cada resultado lleva el **número de la pieza**, así nunca se le aplica a la siguiente. Dos: primero se escriben los datos y al final el aviso, para que el PLC no lea la mitad. Tres: la visión manda un *latido*, un número que cambia todo el tiempo. Si se queda quieto {latido}, el PLC da a la visión por muerta y detiene la banda.",
+    "Mira cómo está escrito el PLC: toda pieza entra a la lista **como mala**, y solo un «pasa» con su número la vuelve buena. Al llegar al empujador, la que no sea buena sale. Si algo falla, la falla aparta."
+   ],
+   "codigo": [
+    {
+     "archivo": "enlace_plc.py",
+     "region": "saludo"
+    },
+    {
+     "archivo": "inspecciona.py",
+     "region": "inspeccionar",
+     "salida": "salida/inspecciona.txt"
+    },
+    {
+     "archivo": "plc/celda.st"
+    }
+   ],
+   "comando": "uv run inspecciona.py",
+   "comprueba": "De las siete piezas, dos pasan. Tres se apartan por un defecto, una porque el hollín no dejó ver la orilla del cordón y otra porque la banda iba demasiado rápido para la cámara. El tramo sin soldadura sale de {m_falta}, el poro de {m_poro} y el socavado de {m_socavado}. El PLC de esta prueba es simulado, pero habla Modbus de verdad.",
+   "escena": {
+    "vista": "salida",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "hardware",
+   "fase": "produccion",
+   "titulo": "Cambia el sensor simulado por el de verdad",
+   "que": [
+    "`camara_real.py` tiene la misma interfaz que el simulador, así que lo demás no se toca. Habla GenICam, el idioma común de las cámaras industriales. El encoder dispara la cámara sin pasar por nadie más, y dos contadores (`{contador}`) la vigilan: uno cuenta los pulsos que entran y el otro, las fotos que empiezan. La resta son los disparos perdidos.",
+    "Todo lo automático va apagado: exposición, ganancia y foco. Una cámara que se ajusta sola cambia la medida sola.",
+    "Corre `pico.py` en la computadora de la línea antes de confiar en ella. Si un perfil le toma más de {ms_tope}, reparte las columnas entre varios procesos o lee menos filas.",
+    "No lo corrimos en el hardware. Los nombres de los ajustes cambian entre modelos: revísalos en el visor del fabricante antes de confiar en este archivo."
+   ],
+   "codigo": [
+    {
+     "archivo": "camara_real.py",
+     "region": "nodos"
+    },
+    {
+     "archivo": "camara_real.py",
+     "region": "cuadros"
+    },
+    {
+     "archivo": "planta.py",
+     "region": "ciclo"
+    }
+   ],
+   "comprueba": "La misma pieza pasa veinte veces con la banda a su velocidad más alta. Las veinte miden {largo} de largo y el contador de disparos perdidos se queda en cero.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "enchufe",
+    "etiquetas": [
+     "camara",
+     "encoder",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "maestras",
+   "fase": "produccion",
+   "titulo": "Demuestra que mide bien antes de dejarlo decidir",
+   "que": [
+    "Consigue *piezas maestras*: buenas, malas y, sobre todo, apenas buenas y apenas malas. Un laboratorio las mide y les da certificado. Con ellas compruebas que el sistema mide **la verdad**.",
+    "Luego compruebas que **repite**. El estudio se llama *R&R* (*gauge R&R*): diez piezas, tres montajes, tres pasadas. Compara cuánto cambia la medida sola contra la tolerancia. Con menos de {rr_bien}, el medidor se acepta. Con más de {rr_mal}, no sirve. Entre los dos, depende de lo que esté en juego. Además debe distinguir al menos {rr_ndc} grupos de piezas.",
+    "En la simulación el socavado sale en {m_rr}. Tómalo como el piso, no como lo que vas a obtener: ahí no hay vibración, polvo ni calor.",
+    "Al final, déjalo en *modo sombra*: mide {piezas_sombra} mientras el inspector sigue decidiendo, y compara. Lo que más importa son las que él apartó y el sistema dejó pasar. Cada una se revisa a mano."
+   ],
+   "codigo": [
+    {
+     "archivo": "grr.py",
+     "region": "anova",
+     "salida": "salida/grr.txt"
+    }
+   ],
+   "comando": "uv run grr.py",
+   "comprueba": "El reporte queda guardado con fecha, versión del programa y firma. El R&R se repite cada vez que cambias la cámara, el láser, el lente o el código de medición.",
+   "escena": {
+    "vista": "nube",
+    "accion": "rr",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "falla-segura",
+   "fase": "produccion",
+   "titulo": "Provoca cada falla y mira que aparte",
+   "que": [
+    "Un sistema de inspección que se descompone callado es peor que no tenerlo, porque todos confían en él. Antes de entregar, provoca las fallas una por una, con el PLC de verdad.",
+    "El plazo del PLC se mide en banda, no en segundos: cada pieza tiene {plazo_mm} desde la fotocelda para recibir su respuesta. El último perfil llega a los {fin_escaneo}. A la velocidad de diseño, eso deja {presupuesto} para decidir; en una computadora con chip Apple M4 bastaron {m_demora}. El centro de la pieza llega al empujador a los {al_empuje}, siempre después de la respuesta, vaya la banda rápido o lento.",
+    "Antes de ir a la planta, provócalas en la simulación: `celda_sim.py` repite la lógica del PLC renglón por renglón contra una banda simulada."
+   ],
+   "como": [
+    "Desconecta el cable de la cámara a media pieza: debe salir «sin medida».",
+    "Detén el programa de visión: la banda se para al perder el latido.",
+    "Desconecta el cable de red: lo mismo.",
+    "Detén la visión justo cuando el empujador va saliendo: al reponer, el golpe se repite completo.",
+    "Mancha con marcador negro la orilla de un cordón: sin medida.",
+    "Pega dos piezas: si la fotocelda sigue tapada después de {tapada}, la banda se detiene y el PLC pide vaciarla antes de seguir.",
+    "Quita la corriente y regrésala: nada se mueve hasta que la banda esté vacía y alguien oprima «reponer».",
+    "Suelta tres piezas malas seguidas: la banda se para. El problema está en la soldadora."
+   ],
+   "codigo": [
+    {
+     "archivo": "celda_sim.py",
+     "region": "celda",
+     "salida": "salida/celda_sim.txt"
+    },
+    {
+     "archivo": "prueba_celda.py",
+     "salida": "salida/prueba_celda.txt"
+    }
+   ],
+   "seguridad": "Estas pruebas son de **calidad**. Las de seguridad, paro y puerta, se hacen aparte, las firma quien está certificado para eso y no dependen de este programa.",
+   "comprueba": "En todos los casos la pieza se aparta o la banda se detiene. Si en alguno la pieza pasa, no entregues.",
+   "escena": {
+    "vista": "salida",
+    "accion": "segura",
+    "etiquetas": [
+     "empujador",
+     "torreta"
+    ]
+   },
+   "comando": "uv run celda_sim.py\nuv run prueba_celda.py"
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Instálalo para que arranque solo y se pueda regresar",
+   "que": [
+    "El programa corre como servicio de Linux. Arranca con la máquina y, si se cae, vuelve en segundos. Mientras tanto el PLC ya detuvo la banda.",
+    "La primera vez necesita internet: `uv` baja Python y las librerías a una carpeta junto a los datos. Después arranca sin red y siempre con las mismas versiones, las que quedaron anotadas en `planta.py.lock`.",
+    "Cada versión va en su propia carpeta, y un enlace llamado `actual` apunta a la que corre. Actualizar es mover el enlace. **Regresar** es apuntarlo a la anterior: un comando, sin internet y sin compilar nada. La configuración y la calibración viven fuera, en su propia carpeta con respaldo.",
+    "La red de la máquina va separada de la oficina. Modbus no tiene contraseña: quien llegue a esa red puede escribirle al PLC."
+   ],
+   "codigo": [
+    {
+     "archivo": "despliegue/vision-soldadura.service"
+    }
+   ],
+   "comando": "# la primera vez de cada versión, con internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# actualizar\nln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# regresar\nln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
+   "comprueba": "La versión nueva pasa las pruebas y las piezas maestras antes de cada cambio, y ya ensayaste el regreso, también cuando todo salió bien.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "computo"
+    ],
+    "accion": "version"
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Revisa al arrancar y vigila lo que cambia despacio",
+   "que": [
+    "Las fallas de golpe se notan. Las lentas no: la ventana del lente se ensucia, el láser envejece, alguien se recarga en la cámara. Por eso cada día, y en cada cambio de producto, se pasan el bloque de {bloque} y una pieza maestra. Si no miden lo que deben, o si nadie hizo la revisión, la línea no arranca.",
+    "En la prueba simulada movimos la cámara {lente_ang}. El bloque midió {m_movida} y el sistema se negó a arrancar.",
+    "Lo demás se vigila con gráficas, que salen de un archivo de texto en la carpeta de los datos (apunta ahí el *textfile collector* de node_exporter): el brillo de la línea, los puntos perdidos, el largo medido y cuántas piezas se apartan. Guarda un renglón por pieza para siempre, y el perfil completo de cada una durante {dias_auto}. Cuando llegue un reclamo, vas a querer verlo."
+   ],
+   "codigo": [
+    {
+     "archivo": "arranque.py",
+     "region": "revisar",
+     "salida": "salida/arranque.txt"
+    },
+    {
+     "archivo": "metricas.py",
+     "region": "metricas"
+    }
+   ],
+   "comando": "# en tu computadora, con el sensor simulado\nuv run arranque.py\n\n# en la línea\nsudo systemctl stop vision-soldadura\ncd /opt/vision-soldadura/actual && sudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv run --offline --frozen --script planta.py --revisar\nsudo systemctl start vision-soldadura",
+   "comprueba": "Hay una alarma si el brillo baja una quinta parte respecto al día de la entrega, y otra si el largo promedio se corre medio milímetro.",
+   "escena": {
+    "vista": "linea",
+    "accion": "arranque",
+    "etiquetas": [
+     "camara"
+    ]
+   },
+   "como": [
+    "Vacía la banda y detén el servicio: la cámara solo obedece a un programa a la vez.",
+    "Corre la revisión. El bloque y la pieza avanzan con el botón «avance», con la puerta cerrada.",
+    "Arranca el servicio y oprime «reponer». La revisión vale {vale_rev}; cuando caduca, la visión se declara no lista y el PLC detiene la banda."
+   ]
+  },
+  {
+   "id": "refacciones",
+   "fase": "produccion",
+   "titulo": "Ten refacciones y una rutina de limpieza",
+   "que": [
+    "La línea se para por piezas baratas. Ten en el almacén una cámara ya configurada, un láser, un lente con su cuña y su filtro, una rueda de encoder con sus arosellos, un juego de cables, una fuente y la imagen del disco de la computadora.",
+    "Al lente lo protege una ventana barata, que es la que se cambia. El humo de soldadura la opaca. La rueda del encoder se gasta y, cuando mide menos de vuelta, todas las piezas miden más."
+   ],
+   "como": [
+    "Diario: limpia la ventana del lente con aire seco y paño sin pelusa, con el láser apagado y con llave.",
+    "Cada semana: revisa la rueda del encoder y las marcas de pintura de los tornillos.",
+    "Cada mes: prueba el paro, la puerta y el rechazo.",
+    "Cada año: manda el peine, el bloque y las piezas maestras a recalibrar."
+   ],
+   "comprueba": "Alguien que no armó el sistema cambia la cámara por la de repuesto, recalibra con el peine y vuelve a medir bien en menos de una hora.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "camara",
+     "lente",
+     "laser",
+     "encoder"
+    ],
+    "accion": "mantto"
    }
   }
  ],
  "juega": {
-  "titulo": "j",
-  "parrafos": [],
+  "titulo": "Mueve el diseño y mira qué se rompe",
+  "parrafos": [
+   "Seis controles y las cuentas de verdad. El sistema de esta página es el primer caso. Los demás fallan o quedan justos, cada uno por una razón distinta."
+  ],
   "escena": {
-   "vista": "optica"
+   "vista": "optica",
+   "accion": "juega"
   },
   "controles": [
    {
     "id": "angulo",
-    "etiqueta": "Ángulo",
+    "etiqueta": "Ángulo de la cámara",
     "tipo": "rango",
     "min": 15,
     "max": 60,
     "paso": 1,
     "valor": 35,
     "unidad": "°"
+   },
+   {
+    "id": "campo",
+    "etiqueta": "Ancho que ve la cámara",
+    "tipo": "rango",
+    "min": 40,
+    "max": 150,
+    "paso": 2,
+    "valor": 68,
+    "unidad": "mm"
+   },
+   {
+    "id": "exposicion",
+    "etiqueta": "Exposición",
+    "tipo": "rango",
+    "min": 20,
+    "max": 1000,
+    "paso": 10,
+    "valor": 100,
+    "unidad": "µs"
+   },
+   {
+    "id": "velocidad",
+    "etiqueta": "Velocidad de la banda",
+    "tipo": "rango",
+    "min": 20,
+    "max": 300,
+    "paso": 5,
+    "valor": 100,
+    "unidad": "mm/s"
+   },
+   {
+    "id": "paso",
+    "etiqueta": "Avance entre perfiles",
+    "tipo": "rango",
+    "min": 0.05,
+    "max": 0.5,
+    "paso": 0.05,
+    "valor": 0.1,
+    "unidad": "mm",
+    "dec": 2
+   },
+   {
+    "id": "disparo",
+    "etiqueta": "Qué dispara la cámara",
+    "tipo": "opciones",
+    "valor": "encoder",
+    "opciones": [
+     {
+      "v": "encoder",
+      "t": "Encoder"
+     },
+     {
+      "v": "reloj",
+      "t": "Reloj"
+     }
+    ]
    }
   ],
   "lecturas": [
    {
-    "id": "a",
-    "etiqueta": "a"
+    "id": "ruido",
+    "etiqueta": "Ruido de altura",
+    "ayuda": "Por punto, antes de promediar"
+   },
+   {
+    "id": "rango",
+    "etiqueta": "Rango de altura",
+    "ayuda": "Lo que cabe en la franja leída"
+   },
+   {
+    "id": "sombra",
+    "etiqueta": "Fondo de un poro que no se ve",
+    "ayuda": "Lo tapa su propio borde"
+   },
+   {
+    "id": "perfiles",
+    "etiqueta": "Perfiles: pide / da",
+    "ayuda": "Por segundo"
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Luz en el acero gris",
+    "ayuda": "Parte del pozo que se llena"
+   },
+   {
+    "id": "largo",
+    "etiqueta": "Largo medido",
+    "ayuda": "La pieza real mide lo mismo siempre"
    }
   ],
   "casos": [
    {
-    "nombre": "uno",
+    "nombre": "Como se diseñó",
+    "estado": {},
+    "que_pasa": "Todo cierra: el ruido es chico contra los límites, cabe la altura, sobra ritmo y la pieza mide lo que mide."
+   },
+   {
+    "nombre": "Cámara casi vertical",
     "estado": {
-     "angulo": 20
+     "angulo": 15
     },
-    "que_pasa": "x"
+    "que_pasa": "Casi no hay sombra, pero la misma altura mueve la línea muy pocas filas. El ruido crece a más del doble: el socavado que buscas empieza a perderse en él."
+   },
+   {
+    "nombre": "Cámara muy acostada",
+    "estado": {
+     "angulo": 60
+    },
+    "que_pasa": "El ruido baja mucho. El precio es que el borde de un poro le tapa **todo** el fondo a la cámara, y el rango de altura ya no alcanza."
+   },
+   {
+    "nombre": "La banda acelera, con reloj",
+    "estado": {
+     "velocidad": 120,
+     "disparo": "reloj"
+    },
+    "que_pasa": "La pieza mide {largo_reloj} en vez de {largo}. Los defectos salen más cortos de lo que son y no hay ninguna señal de error. Cambia a encoder y se arregla solo."
+   },
+   {
+    "nombre": "Más rápido que la cámara",
+    "estado": {
+     "velocidad": 150
+    },
+    "que_pasa": "El encoder pide más perfiles de los que la cámara puede leer. Contesta uno de cada dos disparos y la pieza mide la mitad. Sube el avance entre perfiles y vuelve a medir bien."
+   },
+   {
+    "nombre": "Demasiada luz",
+    "estado": {
+     "exposicion": 800
+    },
+    "que_pasa": "El acero se satura: la campana queda plana arriba y su centro se vuelve una adivinanza. Además la pieza se corre casi un perfil completo durante la foto."
    }
   ],
-  "textos": {}
+  "textos": {
+   "n_ruido": "Una fila vale {fila} µm; el moteado pone {moteado} µm",
+   "n_rango": "El lente va a {dist} mm; la cuña de 6° queda bien",
+   "n_rango_cuna": "El lente va a {dist} mm y la cuña tendría que ser de {cuna}°",
+   "n_sombra": "Poro de 1.2 mm de ancho y 0.8 mm de hondo",
+   "n_perfiles": "{n} perfiles sobre un poro de 1.2 mm",
+   "n_perfiles_falta": "No alcanza: solo contesta {hace} por segundo",
+   "n_luz": "El acero brillante llega a {brillante} %; la foto se barre {barrido} µm",
+   "n_luz_linea": "La línea láser mide {linea} mm: hacia las orillas de la imagen llega muy débil o no llega",
+   "n_largo": "La pieza mide {real} mm",
+   "n_largo_mal": "La pieza mide {real} mm: la medida es falsa",
+   "f_bien": "El diseño funciona: mide fino, ve toda la altura y le sobra tiempo.",
+   "f_largo_reloj": "La pieza mide {largo} mm y debería medir {real}: el reloj no sabe que la banda cambió de velocidad.",
+   "f_largo_perdidos": "La cámara no alcanza: da {max} perfiles por segundo como máximo y contesta solo {hace}. La pieza mide {largo} mm en vez de {real}.",
+   "f_luz_poca": "Falta luz: en lo oscuro junto al cordón la línea se pierde en el ruido.",
+   "f_luz_mucha": "Sobra luz: el sensor se satura y el centro de la línea ya no se puede calcular bien.",
+   "f_luz_barrido": "La pieza avanza más de un perfil completo mientras dura la foto: los detalles se embarran.",
+   "f_linea": "La línea láser mide {linea} mm y la cámara ve más que eso: las orillas de la imagen salen negras.",
+   "f_rango": "Solo caben {rango} mm de altura: una placa alabeada o un bisel vacío se salen de la imagen.",
+   "f_sombra": "El borde tapa {sombra} % del fondo de un poro: sabrías que hay algo, pero no qué tan hondo es.",
+   "f_ruido": "El ruido es de ±{ruido} µm por punto: un socavado chico no se distingue de una placa sana.",
+   "f_perfiles": "Los perfiles quedan muy separados: un poro chico cabe entre dos.",
+   "f_perfiles_falta": "La cámara no alcanza: da {max} perfiles por segundo como máximo y pierde disparos. El largo salió bien de casualidad.",
+   "f_justo_luz": "Funciona, pero la luz está justa: un acero más oscuro o más brillante te saca del rango.",
+   "f_justo_linea": "Funciona, pero usas casi toda la línea láser, y sus puntas llegan débiles.",
+   "f_justo_rango": "Funciona, pero la altura está justa: {rango} mm dejan poco margen para placas alabeadas.",
+   "f_justo_sombra": "Funciona, pero hay bastante sombra: {sombra} % del fondo de un poro no se ve.",
+   "f_justo_ruido": "Funciona, pero con ruido: ±{ruido} µm por punto obligan a promediar más.",
+   "f_justo_perfiles": "Funciona, pero sin margen: la banda no puede acelerar o el poro más chico toca pocos perfiles."
+  }
  },
  "fallas": [
   {
-   "sintoma": "s",
-   "causa": "c",
-   "arreglo": "a",
+   "sintoma": "Aparecen picos y hoyos donde el cordón brilla",
+   "causa": "La soldadura recién hecha es un espejo. La línea rebota en el costado del cordón y pinta una segunda línea sobre la placa. Si el reflejo brilla más que la línea buena, el programa toma el equivocado.",
+   "arreglo": "El código descarta las columnas con dos líneas. Si son muchas, baja la exposición, gira un poco la óptica respecto al cordón o pon un polarizador frente al lente. No subas el umbral a ciegas: también vas a borrar poros.",
    "escena": {
-    "vista": "linea"
+    "vista": "linea",
+    "accion": "reflejo"
+   }
+  },
+  {
+   "sintoma": "Todas las piezas amanecen un poco más altas",
+   "causa": "Alguien se recargó en la cámara o la golpeó al limpiar. Cambió el ángulo, y con él la conversión a milímetros. La imagen se ve igual de bien que ayer.",
+   "arreglo": "La revisión de arranque lo detecta con el bloque patrón. Recalibra con el peine, aprieta y marca los tornillos, y ponle a la cámara una cubierta que aguante un codazo.",
+   "escena": {
+    "vista": "optica",
+    "accion": "movida"
+   }
+  },
+  {
+   "sintoma": "La pieza mide menos de largo de lo que es",
+   "causa": "La rueda del encoder patina: tiene aceite, polvo o el resorte flojo. La banda avanza y la rueda no cuenta, así que faltan perfiles.",
+   "arreglo": "Limpia la rueda y ajusta el resorte. El programa ya marca «sin medida» cuando el largo se sale de {tol_largo}, para que no apruebe con una nube encogida.",
+   "escena": {
+    "vista": "nube",
+    "accion": "patina"
+   }
+  },
+  {
+   "sintoma": "La línea se adelgaza y el perfil sale roto",
+   "causa": "El humo de soldadura opacó la ventana que protege al lente. Llega menos luz y se pierde primero lo más oscuro: las orillas del cordón, justo donde se esconde el socavado.",
+   "arreglo": "Limpia o cambia la ventana. Pon una alarma en el brillo de la línea para enterarte semanas antes, y una cortina de aire si el humo es constante. Subir la exposición solo esconde el problema.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "sucia"
+   }
+  },
+  {
+   "sintoma": "De pronto todas las piezas miden la mitad",
+   "causa": "Subieron la velocidad de la banda para sacar más producción. La cámara ya no alcanza y pierde un disparo de cada dos.",
+   "arreglo": "Programa el encoder a menos pulsos por vuelta o lee menos filas. Y pon la velocidad máxima como límite en el PLC, con el motivo escrito junto al número.",
+   "escena": {
+    "vista": "nube",
+    "accion": "perdidos"
+   }
+  },
+  {
+   "sintoma": "El empujador le pega a la pieza de al lado",
+   "causa": "El rechazo se programó por tiempo. Cuando la banda frena, el golpe llega antes que la pieza. También pasa si entran dos piezas pegadas y las cuentas se recorren.",
+   "arreglo": "Sigue a cada pieza con los pulsos del encoder, como en `celda.st`, y revisa que el número del resultado sea el de la pieza. Una fotocelda en la rampa confirma que la mala sí cayó.",
+   "escena": {
+    "vista": "salida",
+    "accion": "desfase"
    }
   }
  ],
  "honesto": [
-  "x"
+  "**No lo corrimos en hardware.** El sensor es simulado, con la misma geometría, sombra, moteado y saturación. El PLC también, aunque habla Modbus TCP de verdad. La lógica de `celda.st` se probó con una copia en Python, no en un PLC. `camara_real.py`, `planta.py` con la cámara y el servicio de Linux no se han probado en un equipo real.",
+  "El simulador es más limpio que tu nave: no tiene distorsión del lente, vibración, calor, salpicaduras ni varios rebotes de luz. El R&R de {m_rr} es un piso. El tuyo será peor, y solo cuenta el que midas tú.",
+  "La cámara solo ve la **cara de arriba**. ISO 5817 también limita grietas, falta de fusión, poros internos y la raíz. Eso pide otras pruebas, como líquidos penetrantes, ultrasonido o radiografía. Este sistema no certifica una soldadura.",
+  "Se usan tres límites de la norma, resumidos. El texto completo distingue defectos cortos y largos, pide transiciones suaves y trae más casos. Además, solo en el {iso_sist} acepta defectos que se repiten a lo largo del cordón, y este programa juzga el peor de cada pieza sin contar cuántos hay. Compra la norma y acuerda los criterios con tu inspector.",
+  "Las velocidades con {filas} salen de ajustar una recta a la tabla del fabricante, que llega hasta {cuadros_240} y se midió con imágenes más angostas. Compruébalo en tu cámara. También mira qué hace la tuya con un disparo que llega antes de tiempo: aquí suponemos que lo ignora, y algunas lo guardan para después.",
+  "Que el acero gris llene {senal} de cada píxel, donde caben {pozo}, sale de una cuenta con reflectancia y eficiencia supuestas. El acero real cambia de una pieza a otra: la exposición se ajusta en planta.",
+  "En algunas escenas la altura y los defectos se dibujan más grandes de lo que son, para que se vean. Los números que aparecen junto a ellos son los de verdad.",
+  "Existen perfilómetros cerrados que hacen todo esto dentro de una caja, ya calibrados, y llegan a {fabrica}. Para una línea que no puede parar suelen ser la mejor compra. Armarlo tú sirve para entenderlo, para casos raros y para saber qué preguntar."
  ]
 }

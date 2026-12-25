@@ -1,0 +1,15 @@
+20 s de línea con plc/rechazo.st   botellas  malas   malas que pasan   buenas tiradas   alarma
+velocidad fija                          239     30                 0                0   ninguna
+la banda baja 5 %                       231     29                 0                0   ninguna
+la banda baja 25 %                      197     25                 0                0   ninguna
+paro y arranque                         199     25                 0                0   ninguna
+sube a 60 000 por hora                  280     35                 0                0   ninguna
+la cuenta da la vuelta                  199     25                 0                0   ninguna
+5 de 100 sin dictamen                   239     30                 0                7   ninguna
+la visión enmudece                       94     11                 0                0   1, paró en 8.4 s
+resbalan 5 %                              1      0                 0                0   3, paró en 0.9 s
+fotocelda desconectada a los 3 s         36      1                 0                0   4, paró en 3.7 s
+encoder desconectado a los 3 s           28      0                 0                0   4, paró en 3.1 s
+encoder conectado al revés                1      0                 0                0   4, paró en 0.9 s
+el PLC se reinicia a los 3 s             27      0                 0                0   4, paró en 3.0 s
+sin aire y el botón trabado              32      1                 1                0   2, paró en 3.4 s

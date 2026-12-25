@@ -1,0 +1,13 @@
+60 piezas en la caja, brillo 0.4: 35 con pose confiable en 1.20 s
+ pieza  puntos  residuo  de lado  a lo largo  giro   cabeza
+    51    2218   0.24 mm  0.05 mm    -0.00 mm  0.22°  bien
+    37    2194   0.33 mm  0.12 mm    -0.77 mm  0.08°  bien
+    57    2119   0.27 mm  0.04 mm    -0.06 mm  0.04°  bien
+    54    2032   0.21 mm  0.12 mm    -0.06 mm  0.04°  bien
+    44    2000   0.27 mm  0.08 mm     0.12 mm  0.19°  bien
+    31    1999   0.34 mm  0.29 mm     0.35 mm  0.38°  bien
+    36    1996   0.25 mm  0.09 mm    -0.02 mm  0.23°  bien
+    23    1993   0.22 mm  0.03 mm     0.04 mm  0.08°  bien
+    50    1985   0.18 mm  0.07 mm     0.06 mm  0.14°  bien
+    48    1983   0.28 mm  0.06 mm     0.01 mm  0.09°  bien
+todas: de lado 0.07 mm (95 %: 0.19), a lo largo 0.10 mm (95 %: 1.08), giro 0.10°, cabeza bien en 100 %

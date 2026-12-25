@@ -1,0 +1,26 @@
+WARNING sin PLC ([Errno 61] Connect call failed ('127.0.0.1', 48481)); se reintenta
+WARNING sin PLC ([Errno 61] Connect call failed ('127.0.0.1', 48481)); se reintenta
+WARNING sin PLC ([Errno 61] Connect call failed ('127.0.0.1', 48481)); se reintenta
+PLC: folio 1, rollo 1, metro 0.700, orilla 62 mm, gravedad 1
+PLC: folio 2, rollo 1, metro 1.900, orilla 40 mm, gravedad 2
+PLC: folio 3, rollo 1, metro 2.114, orilla 62 mm, gravedad 1
+PLC: folio 4, rollo 1, metro 3.150, orilla 121 mm, gravedad 3
+PLC: folio 5, rollo 1, metro 3.527, orilla 62 mm, gravedad 1
+PLC: folio 6, rollo 1, metro 4.941, orilla 62 mm, gravedad 1
+PLC: folio 7, rollo 1, metro 5.480, orilla 84 mm, gravedad 3
+PLC: folio 8, rollo 2, metro 0.355, orilla 61 mm, gravedad 1
+PLC: folio 9, rollo 2, metro 1.720, orilla 112 mm, gravedad 2
+PLC: folio 10, rollo 2, metro 1.769, orilla 62 mm, gravedad 1
+PLC: folio 11, rollo 2, metro 3.182, orilla 62 mm, gravedad 1
+PLC: folio 12, rollo 2, metro 3.400, orilla 22 mm, gravedad 3
+PLC: folio 13, rollo 2, metro 4.596, orilla 62 mm, gravedad 1
+rollo-000001.csv: 7 defectos
+rollo-000002.csv: 6 defectos
+latidos 15; bloques 292, perdidos 0
+lamina_bloques_total 292
+lamina_bloques_perdidos_total 0
+lamina_disparos_perdidos_total 0
+lamina_eventos_rollo 6
+lamina_metros_ciegos_rollo 0
+lamina_brillo_claro 1.0
+lamina_brillo_oscuro 1.0

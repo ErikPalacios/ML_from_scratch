@@ -1,0 +1,16 @@
+60 piezas, brillo 0.4, holgura 6.0 mm por lado, calibración corrida 0.5 mm y 0.05°
+   1   35 poses   pieza 52  puntaje 0.73  de lado +1.33 mm   5.67 s  bien
+   2   34 poses   pieza 50  puntaje 0.73  de lado -1.27 mm   6.75 s  bien
+   3   37 poses   pieza 16  puntaje 0.72  de lado -0.27 mm   5.98 s  bien
+   4   36 poses   pieza 55  puntaje 0.70  de lado -1.43 mm   6.27 s  bien
+   5   37 poses   pieza  2  puntaje 0.66  de lado -0.37 mm   5.74 s  bien
+   6   34 poses   pieza 43  puntaje 0.61  de lado +0.83 mm   7.10 s  bien
+   7   33 poses   pieza 50  puntaje 0.67  de lado -0.25 mm   7.23 s  bien
+   8   35 poses   pieza 33  puntaje 0.59  de lado -0.87 mm   7.10 s  bien
+   9   32 poses   pieza 44  puntaje 0.57  de lado -1.32 mm   6.42 s  bien
+  10   34 poses   pieza 10  puntaje 0.52  de lado -0.16 mm   8.20 s  bien
+  11   32 poses   pieza 45  puntaje 0.69  de lado +0.23 mm   6.62 s  bien
+  12   34 poses   pieza 42  puntaje 0.49  de lado -1.50 mm   6.44 s  bien
+salieron bien 12 de 12 intentos; 6.63 s por pieza buena = 543 por hora; quedan 48
+qué pasó: bien: 12
+en qué se va: ir 1.47 · bajar 0.79 · cerrar 0.30 · subir 0.79 · llevar 1.50 · dejar 0.79 · abrir 0.20 · salir 0.79 · esperar a la visión 0.00

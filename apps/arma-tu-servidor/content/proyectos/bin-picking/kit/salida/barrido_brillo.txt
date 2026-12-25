@@ -1,0 +1,8 @@
+60 piezas, promedio de 4 pilas
+brillo    poses    de lado   95 % bajo   pose mala
+   0.0    34.5      0.03 mm     0.12 mm      0.0 %
+   0.2    33.5      0.05 mm     0.19 mm      0.0 %
+   0.4    34.0      0.07 mm     0.21 mm      0.0 %
+   0.6    32.2      0.07 mm     0.21 mm      0.0 %
+   0.8    29.8      0.07 mm     0.27 mm      0.0 %
+   1.0    21.5      0.13 mm     0.70 mm      0.0 %

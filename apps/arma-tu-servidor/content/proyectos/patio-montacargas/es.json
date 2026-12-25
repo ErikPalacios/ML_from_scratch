@@ -1,0 +1,1079 @@
+{
+ "acento": "#8BEA5A",
+ "titulo": "Cuatro cámaras, un patio en 3D",
+ "linea": "Cuatro cámaras en postes siguen a los montacargas y a las personas de un patio, y pintan un círculo rojo en el piso antes de que se encuentren.",
+ "desc": "Arma un sistema de cuatro cámaras que sigue montacargas y personas en un patio, calcula cuándo se van a cruzar y pinta un aviso rojo en el piso.",
+ "intro": {
+  "parrafos": [
+   "Un montacargas cargado avanza por su carril. Detrás de dos contenedores apilados viene caminando una persona. Ninguno ve al otro, y van a llegar al paso de peatones al mismo tiempo.",
+   "Las cámaras de los postes sí ven a los dos. Aquí armas el sistema completo: las cámaras, el reloj que las sincroniza, el programa que junta lo que ven y la luz que avisa. Es una **ayuda para quien maneja**. No frena ninguna máquina ni sustituye al claxon, los espejos o el barandal."
+  ],
+  "datos": [
+   {
+    "que": "El patio",
+    "valor": "{patio_m}"
+   },
+   {
+    "que": "Error al ubicar a alguien (simulado)",
+    "valor": "{k_error}"
+   },
+   {
+    "que": "Avisa con",
+    "valor": "{aviso_s}"
+   },
+   {
+    "que": "Para frenar desde {v10}",
+    "valor": "{para_10}"
+   }
+  ],
+  "escena": {
+   "vista": "patio",
+   "accion": "conos"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "Un pixel es un rayo",
+   "parrafos": [
+    "Una cámara aplasta el mundo: convierte un patio en una foto plana y pierde la distancia. Cada pixel solo te dice *en qué dirección* está lo que ves. Imagina que de la cámara sale un hilo tenso por ese pixel: la persona está en algún punto del hilo.",
+    "El truco es que la gente pisa el suelo. Si marcas el pixel donde tocan los pies y sabes dónde está el piso, el hilo lo cruza en **un solo punto**. Esa cuenta, de la foto al piso, es una tabla de nueve números que se llama *homografía* (homography).",
+    "Para hacerla necesitas dos cosas de la cámara. Los *intrínsecos*: cómo es su óptica por dentro. Los *extrínsecos*: dónde está parada y hacia dónde mira."
+   ],
+   "regla": "pixel (u, v) → H⁻¹ → punto del piso (x, z)",
+   "escena": {
+    "vista": "camara",
+    "accion": "rayo",
+    "etiquetas": [
+     "camaras"
+    ]
+   }
+  },
+  {
+   "titulo": "Lejos, un pixel cuesta caro",
+   "parrafos": [
+    "Mira un charco a tus pies y luego uno al final de la calle. El de lejos se ve como una rayita. A la cámara le pasa igual: cerca del poste, equivocarse por un pixel mueve el punto {px_cerca}; a {m25}, lo mueve {px_lejos}. (La *focal* de la regla es la distancia del lente al sensor, medida en pixeles: {f_px}.)",
+    "Y el error no es redondo. Es una *elipse* alargada en la dirección en que mira la cámara: hacia los lados, ese mismo pixel solo vale {px_lado}. Por eso ayudan los postes altos, y por eso ayudan más varias cámaras: donde una duda a lo largo, la otra mide de lado. Se juntan las elipses y queda una chiquita. En el dibujo las elipses están agrandadas, porque la red se equivoca por varios pixeles, no por uno."
+   ],
+   "regla": "error a lo largo ≈ error en pixeles × (altura² + distancia²) / (altura × focal)",
+   "escena": {
+    "vista": "aerea",
+    "accion": "cuatro"
+   }
+  },
+  {
+   "titulo": "Lo que una no ve, otra sí",
+   "parrafos": [
+    "Dos contenedores apilados miden {pila}. Desde un poste de {altura}, la pila deja detrás una sombra enorme, y el paso de peatones cae justo ahí. A eso se le llama *oclusión*.",
+    "La solución es rodear el patio. La primera cámara no ve el cruce, pero las otras tres sí. Además, cada objeto se sigue como una *pista* (track): si una cámara lo pierde, las demás la mantienen viva."
+   ],
+   "regla": "cada punto de las rutas, visto por dos cámaras o más",
+   "escena": {
+    "vista": "cruce",
+    "accion": "oclusion",
+    "etiquetas": [
+     "contenedores"
+    ]
+   }
+  },
+  {
+   "titulo": "El tiempo también es distancia",
+   "parrafos": [
+    "Si dos cámaras toman la foto en momentos distintos, ven al montacargas en lugares distintos. A {v10}, {ms100} de diferencia son {desfase_100}. Con eso el programa promedia y se equivoca. Si la diferencia llega a {desfase_300}, como en el caso «Relojes sueltos», cree que son dos máquinas.",
+    "Por eso las cámaras comparten un reloj por la misma red, con *PTP* (Precision Time Protocol, la norma IEEE 1588). Admite una precisión de {ptp_prec}: con eso el error desaparece de la cuenta.",
+    "El otro tiempo es el de frenar. A {v10} se necesitan {para_10}: la mayor parte se va en lo que la persona reacciona. El aviso tiene que salir **antes** de ese punto."
+   ],
+   "regla": "para detenerse = velocidad × reacción + velocidad² / (2 × frenado)",
+   "escena": {
+    "vista": "aerea",
+    "accion": "frenado"
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Lo que hay en el patio",
+  "parrafos": [
+   "Las marcas son la referencia concreta de donde salieron los números. No es una recomendación de compra: busca piezas que cumplan la misma ficha."
+  ],
+  "escena": {
+   "vista": "piezas",
+   "etiquetas": [
+    "computo",
+    "switch",
+    "plc",
+    "fuentes",
+    "supresores",
+    "camaras"
+   ]
+  },
+  "lista": [
+   {
+    "id": "patio",
+    "nombre": "El patio pintado",
+    "corto": "patio",
+    "para": "El piso con el carril de los montacargas, el paso de peatones y el pasillo paralelo. Todo se mide desde su centro. En el cruce ya están el espejo convexo y, a la entrada del carril, el letrero de velocidad.",
+    "ficha": "{patio_m}. El pasillo va a {pasillo} del eje del carril."
+   },
+   {
+    "id": "contenedores",
+    "nombre": "Tres contenedores de 20 pies",
+    "corto": "contenedores",
+    "para": "La carga normal del patio, y lo que tapa la vista: dos apilados junto al cruce y uno suelto.",
+    "ficha": "{conte} cada uno."
+   },
+   {
+    "id": "postes",
+    "nombre": "Cuatro postes de acero",
+    "corto": "postes",
+    "para": "Suben las cámaras. Deben ser tiesos: si la punta se mueve, se mueve todo lo que mide la cámara.",
+    "ficha": "{altura} de alto, {poste_mm} de diámetro, con placa base y cuatro anclas."
+   },
+   {
+    "id": "mastil",
+    "nombre": "El mástil del aviso",
+    "corto": "mástil",
+    "para": "Un quinto poste, con un brazo sobre el patio. Carga el proyector y las balizas, a la vista de quien maneja.",
+    "ficha": "{altura} de alto, a un lado del paso de peatones."
+   },
+   {
+    "id": "camaras",
+    "nombre": "Cuatro cámaras industriales con PoE",
+    "corto": "cámaras",
+    "para": "Toman la foto las cuatro al mismo instante. Reciben la corriente por el mismo cable de red: eso es *PoE* (Power over Ethernet). Tienen obturador global: toda la foto se expone de un jalón, así que lo que se mueve no sale chueco.",
+    "ficha": "Ref. LUCID TRI023S: {foto_px}, {cam_w}, {cam_ip} (aguanta polvo y chorros de agua). Lente de {f_lente}, {iris}."
+   },
+   {
+    "id": "placas",
+    "nombre": "Placas de calibración",
+    "corto": "placas",
+    "para": "Doce tableros en puntos medidos, cada uno con una marca *ArUco*: un cuadro blanco y negro, parecido a un código QR, que lleva escrito su número. Le dicen a cada cámara dónde quedó. Cuatro se quedan fijos para revisar que nada se movió.",
+    "ficha": "Un metro por lado."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "El gabinete",
+    "corto": "gabinete",
+    "para": "La caja de acero que protege la electrónica de la lluvia, el polvo y los golpes. En la puerta tiene el interruptor general, que se puede cerrar con candado, y dos botones de prueba: uno para la luz roja y otro para la ámbar.",
+    "ficha": "{gab_mm}, a la sombra y fuera del paso de las máquinas."
+   },
+   {
+    "id": "switch",
+    "nombre": "El switch con PoE y PTP",
+    "corto": "switch",
+    "para": "Une las cámaras, la computadora y el PLC, y les da corriente a las cámaras. También descuenta el tiempo que cada mensaje de reloj pasó adentro: a eso se le llama *reloj transparente*.",
+    "ficha": "Ref. PLANET IGS-5225-8P2S2X: {sw_puertos}, {sw_temp}. Una ranura lleva un módulo de cobre 10GBASE-T (ref. PLANET MTB-RJ, {sw_modulo})."
+   },
+   {
+    "id": "supresores",
+    "nombre": "Supresores de descarga",
+    "corto": "supresores",
+    "para": "Un cable en un poste es una antena para los rayos. Estos mandan el golpe a tierra antes de que llegue al switch.",
+    "ficha": "Uno por cámara. Ref. D-Link DPE-SP110I: {sup_ka}."
+   },
+   {
+    "id": "computo",
+    "nombre": "La computadora con GPU",
+    "corto": "computadora",
+    "para": "Su GPU, el procesador que hace miles de cuentas a la vez, corre la red neuronal. El resto de la computadora junta las cuatro vistas y decide. Todo se queda en el patio, sin nube.",
+    "ficha": "Ref. DFI X6a-AGX con Jetson AGX Orin: {pc_gpu}, {pc_temp}, {pc_red}."
+   },
+   {
+    "id": "plc",
+    "nombre": "El PLC",
+    "corto": "PLC",
+    "para": "La computadora industrial chiquita que prende las luces. Recibe recados de la computadora grande por *Modbus*, un idioma viejo y sencillo de las fábricas. Si los recados paran, prende la ámbar.",
+    "ficha": "Ref. Siemens CPU 1214C: {plc_io}. Con dos *relevadores*, interruptores que mueve un imán, para lo que él no puede cargar."
+   },
+   {
+    "id": "fuentes",
+    "nombre": "Dos fuentes de riel",
+    "corto": "fuentes",
+    "para": "Una da la tensión del switch y la computadora. La otra, la del PLC y las balizas. Separadas, para que un corto afuera no apague la vigilancia. Cada una con su protección, junto al interruptor general.",
+    "ficha": "{f48} y {f24}."
+   },
+   {
+    "id": "proyector",
+    "nombre": "El proyector del círculo rojo",
+    "corto": "proyector",
+    "para": "Pinta el aviso en el piso, donde quien maneja ya está mirando. Adentro lleva un vidrio con el dibujo, que se llama *gobo*. Se conecta a la corriente de la red eléctrica, a través de un relevador.",
+    "ficha": "Ref. Derksen PHOS 85: {pro_w}, {pro_v}, {pro_ip}. Da {pro_lux8}, sin filtro. El *lux* mide cuánta luz cae en una superficie."
+   },
+   {
+    "id": "balizas",
+    "nombre": "Dos balizas",
+    "corto": "balizas",
+    "para": "La roja, con sirena, avisa cuando el sol borra el círculo. La ámbar dice «no hay vigilancia: maneja como si el sistema no existiera».",
+    "ficha": "Ref. Pfannenberg PY X-MA-05: {bal_db}, {bal_a}, {bal_ip}."
+   },
+   {
+    "id": "montacargas",
+    "nombre": "Dos montacargas",
+    "corto": "montacargas",
+    "para": "Lo que se sigue. Se ubican por el centro de su huella en el piso, y el aviso cuenta hasta la punta de las horquillas.",
+    "ficha": "Ref. Toyota 8FGU25: {mc_mm}, {largo_montacargas} de largo, hasta {mc_vmax}."
+   },
+   {
+    "id": "personas",
+    "nombre": "Las personas a pie",
+    "corto": "personas",
+    "para": "Para el sistema son un punto que camina, sin cara ni nombre.",
+    "ficha": "Se calculan a {caminar}."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "mide",
+   "fase": "armado",
+   "titulo": "Mide el patio antes de comprar nada",
+   "que": [
+    "Dibuja el patio con sus medidas reales: por dónde pasan las máquinas, por dónde camina la gente y qué estorba. Fija un origen, el centro, y pinta dos marcas permanentes. Todo lo demás se mide desde ahí.",
+    "Luego párate en cada esquina y pregúntate qué no se ve. En este patio la pila tapa el paso, y esa sola pregunta decide cuántas cámaras hacen falta."
+   ],
+   "como": [
+    "Pinta el carril, el paso de peatones y el pasillo.",
+    "Marca en el plano cada cosa más alta que una persona.",
+    "Decide hasta dónde se puede apilar. Si la pila crece, el estudio se repite."
+   ],
+   "seguridad": "El espejo convexo y el letrero de velocidad en el cruce ya son obligación: los pide la NOM-006-STPS-2023 en su {nom_espejo}. Van primero, y se quedan aunque el sistema funcione perfecto.",
+   "comprueba": "Dos personas miden por separado la diagonal del patio y les sale lo mismo, con menos de un centímetro de diferencia.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "patio",
+     "contenedores"
+    ],
+    "pon": [
+     "patio",
+     "contenedores"
+    ]
+   }
+  },
+  {
+   "id": "postes",
+   "fase": "armado",
+   "titulo": "Planta los postes",
+   "que": [
+    "El poste es parte del instrumento. En la esquina lejana, un giro de {medio_grado} corre el punto {giro_medio}. Con un tubo delgado, de {poste_mal}, el viento ya mueve la medida {viento_60}. Con uno de {poste_mm} son {viento_114}.",
+    "Van en las cuatro esquinas, por fuera del patio, con una defensa enfrente. El quinto es el mástil del aviso, a un lado del paso. Los cinco se unen a tierra con cobre desnudo."
+   ],
+   "como": [
+    "Cuela la cimentación con las anclas en su plantilla y espera a que fragüe.",
+    "Monta el poste con grúa, nivélalo con las tuercas de abajo y aprieta en cruz.",
+    "Une cada base al anillo de tierra y mide la resistencia."
+   ],
+   "seguridad": "Izaje y trabajo en alturas: grúa con operador certificado, área cerrada, canastilla y arnés. Busca tubos enterrados antes de excavar.",
+   "comprueba": "Con un nivel, cada poste está a plomo en dos direcciones. Al empujar uno con la mano, la punta no se ve moverse.",
+   "escena": {
+    "vista": "base",
+    "etiquetas": [
+     "postes"
+    ],
+    "pon": [
+     "postes",
+     "mastil",
+     "c_tierra"
+    ]
+   }
+  },
+  {
+   "id": "camaras",
+   "fase": "armado",
+   "titulo": "Sube las cámaras y enfoca",
+   "que": [
+    "Con el lente de {f_lente}, cada cámara abarca {fov}. Desde la esquina alcanza a ver casi todo el patio. La inclinación se escoge para que una persona parada en la esquina de enfrente quepa completa.",
+    "Un lente tan abierto dobla las líneas rectas. La ficha de este dice {lente_dist} de distorsión, y se corrige con programa. Además su círculo de imagen mide {lente_circ} y la diagonal del sensor {sensor_diag}: las puntas de la foto salen oscuras y se descartan.",
+    "Hay que escoger la luz. El iris se deja abierto, en {iris}, y se fija con su tornillo. La cámara ajusta sola lo demás: con sol expone apenas {expo_min}; de noche sube hasta {expone} y no más, porque un montacargas ya se barre {barrido} en ese tiempo. Si aún falta luz, sube la ganancia, y la foto sale con grano: a cada pixel le llegan {luz_noche}. Si con eso la red falla, pon una lámpara sobre el cruce."
+   ],
+   "como": [
+    "En la mesa, antes de subirla: abre el iris, enfoca a {hiper} (todo queda nítido desde {nitido}) y fija los dos tornillos del lente. Después toma unas veinte fotos del tablero, que dan los intrínsecos.",
+    "Enrosca el tubo protector. Su hueco es de {tubo_mm}: confirma en el plano que el lente cabe.",
+    "Arriba: apunta al centro del patio, aprieta la rótula y ponle una marca de pintura al tornillo."
+   ],
+   "comprueba": "La punta del poste de enfrente sale en la foto, y el centro del patio cae en el centro. Pon una de las placas en la esquina más lejana que se vea y toma una foto: `calibra.py --lee foto.png` reconoce su número.",
+   "escena": {
+    "vista": "lente",
+    "etiquetas": [
+     "camaras"
+    ],
+    "pon": [
+     "camaras"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Llena el gabinete, sin corriente",
+   "que": [
+    "Todo va sobre rieles: abajo las protecciones y las fuentes; luego el switch, el PLC y los relevadores. La computadora va atornillada a la *platina*, la chapa de montaje del fondo. Los supresores van junto a la entrada de los cables, con la tierra más corta que puedas.",
+    "Haz la cuenta del calor. Adentro queda {calor} más caliente que afuera. En un día de {dia_calor} son {gab_adentro}, y la computadora trabaja de {pc_temp}: queda muy justo. Va a la sombra y con ventilación filtrada."
+   ],
+   "como": [
+    "Monta los rieles en la platina.",
+    "Deja el aire que pide cada fuente arriba y abajo.",
+    "Rotula los dos extremos de cada cable antes de conectarlo."
+   ],
+   "comprueba": "Con la puerta cerrada, el empaque aprieta una tira de papel en los cuatro lados y no queda ningún hueco sin tapón. Cada equipo tiene el espacio libre que pide su ficha.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuentes",
+     "switch",
+     "plc",
+     "computo",
+     "supresores"
+    ],
+    "pon": [
+     "gabinete",
+     "fuentes",
+     "switch",
+     "plc",
+     "supresores",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "placas",
+   "fase": "armado",
+   "titulo": "Reparte las placas y mídelas",
+   "que": [
+    "Las placas son los puntos conocidos del patio. Ponlas repartidas, no en fila: cerca, lejos, y a los dos lados de la pila. Cada cámara necesita ver al menos cuatro.",
+    "Mide el centro de cada una con *estación total*, el aparato láser de los topógrafos. Un error aquí se copia a todo lo que siga."
+   ],
+   "como": [
+    "Tiende las doce placas planas y orientadas todas igual.",
+    "Mide cada centro desde el origen y anótalo junto a su número de marca.",
+    "Fija para siempre cuatro que nadie pise."
+   ],
+   "comprueba": "Mide otra vez tres placas desde otro punto. Las distancias entre ellas coinciden con menos de un centímetro de diferencia.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "placas"
+    ],
+    "pon": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "avisos",
+   "fase": "armado",
+   "titulo": "Monta el proyector y las balizas",
+   "que": [
+    "El proyector va en la punta del brazo y apunta en diagonal al paso. Como la luz llega inclinada, un círculo saldría ovalado, así que el dibujo del gobo se manda a hacer ya deformado al revés. En el piso queda un círculo de {circulo}.",
+    "Al piso llegan {pro_piso} de luz blanca y, con el filtro rojo, unos {pro_rojo}. En un patio oscuro, de {lux_noche}, resalta mucho. Con {lux_dia} de sol directo no se ve nada. De día trabajan la baliza roja y la sirena."
+   ],
+   "como": [
+    "Fija el proyector con su cable de seguridad.",
+    "Pon las balizas por encima del techo del montacargas, donde quien maneja las vea desde el asiento sin que las tape la pila.",
+    "Orienta la sirena hacia el carril y mide el ruido donde trabaja la gente."
+   ],
+   "seguridad": "No mires de frente el proyector: su ficha lo clasifica en el grupo de riesgo 2 por la intensidad de su luz. Nada que cuelgue sobre un paso va sin segundo amarre.",
+   "comprueba": "Con un apuntador láser sujeto al cuerpo del proyector, el punto cae donde el paso cruza el carril. Cuando ya haya corriente, mide el círculo en el piso: {circulo} de diámetro.",
+   "escena": {
+    "vista": "brazo",
+    "etiquetas": [
+     "proyector",
+     "balizas",
+     "mastil"
+    ],
+    "pon": [
+     "proyector",
+     "balizas"
+    ]
+   }
+  },
+  {
+   "id": "red",
+   "fase": "armado",
+   "titulo": "Tiende los cables de red",
+   "que": [
+    "Cada cámara manda {mbps_cam}. Su cable de {un_giga} lo aguanta bien. Las cuatro juntas suman {mbps_total}, y eso **ya no cabe** en un puerto normal: del switch a la computadora va un enlace de {diez_giga}. El puerto rápido del switch es una ranura, así que lleva un módulo 10GBASE-T donde entra el cable normal.",
+    "El cable más largo mide unos {cable_largo}; el límite del cobre es {cable_max}. Bajan sujetos al poste, corren por una canaleta metálica en la orilla, fuera del paso de las máquinas, y pasan por su supresor antes de tocar el switch."
+   ],
+   "como": [
+    "Usa cable blindado para exterior, con conector M12 del lado de la cámara.",
+    "Deja un rizo antes de cada cámara para que el agua escurra.",
+    "Mete el módulo en la ranura y conecta switch con computadora. Luego, switch con PLC."
+   ],
+   "comprueba": "El probador de cables aprueba los cuatro a la velocidad de la cámara. Que prenda el foquito verde no basta.",
+   "escena": {
+    "vista": "tendido",
+    "etiquetas": [
+     "gabinete",
+     "postes"
+    ],
+    "pon": [
+     "c_cam1",
+     "c_cam2",
+     "c_cam3",
+     "c_cam4",
+     "c_uplink",
+     "c_plc"
+    ]
+   }
+  },
+  {
+   "id": "corriente",
+   "fase": "armado",
+   "titulo": "Conecta la corriente al final",
+   "que": [
+    "La fuente de 48 se ajusta a {v50}: entra en lo que piden el switch ({sw_v}) y la computadora ({pc_v}). Carga {carga48}, muy por debajo de lo que da. La de {v24} alimenta el PLC y las balizas. El proyector no usa ninguna de las dos: pide {pro_v}, así que toma la corriente de la acometida, con su propia protección y a través de un relevador que mueve el PLC.",
+    "La baliza ámbar va por un contacto **cerrado en reposo**: el PLC tiene que esforzarse para mantenerla apagada. Si el PLC se muere, se prende sola. Si se va la luz de todo el patio se apagan las tres luces, y para eso quedan los espejos, el claxon y el letrero que explica qué hacer."
+   ],
+   "como": [
+    "Conecta tierra, luego lo de baja tensión, y la acometida al último.",
+    "Enciende cada fuente sola y mide.",
+    "Conecta los equipos uno por uno."
+   ],
+   "seguridad": "Bloqueo y etiquetado (LOTO): interruptor general abierto, con candado, y la llave en tu bolsa. Comprueba que no hay tensión antes de tocar. La acometida la hace alguien con licencia.",
+   "comprueba": "Con el multímetro: la tensión correcta en cada borne antes de conectar los equipos. Al dar corriente prende la ámbar, porque todavía nadie vigila.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuentes",
+     "plc"
+    ],
+    "pon": [
+     "c_48sw",
+     "c_48pc",
+     "c_24",
+     "c_proyector",
+     "c_balizas",
+     "c_corriente"
+    ]
+   }
+  },
+  {
+   "id": "entran",
+   "fase": "armado",
+   "titulo": "Ahora sí, que entren las máquinas",
+   "que": [
+    "Hasta aquí el patio estuvo cerrado. Entra un montacargas vacío, a paso de persona, con alguien guiándolo. Nadie camina cerca: en las pruebas, el peatón es un maniquí con ruedas y una cuerda.",
+    "Las luces siguen sin significar nada. La gente del patio tiene que saberlo, y el letrero de «en pruebas» se queda hasta la entrega."
+   ],
+   "seguridad": "Un sistema a medias es peor que ninguno, porque la gente se confía. Tapa el proyector y la baliza roja mientras no esté probado.",
+   "comprueba": "Las cuatro cámaras ven al montacargas completo durante toda su vuelta, menos detrás de la pila.",
+   "escena": {
+    "vista": "patio",
+    "etiquetas": [
+     "montacargas",
+     "personas"
+    ],
+    "pon": [
+     "montacargas",
+     "personas"
+    ]
+   }
+  },
+  {
+   "id": "reloj",
+   "fase": "software",
+   "titulo": "Las cuatro, la foto al mismo tiempo",
+   "que": [
+    "Primero PTP: una cámara lleva la hora y las otras la siguen por la red. El programa espera hasta que una diga «mando» y las demás «sigo». Después, cada cámara agenda sus propias fotos con ese reloj compartido, veinte por segundo, sin que nadie le grite «¡ya!».",
+    "Las fotos llegan sueltas, así que cada cámara tiene su propio hilo y se juntan por la hora en que se tomaron, no por el orden en que llegaron. Si una no contesta, su lugar queda vacío y las otras tres siguen.",
+    "El archivo que habla con las cámaras **no lo corrimos en el hardware**. Sigue las notas de la marca sobre [PTP](https://support.thinklucid.com/app-note-multi-camera-synchronization-using-ptp-and-scheduled-action-commands/) y sobre [PTPSync, el modo en que la cámara agenda sus fotos](https://support.thinklucid.com/app-note-bandwidth-sharing-in-multi-camera-systems/). Antes de comprar, confirma que tu modelo y su firmware lo traen."
+   ],
+   "codigo": [
+    {
+     "archivo": "detector.py",
+     "region": "camaras"
+    },
+    {
+     "archivo": "captura.py",
+     "region": "tandas"
+    }
+   ],
+   "comprueba": "Pon un cronómetro de luces en medio del patio y toma una tanda: las cámaras que lo ven leen el mismo número.",
+   "escena": {
+    "vista": "patio",
+    "accion": "reloj"
+   }
+  },
+  {
+   "id": "calibra",
+   "fase": "software",
+   "titulo": "¿Dónde quedó cada cámara?",
+   "que": [
+    "El plano dice una cosa y los tornillos otra. En la simulación, cada cámara queda girada un grado o dos sin que nadie lo sepa. Si confías en el plano, en el fondo del patio te equivocas por {k_plano}.",
+    "Primero va la óptica. Este lente dobla las líneas, y sin corregirlo un punto lejano se corre unos {lente_piso}. Con veinte fotos de un tablero, `intrinsecos.py` mide la focal y la curva; en la simulación, la focal salió con {k_focal} de error.",
+    "La cura para la posición son las placas. El programa las busca en la foto, empareja cada esquina con su lugar medido y encuentra la única posición de la cámara que explica todo. A eso se le llama *resolver PnP*. Ya calibrada, el peor error baja a {k_calib}.",
+    "En el patio, el mismo programa recibe tus fotos con `--fotos`. Lo que sale de fotos simuladas queda marcado, y el programa de producción se niega a usarlo."
+   ],
+   "codigo": [
+    {
+     "archivo": "intrinsecos.py",
+     "region": "optica",
+     "salida": "salida/intrinsecos.txt"
+    },
+    {
+     "archivo": "calibra.py",
+     "region": "calibrar",
+     "salida": "salida/calibra.txt"
+    }
+   ],
+   "comando": "uv run intrinsecos.py\nuv run calibra.py",
+   "comprueba": "El error en la foto queda por debajo de un pixel, y la última columna, por debajo de {calib_tope}.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "placas"
+    ],
+    "accion": "calibrar"
+   }
+  },
+  {
+   "id": "piso",
+   "fase": "software",
+   "titulo": "Del pixel al piso, con su duda",
+   "que": [
+    "Antes de nada, el pixel se endereza: se calcula dónde habría salido con un lente que no dobla las líneas.",
+    "Aquí está la homografía en código. Como el piso es plano, sobra una columna de la matriz de la cámara, y lo que queda se puede invertir.",
+    "Lo importante es que no regresa solo un punto, también regresa *qué tan seguro está*: la covarianza, que es la elipse del dibujo. Sin ella, el programa le creería lo mismo a la cámara que está cerca que a la que está lejos."
+   ],
+   "codigo": [
+    {
+     "archivo": "geometria.py",
+     "region": "endereza"
+    },
+    {
+     "archivo": "geometria.py",
+     "region": "homografia"
+    },
+    {
+     "archivo": "geometria.py",
+     "region": "al_piso"
+    }
+   ],
+   "comprueba": "La prueba `test_del_piso_al_pixel_y_de_regreso` va del piso a la foto y vuelve al mismo lugar.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "homografia"
+   }
+  },
+  {
+   "id": "puntos",
+   "fase": "software",
+   "titulo": "De la foto solo salen puntos",
+   "que": [
+    "Una red neuronal busca montacargas y personas. Se entrena para marcar **un punto por objeto**: el centro de su huella en el piso. La orilla de abajo de un recuadro no sirve, porque en un montacargas de {largo_montacargas} cae lejos del centro.",
+    "Para enseñarle hacen falta fotos de tu patio. Durante la puesta en marcha hay un *modo de captura*, con permiso y con un letrero a la vista: guarda fotos, se difuminan las caras, alguien marca a mano el centro de cada huella, y una parte se aparta para el examen.",
+    "Fuera de ese modo no se guarda nada. En cuanto salen los puntos, la imagen se borra de la memoria; no se manda a ningún lado y no hay reconocimiento de caras. Avísale a la gente qué se mide y para qué.",
+    "En el patio la red corre con *TensorRT*, que la compila para una GPU en particular. De referencia, una red mediana tarda {red_ms} por foto en este tipo de equipo: {red_tanda} por tanda, la mitad del tiempo disponible. Aquí la reemplaza un simulador que se equivoca igual: puntos que bailan, un sesgo que no se promedia, objetos tapados y personas inventadas."
+   ],
+   "codigo": [
+    {
+     "archivo": "patio.py",
+     "region": "leer"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "leer"
+    },
+    {
+     "archivo": "entrega/exporta.sh",
+     "region": "exporta"
+    }
+   ],
+   "comprueba": "Apaga el modo de captura (la exportación de fotos) y busca archivos nuevos en el disco después de una hora: no hay ninguno.",
+   "escena": {
+    "vista": "fotos",
+    "accion": "puntos"
+   }
+  },
+  {
+   "id": "fusion",
+   "fase": "software",
+   "titulo": "Cuatro listas, una sola verdad",
+   "que": [
+    "Cada cámara entrega sus puntos, y hay que decidir cuáles son la misma cosa. Son tres ideas. La *compuerta*: si un punto cae demasiado lejos de donde lo esperabas, no es él. El *algoritmo húngaro*: entre todos los repartos posibles, escoge el más barato en total. El *filtro de Kalman*: predice dónde estará cada quien, compara con lo que llegó y se queda en un punto medio, más cerca de lo más confiable.",
+    "Un detalle hace la diferencia: la duda crece hacia adelante, no de costado. Un montacargas puede frenar de golpe, pero no caminar de lado."
+   ],
+   "codigo": [
+    {
+     "archivo": "fusion.py",
+     "region": "predecir"
+    },
+    {
+     "archivo": "fusion.py",
+     "region": "corregir"
+    },
+    {
+     "archivo": "fusion.py",
+     "region": "paso"
+    }
+   ],
+   "comprueba": "La prueba de la curva: el montacargas da vuelta y sigue siendo la misma pista de principio a fin.",
+   "escena": {
+    "vista": "holograma",
+    "accion": "fusion"
+   }
+  },
+  {
+   "id": "decide",
+   "fase": "software",
+   "titulo": "¿Se van a encontrar?",
+   "que": [
+    "Si los dos siguen como van, ¿en qué momento estarán más cerca, y a cuántos metros? Son dos divisiones. Al tiempo se le resta lo que mide la máquina, porque lo primero que llega son las horquillas.",
+    "Predecir más lejos es dudar más, así que la distancia que dispara el aviso crece con el tiempo: es una *burbuja*. Y la luz tiene *histéresis* (hysteresis): prende con dos cuadros seguidos de riesgo, pero para apagarse pide segundo y medio de calma. Una luz que parpadea se ignora."
+   ],
+   "codigo": [
+    {
+     "archivo": "aviso.py",
+     "region": "encuentro"
+    },
+    {
+     "archivo": "aviso.py",
+     "region": "histeresis"
+    }
+   ],
+   "comprueba": "La luz prende una vez y se apaga una vez en cada pasada. Lo revisa `test_la_luz_no_parpadea`.",
+   "escena": {
+    "vista": "conductor",
+    "accion": "aviso"
+   }
+  },
+  {
+   "id": "todo",
+   "fase": "software",
+   "titulo": "El cruce ciego, veinte veces",
+   "que": [
+    "Todo junto: cámaras simuladas, fusión, aviso y un conductor que tarda {reaccion} en reaccionar antes de frenar. Con el diseño, las horquillas se detienen a {k_alto} del paso. Tiene un defecto: en {k_falsos} pasadas tranquilas, sin nadie en riesgo, la luz se prendió de más.",
+    "Lee los casos malos. Con una sola cámara el aviso prende, pero la persona desaparece detrás de la pila cuando más importa. A {v18} el aviso prende casi en cuanto la máquina entra a la vista, y ni así alcanza: se mete {k_18} al paso."
+   ],
+   "codigo": [
+    {
+     "archivo": "demo.py",
+     "region": "corrida",
+     "salida": "salida/demo.txt"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "prueba_fallas.py"
+    }
+   ],
+   "comando": "uv run demo.py\nuv run prueba.py",
+   "comprueba": "Las pruebas pasan. Cambia `segundos` a 1 en `config.toml` y mira cómo fallan.",
+   "escena": {
+    "vista": "holograma",
+    "accion": "veinte"
+   }
+  },
+  {
+   "id": "trato",
+   "fase": "produccion",
+   "titulo": "El trato con el PLC",
+   "que": [
+    "La computadora le escribe al PLC cinco números, veinte veces por segundo. El primero es el *latido* (heartbeat): un contador que siempre cambia. Si se queda quieto {latido_ms}, el PLC supone que nadie vigila y prende la ámbar.",
+    "Esa es la regla de todo el sistema: **el silencio nunca significa «todo bien»**. La ámbar solo se apaga cuando la computadora, las cuatro cámaras y la calibración dicen que están bien.",
+    "Una cámara puede mandar fotos y aun así no servir: el vidrio sucio, el sol de frente. Por eso el programa lleva la cuenta de lo que cada una debería ver y de lo que marca. Si marca menos de la mitad, no cuenta como buena."
+   ],
+   "codigo": [
+    {
+     "archivo": "salida_plc.py",
+     "region": "mensaje"
+    },
+    {
+     "archivo": "salud.py",
+     "region": "estado"
+    },
+    {
+     "archivo": "plc/aviso_patio.scl",
+     "region": "latido"
+    }
+   ],
+   "seguridad": "Este aviso no es una función de seguridad y no debe serlo: depende de una red neuronal, y una red neuronal a veces no ve. Si tu análisis de riesgo pide *detener* la máquina, eso va con equipo certificado y aparte.",
+   "comprueba": "Desconecta el cable de red de la computadora: la ámbar prende antes de un segundo. Conéctalo: se apaga sola.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "computo",
+     "plc",
+     "balizas"
+    ],
+    "accion": "latido"
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Que arranque solo y deje rastro",
+   "que": [
+    "El programa corre como servicio de Linux: arranca con la máquina y se levanta cada vez que se cae. Después de un apagón, las cámaras y el switch tardan más que la computadora en despertar: el programa los espera e insiste, y mientras tanto la ámbar sigue prendida. En la escena, cada punto es un intento.",
+    "Si pasan {calla_s} sin una sola foto, se cierra solo para empezar de cero. De cada suceso queda una línea: a qué hora, cuántos segundos faltaban y a cuántos metros iban a pasar. Nunca una foto ni quién era. Fusionar, decidir y mandar tarda {k_vuelta} por vuelta en la laptop donde lo probamos."
+   ],
+   "codigo": [
+    {
+     "archivo": "vigila.py",
+     "region": "vuelta",
+     "salida": "salida/vigila.txt"
+    },
+    {
+     "archivo": "entrega/patio.service"
+    }
+   ],
+   "comando": "uv run vigila.py --simulado --vueltas 150",
+   "comprueba": "Apaga y prende el gabinete. Sin tocar nada, la ámbar se apaga cuando todo está listo.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "arranque"
+   }
+  },
+  {
+   "id": "repite",
+   "fase": "produccion",
+   "titulo": "Si nada cambia, ¿la medida cambia?",
+   "que": [
+    "Pinta diez puntos en el piso y mídelos con la estación total: son tus *puntos de oro*. Una persona se para tres veces en cada uno, en tres jornadas distintas: de día, de noche, y después de volver a calibrar. Esta prueba se llama *gauge R&R* y separa lo que baila el instrumento de lo que cambia entre jornadas.",
+    "En la simulación la medida se come {k_grr} de una tolerancia de {tol}. La guía del AIAG acepta {grr_bien}, rechaza {grr_mal} y deja lo de en medio a tu criterio. Para prender una luz con más de dos metros de sobra, alcanza. Para medir distancias con valor legal, no."
+   ],
+   "codigo": [
+    {
+     "archivo": "acepta.py",
+     "region": "analisis",
+     "salida": "salida/acepta.txt"
+    }
+   ],
+   "comando": "uv run acepta.py",
+   "comprueba": "Tu tabla, con datos del patio, queda por debajo de {grr_tope}, y ningún punto se equivoca más de medio metro.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "repetible"
+   }
+  },
+  {
+   "id": "sombra",
+   "fase": "produccion",
+   "titulo": "Dos semanas en la sombra",
+   "que": [
+    "El sistema decide y registra, pero las luces siguen tapadas. Cada tarde alguien revisa los avisos del día contra lo que pasó. Buscas dos cosas: los que sobraron y, mucho más grave, los que faltaron. Espera algunos de sobra: en la simulación, con la gente en su pasillo y sin riesgo, la luz se prendió en {k_falsos} pasadas.",
+    "Mide la cadena completa con una cámara rápida que vea al maniquí y a la lámpara en la misma toma. Nuestro presupuesto es {latencia}, y los {lampara_ms} de la lámpara son un supuesto: hay fuentes de LED que tardan más en arrancar. Si tarda, sube el tiempo de aviso."
+   ],
+   "como": [
+    "Empieza a paso de persona y sube de a poco hasta la velocidad máxima del patio.",
+    "Repite con el sol de frente a cada cámara.",
+    "Quita una cámara, luego el switch, luego el PLC. Anota qué luz prende.",
+    "Destapa las luces, capacita a los turnos y firma la entrega."
+   ],
+   "seguridad": "Las cien pasadas son con maniquí y montacargas vacío. Nadie se atraviesa «para probar».",
+   "comprueba": "Cien cruces con maniquí, repartidos entre sol, noche, lluvia y chaleco oscuro: el aviso sale en todos con el tiempo pedido. El que falle se explica antes de seguir.",
+   "escena": {
+    "vista": "conductor",
+    "accion": "sombra"
+   }
+  },
+  {
+   "id": "cuida",
+   "fase": "produccion",
+   "titulo": "Vigila que no se corra",
+   "que": [
+    "La calibración no dura para siempre: un golpe al poste, un tornillo que cede, el calor. La señal está en los datos. Cuando una cámara se mueve, todos sus puntos salen corridos de los de las otras.",
+    "El programa busca qué giro de cada cámara vuelve a juntar los puntos. Así dice cuál se movió y en qué eje. En la simulación, un giro de {un_grado} lo notó en las cuatro cámaras y en los tres ejes, y nunca culpó a la equivocada; la ámbar prende desde {k_giro}. Necesita unas pasadas de máquinas y gente: con el patio vacío no aprende nada.",
+    "Las reglas avisan a mantenimiento con números, sin que nadie esté mirando una pantalla. Y como la cuenta anterior no ve nada si dos cámaras se mueven parejo, una vez por semana alguien se para en tres puntos de oro, y las cuatro placas fijas confirman."
+   ],
+   "como": [
+    "Cada semana: tres puntos de oro, los dos botones de prueba y el círculo.",
+    "Cada mes: limpia vidrios y filtros, y revisa anclas y amarres.",
+    "Si cambia el patio (una pila más alta, un carril nuevo), repite el estudio de sombras."
+   ],
+   "codigo": [
+    {
+     "archivo": "salud.py",
+     "region": "giro"
+    },
+    {
+     "archivo": "entrega/alertas.yml"
+    }
+   ],
+   "comprueba": "Afloja la rótula de una cámara y gírala {un_grado}. Tras unas pasadas del montacargas, la ámbar prende y el registro dice cuál fue.",
+   "escena": {
+    "vista": "poste",
+    "accion": "poste_torcido"
+   }
+  },
+  {
+   "id": "cambia",
+   "fase": "produccion",
+   "titulo": "Cambiar sin romper",
+   "que": [
+    "Un modelo nuevo entra solo si aprueba el examen: las fotos que apartaste en el modo de captura, sin rostros, con el modelo original y con el motor ya compilado. El motor TensorRT sirve {trt_igual}, así que se construye en la propia computadora del patio, y otra vez después de actualizar.",
+    "Cada versión vive en su carpeta, y «actual» es una flecha. Volver atrás es mover la flecha y reiniciar: un minuto. Al arrancar, el registro anota a qué versión apunta de verdad. Revisa también la licencia de la red que uses; la del ejemplo es {yolo_lic}."
+   ],
+   "como": [
+    "En el anaquel: una cámara ya enfocada con sus intrínsecos, un lente, una fuente de cada una, dos supresores, un módulo 10GBASE-T, una baliza y un disco clonado.",
+    "Al cambiar una cámara se calibra otra vez, siempre.",
+    "Guarda juntos la versión del modelo, `config.toml` y `calib.json`: un aviso de hace un mes se tiene que poder explicar."
+   ],
+   "codigo": [
+    {
+     "archivo": "entrega/patio.service"
+    }
+   ],
+   "comprueba": "Regresa a la versión anterior a propósito y toma el tiempo. Corre `prueba.py` y diez pasadas con maniquí antes de abrir el patio.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "version"
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Mueve el patio",
+  "parrafos": [
+   "Cada control cambia una sola cosa. Prueba primero los casos y después busca tu propio límite.",
+   "¿Con tres cámaras todavía se puede? Sí, pero ya no hay repuesto. Si se apaga la que no debe, te quedas con dos, y varios metros del cruce los ve una sola."
+  ],
+  "escena": {
+   "vista": "aerea",
+   "accion": "aviso"
+  },
+  "controles": [
+   {
+    "id": "camaras",
+    "etiqueta": "Cámaras",
+    "tipo": "opciones",
+    "valor": 4,
+    "opciones": [
+     {
+      "v": 1,
+      "t": "1"
+     },
+     {
+      "v": 2,
+      "t": "2"
+     },
+     {
+      "v": 3,
+      "t": "3"
+     },
+     {
+      "v": 4,
+      "t": "4"
+     }
+    ]
+   },
+   {
+    "id": "altura",
+    "etiqueta": "Altura de los postes",
+    "tipo": "rango",
+    "min": 3,
+    "max": 10,
+    "paso": 0.5,
+    "valor": 6,
+    "unidad": "m",
+    "dec": 1
+   },
+   {
+    "id": "desfase",
+    "etiqueta": "Diferencia entre los relojes (0 = con PTP)",
+    "tipo": "rango",
+    "min": 0,
+    "max": 400,
+    "paso": 10,
+    "valor": 0,
+    "unidad": "ms"
+   },
+   {
+    "id": "velocidad",
+    "etiqueta": "Velocidad del montacargas",
+    "tipo": "rango",
+    "min": 5,
+    "max": 20,
+    "paso": 1,
+    "valor": 10,
+    "unidad": "km/h"
+   },
+   {
+    "id": "ruido",
+    "etiqueta": "Cuánto baila el punto de la red",
+    "tipo": "rango",
+    "min": 1,
+    "max": 12,
+    "paso": 1,
+    "valor": 4,
+    "unidad": "px"
+   },
+   {
+    "id": "aviso",
+    "etiqueta": "Avisar con esta anticipación",
+    "tipo": "rango",
+    "min": 1,
+    "max": 8,
+    "paso": 0.5,
+    "valor": 3.5,
+    "unidad": "s",
+    "dec": 1
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "cobertura",
+    "etiqueta": "Patio visto por dos o más",
+    "ayuda": "Con dos vistas, una pila no te deja ciego."
+   },
+   {
+    "id": "error",
+    "etiqueta": "Peor error en las rutas",
+    "ayuda": "95 de cada 100 fotos quedan más cerca que esto."
+   },
+   {
+    "id": "reloj",
+    "etiqueta": "Lo que separa el reloj",
+    "ayuda": "Lo que avanza el montacargas entre dos fotos «iguales»."
+   },
+   {
+    "id": "frenado",
+    "etiqueta": "Para detenerse",
+    "ayuda": "Reacción de quien maneja más frenado."
+   },
+   {
+    "id": "sobra",
+    "etiqueta": "Metros que sobran",
+    "ayuda": "Entre las horquillas detenidas y el paso. Cuenta pesimista: ya resta el error de medida. En la simulación completa quedaron {k_alto}."
+   },
+   {
+    "id": "burbuja",
+    "etiqueta": "Burbuja que dispara",
+    "ayuda": "A menos de esto del carril, el sistema avisa."
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "El diseño",
+    "estado": {},
+    "que_pasa": "Casi todo el patio tiene dos vistas, el error es de un palmo y el montacargas se detiene con metros de sobra. El límite de {v10} está escogido para que esto se cumpla."
+   },
+   {
+    "nombre": "Una sola cámara",
+    "estado": {
+     "camaras": 1
+    },
+    "que_pasa": "La pila le tapa el paso. Ve venir a la persona y la pierde justo antes de cruzar. Subir el poste ayuda poco: hace falta mirar desde otro lado."
+   },
+   {
+    "nombre": "Postes bajos",
+    "estado": {
+     "altura": 3
+    },
+    "que_pasa": "Con {altura3}, la cámara mira casi al ras: los contenedores hacen sombras larguísimas y cada pixel vale más metros. Queda un tramo de la ruta que nadie ve."
+   },
+   {
+    "nombre": "Relojes sueltos",
+    "estado": {
+     "desfase": 300,
+     "velocidad": 12
+    },
+    "que_pasa": "Entre una foto y otra pasan {ms300}, y a {v12} eso es {desfase_300}. Los puntos ya no caben en la misma compuerta y aparecen dos montacargas donde hay uno."
+   },
+   {
+    "nombre": "Demasiado rápido",
+    "estado": {
+     "velocidad": 18
+    },
+    "que_pasa": "A {v18}, para detenerse hacen falta {para_18}, y el patio no los tiene: desde que la máquina entra a la vista ya es tarde. Ningún programa lo arregla. Se arregla con el límite de velocidad."
+   },
+   {
+    "nombre": "Avisar muy pronto",
+    "estado": {
+     "aviso": 8,
+     "velocidad": 8
+    },
+    "que_pasa": "Este caso va a {v8}. Adivinar tan lejos infla la burbuja hasta el pasillo donde la gente camina tranquila. La luz se prende con todos, y en una semana ya nadie la mira."
+   }
+  ],
+  "textos": {
+   "ciego": "sin vista",
+   "nota_ciego": "Hay {n} m de ruta que ninguna cámara ve.",
+   "nota_doble": "Ya no caben en la misma pista: salen dos montacargas.",
+   "nota_compuerta": "Más de {a} cm se tira; más de {b} cm parece otra máquina.",
+   "nota_sincruce": "Ninguna cámara ve el paso.",
+   "sin_aviso": "no cuenta",
+   "nota_sobra": "El aviso prende {t} s antes, a {d} m.",
+   "nota_sinaviso": "El sistema pierde a la persona antes del paso.",
+   "nota_aire": "Quedan {n} m de aire hasta el pasillo.",
+   "nota_falsas": "Le falta aire: avisa por gente que va por su pasillo.",
+   "f_bien": "Los ve, los distingue y avisa a tiempo para frenar.",
+   "f_justo": "Alcanza a frenar, pero por muy poco: cualquier retraso se lo come.",
+   "f_tarde": "El aviso llega tarde: cuando el sistema por fin ve a los dos, a esa velocidad ya no hay espacio para detenerse.",
+   "f_ciego": "La pila tapa el paso. Con un aviso que pierde a la persona no se puede contar.",
+   "f_doble": "Los relojes no coinciden: un solo montacargas aparece dos veces.",
+   "f_falsas": "Avisa por todo: cuando la luz siempre está prendida, nadie la ve.",
+   "f_error": "Hay tramos sin vista o con demasiado error: el aviso ahí es de suerte.",
+   "nota_unreloj": "Con una sola cámara no hay con quién comparar la hora.",
+   "nota_corto": "Pediste {a} s, pero el sistema solo lleva {t} s viendo a los dos.",
+   "f_tarde_corto": "Avisas muy tarde para esa velocidad: sube la anticipación o baja la velocidad.",
+   "f_una": "Funciona, pero el cruce depende de una sola cámara: en {n} m de las rutas no hay otra que la releve. Si se ensucia o se apaga, te quedas a ciegas."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "Un montacargas aparece dos veces",
+   "causa": "Los relojes de las cámaras no coinciden. Casi siempre alguien cambió el switch por uno que no entiende PTP, o una cámara volvió a su configuración de fábrica.",
+   "arreglo": "Compara la hora de las cuatro fotos de una tanda. `captura.py` ya descarta la que se aparta más de un milisegundo de las demás, y con eso prende la ámbar. Regresa el switch con reloj transparente y revisa que las cámaras digan quién manda y quién sigue.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "doble"
+   }
+  },
+  {
+   "sintoma": "Todo lo que ve una cámara sale corrido un metro",
+   "causa": "El poste recibió un golpe o la rótula cedió. A lo lejos, {medio_grado} son {giro_medio}.",
+   "arreglo": "Revisa la marca de pintura del tornillo. Aprieta, endereza y vuelve a calibrar con las placas fijas. Mientras tanto la ámbar está prendida, y así debe ser.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "poste_torcido"
+   }
+  },
+  {
+   "sintoma": "La luz se prende a cada rato",
+   "causa": "La anticipación es demasiado larga, o la red ve gente donde hay conos y sombras. También pasa si alguien movió el pasillo peatonal más cerca del carril.",
+   "arreglo": "Busca en el registro a cuántos metros iban a pasar. Si siempre es la distancia del pasillo, baja la anticipación o separa el pasillo. Si son personas inventadas, enciende el modo de captura con permiso y letrero, junta esas escenas y vuelve a entrenar.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "falsas"
+   }
+  },
+  {
+   "sintoma": "A mediodía el círculo rojo no se ve",
+   "causa": "El sol directo pone {lux_dia} en el piso y el proyector, unos {pro_rojo}. Le gana por {gana_sol}. Además el proyector aguanta un ambiente de {pro_temp}, y un día caluroso se pasa.",
+   "arreglo": "De día manda la baliza roja con sirena. Un techo sobre el cruce arregla las dos cosas: la luz y el calor. No compres un proyector más potente esperando ganarle al sol.",
+   "escena": {
+    "vista": "mastil",
+    "accion": "sol"
+   }
+  },
+  {
+   "sintoma": "La persona desaparece justo antes del paso",
+   "causa": "Alguien apiló un contenedor más, o estacionó un camión donde el estudio decía «libre». Cambió la sombra.",
+   "arreglo": "Pinta en el piso la altura máxima de apilado. Si la carga nueva es permanente, repite el estudio de sombras y agrega o mueve una cámara.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "apilado"
+   }
+  },
+  {
+   "sintoma": "Las fotos llegan incompletas",
+   "causa": "El enlace del switch a la computadora negoció a {un_giga}, y las cuatro cámaras juntas necesitan {mbps_total}. Lo que no cabe se pierde.",
+   "arreglo": "Mira la velocidad del enlace con `ethtool`. Cambia el cable o el módulo hasta que diga {diez_giga}. Si solo tienes un puerto normal, baja las fotos por segundo a la mitad.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "saturada"
+   }
+  }
+ ],
+ "honesto": [
+  "**No lo armamos.** La geometría, la fusión y el aviso corrieron de verdad con un sensor simulado. No corrimos el archivo de las cámaras, el motor TensorRT, el programa del PLC en un PLC ni el envío por Modbus. Tampoco el servicio (`patio.service`), las alertas (`alertas.yml`) ni el guion que compila el modelo (`exporta.sh`).",
+  "El simulador usa un piso perfectamente plano. La distorsión del lente sí está en las fotos de calibración simuladas, con la curva de la ficha; la de tu lente la tienes que medir. Un patio real tiene pendiente para el agua: cada centímetro de desnivel lejos del poste mueve el punto varios centímetros. Mide el piso y corrígelo si hace falta.",
+  "El servicio solo puede escribir en un `/tmp` privado, que se borra al apagarlo. Eso protege las fotos del día a día; el modo de captura necesita su propia carpeta, sus permisos y una fecha para borrarla.",
+  "El baile de {ruido_px}, el sesgo de {sigma_modelo} y los objetos que la red no encuentra son supuestos razonables. Los tuyos salen de tus fotos, con tu lluvia y tus chalecos. Aun así, en la simulación la luz se prendió de más en {k_falsos} pasadas tranquilas.",
+  "La tabla de frenado supone un piso seco, llantas buenas y una persona atenta. Con agua o carga alta se necesita más espacio.",
+  "Hay algo que este sistema no puede resolver: alguien que arranca de golpe junto al carril. Nadie puede avisar antes de que se mueva. Para eso están el barandal, el paso bien puesto y la velocidad baja.",
+  "La velocidad de la red ({red_ms}) es de un modelo de detección general, publicada por quien lo hace. Mide el tuyo, con cuatro fotos y el gabinete caliente.",
+  "No es un sistema de seguridad certificado. Las obligaciones siguen intactas: espejos y velocidad señalizada (NOM-006-STPS-2023), y claxon y baja velocidad en los cruces ciegos (OSHA {osha_claxon})."
+ ]
+}

@@ -1,0 +1,23 @@
+# Reglas de Prometheus: lo que despierta a mantenimiento
+groups:
+  - name: patio
+    rules:
+      - alert: PatioSinVigilancia
+        expr: up{job="patio"} == 0 or patio_estado < 2
+        for: 1m
+        annotations: { resumen: "La ámbar está prendida: el cruce se maneja como si no hubiera sistema" }
+      - alert: SeMovioUnPoste
+        expr: patio_giro_grados > 0.4
+        for: 10m
+        annotations: { resumen: "{{ $labels.camara }} parece girada {{ $value }} grados: revisa el poste y vuelve a calibrar" }
+      - alert: CamaraCiega
+        expr: patio_aporta < 0.5
+        for: 5m
+        annotations: { resumen: "{{ $labels.camara }} manda fotos pero casi no marca nada: vidrio sucio, foco o sol de frente" }
+      - alert: VueltaLenta
+        expr: histogram_quantile(0.99, rate(patio_ciclo_segundos_bucket[5m])) > 0.02
+        for: 5m
+        annotations: { resumen: "La vuelta se está comiendo el tiempo del aviso" }
+      - alert: AvisaDemasiado
+        expr: increase(patio_avisos_total[1h]) > 60
+        annotations: { resumen: "Más de un aviso por minuto: si la luz siempre está prendida, nadie la ve" }

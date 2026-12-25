@@ -1,0 +1,4 @@
+disparos: 25000 (campo claro 12500, campo oscuro 12500)
+las dos luces juntas: 0 veces; dos disparos seguidos con la misma luz: 0 veces
+después de 172 km sin reiniciar, 1,000 pulsos dan 1000 disparos
+BIEN: 2 m son 25,000 disparos, aunque la lámina se regrese y vibre 8,000 veces en su lugar

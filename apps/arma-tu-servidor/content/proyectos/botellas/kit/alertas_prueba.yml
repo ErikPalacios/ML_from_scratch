@@ -1,0 +1,31 @@
+# Prueba de las alertas, sin planta: promtool test rules alertas_prueba.yml
+rule_files: [alertas.yml]
+evaluation_interval: 1m
+tests:
+  - name: cien minutos sin un solo rechazo desde que arrancó
+    interval: 1m
+    input_series:
+      - {series: 'botellas_total{dictamen="pasa", razon=""}', values: "0+750x100"}
+    alert_rule_test:
+      - {eval_time: 95m, alertname: RechazoRaro, exp_alerts: [{exp_labels: {}}]}
+  - name: uno de cada cien es lo normal
+    interval: 1m
+    input_series:
+      - {series: 'botellas_total{dictamen="pasa", razon=""}', values: "0+742x100"}
+      - {series: 'botellas_total{dictamen="rechaza", razon="nivel_mm"}', values: "0+8x100"}
+    alert_rule_test:
+      - {eval_time: 95m, alertname: RechazoRaro, exp_alerts: []}
+  - name: cinco de cada cien es demasiado
+    interval: 1m
+    input_series:
+      - {series: 'botellas_total{dictamen="pasa", razon=""}', values: "0+712x100"}
+      - {series: 'botellas_total{dictamen="rechaza", razon="nivel_mm"}', values: "0+38x100"}
+    alert_rule_test:
+      - {eval_time: 95m, alertname: RechazoRaro, exp_alerts: [{exp_labels: {}}]}
+  - name: el panel pierde luz poco a poco
+    interval: 1m
+    input_series:
+      - {series: panel_brillo, values: "208x10 183x40"}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: PanelPerdiendoLuz, exp_alerts: []}
+      - {eval_time: 25m, alertname: PanelPerdiendoLuz, exp_alerts: [{exp_labels: {}}]}

@@ -1,0 +1,4 @@
+sana                17,449 eventos de la muestra · etiqueta completa    1.9 Mev/s · tirados   0% · 2.7 s de cálculo
+desbalance 80 g     90,768 eventos de la muestra · etiqueta completa   12.6 Mev/s · tirados   0% · 2.2 s de cálculo
+luz que parpadea   127,787 eventos de la muestra · etiqueta completa  211.6 Mev/s · tirados  86% · 2.7 s de cálculo
+los primeros (t µs, x, y, p): (662, 395, 157, 1) (686, 1012, 162, 1) (711, 1174, 71, 1) (775, 179, 80, 1)

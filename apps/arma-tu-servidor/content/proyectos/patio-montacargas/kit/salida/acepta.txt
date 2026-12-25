@@ -1,0 +1,16 @@
+10 puntos × 3 jornadas × 3 veces = 90 medidas de 2 s
+
+         punto    se equivoca en promedio     lo peor
+       (-9, 0)                       9 cm       15 cm
+     (-6, 1.5)                      11 cm       26 cm
+       (-3, 0)                      12 cm       19 cm
+      (0, 0.5)                      10 cm       20 cm
+     (2.6, -6)                      10 cm       16 cm
+     (2.6, -3)                      13 cm       23 cm
+      (2.6, 0)                      13 cm       23 cm
+    (2.6, 3.5)                       9 cm       11 cm
+        (6, 0)                      13 cm       21 cm
+     (9.5, -4)                      12 cm       33 cm
+
+a lo largo: repetibilidad 9.1 cm, reproducibilidad 0.6 cm → 6σ = 54 cm, 27% de la tolerancia
+a lo ancho: repetibilidad 9.3 cm, reproducibilidad 1.6 cm → 6σ = 57 cm, 28% de la tolerancia

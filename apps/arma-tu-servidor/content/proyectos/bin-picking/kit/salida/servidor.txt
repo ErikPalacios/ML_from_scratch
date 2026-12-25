@@ -1,0 +1,23 @@
+robot : PIDE
+visión: (1, 0.820140, 0.061712, 0.027370, 3.118839, -0.275068, 0.136398, 1) 
+robot : FUE BIEN
+robot : PIDE
+visión: (1, 0.884547, 0.147825, 0.027509, -2.770021, 1.070851, -0.236972, 2) 
+robot : FUE BIEN
+robot : PIDE
+visión: (1, 0.802872, 0.207568, 0.027339, -1.059347, -2.868450, -0.047133, 3) 
+robot : FUE BIEN
+robot : PIDE
+visión: (1, 0.861566, 0.220207, 0.027468, -2.732238, 1.176637, -0.244739, 4) 
+robot : FUE BIEN
+
+lo que ve el monitoreo en /metrics:
+vision_fotos 5
+vision_poses 26
+vision_agarres 5
+vision_sin_agarre 0
+vision_fallas 0
+vision_bien 4
+vision_mal 0
+vision_segundos 2.17
+vision_maestro_mm 0.0292

@@ -49,6 +49,7 @@ Lee `site/proyectos/motor.js` completo (≈ 300 líneas) y `site/proyectos/laser
 - `K.pieza(id, { desde, sale, giro })` por cada cosa de la lista de piezas: `desde` es de dónde llega volando, `sale` hacia dónde se aparta en el despiece. `K.cable(id, puntos, radio, material)` se dibuja creciendo; sus puntas tocan de verdad los dos conectores y su ruta va por estructura, no por el aire.
 - `vistas`: de 5 a 7, cada una con su caja (en mm) y su dirección. Lo importante no debe quedar tapado por una columna.
 - `cuadro(t, dt, S)` anima. `S.accion` dice qué física enseñar (`idea`, `fallas` y `software` la piden): **cada acción se ve distinta y se entiende sin leer**. En `S.modo === 'armar'` nada funciona hasta que está puesto.
+- `S.elegida` es la pieza que se tocó en la lista (la cámara se acerca sola). Las etiquetas se ponen arriba de su pieza.
 - `alJugar(j)` recibe `escena` de `calcular()`. Mover un control cambia algo que se ve.
 - La luz es el espectáculo: haces, planos, partículas, pantallas con la imagen de verdad del sensor. Una lámpara se queda encendida sin quemar la imagen. Los objetos deben reconocerse: tornillos, etiquetas, conectores, disipadores, lentes.
 - Menos de 450 llamadas de dibujo por cuadro (cuentan sombras y resplandor): lo repetido va en `K.copias`. Sin asignar memoria grande en cada cuadro.

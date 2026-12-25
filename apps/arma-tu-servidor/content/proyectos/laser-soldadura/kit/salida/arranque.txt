@@ -1,0 +1,5 @@
+ayer calibrada                        puede arrancar
+cámara movida medio grado             NO ARRANCA
+   el bloque de 3 mm mide 3.037 y está ladeado 0 µm
+ventana sucia: llega 10 % de la luz   NO ARRANCA
+   socavado de la maestra: 0.27, debe ser 0.40

@@ -1,0 +1,1199 @@
+{
+ "acento": "#38E1C6",
+ "titulo": "Botellas a toda velocidad",
+ "linea": "Un destello azul congela cada botella en plena carrera, y un golpe de aire saca de la fila solo a la que salió mal.",
+ "desc": "Arma una inspección de botellas a 45,000 por hora: destello, cámara, encoder, registro en el PLC, empujador de aire y el camino a producción.",
+ "intro": {
+  "parrafos": [
+   "En una embotelladora pasa una botella cada {entre}. En ese rato hay que verla, decidir si la tapa, el nivel y la etiqueta están bien, y acordarse de cuál era para sacarla más adelante, sin tocar a las demás.",
+   "Aquí armas ese sistema completo: la luz que congela el movimiento, el programa que mide, el *PLC* (la computadora industrial que manda la línea), que le sigue la pista a cada botella, y el empujador que la saca. El código corre en tu compu, con una línea simulada."
+  ],
+  "datos": [
+   {
+    "que": "La línea",
+    "valor": "{linea}"
+   },
+   {
+    "que": "El destello",
+    "valor": "{pulso}"
+   },
+   {
+    "que": "De la foto al empujador",
+    "valor": "{viaje}"
+   },
+   {
+    "que": "Luz del panel en destello",
+    "valor": "{fuerza_luz} más"
+   }
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "congelar"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "La luz congela, no la cámara",
+   "parrafos": [
+    "La botella no se detiene para la foto. Mientras el sensor recibe luz, ella sigue avanzando, y todo lo que avance sale embarrado en la imagen. Eso es el *borrón de movimiento* (motion blur): velocidad por tiempo.",
+    "Para que la botella parezca quieta hay que darle muy poco tiempo de luz. El problema es que con poco tiempo la foto sale oscura. La salida es un panel de LED que se prende solo un instante, pero con mucha más corriente de la normal: un *estrobo sobrecargado* (overdriven strobe). En {pulso} da la misma luz que el panel normal en {expo_cont}.",
+    "En ese instante la botella avanza {borron_mm}. En esta foto cada pixel cubre {mm_px} de botella, así que se embarra {borron}: no se nota. Con el panel normal serían {borron_cont}, y ahí se empieza a perder la orilla de la tapa.",
+    "La cámara tiene que ser de *obturador global*: todos sus pixeles miran al mismo tiempo. Si leyera renglón por renglón, la botella saldría chueca."
+   ],
+   "regla": "borrón en pixeles = velocidad × tiempo con luz ÷ milímetros de botella que caben en un pixel",
+   "escena": {
+    "vista": "foto",
+    "accion": "borron",
+    "etiquetas": [
+     "camara",
+     "panel"
+    ]
+   }
+  },
+  {
+   "titulo": "A contraluz, casi todo se vuelve orilla",
+   "parrafos": [
+    "El vidrio brilla, refleja las lámparas y deja ver lo que hay detrás. De frente es muy difícil de fotografiar. Por eso el panel va **detrás** de la botella y la cámara la ve a contraluz.",
+    "Así, la tapa y la etiqueta salen negras, el aire del cuello sale claro y el té sale oscuro, porque el té absorbe el azul. Tú ves la botella a color; la cámara ve la imagen gris de al lado. Ahí, medir la tapa, el nivel y la etiqueta se vuelve buscar dónde cambia el brillo.",
+    "Lo que esta foto **no** ve es lo impreso en la etiqueta. Para leer el lote o revisar el color hace falta otra cámara, con luz de frente."
+   ],
+   "regla": "orilla = el lugar donde el brillo cambia más rápido",
+   "escena": {
+    "vista": "silueta",
+    "accion": "silueta"
+   }
+  },
+  {
+   "titulo": "Una ficha viaja con cada botella",
+   "parrafos": [
+    "La cámara está a {dist} del empujador. Cuando el programa dice «esa está mala», la botella ya avanzó y vienen otras detrás: siempre hay {fichas} en camino. Alguien tiene que acordarse de cuál era.",
+    "De eso se encarga el *registro de corrimiento* (shift register): una fila de fichas en la memoria del PLC. Cada botella recibe una ficha con su número y con la cuenta exacta del *encoder* a la que estará frente al empujador. El encoder es una rueda que gira con la banda y da una cuenta cada {cuenta}: el viaje completo son {cuentas_viaje}.",
+    "Si la banda frena, las cuentas frenan también y la ficha sigue junto a su botella. Un cronómetro no se entera del frenón, y le pega a otra."
+   ],
+   "regla": "cuenta del disparo = cuenta de la foto + distancia ÷ avance por cuenta − adelanto",
+   "escena": {
+    "vista": "fichas",
+    "accion": "fichas",
+    "etiquetas": [
+     "encoder",
+     "empujador",
+     "camara"
+    ]
+   }
+  },
+  {
+   "titulo": "Callar también es rechazar",
+   "parrafos": [
+    "La botella tarda {viaje} en llegar al empujador. En ese tiempo tiene que salir la foto de la cámara ({t_lectura}), correr el programa ({proceso}), viajar la respuesta ({t_aviso}), reaccionar el PLC ({ciclos_plc}) y moverse el aire ({t_actua}). Son los tramos de colores, en ese orden, y suman {gasto}. Sobra mucho, y ese sobrante es el que aguanta el día malo.",
+    "¿Y si un día la respuesta no llega? Cada ficha nace **sin dictamen**, y una botella sin dictamen se rechaza igual que una mala; si pasa varias veces seguidas, la línea se para. Eso es *fallar del lado seguro* (fail-safe): un cable suelto o un programa trabado cuestan botellas buenas en lugar de dejar pasar malas. Para lo que esto no cubre, como quedarse sin aire, está la fotocelda de salida."
+   ],
+   "regla": "viaje − (cámara + programa + red + PLC + aire) = margen",
+   "escena": {
+    "vista": "fichas",
+    "accion": "tiempo",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Las piezas, una por una",
+  "parrafos": [
+   "Cada pieza lleva los datos de un modelo concreto, para que las cuentas cierren. Sirve cualquier otro que cumpla lo mismo. Toca una para verla en la escena."
+  ],
+  "escena": {
+   "vista": "piezas",
+   "etiquetas": [
+    "camara",
+    "panel",
+    "fotocelda",
+    "encoder",
+    "empujador",
+    "gabinete"
+   ]
+  },
+  "lista": [
+   {
+    "id": "banda",
+    "nombre": "Banda de tablillas",
+    "corto": "Banda",
+    "para": "Lleva las botellas en una sola fila, entre dos guías, con su motor al final. La vigila el PLC.",
+    "ficha": "Avanza a {vel}, a {banda_alto} del piso. Las líneas de vidrio se venden para {lineas}."
+   },
+   {
+    "id": "botellas",
+    "nombre": "Botellas de vidrio claro",
+    "corto": "Botellas",
+    "para": "Lo que se inspecciona: té en vidrio claro, con corcholata y etiqueta envolvente.",
+    "ficha": "{bot_alto} de alto, {diam} de diámetro, {bot_cap}. Llena pesa {masa}. La corcholata mide {tapa_diam} por {tapa_alto}."
+   },
+   {
+    "id": "cabina",
+    "nombre": "Cabina de inspección",
+    "corto": "Cabina",
+    "para": "Un túnel oscuro con la estructura de aluminio y el poste de la cámara. Sostiene la óptica, tapa la luz de la nave y evita que alguien meta la mano o mire el panel de cerca.",
+    "ficha": "La luz que se cuela: {ambiente} de la del panel."
+   },
+   {
+    "id": "panel",
+    "nombre": "Panel LED azul con control de destello",
+    "corto": "Panel azul",
+    "para": "La luz de fondo. Trae adentro la electrónica que lo sobrecarga por un instante.",
+    "ficha": "Alumbra {panel_area}, a {panel_color}. Prendido siempre da {irr_continua}; en destello, {irr_estrobo} con {panel_a}. Lo prendido no puede pasar de {panel_ciclo} del tiempo: aquí es {panel_uso}."
+   },
+   {
+    "id": "camara",
+    "nombre": "Cámara industrial de obturador global",
+    "corto": "Cámara",
+    "para": "Toma una foto por botella cuando se lo ordena la fotocelda. Va girada, con el lado largo de la imagen a lo alto de la botella.",
+    "ficha": "{cam_res}, pixel de {cam_pixel}, hasta {cam_fps}. Lente de {lente} a {apertura}. Se alimenta por el cable de red con {cam_w}."
+   },
+   {
+    "id": "fotocelda",
+    "nombre": "Fotocelda para vidrio, con su reflector",
+    "corto": "Fotocelda",
+    "para": "Avisa que llegó una botella. Su señal dispara la cámara y, por otro hilo, le da su número en el PLC.",
+    "ficha": "Contesta en {t_sensor} y nota el vidrio claro, que apenas le quita {contraste} de la luz."
+   },
+   {
+    "id": "encoder",
+    "nombre": "Encoder con rueda",
+    "corto": "Encoder",
+    "para": "Mide cuánto avanzó la banda. Su rueda toca por debajo la cadena que regresa, donde no estorba.",
+    "ficha": "Rueda de {rueda_vuelta} y {rueda_pulsos} por vuelta: {cuenta} por cuenta. Se equivoca hasta {err_rueda}."
+   },
+   {
+    "id": "empujador",
+    "nombre": "Empujador neumático",
+    "corto": "Empujador",
+    "para": "Un pistón corto con placa acolchada y su válvula encima. Golpea la botella, no la acompaña: ella sigue sola hasta la charola.",
+    "ficha": "Carrera de {carrera}, pistón de {piston}, a {presion}: {empuje_n}. La válvula abre en {valvula}."
+   },
+   {
+    "id": "charola",
+    "nombre": "Charola de rechazo",
+    "corto": "Charola",
+    "para": "Recibe la botella que sale de la fila. Tiene el fondo de acero, la pared acolchada y espacio para revisar qué se rechazó."
+   },
+   {
+    "id": "confirma",
+    "nombre": "Fotocelda de salida",
+    "corto": "Salida",
+    "para": "Mira qué pasó después del empujador. Si aparece una botella que debía irse, falta una que debía llegar o sale una que nadie contó, el PLC para la línea.",
+    "ficha": "A {dist_salida} del empujador."
+   },
+   {
+    "id": "aire",
+    "nombre": "Unidad de aire",
+    "corto": "Aire",
+    "para": "Filtra el aire, fija la presión y, con el candado puesto, lo corta y vacía la manguera. También lo corta el paro de emergencia."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Gabinete",
+    "corto": "Gabinete",
+    "para": "La caja de acero con el interruptor general, los fusibles, el contactor del motor, los *bornes* (terminales de tornillo) y la electrónica que no debe mojarse."
+   },
+   {
+    "id": "fuente",
+    "nombre": "Fuente de corriente directa",
+    "corto": "Fuente",
+    "para": "Convierte la corriente de la planta para sensores, válvula, PLC y panel. Junto al panel va un capacitor que entrega el golpe de corriente de cada destello.",
+    "ficha": "Con {capacitor}, el voltaje baja solo {panel_caida} por destello."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "La computadora que manda la máquina. Cuenta el encoder, lleva las fichas y dispara el empujador, con una tarea que corre cada {ciclo_plc}.",
+    "ficha": "{plc_io}. Cuenta las dos señales del encoder hasta {plc_hsc}; aquí llegan a {cuentas_hz}."
+   },
+   {
+    "id": "computo",
+    "nombre": "Computadora industrial",
+    "corto": "Computadora",
+    "para": "Recibe las fotos, mide, corre el modelo y le manda el dictamen al PLC. Sin ventilador, y con un puerto que alimenta la cámara.",
+    "ficha": "Revisa {trabajadores} fotos a la vez y se le apartan {proceso} para cada una."
+   },
+   {
+    "id": "seguridad",
+    "nombre": "Relevador de seguridad",
+    "corto": "Relevador",
+    "para": "Cuando alguien oprime el paro, corta el motor y el aire por cable, sin pedirle permiso a ningún programa. Lo hace soltando dos cosas: el *contactor*, que es el interruptor grande del motor, y la válvula que vacía el aire.",
+    "ficha": "El paro sigue {iso_paro}."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Pantalla del operador",
+    "corto": "Pantalla",
+    "para": "Enseña la última foto con sus medidas, los rechazos por razón y el botón para reconocer una alarma."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Torreta",
+    "corto": "Torreta",
+    "para": "Verde: decidiendo. Ámbar: revisa algo pronto. Roja: la línea se paró y necesita a una persona."
+   },
+   {
+    "id": "paro",
+    "nombre": "Paro de emergencia",
+    "corto": "Paro",
+    "para": "El botón rojo con fondo amarillo, al alcance de quien opera. Va directo al relevador de seguridad."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "banda",
+   "fase": "armado",
+   "titulo": "Deja la línea quieta y mide la banda",
+   "que": [
+    "Casi siempre la banda ya existe y tú llegas a montarte en ella. Antes de aflojar un tornillo se corta y se bloquea la energía: la eléctrica y la del aire, que también golpea.",
+    "Lo que buscas es un tramo recto donde las botellas vayan **en una sola fila, separadas y a velocidad pareja**. Si vienen pegadas, el empujador no puede sacar una sin tocar la otra."
+   ],
+   "como": [
+    "Corta la corriente y el aire, pon tu candado y tu tarjeta, y prueba que de verdad no arranca.",
+    "Marca con cinta el eje de la cámara y el centro del empujador, a {dist} uno del otro.",
+    "Revisa que las botellas queden a {paso} de centro a centro: el hueco entre dos es de {hueco}.",
+    "Ajusta las guías para que la botella no baile de lado, porque eso le cambia el tamaño en la foto."
+   ],
+   "seguridad": "El bloqueo se hace antes y durante el trabajo, como pide la {nom}. Tu candado lo quitas tú, nadie más.",
+   "comprueba": "Con el candado puesto, el botón de arranque no hace nada y el manómetro marca cero.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "banda",
+     "botellas"
+    ],
+    "pon": [
+     "banda",
+     "botellas"
+    ]
+   }
+  },
+  {
+   "id": "cabina",
+   "fase": "armado",
+   "titulo": "Levanta la cabina oscura",
+   "que": [
+    "Una ventana, un tragaluz o un montacargas con faros cambian la foto sin avisar. La cabina deja afuera esa luz, así que la única que cuenta es la del panel.",
+    "También es la estructura donde se atornilla la óptica, y trae el poste de la cámara. Va anclada **al piso, no a la banda**: la banda vibra todo el día."
+   ],
+   "como": [
+    "Ancla los postes y escuadra los travesaños antes de apretar.",
+    "Deja abiertos solo los dos huecos por donde pasan las botellas, tan justos como se pueda.",
+    "Pon la puerta con un interruptor. Su cable, más adelante, va al control del panel: abrirla lo apaga."
+   ],
+   "seguridad": "El panel es azul y del {panel_riesgo}: no se mira de cerca ni fijamente. La cabina cerrada resuelve eso para quien pasa por ahí.",
+   "comprueba": "Empuja un poste con la mano: la cabina no se mueve con la banda y la banda no se mueve con la cabina.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "cabina"
+    ],
+    "pon": [
+     "cabina"
+    ]
+   }
+  },
+  {
+   "id": "panel",
+   "fase": "armado",
+   "titulo": "Monta el panel detrás de las botellas",
+   "que": [
+    "El panel va parado, con su lado largo a lo alto, y tiene que verse por completo alrededor de la botella: arriba de la tapa y a los dos lados del cuello.",
+    "Entre más lejos quede de la botella, más derecha llega la luz y más fina sale la orilla del vidrio. Si queda muy cerca, el vidrio se llena de luz por los lados y pierde su contorno."
+   ],
+   "como": [
+    "Atorníllalo por los cuatro puntos de atrás, con el centro a la altura del centro de la botella.",
+    "Quita las guías en ese tramo corto, o cámbialas por una varilla delgada a ras de la base: lo que cruce la foto se confunde con la botella.",
+    "Deja libre el aire a su espalda: ahí se enfría.",
+    "Protege el frente con un vidrio que se pueda limpiar: las salpicaduras de té van a llegar."
+   ],
+   "comprueba": "Desde donde irá la cámara, con una botella en el eje, ves panel alrededor de toda la botella.",
+   "escena": {
+    "vista": "botella",
+    "accion": "cerca",
+    "etiquetas": [
+     "panel"
+    ],
+    "pon": [
+     "panel"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Monta la cámara en su poste",
+   "que": [
+    "La cámara mira derecho al panel, con la botella en medio. Con un lente de {lente}, a {lejos} de la botella, la foto abarca {campo}: la botella entera y un poco de aire.",
+    "Se va a enfocar en el centro de la botella, no en su cara de enfrente. A {apertura} salen nítidos {campo_prof} de fondo, así que toda la botella cabe. Todavía no hay corriente ni imagen: aquí solo queda en su lugar, y el enfoque se hace el día de la instalación."
+   ],
+   "como": [
+    "Gira la cámara un cuarto de vuelta para que el lado largo de la imagen quede vertical.",
+    "Mide con cinta del frente del lente al eje de la botella: {lejos}.",
+    "Nivélala y apúntala al centro del panel. Aprieta el soporte, y deja sueltos los anillos de enfoque y de apertura."
+   ],
+   "comprueba": "Un hilo tenso del centro del lente al centro del panel pasa por el centro de una botella parada en el eje, y se ve a nivel.",
+   "escena": {
+    "vista": "foto",
+    "accion": "cerca",
+    "etiquetas": [
+     "camara",
+     "panel"
+    ],
+    "pon": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "fotocelda",
+   "fase": "armado",
+   "titulo": "La fotocelda que dispara la foto",
+   "que": [
+    "La fotocelda manda un rayo a un reflector del otro lado de la banda. Cuando el vidrio corta el rayo, llegó una botella. Tiene que ser una hecha para vidrio, porque el vidrio claro apenas le quita {contraste} de la luz.",
+    "Se acomoda para que la **orilla** de la botella corte el rayo justo cuando su **centro** está frente a la cámara. Así no hay que programar ninguna espera, y la foto sale centrada a cualquier velocidad.",
+    "Su salida es *NPN*: en lugar de dar voltaje, conecta el cable a tierra. De fábrica lo hace cuando **ve** la luz, o sea cuando no hay botella. Pásala a *modo oscuro* (dark-on) con su interruptor, para que avise cuando la botella entra y no cuando sale."
+   ],
+   "como": [
+    "Ponla a ras de la base, por debajo de la etiqueta: ahí no tapa nada de lo que se mide.",
+    "Córrela media botella hacia adelante del eje de la cámara.",
+    "Pon el reflector enfrente, a la misma altura, y apunta la fotocelda a su centro.",
+    "Deja el interruptor en modo oscuro. Lo de enseñarle el vidrio espera a que haya corriente."
+   ],
+   "comprueba": "Tiende un hilo de la fotocelda al reflector. Al empujar una botella a mano, su orilla toca el hilo justo cuando su centro llega al eje marcado.",
+   "escena": {
+    "vista": "botella",
+    "accion": "cerca",
+    "etiquetas": [
+     "fotocelda"
+    ],
+    "pon": [
+     "fotocelda"
+    ]
+   }
+  },
+  {
+   "id": "encoder",
+   "fase": "armado",
+   "titulo": "La rueda que mide la banda",
+   "que": [
+    "El encoder es el reloj de este sistema, solo que cuenta milímetros en lugar de segundos. Su rueda se apoya con un resorte en la cadena y gira con ella.",
+    "Una rueda gastada o con mugre mide de más o de menos. La hoja de datos acepta hasta {err_rueda}, así que conviene poner el empujador **cerca**: a menos distancia, menos error."
+   ],
+   "como": [
+    "Apoya la rueda en la parte de la cadena que regresa por abajo, lejos del vidrio roto.",
+    "Aprieta el resorte hasta media carrera: si rebota, pierde cuentas.",
+    "Sujeta el cuerpo para que solo gire la rueda."
+   ],
+   "comprueba": "Pon una marca de gis en la cadena, avánzala un metro a mano y gira con ella la rueda: no patina ni rebota.",
+   "escena": {
+    "vista": "fichas",
+    "etiquetas": [
+     "encoder"
+    ],
+    "pon": [
+     "encoder"
+    ]
+   }
+  },
+  {
+   "id": "rechazo",
+   "fase": "armado",
+   "titulo": "El empujador, la charola y el testigo",
+   "que": [
+    "El empujador tiene muy poco tiempo: desde que toca una botella hasta que la siguiente llega a su placa pasan {ventana}. Hasta un cilindro convencional rápido tarda unos {cil_comun} en ir y volver, según una patente de 1992, y casi no deja margen. Por eso se usa uno de carrera corta, que pega y regresa en {ciclo_empuje}.",
+    "La placa golpea a la altura del centro de peso de la botella llena, para que se deslice sin voltearse. La fotocelda de salida va después, y revisa que el rechazo de verdad haya ocurrido."
+   ],
+   "como": [
+    "Pon el centro de la placa en la segunda marca de cinta, con la carrera a través de la banda.",
+    "Enfrente va la charola, al ras de la cadena: un escalón voltea la botella.",
+    "Abre la guía de ese lado justo lo necesario para que pase una botella.",
+    "Pon la fotocelda de salida a {dist_salida} del empujador, también en modo oscuro."
+   ],
+   "seguridad": "El pistón se mueve sin avisar y hay vidrio de por medio. Lleva una tapa que no deje entrar la mano, y lentes de seguridad siempre.",
+   "comprueba": "Sin aire, empuja la placa con la mano hasta el tope: saca una botella y no roza a la vecina.",
+   "escena": {
+    "vista": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola",
+     "confirma"
+    ],
+    "pon": [
+     "empujador",
+     "charola",
+     "confirma"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Arma el gabinete",
+   "que": [
+    "Adentro se separan los trabajos. El PLC manda la máquina y nunca se distrae. La computadora ve y opina. El relevador de seguridad no opina: corta.",
+    "Esa separación importa. La cámara es para calidad, **no es una protección para personas**. Lo que cuida a la gente son los resguardos, el paro y el relevador, todos por cable."
+   ],
+   "como": [
+    "La fuente va arriba porque calienta y el aire caliente sube. Deja un espacio libre alrededor de ella y de la computadora.",
+    "A un lado de la fuente van los fusibles de cada circuito y el contactor del motor; el interruptor general, donde se alcance desde la puerta.",
+    "Los cables de fuerza suben por la canaleta derecha y los de señal por la izquierda.",
+    "Etiqueta cada borne con el mismo nombre que lleva en el plano."
+   ],
+   "comprueba": "Todo queda firme en su riel, el interruptor general gira y truena en sus dos posiciones, y la puerta cierra sin tocar nada.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "fuente",
+     "seguridad",
+     "plc",
+     "computo"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "seguridad",
+     "plc",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "Los cables de señal",
+   "que": [
+    "El camino de la foto es directo y corto: la fotocelda dispara la cámara, y la cámara dispara el panel. Ni el PLC ni la computadora están en medio, porque los dos hacen otras cosas y a veces se tardan.",
+    "Un detalle que arruina fotos: la cámara tiene una salida protegida con un *optoacoplador*, una pieza que pasa la señal con luz para aislarla, y que es lenta. Tarda de {opto} en subir, y eso en un destello de {pulso} es muchísimo. La señal del panel sale por la otra, la *GPIO* (una terminal de uso general, sin aislar), que tarda {gpio}.",
+    "Esa salida, la línea 3 de la cámara, **baja a tierra** cuando toca prender. Va a la entrada NPN del panel, con la tierra en común. En la entrada PNP trabajaría al revés: el panel se quedaría prendido casi todo el tiempo."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/senales.txt"
+    }
+   ],
+   "como": [
+    "De la fotocelda salen dos hilos: uno a la cámara y otro al PLC. Como la señal es a tierra, el común de las entradas del PLC va al positivo, y la línea de la cámara lleva una resistencia al positivo.",
+    "Baja el filtro de esa entrada del PLC a {plc_filtro}. Con uno de {plc_filtro_largo}, la botella ya avanzó {filtro_mm} cuando el PLC se entera.",
+    "Las señales del encoder van a las entradas rápidas, con cable *blindado* (con una malla que detiene el ruido eléctrico). Cada pulso dura {pulso_enc}: su filtro tiene que dejarlo pasar.",
+    "El interruptor de la puerta de la cabina va al control del panel.",
+    "Conecta la cámara, la computadora y el PLC en una red aparte de la de oficinas."
+   ],
+   "comprueba": "Con un multímetro, cada punta llega al borne que dice el plano y a ningún otro.",
+   "escena": {
+    "vista": "cables",
+    "accion": "senales",
+    "etiquetas": [
+     "fotocelda",
+     "camara",
+     "panel",
+     "plc"
+    ],
+    "pon": [
+     "c_foto",
+     "c_copia",
+     "c_estrobo",
+     "c_camara",
+     "c_encoder",
+     "c_confirma",
+     "c_valvula",
+     "c_puerta",
+     "c_red"
+    ]
+   }
+  },
+  {
+   "id": "energia",
+   "fase": "armado",
+   "titulo": "El paro, la corriente y el aire, al final",
+   "que": [
+    "Primero se conecta lo que detiene y después lo que mueve. El paro de emergencia se prueba antes que cualquier otra cosa.",
+    "El panel pide {panel_a} de golpe en cada destello, pero casi nada en promedio. El capacitor junto a él entrega ese golpe, y así los sensores no lo resienten.",
+    "El aire se abre hasta el final y poco a poco. Una válvula que se quedó abierta lanza el pistón en cuanto llega la presión."
+   ],
+   "como": [
+    "Conecta el paro al relevador de seguridad. El relevador corta dos cosas: la bobina del contactor del motor y la válvula que vacía el aire. El PLC también da su permiso al contactor, pero el relevador manda.",
+    "Conecta la torreta y la pantalla. Luego la fuente, por sus fusibles, al PLC, a la computadora y al panel, y el motor al contactor. Al último, la *acometida*: el cable que trae la corriente de la planta.",
+    "Quita los candados, da corriente y revisa el voltaje antes de meter los fusibles de cada circuito.",
+    "Oprime el paro con la banda sola y sin aire: el motor se corta aunque desconectes la computadora.",
+    "Abre el aire despacio, con las manos lejos, hasta {presion}. Repite el paro y mira cómo el manómetro cae a cero.",
+    "Con corriente, enséñale a cada fotocelda una botella vacía y limpia, que es la más difícil de ver."
+   ],
+   "seguridad": "La acometida la conecta una persona electricista calificada. El paro va por hardware certificado ({iso_paro}): nunca por el programa del PLC normal ni por la cámara.",
+   "comprueba": "Con el paro oprimido, el manómetro después de la válvula marca cero y el motor no arranca. Con la banda parada, pasa una botella a mano: la luz de la entrada del PLC se prende cuando la botella **entra** al rayo, no cuando sale.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "paro",
+     "torreta",
+     "pantalla",
+     "aire"
+    ],
+    "pon": [
+     "pantalla",
+     "torreta",
+     "paro",
+     "aire",
+     "c_paro",
+     "c_permiso",
+     "c_aire",
+     "c_torreta",
+     "c_pantalla",
+     "c_24v",
+     "c_panel",
+     "c_motor",
+     "m_aire",
+     "c_fuerza"
+    ]
+   }
+  },
+  {
+   "id": "simular",
+   "fase": "software",
+   "titulo": "Una foto simulada, con su borrón",
+   "que": [
+    "Antes de tocar la línea se programa contra una línea de mentiras. El simulador dibuja cuánta luz deja pasar cada punto de la botella, la corre lo que la botella avanzó y le pone el ruido que tendría el sensor.",
+    "Fíjate en la última suma: aunque el panel destelle un instante, **la luz de la nave entra todo el tiempo que el obturador esté abierto**. Es una segunda foto, más tenue y más larga, encima de la buena."
+   ],
+   "codigo": [
+    {
+     "archivo": "simulador.py",
+     "region": "fisica"
+    },
+    {
+     "archivo": "linea.toml"
+    }
+   ],
+   "comprueba": "La cámara de verdad (`camara_basler.py`) y el simulador entregan lo mismo: una imagen. El resto del código no sabe cuál es.",
+   "escena": {
+    "vista": "botella",
+    "accion": "congelar"
+   }
+  },
+  {
+   "id": "medir",
+   "fase": "software",
+   "titulo": "Mide en milímetros",
+   "que": [
+    "Medir es buscar orillas. Se toma una franja angosta, se promedia cada renglón y se busca dónde cambia más el brillo. Con una parábola sobre los tres valores más altos se obtiene una fracción de pixel.",
+    "El nivel se mide en dos lados del cuello y se promedia, porque el té se mece y llega inclinado. Lo que no se pudo medir **también es una razón para rechazar**.",
+    "Antes de todo eso, el programa revisa la foto misma: si el panel no da la luz de siempre o las orillas salen anchas, no se cree lo que mide."
+   ],
+   "codigo": [
+    {
+     "archivo": "medir.py",
+     "region": "bordes"
+    },
+    {
+     "archivo": "medir.py",
+     "region": "medir",
+     "salida": "salida/medir.txt"
+    }
+   ],
+   "comando": "uv run medir.py",
+   "comprueba": "Las cinco fallas con regla se rechazan. El cuerpo extraño y la despostillada pasan: ninguna regla las nombra. Ese es el siguiente paso.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "medir"
+   }
+  },
+  {
+   "id": "modelo",
+   "fase": "software",
+   "titulo": "Un modelo que solo conoce cuellos buenos",
+   "que": [
+    "Nadie puede escribir una regla para cada cosa rara. En vez de juntar fotos de todos los defectos, que casi no hay, se le enseñan **solo botellas buenas**.",
+    "El modelo es un *PCA*: encuentra las pocas maneras en que cambia un cuello bueno y con ellas intenta volver a dibujar cada foto. Lo que no logra dibujar es lo raro. Se llama *detección de anomalías*.",
+    "Es chico, corre sin tarjeta gráfica y se puede explicar. Si un día no alcanza, se cambia por una red, y el resto del sistema se queda igual."
+   ],
+   "codigo": [
+    {
+     "archivo": "anomalia.py",
+     "region": "modelo",
+     "salida": "salida/anomalia.txt"
+    }
+   ],
+   "comando": "uv run anomalia.py",
+   "comprueba": "El modelo atrapa lo que las reglas dejaron pasar y ve puntos de {k_punto}. No ve la etiqueta, porque solo mira el cuello: se necesitan los dos.",
+   "escena": {
+    "vista": "botella",
+    "accion": "raro"
+   }
+  },
+  {
+   "id": "registro",
+   "fase": "software",
+   "titulo": "La fila de fichas",
+   "que": [
+    "Aquí está el corazón del proyecto, en Python para entenderlo. Cada botella recibe una ficha con la cuenta a la que hay que disparar. El dictamen se busca **por número de botella**, porque las fotos se revisan en paralelo y las respuestas llegan en desorden.",
+    "El empujador tarda {t_actua} en tocar la botella, y eso es tiempo, no distancia. En ese rato la banda avanza {adelanto} a velocidad normal, y menos si va lenta. Por eso el adelanto se calcula con la velocidad de ese momento.",
+    "La clase `PorTiempo` es la versión que engaña: con la banda pareja funciona perfecto, y así pasa la prueba de entrega."
+   ],
+   "codigo": [
+    {
+     "archivo": "registro.py",
+     "region": "registro",
+     "salida": "salida/registro.txt"
+    }
+   ],
+   "comando": "uv run registro.py",
+   "comprueba": "A velocidad fija los dos dan cero errores. Cuando la banda cambia, el cronómetro tira botellas buenas y deja pasar malas; el encoder sigue en cero.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "cronometro",
+    "etiquetas": [
+     "encoder",
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "software",
+   "titulo": "El programa del PLC",
+   "que": [
+    "Esto es lo que se carga en la planta, en *texto estructurado*, el lenguaje de los PLC que más se parece a los demás. Corre en una tarea fija cada {ciclo_plc}, no en el ciclo normal, que dura lo que dure.",
+    "La línea más importante es `Dictamen[i] <> PASA`: la mala se va, y la que nadie contestó también.",
+    "Otra que parece manía: se resta y no se compara directo, porque el contador da la vuelta cada {vuelta} de banda. Eso son unos dos días de trabajo.",
+    "El kit trae un traductor chico que corre **este mismo archivo** contra la banda simulada. También le hace maldades: le corta la fotocelda, le para el encoder, lo reinicia a media línea. No reemplaza al PLC, pero la lógica llega probada."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "alta"
+    },
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "disparo",
+     "salida": "salida/corre_st.txt"
+    }
+   ],
+   "comando": "uv run corre_st.py",
+   "comprueba": "Con paros, arranques y la cuenta dando la vuelta, no pasa ninguna mala ni se tira ninguna buena. Si algo se desconecta o las botellas resbalan, la línea se para sola.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "sin_dictamen",
+    "etiquetas": [
+     "plc",
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "enlace",
+   "fase": "software",
+   "titulo": "La computadora y el PLC se ponen de acuerdo",
+   "que": [
+    "Los dos cuentan botellas, y un día uno va a contar una de más. La documentación de la cámara lo dice claro: si le llega un disparo antes de tiempo, [lo ignora](https://docs.baslerweb.com/triggered-image-acquisition). Desde ahí, cada dictamen le tocaría a la botella equivocada.",
+    "Por eso **el número lo pone el PLC** y la computadora se lo pregunta al recibir cada foto. Si la diferencia entre las dos cuentas cambia, se perdió una foto o llegó tarde. Esa foto no se usa: su botella se queda sin dictamen y se rechaza.",
+    "El número y el dictamen viajan juntos en un solo número de 16 bits, para que nunca lleguen mezclados. Y el *latido* (heartbeat) dice «sigo decidiendo», no solo «sigo prendida»."
+   ],
+   "codigo": [
+    {
+     "archivo": "enlace.py",
+     "region": "enlace"
+    },
+    {
+     "archivo": "inspector.py",
+     "region": "inspector",
+     "salida": "salida/inspector.txt"
+    },
+    {
+     "archivo": "camara_basler.py",
+     "region": "camara"
+    }
+   ],
+   "comando": "uv run inspector.py --ensayo 40",
+   "comprueba": "De las botellas del ensayo, una perdió su foto a propósito: el programa la detecta y no le inventa dictamen. En esta compu, casi todas las fotos se resolvieron en menos de {k_lento}.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "enlace",
+    "etiquetas": [
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "pruebas",
+   "fase": "software",
+   "titulo": "Pruebas que cambian la velocidad a media carrera",
+   "que": [
+    "Las pruebas no revisan que el código corra: revisan que la **física** y la **decisión** sigan siendo ciertas. Una apaga el estrobo y exige que la foto se rechace. Otra frena la banda con botellas en camino. Otra entrega una foto tarde.",
+    "También hay una que comprueba que el cronómetro **sí** falla. Si algún día esa prueba pasa sin error, es que la simulación dejó de parecerse a la línea."
+   ],
+   "codigo": [
+    {
+     "archivo": "probar.py",
+     "region": "pruebas",
+     "salida": "salida/probar.txt"
+    }
+   ],
+   "comando": "uv run probar.py",
+   "comprueba": "Cambia el signo del adelanto en `plc/rechazo.st` y vuelve a correr: las pruebas del PLC truenan.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "instala",
+   "fase": "produccion",
+   "titulo": "Instala y toma la primera foto",
+   "que": [
+    "Hasta aquí todo corrió contra una línea de mentiras. Ahora los mismos programas se pasan a la computadora y al PLC de verdad.",
+    "El programa se instala **junto** a la versión anterior, no encima. Un acceso directo llamado `actual` apunta a la versión en uso: actualizar es apuntarlo a la nueva, y regresar es apuntarlo a la de antes. Toma segundos.",
+    "La primera foto se toma con el sistema en *sombra* (shadow mode): opina, pero al PLC siempre le dice «pasa»."
+   ],
+   "codigo": [
+    {
+     "archivo": "inspector.service"
+    }
+   ],
+   "comando": "sudo ln -sfn /opt/inspector/v1 /opt/inspector/actual",
+   "como": [
+    "En el PLC: carga `rechazo.st` en una tarea fija de {ciclo_plc} y conecta sus variables con las entradas y salidas de `plc/senales.txt`.",
+    "En la computadora: copia el kit a `/opt/inspector/v1`. En `linea.toml` cambia la dirección y el puerto del PLC por los de la planta.",
+    "Corre `uv run --with pypylon inspector.py --calibrar` y, por la boca de la cabina, empuja una botella hasta el eje: al cortar el rayo se toma la foto. Queda en `regla.png`, y el programa dice qué tan ancha sale la orilla.",
+    "Mueve el enfoque y repite hasta que la orilla de la corcholata sea lo más angosta posible. Aprieta los anillos y píntales una rayita: así se nota si alguien los movió.",
+    "Con un osciloscopio en la entrada del panel, revisa que el pulso dure {pulso} y que en reposo el panel esté apagado."
+   ],
+   "seguridad": "Abrir la puerta apaga el panel, y así debe ser: mueve el enfoque con la puerta abierta y ciérrala para tomar cada foto. No puentees el interruptor, y deja la banda bloqueada.",
+   "comprueba": "Con la cámara parada, el panel está apagado. Al pasar una botella hay un destello, y en la pantalla aparece su foto, con la orilla de la tapa en dos o tres pixeles.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "primera"
+   }
+  },
+  {
+   "id": "marcha",
+   "fase": "produccion",
+   "titulo": "Puesta en marcha: afina el golpe",
+   "que": [
+    "Se empieza con botellas vacías y la banda lenta. Lo primero que se mide es lo que nadie puede calcular bien: **cuánto tarda de verdad el empujador**. El valor del ejemplo, {t_actua}, es un supuesto.",
+    "Luego se sube la velocidad por escalones. Si el adelanto está bien, el golpe cae en el mismo lugar de la botella a cualquier velocidad. Si se va corriendo hacia un lado, el adelanto está mal."
+   ],
+   "como": [
+    "Pon un pedazo de papel carbón en la placa: la marca en la botella dice dónde pegó.",
+    "Ajusta `DISTANCIA` a velocidad baja y `T_ACTUA` a velocidad alta, en ese orden.",
+    "Baja la presión hasta que la botella apenas cruce, y súbela un poco. De más, la rompe.",
+    "Repite con botellas llenas, que pesan casi el triple."
+   ],
+   "seguridad": "Es el momento con más riesgo, porque hay que mirar de cerca. Usa el *modo de pulsos* (la banda avanza solo mientras oprimes el botón), los resguardos puestos y un teléfono en cámara lenta en lugar de la cara.",
+   "comprueba": "De la velocidad más baja a la más alta, la marca queda a menos de {tol_tiro} del centro.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador",
+     "charola",
+     "confirma"
+    ]
+   }
+  },
+  {
+   "id": "patron",
+   "fase": "produccion",
+   "titulo": "La botella patrón y el estudio R&R",
+   "que": [
+    "¿La máquina mide la botella, o mide cómo quedó puesta la cámara? Un *estudio R&R* (repetibilidad y reproducibilidad) lo contesta: diez botellas, tres montajes, tres pasadas de cada una. En una inspección con cámara, «otra persona midiendo» es «otra vez se montó la cámara».",
+    "El resultado se compara con la tolerancia: {rr_bien} es bueno, {rr_mal} no sirve. En nuestro ensayo, la altura de la tapa salió en {k_rr_sin} con solo volver a montar la cámara.",
+    "El remedio es una *botella patrón* (master): una medida con calibrador que se fotografía después de cada montaje y le devuelve al programa sus milímetros. Con ella bajó a {k_rr_con}, y el nivel a {k_nivel_rr}. La tapa queda en «depende», porque su tolerancia es muy cerrada: ahí se decide si se acepta o se mejora la óptica."
+   ],
+   "codigo": [
+    {
+     "archivo": "medir.py",
+     "region": "calibrar"
+    },
+    {
+     "archivo": "rr.py",
+     "region": "rr",
+     "salida": "salida/rr.txt"
+    }
+   ],
+   "comando": "uv run rr.py",
+   "como": [
+    "Con la banda bloqueada, corre `uv run --with pypylon inspector.py --calibrar`.",
+    "Empuja la patrón, sola, hasta el eje de la cámara: al cortar el rayo se toma la foto y sus milímetros se guardan en `regla.json`. Si la cámara quedó muy fuera de lugar, el programa se niega.",
+    "El inspector lee `regla.json` al arrancar: desde ahí mide con la regla nueva."
+   ],
+   "comprueba": "Quita la cámara, vuelve a montarla, pasa la patrón y mide diez botellas: las medidas son las mismas de antes.",
+   "escena": {
+    "vista": "botella",
+    "accion": "patron"
+   }
+  },
+  {
+   "id": "limites",
+   "fase": "produccion",
+   "titulo": "Pon los límites con calidad y prueba en sombra",
+   "que": [
+    "Los límites no los escoge quien programa. Aquí el nivel puede variar {nivel_tol}, que en el cuello son apenas {ml_tol}: cada milímetro son {ml_mm}. La recomendación internacional tolera un faltante de {oiml}, o sea {oiml_ml} en esta botella. El límite de la línea es más estricto a propósito.",
+    "Después viene la *prueba en sombra*: durante {sombra} el sistema opina pero no rechaza. Guarda todas las fotos de lo que habría sacado y una muestra de las que pasaron, y calidad revisa las dos.",
+    "También se prepara un juego de *botellas de reto* (challenge bottles): una con cada falla, justo pasada del límite. En la escena van marcadas, y el empujador las deja pasar porque está en sombra."
+   ],
+   "como": [
+    "Arranca la sombra con `uv run --with pypylon inspector.py --sombra --guardar fotos/`. Separa las fotos en `fotos/pasa` y `fotos/rechaza`.",
+    "Cuenta por separado los dos errores: malas que pasan y buenas que se tiran. No cuestan lo mismo.",
+    "Entrena el modelo con fotos buenas **de esta línea**, ya revisadas: `uv run anomalia.py fotos/pasa cuello.npz regla.json`.",
+    "Con la firma de calidad, copia `regla.json` y `cuello.npz` a `/var/lib/inspector` y prende el servicio: `sudo systemctl enable --now inspector`. Desde ahí rechaza de verdad y arranca solo con la computadora.",
+    "Pasa las botellas de reto treinta veces cada una, a la velocidad más alta."
+   ],
+   "comprueba": "Todas las botellas de reto se rechazan todas las veces, y calidad firma cuántas buenas acepta perder.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "reto",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "fallar",
+   "fase": "produccion",
+   "titulo": "Rómpelo a propósito",
+   "que": [
+    "Un sistema que falla del lado seguro lo es hasta que se prueba. Se desconecta cada cosa y se mira qué hace.",
+    "El PLC tiene cuatro maneras de darse cuenta: el latido, las botellas seguidas sin dictamen, la fotocelda de salida, que no pregunta qué se ordenó sino **qué pasó**, y la botella que sale sin que nadie la haya contado."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "confirma"
+    },
+    {
+     "archivo": "plc/rechazo.st",
+     "region": "vigilancia"
+    }
+   ],
+   "como": [
+    "Tapa la cámara: el panel no se ve, y todo se rechaza.",
+    "Desconecta la red de la computadora: en medio segundo se para la banda.",
+    "Desconecta la fotocelda de la cámara: la primera botella sin contar que llega a la salida para la línea.",
+    "Desconecta el encoder: la cuenta se queda quieta, y pasa lo mismo.",
+    "Cierra el aire: la primera mala que siga en la banda enciende la alarma.",
+    "Con la banda parada, quita una botella buena con la mano: falta una, y también lo nota.",
+    "Oprime el paro con todo andando: se corta el motor y el aire, digan lo que digan los programas.",
+    "Después de cada alarma, o si el PLC se reinició, vacía el tramo de la cámara a la salida antes de reconocerla: esas botellas ya no tienen ficha."
+   ],
+   "seguridad": "Las conexiones y el aire se tocan con la línea parada. Para ver el resultado se arranca con botellas de prueba, los resguardos puestos, nadie junto al empujador y una persona en el paro.",
+   "comprueba": "Hay una hoja firmada con cada falla, lo que debía pasar y lo que pasó. Se repite cada vez que cambia el programa del PLC.",
+   "escena": {
+    "vista": "linea",
+    "accion": "muda",
+    "etiquetas": [
+     "torreta",
+     "plc",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "vigilar",
+   "fase": "produccion",
+   "titulo": "Vigila lo que cambia despacio, y ten el repuesto listo",
+   "que": [
+    "Casi nada se rompe de golpe. El LED envejece, el vidrio del panel se ensucia, la llenadora se va corriendo. El programa publica dos promedios lentos, el brillo del panel y el nivel, y *Prometheus*, el programa que junta esas medidas, lee `alertas.yml` y avisa **antes** de que empiecen los rechazos.",
+    "Desconfía también del silencio. Si en una hora no hubo ni un rechazo, lo más probable es que el sistema dejó de ver, no que la llenadora sea perfecta. Por eso cada {retos} pasan las botellas de reto: es la única prueba que revisa todo junto.",
+    "Lo que cambia entre productos vive en la receta (`linea.toml`), con su número. Otra botella es otra receta, otra patrón y otro modelo, nunca otro programa."
+   ],
+   "codigo": [
+    {
+     "archivo": "alertas.yml"
+    },
+    {
+     "archivo": "alertas_prueba.yml"
+    }
+   ],
+   "comando": "promtool test rules alertas_prueba.yml",
+   "como": [
+    "En el estante: una cámara ya configurada, su lente, un panel, dos fotoceldas, un encoder con rueda, una válvula, un pistón y un disco clonado de la computadora.",
+    "Con cada una, una hoja: cómo se cambia, qué se calibra y qué prueba la da por buena.",
+    "Guarda el programa del PLC, la receta y el modelo en el mismo lugar y con la misma versión."
+   ],
+   "comprueba": "Acorta el pulso del panel de {pulso} a {pulso_corto}: las botellas siguen pasando, y a los diez minutos llega el aviso de luz. Y alguien del turno de noche cambia la cámara con la hoja en la mano, sin llamarte.",
+   "escena": {
+    "vista": "botella",
+    "accion": "oscuro",
+    "etiquetas": [
+     "panel"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Juega con los números",
+  "parrafos": [
+   "Mueve la velocidad, la luz y el tiempo, y mira qué se rompe primero. El cambio de velocidad ocurre cuando la botella ya salió de la foto, que es cuando duele. Todo son cuentas del diseño, con los supuestos de la lista del final."
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "bph",
+    "etiqueta": "Velocidad de la línea",
+    "tipo": "rango",
+    "min": 24000,
+    "max": 72000,
+    "paso": 1000,
+    "valor": 45000,
+    "unidad": "por hora"
+   },
+   {
+    "id": "estrobo",
+    "etiqueta": "Luz del panel",
+    "tipo": "opciones",
+    "valor": true,
+    "opciones": [
+     {
+      "v": true,
+      "t": "Destello"
+     },
+     {
+      "v": false,
+      "t": "Prendida siempre"
+     }
+    ]
+   },
+   {
+    "id": "expo",
+    "etiqueta": "Tiempo de obturador",
+    "tipo": "rango",
+    "min": 25,
+    "max": 2000,
+    "paso": 25,
+    "valor": 100,
+    "unidad": "µs"
+   },
+   {
+    "id": "proceso",
+    "etiqueta": "Lo que tarda el programa por foto",
+    "tipo": "rango",
+    "min": 5,
+    "max": 400,
+    "paso": 5,
+    "valor": 25,
+    "unidad": "ms"
+   },
+   {
+    "id": "dist",
+    "etiqueta": "De la cámara al empujador",
+    "tipo": "rango",
+    "min": 200,
+    "max": 1500,
+    "paso": 50,
+    "valor": 800,
+    "unidad": "mm"
+   },
+   {
+    "id": "seguimiento",
+    "etiqueta": "Cómo se le sigue la pista",
+    "tipo": "opciones",
+    "valor": "encoder",
+    "opciones": [
+     {
+      "v": "encoder",
+      "t": "Con encoder"
+     },
+     {
+      "v": "tiempo",
+      "t": "Con cronómetro"
+     }
+    ]
+   },
+   {
+    "id": "cambio",
+    "etiqueta": "La banda cambia de velocidad después de la foto",
+    "tipo": "rango",
+    "min": -50,
+    "max": 30,
+    "paso": 5,
+    "valor": 0,
+    "unidad": "%"
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "borron",
+    "etiqueta": "Borrón",
+    "ayuda": "Cuánto se embarra la botella en la foto"
+   },
+   {
+    "id": "brillo",
+    "etiqueta": "Brillo del fondo",
+    "ayuda": "Qué tan lleno queda el pixel que ve el panel"
+   },
+   {
+    "id": "margen",
+    "etiqueta": "Tiempo que sobra",
+    "ayuda": "El viaje menos todo lo que gasta el sistema"
+   },
+   {
+    "id": "carga",
+    "etiqueta": "Carga de la computadora",
+    "ayuda": "Qué tan ocupada está"
+   },
+   {
+    "id": "tiro",
+    "etiqueta": "Error del golpe",
+    "ayuda": "Qué tan lejos del centro pega el empujador"
+   },
+   {
+    "id": "empuje",
+    "etiqueta": "Tiempo para volver",
+    "ayuda": "Antes de que llegue la siguiente botella"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "Como se armó",
+    "estado": {},
+    "que_pasa": "Todo en verde. La botella sale nítida, sobra casi todo el viaje y el golpe cae cerca del centro."
+   },
+   {
+    "nombre": "Luz siempre prendida",
+    "estado": {
+     "estrobo": false,
+     "expo": 275,
+     "bph": 60000
+    },
+    "que_pasa": "La foto tiene el mismo brillo, pero hubo que abrir más tiempo el obturador y la botella salió embarrada. El programa no se cree la foto y rechaza todo. Bajar el obturador la congela y la deja a oscuras. Por eso existe el destello."
+   },
+   {
+    "nombre": "Obturador olvidado abierto",
+    "estado": {
+     "expo": 2000
+    },
+    "que_pasa": "El destello sí congeló la botella, pero la luz de la nave siguió entrando y dibujó encima otra botella, corrida. El borrón se ve bien en el número y mal en la foto, así que el programa no se la cree y rechaza todo. Se arregla cerrando el obturador, no con más luz."
+   },
+   {
+    "nombre": "Cronómetro y banda que frena",
+    "estado": {
+     "seguimiento": "tiempo",
+     "cambio": -25
+    },
+    "que_pasa": "La botella mala todavía no llega cuando suena el cronómetro. El empujador saca de la fila a una sana que iba dos lugares adelante, y la mala sigue su camino a la caja. Cambia a encoder sin tocar nada más."
+   },
+   {
+    "nombre": "Modelo pesado, empujador cerca",
+    "estado": {
+     "proceso": 250,
+     "dist": 300
+    },
+    "que_pasa": "La computadora se da abasto, pero cada respuesta llega cuando la botella ya pasó. Sin dictamen, el PLC rechaza; a la quinta seguida deja de tirar producto, para la banda y prende la torreta roja. No se escapa ninguna mala, y tampoco sale producto. Aleja el empujador o usa un modelo más rápido."
+   },
+   {
+    "nombre": "Más rápido que el aire",
+    "estado": {
+     "bph": 72000
+    },
+    "que_pasa": "La foto, el programa y el golpe están bien. Lo que no alcanza es el pistón: cuando la siguiente botella llega, la placa todavía está afuera, y choca con ella. Aquí el límite lo pone la mecánica, no la visión."
+   }
+  ],
+  "textos": {
+   "f_bien": "Aguanta: {n} botellas por hora y sobran {ms} ms en cada viaje.",
+   "f_quemada": "La foto sale quemada: el fondo pide {b} % de lo que cabe en el sensor.",
+   "f_oscura": "La foto sale casi negra: el fondo llega a {b} %.",
+   "f_borron": "La botella sale embarrada {px} pixeles: el programa no se cree la foto y rechaza todo.",
+   "f_fantasma": "La luz de la nave dibuja una segunda botella: {p} % de la luz, corrida {px} pixeles. Todo se rechaza.",
+   "f_tarde": "El dictamen llega {ms} ms tarde. Sin respuesta se rechazan cinco seguidas, y el PLC para la línea.",
+   "f_cola": "La computadora no se da abasto: a partir de la botella {n} ya nadie contesta a tiempo, y a la quinta el PLC para la línea.",
+   "f_vecina": "El golpe se va {mm} mm: saca a otra botella y la mala sigue en la fila.",
+   "f_hueco": "El golpe se va {mm} mm y cae en el hueco: la mala sigue en la fila.",
+   "f_roza": "El golpe cae a {mm} mm del centro: la botella gira y se voltea.",
+   "f_choca": "La siguiente botella llega en {ms} ms y el empujador necesita {ciclo} ms: choca con ella.",
+   "n_borron": "La botella avanza {mm} mm con luz",
+   "n_fantasma": "Más una segunda imagen: {p} % de la luz, de {px} px",
+   "n_quemada": "Pasa del tope: ya no se distingue nada",
+   "n_oscura": "Poca luz: el ruido se come las orillas",
+   "n_margen": "Viaje de {viaje} ms, gasto de {gasto} ms",
+   "n_carga": "Llega una botella cada {ms} ms",
+   "n_cola": "La fila crece: desde la botella {n}, sin respuesta",
+   "n_vecina": "Le pega a otra botella",
+   "n_tiempo": "El cronómetro no sabe si la banda cambió",
+   "n_encoder": "La rueda y dos ciclos del PLC, en el peor caso",
+   "n_empuje": "El empujador necesita {ciclo} ms para salir y volver",
+   "f_luz": "El fondo queda en {b} % y debe estar entre {min} y {max}: el programa no se cree la foto y rechaza todo.",
+   "n_clara": "Demasiada luz: las orillas se adelgazan",
+   "n_hueco": "El golpe cae en el hueco entre dos botellas"
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "Las orillas salen anchas aunque el destello está programado",
+   "causa": "El panel está recibiendo un pulso más largo, o la luz de afuera está entrando. Es típico cuando la señal del panel se conectó a la salida con optoacoplador, cuando quedó en la entrada que trabaja al revés, o cuando alguien abrió el obturador «para que se viera mejor».",
+   "arreglo": "Mide el pulso en el panel con un osciloscopio: deben ser {pulso}. Si es más largo, pásalo a la línea GPIO. Luego baja el obturador a {expo}. No subas la *ganancia* (multiplicar la señal del sensor): aclara la foto y también el ruido.",
+   "escena": {
+    "vista": "botella",
+    "accion": "obturador"
+   }
+  },
+  {
+   "sintoma": "Después de cada arranque tira botellas buenas",
+   "causa": "El disparo depende de un cronómetro, o el adelanto quedó como distancia fija. Con la banda pareja funciona y con la rampa de arranque falla. Con un frenón de una cuarta parte, el golpe cae a {err_tiempo} de su botella.",
+   "arreglo": "Dispara por cuenta del encoder y calcula el adelanto con la velocidad del momento. Y agrega un paro con botellas en camino a la prueba de entrega.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "cronometro"
+   }
+  },
+  {
+   "sintoma": "Al rechazar una, tumba a la que sigue",
+   "causa": "La placa no alcanza a volver. Puede ser presión baja, una manguera larga y delgada, un pistón pegajoso, o botellas que vienen más juntas de lo planeado.",
+   "arreglo": "Graba el golpe en cámara lenta. Acerca la válvula al pistón, revisa la presión **durante** el golpe y no en reposo, y confirma que las botellas sigan a {paso}. Si la línea subió de velocidad, hace falta otro empujador.",
+   "escena": {
+    "vista": "rechazo",
+    "accion": "choca"
+   }
+  },
+  {
+   "sintoma": "De pronto, todos los rechazos van una botella corridos",
+   "causa": "La cámara y el PLC perdieron la cuenta. La cámara ignoró un disparo, o la fotocelda contó dos veces la misma botella por una gota o por el brillo del vidrio.",
+   "arreglo": "Que el número lo ponga siempre el PLC, y que la computadora vigile la diferencia entre las dos cuentas. Limpia el reflector, vuelve a enseñarle el vidrio a la fotocelda y deja que lo dudoso se rechace.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "desfase"
+   }
+  },
+  {
+   "sintoma": "La línea se para sola: «falta una botella»",
+   "causa": "La cadena avanza y las botellas no tanto. Resbalan por exceso de lubricante, por un frenón brusco o porque algo las detiene más adelante. El encoder mide la cadena, no la botella.",
+   "arreglo": "La alarma hizo su trabajo: ya no se sabe quién es quién, así que se vacía el tramo antes de reconocerla. Suaviza la rampa: con este roce, parar en menos de {frenado} las hace resbalar. Ajusta la lubricación y acerca el empujador a la cámara.",
+   "escena": {
+    "vista": "fichas",
+    "accion": "resbala"
+   }
+  },
+  {
+   "sintoma": "Los rechazos por «foto» suben cada semana",
+   "causa": "El fondo se está apagando. Casi siempre es té seco y polvo en el vidrio del panel; a veces, el LED que envejece o el capacitor cansado.",
+   "arreglo": "Limpia el vidrio y compara el brillo con el del primer día. Si no regresa, revisa el voltaje junto al panel durante el destello. Mover el límite para que deje de avisar es apagar el detector de humo.",
+   "escena": {
+    "vista": "botella",
+    "accion": "oscuro"
+   }
+  }
+ ],
+ "honesto": [
+  "Nada de esto se corrió en hardware. La cámara, el PLC, el panel y el empujador salen de sus hojas de datos, y `camara_basler.py` y el servicio están escritos con la documentación, sin probar.",
+  "Las botellas del kit son dibujos con física: borrón, contraluz y ruido. No tienen gotas, burbujas, espuma, costuras del vidrio ni reflejos de la botella vecina. En la planta los números van a ser peores, y el modelo se entrena otra vez con fotos de ahí.",
+  "El programa del PLC se corrió traducido a Python, no en un PLC. Falta pasarlo por el compilador del fabricante, medir cuánto tarda en su tarea de {ciclo_plc} y conectar el contador rápido y el servidor de comunicación, que cambian con cada marca. En muchos hay que asignar las entradas y la válvula a esa tarea; si no, trabaja con datos viejos.",
+  "Son supuestos y se miden en sitio: los {t_actua} del empujador, los {t_aviso} de la red, la luz que se cuela, el roce del vidrio, la transmisión del lente y la fuerza con que el té absorbe el azul.",
+  "El ciclo de {ciclo_empuje} sale de lo que anuncia un rechazador comercial, {ram}, que depende del producto. Con vidrio lleno se prueba antes de comprar.",
+  "Que la salida de la cámara baje a tierra al prender sale de la tabla de Basler para este modelo; que el panel prenda cuando su entrada NPN está a tierra es lo normal en ese tipo de entrada, pero su hoja no lo dice. Se confirma con el fabricante o con el osciloscopio antes de dejarlo prendido.",
+  "Los tiempos de las salidas de la cámara están publicados para la familia USB 3.0. Para esta, que va por red, se confirman con el osciloscopio.",
+  "El ensayo de velocidad se hizo en una Mac, con fotos ya cargadas en memoria: no incluye el cable de la cámara ni la red de la planta. Con esa misma Mac ocupada al tope en otras cosas, casi todas tardaron menos de {k_lento_carga}, más que los {proceso} apartados. Por eso la computadora de la línea no hace nada más.",
+  "Esta foto no lee lo impreso en la etiqueta, no ve grietas finas en el cuerpo ni mide el vacío o el gas. Tampoco es una función de seguridad."
+ ]
+}

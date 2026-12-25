@@ -1,0 +1,11 @@
+píxel en la lámina          0.160 mm
+líneas por campo            15,625 por segundo
+disparos (los dos campos)   31,250 por segundo (21% del tope de la cámara)
+luz por disparo             28.0 µs; la lámina avanza 0.070 mm mientras tanto
+campo claro   al 100 %       31,873 electrones = 319% del pozo
+campo oscuro  al 100 %        3,984 electrones = 40% del pozo
+campo oscuro, luz mínima      1,461 electrones = 15% del pozo (lo que garantiza la ficha)
+datos                       256 MB/s = 2.05 Gb/s; un rollo de 2,000 m son 205 GB
+cuadros de 256 × 256        1,831 por segundo
+encoder                     23,562 pulsos por vuelta; cada pulso, 0.0800 mm de lámina
+cámara a la lámina          2,028 mm; lámpara de campo claro de 1,373 mm o más

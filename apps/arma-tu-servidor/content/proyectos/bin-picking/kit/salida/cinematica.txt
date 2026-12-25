@@ -1,0 +1,8 @@
+2000 poses al azar: 14426 soluciones, el peor regreso se aparta 1.1e-09 mm
+casa: [ 106.1  -92.8   97.5  -94.6  -90.  -163.9]
+las cuatro esquinas del fondo y el centro, con los dedos hacia abajo:
+  ( 750,     0): [ 167.  -76.  112. -126.  -90. -103.]  codo a 775 mm, desde casa 1.00 s
+  ( 630,  -182): [ 149.  -84.  122. -128.  -90. -121.]  codo a 790 mm, desde casa 0.84 s
+  ( 630,   182): [ 181.  -84.  122. -128.  -90.  -89.]  codo a 790 mm, desde casa 1.12 s
+  ( 870,  -182): [ 157.  -65.   96. -121.  -90. -113.]  codo a 735 mm, desde casa 0.92 s
+  ( 870,   182): [ 181.  -65.   96. -121.  -90.  -89.]  codo a 735 mm, desde casa 1.12 s

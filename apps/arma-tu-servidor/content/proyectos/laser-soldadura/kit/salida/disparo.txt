@@ -1,0 +1,11 @@
+la cámara da hasta 1227 perfiles por segundo
+
+banda                     disparo         mide  perdidos
+100 mm/s, pareja          reloj       300.1 mm         0
+120 mm/s                  reloj       250.0 mm         0
+baja a 60 a media pieza   reloj       433.3 mm         0
+100 mm/s, pareja          encoder     300.1 mm         0
+120 mm/s                  encoder     300.1 mm         0
+baja a 60 a media pieza   encoder     300.1 mm         0
+150 mm/s                  encoder     150.1 mm      1500
+150 mm/s, cada 0.15 mm    encoder     300.0 mm         0

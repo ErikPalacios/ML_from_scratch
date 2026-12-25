@@ -1,16 +1,29 @@
 {
  "acento": "#FF5B4D",
- "titulo": "El láser que mide soldaduras",
- "linea": "prueba",
- "desc": "prueba",
+ "titulo": "The laser that measures welds",
+ "linea": "A line of light sweeps every weld, a camera watches how it bends, and the machine decides in seconds whether the part passes.",
+ "desc": "Build an industrial laser profilometer that measures welds in 3D on a conveyor: optics, encoder, calibration, Python code, PLC, and commissioning.",
  "intro": {
   "parrafos": [
-   "x"
+   "A weld can look fine and still be bad. It is missing a millimeter of fill, it has a pore, or the edge of the plate got eaten away, and that is where it breaks. An inspector checks it with a gauge and a flashlight, a few times per part. This system measures {nube} on every one, without touching it and without stopping the belt.",
+   "The technique is called *laser triangulation*. With it you will build a point cloud in millimeters, compare it with the limits in the ISO 5817 standard, and tell a PLC, the computer that runs the machine, whether to let the part through."
   ],
   "datos": [
    {
-    "que": "a",
-    "valor": "b"
+    "que": "The part",
+    "valor": "{pieza_med}"
+   },
+   {
+    "que": "The pace",
+    "valor": "{ritmo}"
+   },
+   {
+    "que": "One profile every",
+    "valor": "{paso}"
+   },
+   {
+    "que": "One image row is worth",
+    "valor": "{fila_mm} of height"
    }
   ],
   "escena": {
@@ -19,107 +32,217 @@
  },
  "idea": [
   {
-   "titulo": "La línea se dobla",
+   "titulo": "The line bends with height",
    "parrafos": [
-    "x"
+    "The laser does not make a dot: a lens fans it out and draws a thin line across the part. It falls straight down, always in the same place. Seen from above, it is a straight line. Seen at an angle, anything that sticks up pushes the line sideways, and the taller it is, the farther the line moves.",
+    "The camera looks from {angulo}, measured from the laser beam. It spreads {campo} of the part over {columnas}: each pixel covers {px_mm}. When a point rises, its light moves a few rows in the image. Count the rows, convert them to millimeters, divide by the sine of the angle, and you have the height. That is the whole trick: **a shift in the picture becomes millimeters**."
    ],
+   "regla": "height = shift ÷ sine(angle) · one row = {px_mm} ÷ sine {angulo} = {fila_mm}",
    "escena": {
-    "vista": "optica"
+    "vista": "optica",
+    "accion": "triangulo",
+    "etiquetas": [
+     "laser",
+     "camara"
+    ]
    }
   },
   {
-   "titulo": "nube",
+   "titulo": "A steeper angle sees finer, but casts a shadow",
    "parrafos": [
-    "x"
+    "If you lay the camera down, the same height moves the line more rows and you measure finer. So why not lay it almost flat? Because then it cannot see the bottom of the holes: the edge blocks the view. That is called *occlusion*.",
+    "At {angulo}, a hole {hoyo} deep hides {sombra_bisel} of its floor, next to the edge on the camera side. If the line lands there, the picture comes out with a gap. The angle is a trade between two things you want: seeing fine detail and seeing the bottom. That is why, in this program, a spot inside the bead that the camera cannot see counts as suspicious, not as good."
    ],
+   "regla": "shadow = depth × tan(angle)",
    "escena": {
-    "vista": "nube"
+    "vista": "linea",
+    "accion": "oclusion",
+    "etiquetas": [
+     "camara"
+    ]
    }
   },
   {
-   "titulo": "linea",
+   "titulo": "The encoder is in charge, not the clock",
    "parrafos": [
-    "x"
+    "Each picture gives you a single slice of the part, a *profile*. The third dimension comes from motion: the belt moves, you take another slice, and another. But to put them together you need to know how far the part moved between one and the next.",
+    "If you trigger the camera with a clock, you assume the belt always runs at the same speed. It doesn't. When it speeds up to {v_reloj}, a {largo} part measures {largo_reloj}. The fix is a wheel that rolls on the belt and puts out pulses, an *encoder*. The camera fires every {paso} of real travel. If the belt slows down, so do the pictures."
    ],
+   "regla": "profiles per second = speed ÷ spacing = {velocidad} ÷ {paso} = {perfiles}",
    "escena": {
-    "vista": "linea"
+    "vista": "nube",
+    "accion": "encoder",
+    "etiquetas": [
+     "encoder"
+    ]
+   }
+  },
+  {
+   "titulo": "The wedge that focuses a tilted line",
+   "parrafos": [
+    "An ordinary camera focuses on a plane parallel to its sensor. Here you want to focus on the plane of the laser, and you see that one from the side. Above and below the plate the line comes out blurry. You could stop the lens down to get more depth of field, but less light comes in and the *speckle* grows: the grain that laser light makes on metal, which is the real limit of this system.",
+    "What you do instead is tilt the lens relative to the sensor until the plane of focus lands right on the laser. That is the *Scheimpflug condition*. Here a {cuna} wedge between the camera and the lens is enough. Without it, at the ends of the range the line widens by {borron}. With it you work at {numero_f}, a fairly open lens (the smaller that number, the more light comes in), with the full height in focus. How much to tilt depends on the angle and on the *magnification*, which is how much the part shrinks on the sensor."
+   ],
+   "regla": "tan(wedge) = magnification ÷ tan(angle) = {aumento} ÷ tan {angulo} → {cuna}",
+   "escena": {
+    "vista": "sensor",
+    "accion": "cuna",
+    "etiquetas": [
+     "cuna",
+     "lente",
+     "camara"
+    ]
    }
   }
  ],
  "piezas": {
-  "titulo": "t",
-  "parrafos": [],
+  "titulo": "Everything in the cell",
+  "parrafos": [
+   "Tap each part to see it in the scene. The models named here are concrete references so the math closes with real data; another brand with the same numbers works just as well.",
+   "Don't buy anything yet. The first software step, [the math](#paso-numeros), needs no equipment and tells you whether these parts suit *your* weld."
+  ],
   "escena": {
    "vista": "celda",
    "etiquetas": [
-    "banda",
-    "placas",
-    "arco",
-    "laser",
     "camara",
     "encoder",
-    "gabinete",
-    "computo",
-    "plc",
-    "pantalla",
-    "torreta"
+    "empujador",
+    "guarda",
+    "pantalla"
    ]
   },
   "lista": [
    {
     "id": "banda",
-    "nombre": "banda",
-    "para": "x"
+    "nombre": "Conveyor belt",
+    "corto": "Conveyor",
+    "para": "Carries the parts under the laser. Its speed can vary, and that is fine.",
+    "ficha": "Runs at {velocidad}, with {hueco} of free space between one part and the next."
    },
    {
     "id": "placas",
-    "nombre": "placas",
-    "para": "x"
+    "nombre": "The welded parts",
+    "corto": "Welded part",
+    "para": "Two steel plates joined edge to edge. The bead is the strip of metal that joins them.",
+    "ficha": "{pieza_med} and {peso}. The good bead is {cordon} wide and stands {cordon_alto} proud."
    },
    {
     "id": "arco",
-    "nombre": "arco",
-    "para": "x"
+    "nombre": "Aluminum extrusion arch",
+    "corto": "Arch",
+    "para": "Holds the laser and the camera on the same beam, so if something vibrates, they vibrate together."
    },
    {
     "id": "laser",
-    "nombre": "laser",
-    "para": "x"
+    "nombre": "Red line laser",
+    "corto": "Laser",
+    "para": "Draws the line straight down on the part. A laser and not a lamp, because the line has to be thin and always the same color.",
+    "ficha": "Reference: Z-LASER ZX20, {onda}, up to {laser_max}; here, at {laser_p}. {laser_abanico} fan, line straight to {laser_recta} of its length, {laser_ip} sealing (it takes dust and water), {laser_v}, {laser_med}."
    },
    {
     "id": "camara",
-    "nombre": "camara",
-    "para": "x"
+    "nombre": "Global shutter camera",
+    "corto": "Camera",
+    "para": "Takes one picture per trigger. *Global shutter* means every pixel looks at the same moment, so a moving part does not come out skewed.",
+    "ficha": "Reference: Teledyne FLIR BFS-U3-16S2M, {sensor_px}, {pixel} pixel, {camara_med}, {camara_w}. CS mount. It sees a width of {campo}. At full frame it gives {cuadros_full}; here only {filas} are read, to go faster."
+   },
+   {
+    "id": "cuna",
+    "nombre": "Scheimpflug wedge",
+    "corto": "Wedge",
+    "para": "Tilts the lens so the whole laser line stays in focus. It also makes up the distance missing between a CS-mount camera and a C-mount lens, the two most common threads on industrial cameras.",
+    "ficha": "{cuna}, C thread on both sides and {cs_c} thick at the center: it takes the place of the ring that goes between CS and C. One maker of 3D cameras offers its own at {cunas_com}. Normally you have it machined."
+   },
+   {
+    "id": "lente",
+    "nombre": "Lens with filter and window",
+    "corto": "Lens and filter",
+    "para": "The lens forms the image. The filter only lets the laser color through: the shop lights and the sparks from next door almost disappear. In front of both goes a cheap glass window that takes the smoke for them and gets replaced.",
+    "ficha": "Reference: Basler C125-2522-5M-P, C mount, {lente_f}, {lente_ap}; here, at {numero_f}. MidOpt BP660 filter: passes {filtro}, with {filtro_t} or more at its best point."
+   },
+   {
+    "id": "guarda",
+    "nombre": "Guard with interlock switch",
+    "corto": "Guard",
+    "para": "Encloses the laser light. If someone opens the door, a safety switch turns off the laser and stops the belt."
+   },
+   {
+    "id": "fotocelda",
+    "nombre": "Photocell",
+    "corto": "Photocell",
+    "para": "Reports that a part has arrived, so the PLC can ask for the measurement.",
+    "ficha": "The sensor goes on one side of the belt and its reflector on the other, {fotocelda_mm} before the laser line. The part breaks the beam."
    },
    {
     "id": "encoder",
-    "nombre": "encoder",
-    "para": "x"
+    "nombre": "Encoder with wheel",
+    "corto": "Encoder",
+    "para": "Rolls on the belt and counts its real travel. It triggers the camera and lets the PLC track each part.",
+    "ficha": "Reference: SICK DFV60A, programmable version. Its datasheet lists {pulsos_tope} per turn; here it is programmed to {pulsos} per {rueda} turn: one every {pulso_mm}. It accepts {encoder_v}."
+   },
+   {
+    "id": "empujador",
+    "nombre": "Pusher and chute",
+    "corto": "Pusher",
+    "para": "An air cylinder that knocks any part without a “pass” off the belt.",
+    "ficha": "{empuje_mm} past the laser, with air at {aire}."
    },
    {
     "id": "gabinete",
-    "nombre": "gabinete",
-    "para": "x"
+    "nombre": "Electrical cabinet",
+    "corto": "Cabinet",
+    "para": "Keeps the electrics away from dust and hands. It holds the main disconnect, which can be padlocked, the fuses, and the *contactors*, the big switches that feed the belt motor. The “reset” and “jog” buttons are on the door."
    },
    {
-    "id": "computo",
-    "nombre": "computo",
-    "para": "x"
+    "id": "fuente",
+    "nombre": "Power supply",
+    "corto": "Power supply",
+    "para": "Turns the shop power into the power the sensors use.",
+    "ficha": "{volts}, {fuente_w}."
+   },
+   {
+    "id": "rele",
+    "nombre": "Safety relay",
+    "corto": "Safety relay",
+    "para": "Watches the emergency stop and the door over two channels, and cuts the laser, the belt, and the air. It does not go through the computer or the PLC program. A key selector puts it in *setup* mode, to align the laser with the door open and the belt dead."
    },
    {
     "id": "plc",
-    "nombre": "plc",
-    "para": "x"
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "The machine's computer. It runs the belt, asks for the measurements, and decides whether the pusher fires."
+   },
+   {
+    "id": "computo",
+    "nombre": "Fanless computer",
+    "corto": "Computer",
+    "para": "Turns pictures into measurements. Fanless, because grinding dust is metal and clogs everything.",
+    "ficha": "Takes in {datos_s}. One profile takes {m_ms} on a computer with an Apple M4 chip, which is where we measured it. Measure yours with `pico.py`."
+   },
+   {
+    "id": "paro",
+    "nombre": "Emergency stop button",
+    "corto": "E-stop",
+    "para": "The red mushroom. Within reach of whoever loads the parts."
    },
    {
     "id": "pantalla",
-    "nombre": "pantalla",
-    "para": "x"
+    "nombre": "Operator screen",
+    "corto": "Screen",
+    "para": "Shows the profile, the measurement, and the reason for each reject."
    },
    {
     "id": "torreta",
-    "nombre": "torreta",
-    "para": "x"
+    "nombre": "Stack light",
+    "corto": "Stack light",
+    "para": "Green, all good. Amber, a part was rejected. Red, the cell is stopped."
+   },
+   {
+    "id": "patron",
+    "nombre": "Comb and gauge block",
+    "corto": "Calibration comb",
+    "para": "A steel comb with ground teeth teaches the system to go from pixels to millimeters. A block of known height checks it.",
+    "ficha": "{diente} teeth. {bloque} block, {bloque_ancho} wide, on a ground base. Plus two more blocks, {bloques_cal}, to raise the comb during calibration. All of them come with a certificate."
    }
   ]
  },
@@ -127,174 +250,966 @@
   {
    "id": "mesa",
    "fase": "armado",
-   "titulo": "mesa",
+   "titulo": "Level the belt and run a part",
    "que": [
-    "prueba"
+    "Start with what moves. The laser measures height, so a belt that bounces shows up in the data as if the weld were bouncing. What matters is that the part goes through the measuring zone straight and without hops.",
+    "Put a steel support plate under the belt, right where the line will fall. There the belt does not sag under the weight of the part."
    ],
-   "comprueba": "x",
+   "como": [
+    "Anchor the legs to the floor.",
+    "Level it lengthwise and crosswise.",
+    "Set the tension until the belt does not slip with a part on it.",
+    "Add side guides so the bead always passes near the center of the image."
+   ],
+   "seguridad": "With the belt loose, unplug it and put your padlock on before you reach in. The rollers and the chain stay covered.",
+   "comprueba": "Rest a *dial indicator*, the gauge with a needle that reads hundredths of a millimeter, on the top face of a good part. As the part goes by, the needle barely moves. Write down how far it goes up and down: the program removes the tilt of the plate, but it uses up height range.",
    "escena": {
-    "pon": [
-     "banda",
-     "placas"
-    ],
     "vista": "celda",
     "etiquetas": [
+     "banda"
+    ],
+    "pon": [
      "banda",
      "placas"
-    ]
+    ],
+    "accion": "nivel"
    }
   },
   {
-   "id": "optica",
+   "id": "arco",
    "fase": "armado",
-   "titulo": "optica",
+   "titulo": "Stand the arch on the floor, not on the conveyor",
    "que": [
-    "prueba"
+    "The arch carries the optics. Bolt it to the conveyor and the motor makes it vibrate. Anchor it to the floor and each thing vibrates on its own, and the optics stay still.",
+    "The laser and the camera go on **the same beam**. That way the angle between them does not change even if the arch moves a little, and the angle is what turns pixels into millimeters."
    ],
-   "comprueba": "x",
+   "como": [
+    "Anchor the two columns to the floor, one on each side.",
+    "Bolt on the crossbeam and check that it is square to the belt.",
+    "Tighten in a cross pattern and mark each bolt with paint: if the mark is broken, someone moved it."
+   ],
+   "comprueba": "With the belt running, rest the tip of a dial indicator on the beam, thump the arch with your fist, and the needle comes back to where it was.",
    "escena": {
+    "vista": "celda",
+    "etiquetas": [],
     "pon": [
-     "arco",
-     "laser",
-     "camara"
+     "arco"
     ],
+    "accion": "firme"
+   }
+  },
+  {
+   "id": "laser",
+   "fase": "armado",
+   "titulo": "Hang the laser plumb",
+   "que": [
+    "The laser goes {laser_h} above the plate. With a {laser_abanico} fan, at that height the line is {linea_l} long. That is more than the camera sees, on purpose: the ends of the line are weaker and are not used.",
+    "The line must fall square to the belt travel. If it is rotated, each image column measures a different place on the part and the bead width comes out inflated."
+   ],
+   "como": [
+    "Use the manufacturer's clamp. It is metal and also pulls the heat out.",
+    "Leave it loose enough to turn the laser by hand.",
+    "Cover the output with the cap until the guard is closed."
+   ],
+   "seguridad": "This laser can put out up to {laser_max}, and class 3B runs from {clase3b}: it injures the eye before you can blink, including by reflection off shiny metal. The exact class is on the module's label, based on its power and optics (IEC 60825-1). Until you have measured it, treat it as 3B: cap on and nobody without training.",
+   "comprueba": "Still without power, a square confirms that the laser body is plumb in both directions. The line gets adjusted once there is light.",
+   "escena": {
     "vista": "optica",
     "etiquetas": [
-     "arco",
-     "laser",
-     "camara"
+     "laser"
+    ],
+    "pon": [
+     "laser"
     ]
    }
   },
   {
-   "id": "gab",
+   "id": "camara",
    "fase": "armado",
-   "titulo": "gab",
+   "titulo": "Assemble the camera with its wedge and filter",
    "que": [
-    "prueba"
+    "First the wedge, then the lens, then the filter on the tip, and last the window that protects them. The wedge has a thick side: mount it so the lens tilts **in the same plane** formed by the laser and the camera. Turned ninety degrees it does nothing useful.",
+    "Watch the threads. The camera is CS and the lens is C: they share a thread, but the C lens expects to sit {cs_c} farther from the sensor. Normally you add a ring. Here the wedge provides that distance, and **the ring stays out**. With both, it will not focus.",
+    "The lens tip sits about {punta} from the line and the camera looks in at a {angulo} tilt, downstream of the laser in the direction the belt moves. The image row must end up parallel to the line."
    ],
-   "comprueba": "x",
+   "como": [
+    "Assemble everything on a clean bench, with the camera facing down so no dust falls on the sensor.",
+    "Screw on the wedge and mark which way its thick side points.",
+    "Screw on the lens, open it to {numero_f}, and add the filter.",
+    "Put the window in its frame, in front of the filter. The lens never gets touched again for cleaning.",
+    "Fix the camera to the beam with two bolts and a dowel pin. With the pin, if you swap it, it goes back to the same place."
+   ],
+   "comprueba": "A digital angle gauge, rested on the laser and then on the camera, reads a difference of {angulo}. It does not have to be perfect, because calibration measures the real angle. It has to be *solid*.",
    "escena": {
-    "pon": [
-     "encoder",
-     "gabinete",
-     "computo",
-     "plc"
+    "vista": "sensor",
+    "etiquetas": [
+     "camara",
+     "cuna",
+     "lente"
     ],
-    "vista": "gabinete",
+    "pon": [
+     "camara",
+     "cuna",
+     "lente"
+    ]
+   }
+  },
+  {
+   "id": "sensores",
+   "fase": "armado",
+   "titulo": "Mount the encoder wheel and the photocell",
+   "que": [
+    "The wheel rests on the belt on a spring arm, *before* the laser and away from falling spatter. Do not mount it on the motor shaft: when the belt slips, the motor turns and the part does not move. Program it to {pulsos} per turn with its manufacturer's tool: each pulse will be one profile.",
+    "The photocell goes {fotocelda_mm} before the line. On one side of the belt is the sensor and on the other its reflector: it reports when the plate breaks the beam. With that margin, the PLC has time to ask for the measurement before the edge of the part arrives."
+   ],
+   "como": [
+    "Set the spring to the middle of its travel.",
+    "Check that the wheel runs true and does not walk sideways.",
+    "Set the sensor and reflector at the height of the plate's edge, facing each other. Shiny steel fools sensors that look from above."
+   ],
+   "comprueba": "You move the belt exactly one meter by hand, between two marks, and the wheel counts the same. The manufacturer allows up to {encoder_error}: on this part that is {largo_error}.",
+   "escena": {
+    "vista": "celda",
+    "accion": "sensores",
     "etiquetas": [
      "encoder",
-     "gabinete",
-     "computo",
-     "plc"
+     "fotocelda"
+    ],
+    "pon": [
+     "encoder",
+     "fotocelda"
     ]
    }
   },
   {
-   "id": "fin",
+   "id": "resguardo",
    "fase": "armado",
-   "titulo": "fin",
+   "titulo": "Enclose the light and set up the exit",
    "que": [
-    "prueba"
+    "The guard is a box with panels that block red light, open only through two low slots: the part goes in one and comes out the other. From outside, standing or crouching, you must not be able to see the line or its reflection.",
+    "Farther along goes the pusher, {empuje_mm} from the laser. Between the last profile and that point, the system must have made its decision."
    ],
-   "comprueba": "x",
+   "como": [
+    "Build the frame and fasten the panels with screws that need a tool.",
+    "Mount the safety switch on the door, the kind that an ordinary magnet cannot fool.",
+    "Mount the cylinder and the chute, and cover the area where fingers could get in.",
+    "Put the stop button where the part is loaded, in plain sight."
+   ],
+   "seguridad": "A cylinder with air at {aire} breaks bones. Work with the shutoff valve closed, bled, and padlocked. The emergency stop adds to the guards; it does not replace them. The risk assessment follows ISO 12100.",
+   "comprueba": "With a red lamp on where the laser goes and the shop lights off, a white sheet of paper held around the box does not turn red anywhere.",
    "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "guarda",
+     "empujador",
+     "paro"
+    ],
+    "pon": [
+     "guarda",
+     "empujador",
+     "paro"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Lay out the cabinet",
+   "que": [
+    "On top, the power supply and the computer, which run hot. Below, the PLC and the safety relay. Everything on rail, with room for hot air to rise.",
+    "The safety relay is a separate part for a reason: **vision is not a safety function**. A computer can freeze. The emergency stop and the door cut the laser, the belt, and the air by wire and through certified hardware, even if the program is hung."
+   ],
+   "como": [
+    "Keep shop power and signals in separate wire ducts.",
+    "Mount the motor contactor at the bottom, next to the relay that will drive it.",
+    "Put one fuse per branch: laser, camera, PLC, and outputs.",
+    "Ground the back panel, the door, and the arch.",
+    "Label both ends of every cable before you run it."
+   ],
+   "comprueba": "With no power, you tug on every rail and every module and nothing moves. Every label matches the electrical drawing.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuente",
+     "computo",
+     "plc",
+     "rele"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "computo",
+     "plc",
+     "rele"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "Run the signal cables",
+   "que": [
+    "The encoder has two customers. One signal goes straight to the camera, through its *opto-isolated* input: the signal crosses as a flash of light, so electrical noise from the motor does not get through. It accepts {opto_v}. Another copy goes to the PLC's fast input, which uses it to track each part to the pusher.",
+    "Sending the trigger **straight to the camera** matters. If it went through the computer or the PLC program, it would arrive late, and with a different delay every time."
+   ],
+   "como": [
+    "From the camera to the computer: industrial USB cable, with screws at both ends.",
+    "From the encoder to the camera and to the PLC: shielded cable, with the shield grounded at one end only.",
+    "From the photocell to the PLC, and from the PLC to the stack light.",
+    "From the computer to the PLC: network cable. From the computer to the screen: video.",
+    "Run everything through the duct on the arch, away from the motor cable.",
+    "Leave a loop of cable at the camera so you can move it without pulling on the connector."
+   ],
+   "comprueba": "With the multimeter, every wire has continuity end to end and none touches its neighbor. Once there is power, at first light, move the belt by hand: the camera's pulse counter and the PLC's must go up together.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "pantalla",
+     "torreta",
+     "encoder"
+    ],
     "pon": [
      "pantalla",
      "torreta",
      "c_camara",
-     "c_laser",
+     "c_disparo",
      "c_encoder",
-     "c_red"
-    ],
-    "vista": "celda",
-    "etiquetas": [
-     "pantalla",
-     "torreta"
+     "c_fotocelda",
+     "c_red",
+     "c_pantalla",
+     "c_torreta"
     ]
    }
   },
   {
-   "id": "sw",
-   "fase": "software",
-   "titulo": "sw",
+   "id": "corriente",
+   "fase": "armado",
+   "titulo": "Wire the safety circuit, and power last",
    "que": [
-    "prueba"
+    "The emergency stop and the door switch each go to the relay on two independent wires. If a wire breaks or shorts, the relay notices and will not let the cell start. The laser, the belt contactor, and the air valve take their power **after** the relay.",
+    "The relay switches little current, so it does not run the motor by itself: it drives the contactor, and the contactor drives the motor. From the power supply, {volts} goes to the fuses, and from there to the PLC, the computer, and the relay.",
+    "A key selector also goes to the relay. In *automatic*, opening the door turns the laser off. In *setup*, the laser can come on at its lowest power with the door open, and in exchange the belt and the air stay cut. It is used for alignment, in the next step. The door switch is **never bypassed**.",
+    "The very last connection is the one to shop power."
    ],
-   "comprueba": "x",
+   "como": [
+    "Lock out and tag the shop's main disconnect.",
+    "Wait {caja_v} and check with the multimeter that there is no voltage.",
+    "Connect ground, neutral, and line, in that order.",
+    "Pull the branch fuses, remove your padlock, turn on the power, and measure {volts} at the supply. Then put the fuses in one at a time."
+   ],
+   "seguridad": "Lockout/tagout (LOTO): your lock, your key in your pocket. The laser also has a {llave}: without it, it does not turn on.",
+   "comprueba": "With the laser cap on, everything cuts out when you press the emergency stop, when you open the door, and when you disconnect one wire of any channel. When you release the stop, **nothing** restarts on its own: you have to press “reset”.",
    "escena": {
-    "pon": [],
-    "vista": "nube",
-    "etiquetas": []
-   },
+    "vista": "celda",
+    "accion": "prueba_paro",
+    "etiquetas": [
+     "rele",
+     "paro"
+    ],
+    "pon": [
+     "c_24v",
+     "c_paro",
+     "c_guarda",
+     "c_laser",
+     "c_empujador",
+     "c_motor",
+     "c_corriente"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "armado",
+   "titulo": "First light: align and focus",
+   "que": [
+    "Install the camera manufacturer's free viewer on the computer. There you see the live image and change the exposure without writing code.",
+    "With the laser **off**, put the calibration comb where the line will fall. Cordon off the area, turn the selector to *setup*, and put on laser safety glasses rated for {onda}. Now, take off the cap and turn the laser on at its lowest power. A bright zigzag on black appears in the viewer.",
+    "Focus the laser first and then the lens. With the wedge mounted right, the high tips and the valleys look sharp **at the same time**. If only one of the two comes into focus, the wedge is rotated."
+   ],
+   "como": [
+    "Move the camera closer or farther along its axis until {campo} of the comb fits across the image.",
+    "Turn the laser until the line is parallel to the image rows.",
+    "Crop the readout to {filas} with the plate in the center.",
+    "Set the exposure to {exposicion}. The gray steel should fill about a third of the scale.",
+    "Tighten everything, mark it with paint, and do not touch the focus again without recalibrating.",
+    "Turn off the laser, remove the comb, close the door, return the selector to automatic, and put the key away."
+   ],
+   "seguridad": "In setup mode only trained people work, and nobody else enters the area. The glasses must state the wavelength and their optical density; sunglasses do not protect you. Never put your face at the height of the line.",
+   "comprueba": "The line is {linea_g} thick on the plate, about three pixels, along the whole comb. With the door closed and the laser at {laser_p}, turning on the shop lights does not change the image.",
+   "escena": {
+    "vista": "linea",
+    "accion": "enfocar",
+    "etiquetas": [
+     "patron",
+     "laser",
+     "lente"
+    ],
+    "pon": [
+     "patron"
+    ]
+   }
+  },
+  {
+   "id": "numeros",
+   "fase": "software",
+   "titulo": "Do the math before you buy",
+   "que": [
+    "Even though you read it after the build, this step comes **before buying** and needs no equipment. The code includes a simulated sensor that makes up the pictures. Download every file from “The full code”, at the end of this page, into a single folder. Then install [uv](https://docs.astral.sh/uv/), a program that gets Python and the libraries for you.",
+    "The whole design fits in one file. You give it the angle, the lens, and the width you want to see, and it tells you how far away the camera goes, how much height a row is worth, and how many degrees the wedge needs. It also checks that everything fits: you need to see at least {rango_pide} of height, and here {rango} fits.",
+    "In the scene, the blue curve is the height one row is worth: the lower it is, the finer you measure. The red one is the share of a pore's floor that stays hidden. The green band, around {angulo}, is where both are acceptable.",
+    "And it tells you something the sales sheets leave out: *speckle* sets a noise floor of {moteado} per point, according to the formula {moteado_f}. More pixels do not lower it. What lowers it is a wider lens, more angle, or averaging neighboring points, which is what we will do."
+   ],
    "codigo": [
     {
-     "archivo": "perfil.py",
-     "salida": "salida/perfil.txt"
+     "archivo": "geometria.py",
+     "region": "optica",
+     "salida": "salida/geometria.txt"
+    },
+    {
+     "archivo": "config.toml"
     }
+   ],
+   "comando": "uv run geometria.py",
+   "comprueba": "When you raise the angle in `config.toml` and run it again, each row is worth fewer millimeters and the height range shrinks.",
+   "escena": {
+    "vista": "optica",
+    "accion": "cuentas",
+    "etiquetas": [
+     "laser",
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "pico",
+   "fase": "software",
+   "titulo": "Find the line to a fraction of a pixel",
+   "que": [
+    "In each column of the image there is a bell of light: the laser line seen up close. You could keep the brightest pixel, but you would be off by {m_max} per point. The line covers several pixels and its center almost never lands exactly on one.",
+    "The recipe is the *center of gravity*: an average of the rows, where the brightest one weighs the most. It uses seven pixels and brings the error down to {m_cog}, nearly all of it from speckle. There are others: a classic study compared {picos_comp}, and found that averaging only three pixels works badly and that seven do well.",
+    "The same code looks for a second line in the column. If there is one, one of the two is a reflection. Since it cannot tell which, it uses neither."
+   ],
+   "codigo": [
+    {
+     "archivo": "pico.py",
+     "region": "pico",
+     "salida": "salida/pico.txt"
+    },
+    {
+     "archivo": "sensor_sim.py",
+     "region": "cuadro"
+    }
+   ],
+   "comando": "uv run pico.py",
+   "comprueba": "In your table, without speckle, the center of gravity is nearly perfect. With speckle all three recipes get worse, and it gets worse the least.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "pico",
+    "etiquetas": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "calibra",
+   "fase": "software",
+   "titulo": "Go from pixels to millimeters with the comb",
+   "que": [
+    "The camera looks at an angle, so a millimeter does not take up the same space at the top and bottom of the image. There is no need to measure the angle or the distance by hand. You show it a part of known size and it works out the rest.",
+    "The comb has {diente} teeth. A line is fitted to each flank using dozens of points, and where two lines cross is the corner. With the comb at three different heights you compute a *homography*: a matrix of nine numbers that takes any pixel to its place in millimeters, perspective and all."
+   ],
+   "codigo": [
+    {
+     "archivo": "calibra.py",
+     "region": "vertices"
+    },
+    {
+     "archivo": "calibra.py",
+     "region": "homografia",
+     "salida": "salida/calibra.txt"
+    }
+   ],
+   "comando": "uv run calibra.py",
+   "comprueba": "In the simulation, the corners land {m_calib} from their place and a surface {bloque} higher measures just that. With a real lens you will see more error, mostly at the edges: if it goes over a fifth of your tolerance, add distortion correction.",
+   "escena": {
+    "vista": "linea",
+    "accion": "calibrar",
+    "etiquetas": [
+     "patron"
+    ]
+   },
+   "como": [
+    "Comb directly on the belt.",
+    "Comb on the lower of the two blocks, {bloques_cal}.",
+    "Comb on the taller block."
    ]
   },
   {
-   "id": "prod",
-   "fase": "produccion",
-   "titulo": "prod",
+   "id": "ritmo",
+   "fase": "software",
+   "titulo": "Trigger with the encoder and mind the limit",
    "que": [
-    "prueba"
+    "Here you see in numbers what you already know: with a clock, the part stretches when the belt slows down and shrinks when it speeds up. With an encoder it always measures the same.",
+    "But the encoder has a trap of its own. The camera reads {perfiles_max} at most. If the belt runs so fast that it asks for more, the triggers that arrive while the camera is reading **are lost**, and many cameras do not even tell you. With one profile every {paso}, the limit is {v_max}. To go faster, program the encoder to fewer pulses per turn: the profiles end up farther apart, but you get all of them."
    ],
-   "comprueba": "x",
+   "codigo": [
+    {
+     "archivo": "sensor_sim.py",
+     "region": "disparo"
+    },
+    {
+     "archivo": "disparo.py",
+     "salida": "salida/disparo.txt"
+    }
+   ],
+   "comando": "uv run disparo.py",
+   "comprueba": "The last two lines of your table show the same speed with two endings. With the encoder at {pulsos} per turn half the profiles are lost; at {pulsos_ancho}, the part measures right.",
    "escena": {
-    "pon": [],
-    "vista": "celda",
-    "etiquetas": []
+    "vista": "nube",
+    "accion": "ritmo",
+    "etiquetas": [
+     "encoder",
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "mide",
+   "fase": "software",
+   "titulo": "Pull out of the cloud what the inspector cares about",
+   "que": [
+    "You now have a cloud of {nube}. The first thing is to remove the plate. A line is fitted on each side, away from the bead, and subtracted. That way it does not matter if the part comes in tilted, warped by the heat, or a little higher: what is left is height **above the plate**.",
+    "Then come the measurements. The height is the highest point of the bead. The width runs from edge to edge. *Undercut* is the groove the arc sometimes leaves next to the bead. A *pore* is a spot that drops off suddenly, or that the camera cannot see because its own edge blocks it. And if the bead sits lower than the plate, there is weld missing.",
+    "One bad point should not decide anything. That is why each measurement leans on several neighbors: undercut, for example, has to repeat over eleven profiles."
+   ],
+   "codigo": [
+    {
+     "archivo": "mide.py",
+     "region": "placa"
+    },
+    {
+     "archivo": "mide.py",
+     "region": "medir"
+    },
+    {
+     "archivo": "mide.py",
+     "region": "poros"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    }
+   ],
+   "comando": "uv run prueba.py",
+   "comprueba": "All the tests pass. One adds pores of different sizes, from barely bad to big holes. While we were writing this code, an innocent change let one through, and a test like this forced us to fix it.",
+   "escena": {
+    "vista": "nube",
+    "accion": "medir",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "norma",
+   "fase": "software",
+   "titulo": "Compare with the standard and dare to say “I don't know”",
+   "que": [
+    "The ISO 5817 standard defines levels {iso_niveles}. The limits depend on the part. At level C, the bead may stand proud by {iso_alto}: here, {lim_alto}. Undercut may be {iso_socavado} deep: here, {lim_socavado}. A pore may measure {iso_poro}: here, {lim_poro}. You pick the level in the configuration; what sets it is the part drawing.",
+    "A *guard band* of {guarda} is subtracted from each limit. It covers the doubt in the measurement: if something sits right at the limit, it gets rejected.",
+    "And there is a third answer besides yes and no: **not measured** (`SIN MEDIDA` in the output). The part must be {largo} long. If it measures anything else, what failed is the system: the encoder, the camera, or the belt. A part without a measurement never passes. It does not pass either if the camera could not see the edge of the bead, because that is where undercut hides."
+   ],
+   "codigo": [
+    {
+     "archivo": "norma.py",
+     "region": "limites"
+    },
+    {
+     "archivo": "norma.py",
+     "region": "decidir"
+    }
+   ],
+   "comprueba": "When you change the level to B in `config.toml`, the part with slight undercut, which used to pass, now gets rejected.",
+   "escena": {
+    "vista": "linea",
+    "accion": "defecto",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "saludo",
+   "fase": "software",
+   "titulo": "Agree on a handshake with the PLC",
+   "que": [
+    "The PLC asks, vision answers, and the PLC says “got it”. That back and forth is called a *handshake*. It runs over Modbus TCP, a simple protocol that nearly every PLC speaks. Three details make it reliable.",
+    "One: every result carries the **part number**, so it is never applied to the next one. Two: the data is written first and the flag last, so the PLC does not read half of it. Three: vision sends a *heartbeat*, a number that changes all the time. If it stays still for {latido}, the PLC gives vision up for dead and stops the belt.",
+    "Look at how the PLC is written: every part enters the list **as bad**, and only a “pass” with its number makes it good. At the pusher, any part that is not good goes out. If something fails, the failure rejects."
+   ],
+   "codigo": [
+    {
+     "archivo": "enlace_plc.py",
+     "region": "saludo"
+    },
+    {
+     "archivo": "inspecciona.py",
+     "region": "inspeccionar",
+     "salida": "salida/inspecciona.txt"
+    },
+    {
+     "archivo": "plc/celda.st"
+    }
+   ],
+   "comando": "uv run inspecciona.py",
+   "comprueba": "Out of the seven parts, two pass. Three are rejected for a defect, one because soot hid the edge of the bead, and another because the belt ran too fast for the camera. The stretch without weld comes out at {m_falta}, the pore at {m_poro}, and the undercut at {m_socavado}. The PLC in this test is simulated, but it speaks real Modbus.",
+   "escena": {
+    "vista": "salida",
+    "accion": "rechazo",
+    "etiquetas": [
+     "empujador"
+    ]
+   }
+  },
+  {
+   "id": "hardware",
+   "fase": "produccion",
+   "titulo": "Swap the simulated sensor for the real one",
+   "que": [
+    "`camara_real.py` has the same interface as the simulator, so nothing else changes. It speaks GenICam, the common language of industrial cameras. The encoder triggers the camera without going through anyone else, and two counters (`{contador}`) keep watch: one counts the pulses that come in and the other, the pictures that start. The difference is the lost triggers.",
+    "Everything automatic is off: exposure, gain, and focus. A camera that adjusts itself changes the measurement by itself.",
+    "Run `pico.py` on the line computer before you trust it. If a profile takes it longer than {ms_tope}, split the columns among several processes or read fewer rows.",
+    "We have not run this on the hardware. Setting names change between models: check them in the manufacturer's viewer before you trust this file."
+   ],
+   "codigo": [
+    {
+     "archivo": "camara_real.py",
+     "region": "nodos"
+    },
+    {
+     "archivo": "camara_real.py",
+     "region": "cuadros"
+    },
+    {
+     "archivo": "planta.py",
+     "region": "ciclo"
+    }
+   ],
+   "comprueba": "The same part goes through twenty times with the belt at its top speed. All twenty measure {largo} long and the lost-trigger counter stays at zero.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "enchufe",
+    "etiquetas": [
+     "camara",
+     "encoder",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "maestras",
+   "fase": "produccion",
+   "titulo": "Prove it measures right before you let it decide",
+   "que": [
+    "Get *master parts*: good, bad, and above all, barely good and barely bad. A lab measures and certifies them. With them you check that the system measures **the truth**.",
+    "Then you check that it **repeats**. The study is called *gauge R&R*: ten parts, three setups, three passes. It compares how much the measurement changes on its own against the tolerance. Under {rr_bien}, the gauge is accepted. Over {rr_mal}, it is no good. In between, it depends on what is at stake. It must also tell apart at least {rr_ndc} groups of parts.",
+    "In the simulation undercut comes out at {m_rr}. Take it as the floor, not as what you will get: there is no vibration, dust, or heat in there.",
+    "Finally, leave it in *shadow mode*: it measures {piezas_sombra} while the inspector keeps deciding, and you compare. What matters most are the ones the inspector rejected and the system let through. Each one gets checked by hand."
+   ],
+   "codigo": [
+    {
+     "archivo": "grr.py",
+     "region": "anova",
+     "salida": "salida/grr.txt"
+    }
+   ],
+   "comando": "uv run grr.py",
+   "comprueba": "The report is saved with date, program version, and signature. The R&R is repeated every time you change the camera, the laser, the lens, or the measuring code.",
+   "escena": {
+    "vista": "nube",
+    "accion": "rr",
+    "etiquetas": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "falla-segura",
+   "fase": "produccion",
+   "titulo": "Cause every failure and watch it reject",
+   "que": [
+    "An inspection system that breaks down quietly is worse than having none, because everyone trusts it. Before handover, cause the failures one by one, with the real PLC.",
+    "The PLC deadline is measured in belt travel, not in seconds: each part has {plazo_mm} from the photocell to get its answer. The last profile comes at {fin_escaneo}. At design speed, that leaves {presupuesto} to decide; on a computer with an Apple M4 chip, {m_demora} was enough. The center of the part reaches the pusher at {al_empuje}, always after the answer, whether the belt runs fast or slow.",
+    "Before you go to the plant, cause them in the simulation: `celda_sim.py` repeats the PLC logic line by line against a simulated belt."
+   ],
+   "como": [
+    "Unplug the camera cable halfway through a part: it must come out “not measured”.",
+    "Stop the vision program: the belt stops when the heartbeat is lost.",
+    "Unplug the network cable: same thing.",
+    "Stop vision right as the pusher is extending: after reset, the full stroke is repeated.",
+    "Black out the edge of a bead with a marker: not measured.",
+    "Butt two parts together: if the photocell is still covered after {tapada}, the belt stops and the PLC asks you to empty it before going on.",
+    "Cut the power and bring it back: nothing moves until the belt is empty and someone presses “reset”.",
+    "Send three bad parts in a row: the belt stops. The problem is at the welder."
+   ],
+   "codigo": [
+    {
+     "archivo": "celda_sim.py",
+     "region": "celda",
+     "salida": "salida/celda_sim.txt"
+    },
+    {
+     "archivo": "prueba_celda.py",
+     "salida": "salida/prueba_celda.txt"
+    }
+   ],
+   "seguridad": "These tests are about **quality**. The safety ones, emergency stop and door, are done separately, are signed by someone certified for it, and do not depend on this program.",
+   "comprueba": "In every case the part is rejected or the belt stops. If the part passes in any of them, do not hand over.",
+   "escena": {
+    "vista": "salida",
+    "accion": "segura",
+    "etiquetas": [
+     "empujador",
+     "torreta"
+    ]
+   },
+   "comando": "uv run celda_sim.py\nuv run prueba_celda.py"
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Install it so it starts on its own and you can go back",
+   "que": [
+    "The program runs as a Linux service. It starts with the machine and, if it crashes, comes back in seconds. Meanwhile the PLC has already stopped the belt.",
+    "The first time it needs internet: `uv` downloads Python and the libraries to a folder next to the data. After that it starts with no network and always with the same versions, the ones recorded in `planta.py.lock`.",
+    "Each version goes in its own folder, and a link named `actual` (“current”) points to the one that runs. Updating means moving the link. **Rolling back** means pointing it at the previous one: one command, with no internet and nothing to compile. The configuration and the calibration live outside, in their own backed-up folder.",
+    "The machine network stays separate from the office. Modbus has no password: anyone who gets onto that network can write to the PLC."
+   ],
+   "codigo": [
+    {
+     "archivo": "despliegue/vision-soldadura.service"
+    }
+   ],
+   "comando": "# the first time for each version, with internet\nsudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv sync --frozen --script /opt/vision-soldadura/v2/planta.py\n# update\nln -sfn /opt/vision-soldadura/v2 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura\n# roll back\nln -sfn /opt/vision-soldadura/v1 /opt/vision-soldadura/actual && sudo systemctl restart vision-soldadura",
+   "comprueba": "The new version passes the tests and the master parts before every change, and you have already rehearsed the rollback, even when everything went well.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "computo"
+    ],
+    "accion": "version"
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Check at startup and watch what changes slowly",
+   "que": [
+    "Sudden failures get noticed. Slow ones don't: the lens window gets dirty, the laser ages, someone leans on the camera. That is why every day, and at every product change, you run the {bloque} block and a master part. If they do not measure what they should, or if nobody did the check, the line does not start.",
+    "In the simulated test we moved the camera {lente_ang}. The block measured {m_movida} and the system refused to start.",
+    "The rest is watched with charts, fed by a text file in the data folder (point node_exporter's *textfile collector* at it): the brightness of the line, the missing points, the measured length, and how many parts get rejected. Keep one line per part forever, and the full profile of each one for {dias_auto}. When a complaint arrives, you will want to see it."
+   ],
+   "codigo": [
+    {
+     "archivo": "arranque.py",
+     "region": "revisar",
+     "salida": "salida/arranque.txt"
+    },
+    {
+     "archivo": "metricas.py",
+     "region": "metricas"
+    }
+   ],
+   "comando": "# on your computer, with the simulated sensor\nuv run arranque.py\n\n# on the line\nsudo systemctl stop vision-soldadura\ncd /opt/vision-soldadura/actual && sudo -u vision env UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python uv run --offline --frozen --script planta.py --revisar\nsudo systemctl start vision-soldadura",
+   "comprueba": "There is an alarm if brightness drops by a fifth from the day of handover, and another if the average length drifts by half a millimeter.",
+   "escena": {
+    "vista": "linea",
+    "accion": "arranque",
+    "etiquetas": [
+     "camara"
+    ]
+   },
+   "como": [
+    "Empty the belt and stop the service: the camera only obeys one program at a time.",
+    "Run the check. The block and the part move with the “jog” button, with the door closed.",
+    "Start the service and press “reset”. The check is good for {vale_rev}; when it expires, vision declares itself not ready and the PLC stops the belt."
+   ]
+  },
+  {
+   "id": "refacciones",
+   "fase": "produccion",
+   "titulo": "Keep spares and a cleaning routine",
+   "que": [
+    "Lines go down over cheap parts. Keep in stock a camera already configured, a laser, a lens with its wedge and filter, an encoder wheel with its O-rings, a set of cables, a power supply, and the computer's disk image.",
+    "The lens is protected by a cheap window, which is what gets replaced. Welding smoke clouds it. The encoder wheel wears down and, once it is smaller around, every part measures longer."
+   ],
+   "como": [
+    "Daily: clean the lens window with dry air and a lint-free cloth, with the laser off and locked out by key.",
+    "Weekly: check the encoder wheel and the paint marks on the bolts.",
+    "Monthly: test the emergency stop, the door, and the reject.",
+    "Yearly: send the comb, the block, and the master parts out for recalibration."
+   ],
+   "comprueba": "Someone who did not build the system swaps the camera for the spare, recalibrates with the comb, and is measuring right again in under an hour.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "camara",
+     "lente",
+     "laser",
+     "encoder"
+    ],
+    "accion": "mantto"
    }
   }
  ],
  "juega": {
-  "titulo": "j",
-  "parrafos": [],
+  "titulo": "Move the design and see what breaks",
+  "parrafos": [
+   "Six controls and the real math. The system on this page is the first case. The others fail or end up tight, each for a different reason."
+  ],
   "escena": {
-   "vista": "optica"
+   "vista": "optica",
+   "accion": "juega"
   },
   "controles": [
    {
     "id": "angulo",
-    "etiqueta": "Ángulo",
+    "etiqueta": "Camera angle",
     "tipo": "rango",
     "min": 15,
     "max": 60,
     "paso": 1,
     "valor": 35,
     "unidad": "°"
+   },
+   {
+    "id": "campo",
+    "etiqueta": "Width the camera sees",
+    "tipo": "rango",
+    "min": 40,
+    "max": 150,
+    "paso": 2,
+    "valor": 68,
+    "unidad": "mm"
+   },
+   {
+    "id": "exposicion",
+    "etiqueta": "Exposure",
+    "tipo": "rango",
+    "min": 20,
+    "max": 1000,
+    "paso": 10,
+    "valor": 100,
+    "unidad": "µs"
+   },
+   {
+    "id": "velocidad",
+    "etiqueta": "Belt speed",
+    "tipo": "rango",
+    "min": 20,
+    "max": 300,
+    "paso": 5,
+    "valor": 100,
+    "unidad": "mm/s"
+   },
+   {
+    "id": "paso",
+    "etiqueta": "Travel between profiles",
+    "tipo": "rango",
+    "min": 0.05,
+    "max": 0.5,
+    "paso": 0.05,
+    "valor": 0.1,
+    "unidad": "mm",
+    "dec": 2
+   },
+   {
+    "id": "disparo",
+    "etiqueta": "What triggers the camera",
+    "tipo": "opciones",
+    "valor": "encoder",
+    "opciones": [
+     {
+      "v": "encoder",
+      "t": "Encoder"
+     },
+     {
+      "v": "reloj",
+      "t": "Clock"
+     }
+    ]
    }
   ],
   "lecturas": [
    {
-    "id": "a",
-    "etiqueta": "a"
+    "id": "ruido",
+    "etiqueta": "Height noise",
+    "ayuda": "Per point, before averaging"
+   },
+   {
+    "id": "rango",
+    "etiqueta": "Height range",
+    "ayuda": "What fits in the rows being read"
+   },
+   {
+    "id": "sombra",
+    "etiqueta": "Pore floor you can't see",
+    "ayuda": "Its own edge blocks it"
+   },
+   {
+    "id": "perfiles",
+    "etiqueta": "Profiles: asked / given",
+    "ayuda": "Per second"
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Light on gray steel",
+    "ayuda": "Share of the pixel well that fills"
+   },
+   {
+    "id": "largo",
+    "etiqueta": "Measured length",
+    "ayuda": "The real part always measures the same"
    }
   ],
   "casos": [
    {
-    "nombre": "uno",
+    "nombre": "As designed",
+    "estado": {},
+    "que_pasa": "Everything closes: the noise is small against the limits, the height fits, there is pace to spare, and the part measures what it measures."
+   },
+   {
+    "nombre": "Camera almost vertical",
     "estado": {
-     "angulo": 20
+     "angulo": 15
     },
-    "que_pasa": "x"
+    "que_pasa": "There is almost no shadow, but the same height moves the line very few rows. Noise more than doubles: the undercut you are looking for starts to get lost in it."
+   },
+   {
+    "nombre": "Camera laid way down",
+    "estado": {
+     "angulo": 60
+    },
+    "que_pasa": "Noise drops a lot. The price is that the edge of a pore hides **all** of its floor from the camera, and the height range is no longer enough."
+   },
+   {
+    "nombre": "The belt speeds up, with a clock",
+    "estado": {
+     "velocidad": 120,
+     "disparo": "reloj"
+    },
+    "que_pasa": "The part measures {largo_reloj} instead of {largo}. Defects come out shorter than they are and there is no sign of an error. Switch to the encoder and it fixes itself."
+   },
+   {
+    "nombre": "Faster than the camera",
+    "estado": {
+     "velocidad": 150
+    },
+    "que_pasa": "The encoder asks for more profiles than the camera can read. It answers one out of every two triggers and the part measures half. Raise the travel between profiles and it measures right again."
+   },
+   {
+    "nombre": "Too much light",
+    "estado": {
+     "exposicion": 800
+    },
+    "que_pasa": "The steel saturates: the bell goes flat on top and its center becomes a guess. The part also moves almost a full profile during the picture."
    }
   ],
-  "textos": {}
+  "textos": {
+   "n_ruido": "One row is worth {fila} µm; speckle adds {moteado} µm",
+   "n_rango": "The lens goes at {dist} mm; the 6° wedge fits well",
+   "n_rango_cuna": "The lens goes at {dist} mm and the wedge would have to be {cuna}°",
+   "n_sombra": "Pore 1.2 mm wide and 0.8 mm deep",
+   "n_perfiles": "{n} profiles over a 1.2 mm pore",
+   "n_perfiles_falta": "Not enough: it only answers {hace} per second",
+   "n_luz": "Shiny steel reaches {brillante} %; the picture smears {barrido} µm",
+   "n_luz_linea": "The laser line is {linea} mm long: toward the image edges it arrives very weak or not at all",
+   "n_largo": "The part measures {real} mm",
+   "n_largo_mal": "The part measures {real} mm: the reading is false",
+   "f_bien": "The design works: it measures fine, sees the full height, and has time to spare.",
+   "f_largo_reloj": "The part measures {largo} mm and should measure {real}: the clock does not know the belt changed speed.",
+   "f_largo_perdidos": "The camera can't keep up: it gives {max} profiles per second at most and answers only {hace}. The part measures {largo} mm instead of {real}.",
+   "f_luz_poca": "Not enough light: in the dark next to the bead, the line gets lost in the noise.",
+   "f_luz_mucha": "Too much light: the sensor saturates and the center of the line can no longer be computed well.",
+   "f_luz_barrido": "The part moves more than a full profile while the picture lasts: details get smeared.",
+   "f_linea": "The laser line is {linea} mm long and the camera sees more than that: the image edges come out black.",
+   "f_rango": "Only {rango} mm of height fits: a warped plate or an empty bevel goes out of the image.",
+   "f_sombra": "The edge hides {sombra} % of a pore's floor: you would know something is there, but not how deep it is.",
+   "f_ruido": "The noise is ±{ruido} µm per point: a small undercut looks no different from a sound plate.",
+   "f_perfiles": "The profiles are too far apart: a small pore fits between two.",
+   "f_perfiles_falta": "The camera can't keep up: it gives {max} profiles per second at most and loses triggers. The length came out right by luck.",
+   "f_justo_luz": "It works, but the light is tight: a darker or shinier steel takes you out of range.",
+   "f_justo_linea": "It works, but you are using nearly the whole laser line, and its ends arrive weak.",
+   "f_justo_rango": "It works, but the height is tight: {rango} mm leaves little margin for warped plates.",
+   "f_justo_sombra": "It works, but there is a fair amount of shadow: {sombra} % of a pore's floor can't be seen.",
+   "f_justo_ruido": "It works, but with noise: ±{ruido} µm per point forces you to average more.",
+   "f_justo_perfiles": "It works, but with no margin: the belt can't speed up, or the smallest pore touches few profiles."
+  }
  },
  "fallas": [
   {
-   "sintoma": "s",
-   "causa": "c",
-   "arreglo": "a",
+   "sintoma": "Spikes and holes appear where the bead shines",
+   "causa": "A freshly made weld is a mirror. The line bounces off the side of the bead and paints a second line on the plate. If the reflection is brighter than the good line, the program picks the wrong one.",
+   "arreglo": "The code discards columns with two lines. If there are many, lower the exposure, turn the optics slightly relative to the bead, or put a polarizer in front of the lens. Do not raise the threshold blindly: you will erase pores too.",
    "escena": {
-    "vista": "linea"
+    "vista": "linea",
+    "accion": "reflejo"
+   }
+  },
+  {
+   "sintoma": "Every part is a little taller this morning",
+   "causa": "Someone leaned on the camera or bumped it while cleaning. The angle changed, and with it the conversion to millimeters. The image looks just as good as yesterday.",
+   "arreglo": "The startup check catches it with the gauge block. Recalibrate with the comb, tighten and mark the bolts, and give the camera a cover that can take an elbow.",
+   "escena": {
+    "vista": "optica",
+    "accion": "movida"
+   }
+  },
+  {
+   "sintoma": "The part measures shorter than it is",
+   "causa": "The encoder wheel is slipping: it has oil, dust, or a loose spring. The belt moves and the wheel does not count, so profiles are missing.",
+   "arreglo": "Clean the wheel and adjust the spring. The program already flags “not measured” when the length is off by more than {tol_largo}, so it does not approve a part with a shrunken cloud.",
+   "escena": {
+    "vista": "nube",
+    "accion": "patina"
+   }
+  },
+  {
+   "sintoma": "The line gets thin and the profile comes out broken",
+   "causa": "Welding smoke clouded the window that protects the lens. Less light arrives and the darkest parts go first: the edges of the bead, right where undercut hides.",
+   "arreglo": "Clean or replace the window. Put an alarm on the brightness of the line so you find out weeks ahead, and an air curtain if the smoke is constant. Raising the exposure only hides the problem.",
+   "escena": {
+    "vista": "sensor",
+    "accion": "sucia"
+   }
+  },
+  {
+   "sintoma": "Suddenly every part measures half",
+   "causa": "Someone raised the belt speed to get more production. The camera can't keep up and loses one trigger out of two.",
+   "arreglo": "Program the encoder to fewer pulses per turn or read fewer rows. And set the top speed as a limit in the PLC, with the reason written next to the number.",
+   "escena": {
+    "vista": "nube",
+    "accion": "perdidos"
+   }
+  },
+  {
+   "sintoma": "The pusher hits the part next door",
+   "causa": "The reject was programmed by time. When the belt slows down, the stroke comes before the part does. It also happens when two parts come in butted together and the count shifts.",
+   "arreglo": "Track each part with the encoder pulses, as in `celda.st`, and check that the number on the result is the part's number. A photocell on the chute confirms that the bad one really fell.",
+   "escena": {
+    "vista": "salida",
+    "accion": "desfase"
    }
   }
  ],
  "honesto": [
-  "x"
+  "**We have not run it on hardware.** The sensor is simulated, with the same geometry, shadow, speckle, and saturation. So is the PLC, although it speaks real Modbus TCP. The logic in `celda.st` was tested with a Python copy, not on a PLC. `camara_real.py`, `planta.py` with the camera, and the Linux service have not been tested on real equipment.",
+  "The simulator is cleaner than your shop: it has no lens distortion, vibration, heat, spatter, or multiple light bounces. The {m_rr} R&R is a floor. Yours will be worse, and the only one that counts is the one you measure.",
+  "The camera only sees the **top face**. ISO 5817 also limits cracks, lack of fusion, internal pores, and the root. Those need other tests, such as dye penetrant, ultrasound, or X-ray. This system does not certify a weld.",
+  "Three limits from the standard are used, in summary. The full text separates short and long defects, asks for smooth transitions, and covers more cases. Also, only at {iso_sist} does it accept defects that repeat along the bead, and this program judges the worst one on each part without counting how many there are. Buy the standard and agree on the criteria with your inspector.",
+  "The speeds at {filas} come from fitting a line to the manufacturer's table, which goes up to {cuadros_240} and was measured with narrower images. Check it on your camera. Also see what yours does with a trigger that arrives too early: here we assume it ignores it, and some store it for later.",
+  "That gray steel fills {senal} of each pixel, which holds {pozo}, comes from a calculation with assumed reflectance and efficiency. Real steel changes from one part to the next: exposure gets set in the plant.",
+  "In some scenes the height and the defects are drawn larger than they are, so you can see them. The numbers that appear next to them are the real ones.",
+  "There are closed profilometers that do all this inside one box, already calibrated, and reach {fabrica}. For a line that cannot stop they are usually the best buy. Building it yourself is good for understanding it, for unusual cases, and for knowing what to ask."
  ]
 }

@@ -14,6 +14,15 @@ node tools/idiomas.mjs        # que en.json y en-datos.json digan lo mismo que e
 node tools/ilustraciones.mjs  # vuelve a dibujar las ilustraciones isométricas de la portada
 ```
 
+## «Proyectos de visión» (`/proyectos/`)
+
+Seis sistemas industriales completos, cada uno con su escena 3D, su código y su camino a producción. El contrato de archivos, la voz y las pruebas están en [docs/guia-proyectos-vision.md](../../docs/guia-proyectos-vision.md). Usan su propio three.js (`vendor/three/three-0.170.0-proy1.min.js`, armado con `entrada-proyectos.mjs`) y su propio motor (`site/proyectos/motor.js`).
+
+```bash
+node tools/proyectos-captura.mjs <id> --revisar                    # piezas, vistas, casos, ancho a 375 y 1440, errores (--lang en para el inglés)
+node tools/proyectos-captura.mjs <id> --tarjetas todas --solo-escena   # una foto de la escena por tarjeta
+```
+
 ## El motor (`motor/`)
 
 Dos capas, las mismas en Node y en el navegador:

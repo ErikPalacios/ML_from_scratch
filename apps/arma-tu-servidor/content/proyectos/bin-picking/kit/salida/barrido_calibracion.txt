@@ -1,0 +1,7 @@
+20 piezas por sacar de 45, holgura 6 mm
+   error        bien  intentos  acierto   por pieza
+0.0 mm 0.00°      20        20     100 %      6.7 s
+0.5 mm 0.05°      20        20     100 %      6.7 s
+1.0 mm 0.15°      20        30      67 %     10.4 s
+1.0 mm 0.30°       9        55      16 %     43.0 s
+2.0 mm 0.50°       8        57      14 %     47.6 s

@@ -1,0 +1,15 @@
+20 pasadas por caso                avisó en  a la vista  anticipo  se detuvo a  error 95 %  montacargas
+Diseño: 4 cámaras, 6 m, PTP           20/20        100%     3.6 s        3.1 m       20 cm            1
+Una sola cámara                       20/20         32%     3.7 s        3.4 m       34 cm            1
+Postes de 3 m                         20/20        100%     3.4 s        2.6 m       25 cm            1
+Relojes sueltos, 300 ms, 12 km/h      20/20        100%     3.5 s        3.0 m       51 cm            2
+A 18 km/h                             20/20         71%     2.2 s       -4.2 m       21 cm            1
+Aviso de 2 s                          20/20        100%     2.0 s       -1.4 m       24 cm            1
+
+«A la vista»: qué parte de los últimos 4 segundos siguió viendo a los dos.
+«Se detuvo a»: metros entre la punta de las horquillas y el paso. Negativo: ya lo había invadido.
+
+Avisos de más, con la persona en su pasillo a 3.5 m del carril (8 km/h, 40 pasadas):
+  avisar con 3.5 s  →   4 de 40
+  avisar con 5.0 s  →  40 de 40
+  avisar con 8.0 s  →  40 de 40

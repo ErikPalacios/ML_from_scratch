@@ -1,0 +1,13 @@
+bien  fisica                                0.0 s
+bien  rodillo rectificado                   0.0 s
+bien  encuentra todo                        5.1 s
+bien  lampara vieja                        13.4 s
+bien  encoder mal                           6.2 s
+bien  raya a lo largo                       0.1 s
+bien  raya larga                            1.7 s
+bien  disparo perdido                       1.4 s
+bien  detector atorado                      1.9 s
+bien  camara caida                          0.1 s
+bien  rodillos                              0.2 s
+bien  grr                                   2.1 s
+todo bien

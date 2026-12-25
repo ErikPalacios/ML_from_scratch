@@ -1,0 +1,31 @@
+Dónde se conecta cada cosa en el PLC (un S7-1200 de 14 entradas y 10 salidas)
+
+ENTRADAS   el común de las entradas va a +24 V, porque las fotoceldas son NPN: cierran a tierra
+           las dos fotoceldas en modo oscuro: la entrada se prende cuando LLEGA la botella
+  I0.0     encoder, señal A              contador rápido, modo A/B sencillo → Cuenta
+  I0.1     encoder, señal B              las dos con el filtro más corto que deje pasar 20 µs
+  I0.2     fotocelda de la cámara        filtro de 0.2 ms                   → Sensor
+  I0.3     fotocelda de salida           filtro de 0.2 ms                   → SensorSalida
+  I0.4     botón de reconocer                                               → Reconocer
+  I0.5     relevador de seguridad        solo para avisar en la pantalla; el paro corta sin el PLC
+
+SALIDAS
+  Q0.0     válvula del empujador                                            ← Valvula
+  Q0.1     bobina del contactor K1       el permiso de la banda             ← PermisoBanda
+  Q0.2     torreta roja                  Alarma distinta de 0
+  Q0.3     torreta ámbar                 lo que quieras avisar sin parar la línea (se programa aparte)
+  Q0.4     torreta verde                 PermisoBanda
+
+CÁMARA     sin pasar por el PLC
+  línea 1          ← fotocelda de la cámara, con una resistencia a +24 V; dispara cuando la señal baja
+  línea 3 (GPIO)   → entrada NPN del panel (terminal 2); la tierra de los dos es la misma
+
+RED        aparte de la red de oficinas; el PLC es el servidor Modbus TCP, puerto 502
+  192.168.10.10   PLC
+  192.168.10.20   computadora de visión
+  192.168.10.30   cámara
+  registros 0–31  Buzon        los escribe la computadora
+  registro  32    IdActual     lo escribe el PLC
+  registro  33    Latido       lo escribe la computadora
+
+TAREA      FB_Rechazo se llama cada 2 ms desde una interrupción cíclica, con sus entradas y salidas asignadas a esa tarea

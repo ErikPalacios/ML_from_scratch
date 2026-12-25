@@ -164,6 +164,13 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
     if (!animar || quieto) { mira.copy(q.c); Object.assign(esf, { r: q.r, th: q.th, ph: q.ph }); tw = null; return; }
     tw = { t0: performance.now(), dur: 1500, a: { c: mira.clone(), ...esf }, b: { ...q, th: esf.th + dth } }; tocada = 0;
   }
+  // tocar una pieza de la lista: la cámara se acerca a ella sin perder de vista lo que la rodea
+  function enfocar(id) {
+    const p = piezas[id]; if (!p || p.k < 0.7) return; const b = new THREE.Box3().setFromObject(p.g), q = destino(vista); if (b.isEmpty()) return;
+    const r = tope(b.getSize(V3()).length() * 2.1, q.r * 0.3, q.r); let dth = q.th - esf.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+    if (quieto) { mira.copy(b.getCenter(V3())); Object.assign(esf, { r, th: q.th, ph: q.ph }); return; }
+    tw = { t0: performance.now(), dur: 1100, a: { c: mira.clone(), ...esf }, b: { c: b.getCenter(V3()), r, th: esf.th + dth, ph: q.ph } }; tocada = 0;
+  }
   const deriva = () => (quieto || tocada ? 0 : Math.sin(performance.now() / 5200) * 0.07);
   function ponCamara(ahora) {
     if (tw) { const u = tope((ahora - tw.t0) / tw.dur), e = facil(u), z = (a, b) => a + (b - a) * e; mira.lerpVectors(tw.a.c, tw.b.c, e); esf.r = z(tw.a.r, tw.b.r) * (1 + 0.1 * Math.sin(Math.PI * u)); esf.th = z(tw.a.th, tw.b.th); esf.ph = z(tw.a.ph, tw.b.ph); if (u >= 1) tw = null; }
@@ -183,7 +190,7 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
   const rayo = new THREE.Raycaster();
   function tocar(ev) { const r = canvas.getBoundingClientRect(); rayo.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camara);
     const h = rayo.intersectObject(raiz, true).find((x) => { let o = x.object; if (o.isPoints || o.isLineSegments || (o.material && o.material.blending === THREE.AdditiveBlending)) return false; while (o) { if (!o.visible) return false; if (o.userData.pieza) { x.id = o.userData.pieza; return true; } o = o.parent; } return false; });
-    elegida = h ? h.id : null; alTocar(elegida); }
+    elegida = S.elegida = h ? h.id : null; alTocar(elegida); }
 
   // ------------------------------------------------------------------ qué se ve (cada tarjeta de la página lo dice)
   const S = { modo: 'vivo', accion: null, tAccion: 0, juego: null, k: 1, listo: (id) => (piezas[id] ? piezas[id].k : cables[id] ? cables[id].k : 0) };
@@ -195,9 +202,9 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
       const si = todas || puestas.has(p.id) ? 1 : 0; if (p.meta !== si) { p.meta = si; p.espera = ani && si ? ahora + (nuevas.length ? orden(p.id) * 420 : (n++ % 12) * 60) : 0; }
       if (!ani) p.k = si;
     }
-    if (accion !== S.accion || modo !== S.modo) { tAccion0 = ahora; }
+    if (accion !== S.accion || modo !== S.modo || modo === 'armar') { tAccion0 = ahora; }   // en el armado cada tarjeta empieza su acción de cero
     S.modo = modo; S.accion = accion; despMeta = modo === 'despiece' ? 1 : 0; if (!ani) desp = despMeta;
-    etiquetas = new Set(et); elegida = null; S.k = todas ? 1 : puestas.size / Math.max(1, Object.keys(piezas).length);
+    etiquetas = new Set(et); elegida = S.elegida = null; S.k = todas ? 1 : puestas.size / Math.max(1, Object.keys(piezas).length);
     if (v) ponerVista(v, ani);
   }
   const etqs = {};
@@ -207,8 +214,9 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
     const puestos = [];
     for (const id of quiere) { const p = piezas[id]; if (!p) continue; let e = etqs[id]; if (!e) { e = etqs[id] = document.createElement('span'); e.className = 'proy3d__etq'; e.textContent = nombrar(id); capa.appendChild(e); }
       if (p.k < 0.7) { e.hidden = true; continue; }
-      const c = new THREE.Box3().setFromObject(p.g).getCenter(V3()).project(camara), x = (c.x * 0.5 + 0.5) * ancho; let y = (-c.y * 0.5 + 0.5) * alto; if (c.z > 1 || x < 0 || x > ancho || y < 0 || y > alto) { e.hidden = true; continue; }
-      e.hidden = false; const w = e.offsetWidth / 2 + 4, xx = tope(x, w, ancho - w); for (const [px, py, pw] of puestos) if (Math.abs(px - xx) < pw + w && Math.abs(py - y) < 26) y = py + 27; puestos.push([xx, y, w]);
+      const b = new THREE.Box3().setFromObject(p.g), m = b.getCenter(V3()), s = V3(m.x, b.max.y, m.z).project(camara), c = m.project(camara), x = (c.x * 0.5 + 0.5) * ancho; let y = (-c.y * 0.5 + 0.5) * alto; const sube = Math.abs(s.y - c.y) * 0.5 * alto; if (c.z > 1 || x < 0 || x > ancho || y < 0 || y > alto) { e.hidden = true; continue; }
+      e.hidden = false; if (sube < alto * 0.16) y -= sube + 15;               // arriba de la pieza, para no taparla; en las muy grandes, encima
+      y = tope(y, 58, alto - 64); const w = e.offsetWidth / 2 + 4, xx = tope(x, w, ancho - w); for (const [px, py, pw] of puestos) if (Math.abs(px - xx) < pw + w && Math.abs(py - y) < 26) y = py + 27; puestos.push([xx, y, w]);
       e.classList.toggle('is-elegida', id === elegida); e.style.transform = `translate(${xx.toFixed(1)}px,${tope(y, 14, alto - 14).toFixed(1)}px) translate(-50%,-50%)`; }
   }
 
@@ -246,7 +254,7 @@ export function crearProyecto3D(contenedor, { construir, escala = 0.01 }, { nomb
   return {
     mostrar, vista: ponerVista, acercar, girar: (dx) => { tw = null; tocada = 1; esf.th += dx; },
     jugar(j) { S.juego = j; if (cfg.alJugar) cfg.alJugar(j, S); },
-    elegir: (id) => { elegida = id; },
+    elegir: (id) => { elegida = S.elegida = id; if (piezas[id]) enfocar(id); },
     get cuadros() { return cuadros; }, get dibujos() { return renderer.info.render.calls; }, get triangulos() { return renderer.info.render.triangles; }, vistas: Object.keys(cfg.vistas), piezas: Object.keys(piezas), cables: Object.keys(cables),
     // para las capturas y las pruebas: adelantar n segundos de golpe, sin esperar al reloj
     adelantar(seg = 2) { const paso = 1 / 30; let a = performance.now(); if (tw) { tw = null; ponerVista(vista, false); } for (const p of [...Object.values(piezas), ...Object.values(cables)]) p.espera = 0; for (let k = 0; k < seg / paso; k++) { a += paso * 1000; tAccion0 -= paso * 1000; avanzar(performance.now(), paso); } dibujar(performance.now()); },

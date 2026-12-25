@@ -2255,5 +2255,25 @@ console.log('«Ármalo a mano», fase 9: la revisión final (lo que se corrigió
   ok(/Step 2/.test(leerDist('/en/simuladores/tu-compu/hoja/')) && /Step 2/.test(lista(leerDist('/en/simuladores/tu-compu/'))) && !/Paso 2/.test(lista(leerDist('/en/simuladores/tu-compu/'))), 'Tu compu en inglés: la guía de Corsair dice «Step 2», no «Paso 2»');
 }
 
+// ---------------------------------------------------------------- «Proyectos de visión»: las cuentas de cada uno
+{
+  console.log('\nProyectos de visión');
+  const R = new URL('../', import.meta.url), J = (r) => JSON.parse(readFileSync(new URL(r, R), 'utf8'));
+  const f = { lang: 'es', num: (x, d = 0) => (Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '∞') };
+  for (const id of J('content/proyectos/indice.json').orden) {
+    const N = Object.fromEntries(J(`content/proyectos/${id}/hechos.json`).filter((h) => h.n !== undefined).map((h) => [h.id, h.n])), { calcular } = await import(new URL(`motor/proyectos/${id}.mjs`, R));
+    for (const lang of ['es', 'en']) {
+      const j = J(`content/proyectos/${id}/${lang}.json`).juega, base = Object.fromEntries(j.controles.map((c) => [c.id, c.valor]));
+      // todas las esquinas: cada control en sus dos extremos (o en cada opción), combinados
+      let combos = [{}]; for (const c of j.controles) combos = combos.flatMap((x) => (c.tipo === 'rango' ? [c.min, c.max] : c.opciones.map((o) => o.v)).map((v) => ({ ...x, [c.id]: v })));
+      let mal = null; for (const e of [base, ...combos]) { const r = calcular({ ...e }, { N, T: j.textos, f: { ...f, lang } }), txt = [r.frase, ...j.lecturas.flatMap((l) => [r.lecturas[l.id]?.v ?? 'undefined', r.lecturas[l.id]?.nota ?? ''])].join(' | '); if (/NaN|undefined|∞|\{\w+\}/.test(txt) || /NaN|Infinity/.test(JSON.stringify(r.escena, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? 'NaN' : v)))) { mal = `${JSON.stringify(e)} → ${txt}`; break; } }
+      ok(!mal, `${id} (${lang}): ${combos.length} esquinas de los controles sin NaN ni ∞${mal ? `: ${mal}` : ''}`);
+      const clases = (e) => Object.values(calcular({ ...base, ...e }, { N, T: j.textos, f: { ...f, lang } }).lecturas).map((l) => l.clase);
+      ok(!clases({}).includes('rojo'), `${id} (${lang}): el equipo como viene no da ningún rojo`);
+      if (lang === 'es') ok(j.casos.some((c) => clases(c.estado).includes('rojo')), `${id}: al menos un caso falla de verdad`);
+    }
+  }
+}
+
 console.log(`\n${fallas ? '✗' : '✓'} ${bien} bien · ${fallas} mal`);
 process.exit(fallas ? 1 : 0);

@@ -1,0 +1,22 @@
+# /etc/systemd/system/lamina.service: arranca con la compu y vuelve solo si se cae.
+[Unit]
+Description=Inspeccion de lamina, linea por linea
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# «actual» es un enlace a la carpeta de la versión en uso. Regresar a la v6, entre dos rollos:
+#   ln -sfn /opt/lamina/v6 /opt/lamina/actual && systemctl restart lamina
+EnvironmentFile=/opt/lamina/actual/version.env
+# --replace quita un contenedor caído con el mismo nombre; /opt/gentl trae el controlador que instala el fabricante de la cámara
+ExecStart=/usr/bin/podman run --rm --replace --name lamina --network host --env IMAGEN=${IMAGEN} \
+  --ulimit memlock=-1 --cpuset-cpus 2-15 -v /opt/gentl:/opt/gentl:ro -v /datos/rollos:/datos ${IMAGEN}
+ExecStop=/usr/bin/podman stop -t 10 lamina
+Restart=always
+RestartSec=3
+# un paquete tarde cuesta un reenvío; si no llega a tiempo, un bloque completo: por eso va con prioridad
+Nice=-10
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

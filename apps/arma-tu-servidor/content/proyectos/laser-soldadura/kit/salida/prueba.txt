@@ -1,0 +1,9 @@
+bien test_geometria
+bien test_pico_y_reflejo
+bien test_calibracion
+bien test_sombra_crece_con_el_angulo
+bien test_encoder_contra_reloj
+bien test_defectos
+bien test_lo_que_no_se_ve_no_pasa
+bien test_norma
+8 de 8 pruebas pasaron

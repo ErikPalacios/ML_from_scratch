@@ -1,0 +1,6 @@
+500 botellas en 40 s; dictámenes entregados: 498; veces que la cuenta no coincidió: 1
+de la foto al dictamen: mediana 1.6 ms, 99 de cada 100 en menos de 3.6 ms, la peor 4.5 ms
+    456  pasa
+     25  modelo: cuello raro
+      9  tapa_alto_mm
+      8  etiqueta_giro_grados

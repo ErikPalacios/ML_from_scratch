@@ -1,0 +1,6 @@
+esquinas usadas            33
+error en las esquinas      0.7 µm a lo ancho, 0.8 µm en altura
+plano a -3 mm             mide -2.9997 mm, y de lado a lado varía 20 µm
+plano a +0 mm             mide +0.0000 mm, y de lado a lado varía 22 µm
+plano a +3 mm             mide +2.9999 mm, y de lado a lado varía 20 µm
+guardada en                datos_generados/calibracion.json

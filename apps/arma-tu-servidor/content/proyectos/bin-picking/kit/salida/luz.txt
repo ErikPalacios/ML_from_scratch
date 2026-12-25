@@ -1,0 +1,5 @@
+22 patrones: 7 de Gray con su negativo y 8 franjas corridas
+a 1300 mm, una columna mide 0.90 mm y una franja 14.4 mm
+una franja completa de error son 168 mm de altura
+una centésima de franja, 1.7 mm
+prueba sin escena: error típico 0.0126 columnas, peor 0.055

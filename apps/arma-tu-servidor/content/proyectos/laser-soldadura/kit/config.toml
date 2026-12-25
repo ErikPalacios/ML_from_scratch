@@ -1,0 +1,40 @@
+# Todo lo que cambia de una línea a otra vive aquí. El código no trae números de planta escondidos.
+
+[optica]
+angulo = 35.0          # grados entre el plano del láser y el eje de la cámara
+focal = 25.0           # mm
+numero_f = 4.0
+campo = 68.0           # mm de ancho que caben en la imagen
+pixel = 0.00345        # mm, el píxel del sensor
+columnas = 1440
+filas = 160            # solo se lee esta franja: menos filas, más perfiles por segundo
+exposicion = 100       # µs
+longitud_onda = 0.00066 # mm
+grueso_linea = 0.15    # mm, el ancho de la línea láser en la placa
+senal_ref = 0.34       # parte del pozo que llena un acero de reflectancia 0.3 en 100 µs
+
+[lectura]              # ajuste a la tabla de la ficha de la cámara: 187 µs fijos + 3.924 µs por fila
+fijo_us = 187.0
+fila_us = 3.924
+
+[banda]
+velocidad = 100.0      # mm/s
+pulso = 0.1            # mm por pulso: rueda de 300 mm, encoder programado a 3000 pulsos. Un pulso, un perfil
+
+[pieza]
+largo = 300.0          # mm
+espesor = 6.0          # mm
+tolerancia_largo = 2.0 # si la pieza mide otra cosa, el que falla es el sistema
+
+[calidad]
+nivel = "C"            # B, C o D de ISO 5817
+incertidumbre = 0.05   # mm: banda de guarda que se le resta al límite
+invalidos_max = 0.12   # con más puntos perdidos que esto, no hay medida
+pie_max = 0.15         # lo mismo, pero solo junto al cordón y en tramos de 11 perfiles: ahí se esconde el socavado
+
+[camara]
+productor = "/opt/genicam/productor.cti"  # el archivo .cti que instala el fabricante de la cámara
+
+[plc]
+host = "192.168.10.20"  # la dirección del PLC en la red de la máquina; el simulado usa la suya
+puerto = 502

@@ -1,0 +1,24 @@
+[Unit]
+Description=Aviso del cruce del patio
+Wants=network-online.target
+After=network-online.target
+# si se cae, se levanta cuantas veces haga falta: después de un apagón, el switch y las cámaras tardan en despertar.
+# mientras tanto no hay latido, y el PLC deja prendida la ámbar
+StartLimitIntervalSec=0
+
+[Service]
+User=patio
+WorkingDirectory=/opt/patio
+Environment=YOLO_OFFLINE=true
+ExecStart=/opt/patio/.venv/bin/python vigila.py --calib /etc/patio/calib.json \
+  --motor /opt/patio/modelos/actual/patio-pose.engine --series S1 S2 S3 S4
+Restart=always
+RestartSec=10
+# solo puede escribir en un /tmp privado, que se borra al apagarlo: aunque quisiera, no dejaría una imagen guardada
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

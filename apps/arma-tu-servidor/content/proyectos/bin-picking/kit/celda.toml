@@ -1,0 +1,55 @@
+# La celda completa en un solo archivo: lo que cambia entre tu planta y la nuestra se cambia aquí, no en el código.
+# Todo en milímetros y grados, en el marco de la base del robot (X al frente, Y a la izquierda, Z arriba).
+
+[pieza]                      # perno torneado de aluminio: un cuerpo delgado con una cabeza en una punta
+r_cuerpo = 12.0
+l_cuerpo = 90.0
+r_cabeza = 20.0
+l_cabeza = 16.0
+densidad = 2.70              # g/cm³
+
+[caja]                       # caja de plástico de 600 × 400 × 280 por fuera
+interior = [359.0, 544.0, 262.0]
+centro = [750.0, 0.0]
+piso_z = 18.0                # el piso interior, medido desde la base del robot
+
+[camara]                     # cámara 3D de luz estructurada, fija arriba de la caja
+altura = 1300.0              # del piso de la caja al lente
+base = 111.83                # distancia entre el lente y el proyector
+fov = [33.91, 28.62]         # campo de visión de la cámara, horizontal y vertical
+fov_proyector = 39.12
+px = [612, 512]              # 1/4 de la resolución real por lado: basta para enseñar y corre en segundos
+columnas = 1024              # columnas del proyector que usamos
+
+[garra]
+largo = 300.0                # de la brida del robot a la punta de los dedos (extensión + garra + dedos)
+apertura_max = 50.0
+holgura = 6.0                # aire de cada lado, entre el dedo y la pieza, antes de cerrar
+dedo = [18.0, 10.0, 90.0]    # ancho (a lo largo de la pieza), grueso y largo
+palma = [75.0, 75.0]         # el cuerpo de la garra, arriba de los dedos
+inclina_max = 30.0           # más inclinada que esto, la muñeca choca con la caja
+
+[charola]
+origen = [210.0, -720.0, 40.0]
+paso = [145.0, 70.0]          # entre nidos, en X y en Y: el agarre puede ir 15 mm hacia cada punta y las piezas no se tocan
+nidos = [3, 4]
+
+[maestro]                    # un perno igual a los demás, atornillado a la mesa: si aparece corrido, la cámara se movió
+centro = [462.0, -178.0, 44.0]   # el centro de su cuerpo delgado; ahí la cámara lo ve completo y la caja no lo tapa
+eje = [0.0, 1.0, 0.0]        # hacia dónde apunta su cabeza
+corrido_max = 1.0            # mm: más que esto y el robot deja de recibir agarres
+
+[robot]
+ip = "192.168.10.20"
+puerto_vision = 50010
+v_junta = 120.0              # °/s que pedimos (la ficha permite más en las muñecas)
+a_junta = 240.0              # °/s²
+v_lineal = 500.0             # mm/s al entrar y salir de la caja
+a_lineal = 2000.0            # mm/s²
+
+[decision]                   # cuándo se confía en una pose (se afina en planta con piezas maestras)
+min_puntos = 150             # con menos puntos no se intenta
+max_residuo = 0.8            # mm: qué tan pegada queda la nube al modelo
+min_parecido = 0.80          # la foto contra el modelo, de −1 a 1
+min_visto = 0.45             # la parte de la cara de arriba que no está tapada
+min_ventaja = 0.10           # cuánto debe ganarle a la misma pieza volteada

@@ -1,0 +1,1079 @@
+{
+ "acento": "#8BEA5A",
+ "titulo": "Four cameras, one yard in 3D",
+ "linea": "Four cameras on poles track the forklifts and the people in a yard, and paint a red circle on the floor before they meet.",
+ "desc": "Build a four-camera system that tracks forklifts and people in a yard, works out when their paths will cross, and paints a red warning on the floor.",
+ "intro": {
+  "parrafos": [
+   "A loaded forklift is coming down its lane. Behind two stacked containers, someone is walking. Neither can see the other, and they are going to reach the crosswalk at the same time.",
+   "The cameras on the poles see both of them. Here you build the whole system: the cameras, the clock that syncs them, the program that merges what they see, and the light that gives the warning. It is an **aid for the driver**. It does not stop any machine, and it does not replace the horn, the mirrors, or the guardrail."
+  ],
+  "datos": [
+   {
+    "que": "The yard",
+    "valor": "{patio_m}"
+   },
+   {
+    "que": "Error when locating someone (simulated)",
+    "valor": "{k_error}"
+   },
+   {
+    "que": "Warns this far ahead",
+    "valor": "{aviso_s}"
+   },
+   {
+    "que": "To stop from {v10}",
+    "valor": "{para_10}"
+   }
+  ],
+  "escena": {
+   "vista": "patio",
+   "accion": "conos"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "A pixel is a ray",
+   "parrafos": [
+    "A camera flattens the world: it turns a yard into a flat picture and loses the distance. Each pixel only tells you *which direction* something is in. Picture a taut string leaving the camera through that pixel: the person is somewhere along the string.",
+    "The trick is that people stand on the ground. If you mark the pixel where the feet touch down, and you know where the floor is, the string hits it at **one single point**. The math that takes you from image to floor is a table of nine numbers called a *homography*.",
+    "To build it you need two things from the camera. The *intrinsics*: what its optics are like inside. The *extrinsics*: where it stands and where it points."
+   ],
+   "regla": "pixel (u, v) → H⁻¹ → point on the floor (x, z)",
+   "escena": {
+    "vista": "camara",
+    "accion": "rayo",
+    "etiquetas": [
+     "camaras"
+    ]
+   }
+  },
+  {
+   "titulo": "Far away, a pixel is expensive",
+   "parrafos": [
+    "Look at a puddle by your feet, then at one down at the end of the street. The far one looks like a thin line. A camera has the same problem: near the pole, being off by one pixel moves the point {px_cerca}; at {m25}, it moves it {px_lejos}. (The *focal length* in the rule is the distance from lens to sensor, measured in pixels: {f_px}.)",
+    "And the error is not round. It is an *ellipse*, stretched along the direction the camera is looking: sideways, that same pixel is worth only {px_lado}. That is why tall poles help, and why several cameras help even more: where one is unsure lengthwise, another is measuring sideways. Combine the ellipses and a tiny one is left. The ellipses in the drawing are enlarged, because the network is off by several pixels, not by one."
+   ],
+   "regla": "lengthwise error ≈ pixel error × (height² + distance²) / (height × focal length)",
+   "escena": {
+    "vista": "aerea",
+    "accion": "cuatro"
+   }
+  },
+  {
+   "titulo": "What one misses, another sees",
+   "parrafos": [
+    "Two stacked containers stand {pila} tall. From a {altura} pole, the stack casts a huge blind area behind it, and the crosswalk lands right there. That is called *occlusion*.",
+    "The answer is to surround the yard. The first camera cannot see the crossing, but the other three can. On top of that, each object is followed as a *track*: if one camera loses it, the others keep it alive."
+   ],
+   "regla": "every point on the routes, seen by two cameras or more",
+   "escena": {
+    "vista": "cruce",
+    "accion": "oclusion",
+    "etiquetas": [
+     "contenedores"
+    ]
+   }
+  },
+  {
+   "titulo": "Time is distance, too",
+   "parrafos": [
+    "If two cameras take their picture at different moments, they see the forklift in different places. At {v10}, a {ms100} difference is {desfase_100}. With that, the program averages the two and gets it wrong. If the gap reaches {desfase_300}, as in the “Loose clocks” case, it thinks there are two machines.",
+    "So the cameras share one clock over the same network, using *PTP* (Precision Time Protocol, the IEEE 1588 standard). It supports an accuracy of {ptp_prec}: at that level, the error drops out of the math.",
+    "The other time is braking time. From {v10} it takes {para_10} to stop, and most of that goes by while the driver is still reacting. The warning has to come **before** that point."
+   ],
+   "regla": "stopping distance = speed × reaction time + speed² / (2 × braking)",
+   "escena": {
+    "vista": "aerea",
+    "accion": "frenado"
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "What's in the yard",
+  "parrafos": [
+   "The brand names are the specific references the numbers came from. They are not buying advice: look for parts that meet the same specs."
+  ],
+  "escena": {
+   "vista": "piezas",
+   "etiquetas": [
+    "computo",
+    "switch",
+    "plc",
+    "fuentes",
+    "supresores",
+    "camaras"
+   ]
+  },
+  "lista": [
+   {
+    "id": "patio",
+    "nombre": "The painted yard",
+    "corto": "yard",
+    "para": "The floor, with the forklift lane, the crosswalk, and the walkway that runs alongside. Everything is measured from its center. The convex mirror is already up at the crossing, and so is the speed limit sign at the start of the lane.",
+    "ficha": "{patio_m}. The walkway runs {pasillo} from the lane axis."
+   },
+   {
+    "id": "contenedores",
+    "nombre": "Three 20 ft containers",
+    "corto": "containers",
+    "para": "The yard's normal cargo, and what blocks the view: two stacked next to the crossing and one on its own.",
+    "ficha": "{conte} each."
+   },
+   {
+    "id": "postes",
+    "nombre": "Four steel poles",
+    "corto": "poles",
+    "para": "They hold the cameras up. They have to be stiff: if the tip moves, everything the camera measures moves with it.",
+    "ficha": "{altura} tall, {poste_mm} in diameter, with a base plate and four anchor bolts."
+   },
+   {
+    "id": "mastil",
+    "nombre": "The warning mast",
+    "corto": "mast",
+    "para": "A fifth pole, with an arm reaching over the yard. It carries the projector and the beacons, where the driver can see them.",
+    "ficha": "{altura} tall, next to the crosswalk."
+   },
+   {
+    "id": "camaras",
+    "nombre": "Four industrial PoE cameras",
+    "corto": "cameras",
+    "para": "All four take their picture at the same instant. They get their power through the same network cable: that is *PoE* (Power over Ethernet). They have a global shutter: the whole image is exposed at once, so moving things do not come out skewed.",
+    "ficha": "Ref. LUCID TRI023S: {foto_px}, {cam_w}, {cam_ip} (it stands up to dust and water jets). {f_lente} lens, {iris}."
+   },
+   {
+    "id": "placas",
+    "nombre": "Calibration plates",
+    "corto": "plates",
+    "para": "Twelve boards at surveyed points, each with an *ArUco* marker: a black-and-white square, a bit like a QR code, that carries its own number. They tell each camera where it ended up. Four stay down for good, to check that nothing has moved.",
+    "ficha": "One meter on a side."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "The enclosure",
+    "corto": "enclosure",
+    "para": "The steel box that protects the electronics from rain, dust, and knocks. On its door it has the main switch, which can be padlocked, and two test buttons: one for the red light and one for the amber.",
+    "ficha": "{gab_mm}, in the shade and out of the machines' way."
+   },
+   {
+    "id": "switch",
+    "nombre": "The PoE and PTP switch",
+    "corto": "switch",
+    "para": "It connects the cameras, the computer, and the PLC, and it powers the cameras. It also subtracts the time each clock message spent inside it: that is called a *transparent clock*.",
+    "ficha": "Ref. PLANET IGS-5225-8P2S2X: {sw_puertos}, {sw_temp}. One slot takes a copper 10GBASE-T module (ref. PLANET MTB-RJ, {sw_modulo})."
+   },
+   {
+    "id": "supresores",
+    "nombre": "Surge protectors",
+    "corto": "surge protectors",
+    "para": "A cable on a pole is an antenna for lightning. These send the hit to ground before it reaches the switch.",
+    "ficha": "One per camera. Ref. D-Link DPE-SP110I: {sup_ka}."
+   },
+   {
+    "id": "computo",
+    "nombre": "The GPU computer",
+    "corto": "computer",
+    "para": "Its GPU, the processor that does thousands of calculations at once, runs the neural network. The rest of the computer merges the four views and decides. Everything stays in the yard, with no cloud.",
+    "ficha": "Ref. DFI X6a-AGX with Jetson AGX Orin: {pc_gpu}, {pc_temp}, {pc_red}."
+   },
+   {
+    "id": "plc",
+    "nombre": "The PLC",
+    "corto": "PLC",
+    "para": "The small industrial computer that switches the lights. It gets its messages from the big computer over *Modbus*, an old and simple factory protocol. If the messages stop, it turns on the amber.",
+    "ficha": "Ref. Siemens CPU 1214C: {plc_io}. With two *relays*, switches moved by a magnet, for the loads it cannot drive itself."
+   },
+   {
+    "id": "fuentes",
+    "nombre": "Two DIN-rail power supplies",
+    "corto": "power supplies",
+    "para": "One feeds the switch and the computer. The other feeds the PLC and the beacons. They are separate so that a short outside does not shut down the monitoring. Each has its own breaker, close to the main switch.",
+    "ficha": "{f48} and {f24}."
+   },
+   {
+    "id": "proyector",
+    "nombre": "The red circle projector",
+    "corto": "projector",
+    "para": "It paints the warning on the floor, where the driver is already looking. Inside there is a piece of glass with the design on it, called a *gobo*. It runs on line voltage, switched through a relay.",
+    "ficha": "Ref. Derksen PHOS 85: {pro_w}, {pro_v}, {pro_ip}. It delivers {pro_lux8}, unfiltered. *Lux* measures how much light lands on a surface."
+   },
+   {
+    "id": "balizas",
+    "nombre": "Two beacons",
+    "corto": "beacons",
+    "para": "The red one, with a sounder, gives the warning when the sun washes out the circle. The amber one says “nobody is watching: drive as if the system did not exist.”",
+    "ficha": "Ref. Pfannenberg PY X-MA-05: {bal_db}, {bal_a}, {bal_ip}."
+   },
+   {
+    "id": "montacargas",
+    "nombre": "Two forklifts",
+    "corto": "forklifts",
+    "para": "What gets tracked. They are located by the center of their footprint on the floor, and the warning measures from the tips of the forks.",
+    "ficha": "Ref. Toyota 8FGU25: {mc_mm}, {largo_montacargas} long, up to {mc_vmax}."
+   },
+   {
+    "id": "personas",
+    "nombre": "The people on foot",
+    "corto": "people",
+    "para": "To the system they are a point that walks, with no face and no name.",
+    "ficha": "Assumed to walk at {caminar}."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "mide",
+   "fase": "armado",
+   "titulo": "Measure the yard before you buy anything",
+   "que": [
+    "Draw the yard with its real dimensions: where the machines drive, where people walk, and what gets in the way. Pick an origin, the center, and paint two permanent marks. Everything else is measured from there.",
+    "Then stand in each corner and ask yourself what you cannot see. In this yard the stack hides the crosswalk, and that one question decides how many cameras you need."
+   ],
+   "como": [
+    "Paint the lane, the crosswalk, and the walkway.",
+    "Mark on the drawing everything taller than a person.",
+    "Decide how high stacks may go. If the stack grows, the study has to be redone."
+   ],
+   "seguridad": "The convex mirror and the speed limit sign at the crossing are already mandatory: Mexico's NOM-006-STPS-2023 requires them in its {nom_espejo}. They go in first, and they stay even if the system works perfectly.",
+   "comprueba": "Two people measure the yard's diagonal separately and get the same result, to within one centimeter.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "patio",
+     "contenedores"
+    ],
+    "pon": [
+     "patio",
+     "contenedores"
+    ]
+   }
+  },
+  {
+   "id": "postes",
+   "fase": "armado",
+   "titulo": "Set the poles",
+   "que": [
+    "The pole is part of the instrument. In the far corner, a {medio_grado} tilt shifts the point {giro_medio}. With a thin {poste_mal} tube, wind alone moves the measurement {viento_60}. With a {poste_mm} one, it is {viento_114}.",
+    "They go in the four corners, just outside the yard, each with a guard rail in front. The fifth is the warning mast, next to the crosswalk. All five are bonded to ground with bare copper."
+   ],
+   "como": [
+    "Pour the foundation with the anchor bolts in their template and let it cure.",
+    "Set the pole with a crane, level it with the lower nuts, and tighten in a cross pattern.",
+    "Bond each base to the ground ring and measure the resistance."
+   ],
+   "seguridad": "Lifting and work at height: crane with a certified operator, area closed off, bucket lift and harness. Locate buried pipes before you dig.",
+   "comprueba": "Checked with a level, each pole is plumb in both directions. Push one by hand and you cannot see the tip move.",
+   "escena": {
+    "vista": "base",
+    "etiquetas": [
+     "postes"
+    ],
+    "pon": [
+     "postes",
+     "mastil",
+     "c_tierra"
+    ]
+   }
+  },
+  {
+   "id": "camaras",
+   "fase": "armado",
+   "titulo": "Mount the cameras and focus them",
+   "que": [
+    "With the {f_lente} lens, each camera covers {fov}. From its corner it can see almost the whole yard. The tilt is chosen so that a person standing in the opposite corner fits in the frame, head to toe.",
+    "A lens this wide bends straight lines. This one's datasheet lists {lente_dist} distortion, and software corrects it. Also, its image circle is {lente_circ} and the sensor diagonal is {sensor_diag}: the corners of the image come out dark and get discarded.",
+    "The light takes some choosing. The iris stays open, at {iris}, and is locked with its screw. The camera adjusts the rest by itself: in sunlight it exposes for only {expo_min}; at night it goes up to {expone} and no further, because a forklift already smears {barrido} in that time. If it still needs light, it raises the gain and the image turns grainy: each pixel collects {luz_noche}. If the network struggles with that, put a lamp over the crossing."
+   ],
+   "como": [
+    "On the bench, before it goes up: open the iris, focus at {hiper} (everything beyond {nitido} is sharp), and lock both lens screws. Then take about twenty images of the calibration board, which give you the intrinsics.",
+    "Screw on the protective tube. The room inside is {tubo_mm}: check on the drawing that the lens fits.",
+    "Up on the pole: aim at the center of the yard, tighten the ball joint, and put a paint mark across the screw."
+   ],
+   "comprueba": "The tip of the opposite pole shows up in the image, and the center of the yard lands in the center. Put one of the plates in the farthest corner the camera can see and take an image: `calibra.py --lee foto.png` recognizes its number.",
+   "escena": {
+    "vista": "lente",
+    "etiquetas": [
+     "camaras"
+    ],
+    "pon": [
+     "camaras"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Fill the enclosure, power off",
+   "que": [
+    "Everything mounts on rails: the breakers and power supplies at the bottom, then the switch, the PLC, and the relays. The computer bolts to the *back panel*, the mounting plate at the rear. The surge protectors go next to the cable entry, with the shortest ground lead you can manage.",
+    "Do the heat math. Inside, it runs {calor} hotter than outside. On a {dia_calor} day that is {gab_adentro}, and the computer is rated for {pc_temp}: it is very tight. Put the enclosure in the shade, with filtered ventilation."
+   ],
+   "como": [
+    "Mount the rails on the back panel.",
+    "Leave the clearance each power supply asks for, above and below.",
+    "Label both ends of every cable before you connect it."
+   ],
+   "comprueba": "With the door closed, the gasket grips a strip of paper on all four sides, and no hole is left without a plug. Every device has the clearance its datasheet asks for.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuentes",
+     "switch",
+     "plc",
+     "computo",
+     "supresores"
+    ],
+    "pon": [
+     "gabinete",
+     "fuentes",
+     "switch",
+     "plc",
+     "supresores",
+     "computo"
+    ]
+   }
+  },
+  {
+   "id": "placas",
+   "fase": "armado",
+   "titulo": "Lay out the plates and survey them",
+   "que": [
+    "The plates are the yard's known points. Spread them out, not in a line: near, far, and on both sides of the stack. Each camera needs to see at least four.",
+    "Measure the center of each one with a *total station*, the laser instrument surveyors use. An error here gets copied into everything that follows."
+   ],
+   "como": [
+    "Lay the twelve plates flat, all facing the same way.",
+    "Measure each center from the origin and write it down next to its marker number.",
+    "Fix four of them for good, where nothing will drive over them."
+   ],
+   "comprueba": "Measure three plates again from a different spot. The distances between them match to within one centimeter.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "placas"
+    ],
+    "pon": [
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "avisos",
+   "fase": "armado",
+   "titulo": "Mount the projector and the beacons",
+   "que": [
+    "The projector goes at the tip of the arm and points at the crosswalk at an angle. Because the light lands at a slant, a circle would come out oval, so the gobo design is ordered already distorted the opposite way. On the floor you get a {circulo} circle.",
+    "{pro_piso} of white light reach the floor and, with the red filter, about {pro_rojo}. In a dark yard, at {lux_noche}, that stands out. Under {lux_dia} of direct sun you see nothing. By day, the red beacon and the sounder do the work."
+   ],
+   "como": [
+    "Secure the projector with its safety cable.",
+    "Mount the beacons higher than the forklift's roof, where the driver can see them from the seat without the stack in the way.",
+    "Point the sounder at the lane and measure the noise where people work."
+   ],
+   "seguridad": "Do not look straight into the projector: its datasheet puts it in risk group 2 because of how intense its light is. Nothing hangs over a walkway without a second tether.",
+   "comprueba": "With a laser pointer strapped to the projector body, the dot lands where the crosswalk meets the lane. Once there is power, measure the circle on the floor: {circulo} in diameter.",
+   "escena": {
+    "vista": "brazo",
+    "etiquetas": [
+     "proyector",
+     "balizas",
+     "mastil"
+    ],
+    "pon": [
+     "proyector",
+     "balizas"
+    ]
+   }
+  },
+  {
+   "id": "red",
+   "fase": "armado",
+   "titulo": "Run the network cables",
+   "que": [
+    "Each camera sends {mbps_cam}. Its {un_giga} cable handles that easily. All four together add up to {mbps_total}, and that **no longer fits** through an ordinary port: from the switch to the computer you run a {diez_giga} link. The switch's fast port is a slot, so it takes a 10GBASE-T module that accepts a regular cable.",
+    "The longest cable is about {cable_largo}; the limit for copper is {cable_max}. They come down strapped to the pole, run along the edge in a metal cable tray, out of the machines' way, and pass through their surge protector before touching the switch."
+   ],
+   "como": [
+    "Use shielded outdoor cable, with an M12 connector at the camera end.",
+    "Leave a drip loop before each camera so the water runs off.",
+    "Put the module in the slot and connect switch to computer. Then switch to PLC."
+   ],
+   "comprueba": "The cable tester passes all four at the camera's speed. A green link light is not enough.",
+   "escena": {
+    "vista": "tendido",
+    "etiquetas": [
+     "gabinete",
+     "postes"
+    ],
+    "pon": [
+     "c_cam1",
+     "c_cam2",
+     "c_cam3",
+     "c_cam4",
+     "c_uplink",
+     "c_plc"
+    ]
+   }
+  },
+  {
+   "id": "corriente",
+   "fase": "armado",
+   "titulo": "Connect the power last",
+   "que": [
+    "The bigger supply is set to {v50}: that is within what the switch ({sw_v}) and the computer ({pc_v}) accept. It carries {carga48}, far below its rating. The {v24} supply feeds the PLC and the beacons. The projector uses neither: it needs {pro_v}, so it runs off the incoming line, with its own breaker and through a relay the PLC controls.",
+    "The amber beacon is wired through a **normally closed** contact: the PLC has to work to keep it off. If the PLC dies, the amber comes on by itself. If the whole yard loses power, all three lights go out, and that is what the mirrors, the horn, and the sign explaining what to do are for."
+   ],
+   "como": [
+    "Connect ground, then the low-voltage wiring, and the incoming line last.",
+    "Turn on each supply by itself and measure it.",
+    "Connect the devices one at a time."
+   ],
+   "seguridad": "Lockout/tagout (LOTO): main switch open, padlocked, key in your pocket. Verify there is no voltage before you touch anything. The incoming line is a job for a licensed electrician.",
+   "comprueba": "With a multimeter: the right voltage at every terminal before you connect the devices. When power comes on, the amber lights up, because nothing is watching yet.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuentes",
+     "plc"
+    ],
+    "pon": [
+     "c_48sw",
+     "c_48pc",
+     "c_24",
+     "c_proyector",
+     "c_balizas",
+     "c_corriente"
+    ]
+   }
+  },
+  {
+   "id": "entran",
+   "fase": "armado",
+   "titulo": "Now let the machines in",
+   "que": [
+    "Up to here the yard has been closed. One empty forklift comes in at walking pace, with someone guiding it. Nobody walks nearby: in the tests, the pedestrian is a dummy on wheels, pulled by a rope.",
+    "The lights still mean nothing. Everyone in the yard has to know that, and the “testing” sign stays up until handover."
+   ],
+   "seguridad": "A half-finished system is worse than none, because people trust it. Keep the projector and the red beacon covered until it has been proven.",
+   "comprueba": "All four cameras see the whole forklift all the way around its loop, except behind the stack.",
+   "escena": {
+    "vista": "patio",
+    "etiquetas": [
+     "montacargas",
+     "personas"
+    ],
+    "pon": [
+     "montacargas",
+     "personas"
+    ]
+   }
+  },
+  {
+   "id": "reloj",
+   "fase": "software",
+   "titulo": "All four, one instant",
+   "que": [
+    "PTP comes first: one camera keeps the time and the others follow it over the network. The program waits until one says “master” and the rest say “slave.” After that, each camera schedules its own images on that shared clock, twenty per second, with nobody shouting “now!”",
+    "The images arrive on their own, so each camera has its own thread, and they are grouped by the time they were taken, not by the order they came in. If one does not answer, its place stays empty and the other three carry on.",
+    "The file that talks to the cameras **has not been run on the hardware**. It follows the maker's notes on [PTP](https://support.thinklucid.com/app-note-multi-camera-synchronization-using-ptp-and-scheduled-action-commands/) and on [PTPSync, the mode where the camera schedules its own images](https://support.thinklucid.com/app-note-bandwidth-sharing-in-multi-camera-systems/). Before you buy, confirm that your model and its firmware have it."
+   ],
+   "codigo": [
+    {
+     "archivo": "detector.py",
+     "region": "camaras"
+    },
+    {
+     "archivo": "captura.py",
+     "region": "tandas"
+    }
+   ],
+   "comprueba": "Put an LED stopwatch in the middle of the yard and take one set of images: every camera that can see it reads the same number.",
+   "escena": {
+    "vista": "patio",
+    "accion": "reloj"
+   }
+  },
+  {
+   "id": "calibra",
+   "fase": "software",
+   "titulo": "Where did each camera end up?",
+   "que": [
+    "The drawing says one thing and the screws say another. In the simulation, each camera ends up rotated a degree or two without anyone knowing. Trust the drawing, and at the far end of the yard you are off by {k_plano}.",
+    "The optics come first. This lens bends straight lines, and without a correction a distant point shifts about {lente_piso}. From twenty images of a board, `intrinsecos.py` measures the focal length and the curve; in the simulation, the focal length came out {k_focal} off.",
+    "For the position, the cure is the plates. The program finds them in the image, pairs each corner with its surveyed place, and works out the one camera position that explains everything. That is called *solving PnP*. Once calibrated, the worst error drops to {k_calib}.",
+    "In the yard, the same program takes your images with `--fotos`. Anything that came from simulated images is tagged, and the production program refuses to use it."
+   ],
+   "codigo": [
+    {
+     "archivo": "intrinsecos.py",
+     "region": "optica",
+     "salida": "salida/intrinsecos.txt"
+    },
+    {
+     "archivo": "calibra.py",
+     "region": "calibrar",
+     "salida": "salida/calibra.txt"
+    }
+   ],
+   "comando": "uv run intrinsecos.py\nuv run calibra.py",
+   "comprueba": "The error in the image is under one pixel, and the last column is under {calib_tope}.",
+   "escena": {
+    "vista": "aerea",
+    "etiquetas": [
+     "placas"
+    ],
+    "accion": "calibrar"
+   }
+  },
+  {
+   "id": "piso",
+   "fase": "software",
+   "titulo": "From pixel to floor, with its uncertainty",
+   "que": [
+    "Before anything else, the pixel gets straightened: you compute where it would have landed with a lens that does not bend lines.",
+    "This is the homography in code. Because the floor is flat, one column of the camera matrix is not needed, and what is left can be inverted.",
+    "What matters is that it returns more than a point: it also returns *how sure it is*. That is the covariance, the ellipse in the drawing. Without it, the program would trust a far camera as much as a near one."
+   ],
+   "codigo": [
+    {
+     "archivo": "geometria.py",
+     "region": "endereza"
+    },
+    {
+     "archivo": "geometria.py",
+     "region": "homografia"
+    },
+    {
+     "archivo": "geometria.py",
+     "region": "al_piso"
+    }
+   ],
+   "comprueba": "The test `test_del_piso_al_pixel_y_de_regreso` goes from the floor to the image and comes back to the same place.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "homografia"
+   }
+  },
+  {
+   "id": "puntos",
+   "fase": "software",
+   "titulo": "Only points leave the image",
+   "que": [
+    "A neural network looks for forklifts and people. It is trained to mark **one point per object**: the center of its footprint on the floor. The bottom edge of a box is no good, because on a forklift {largo_montacargas} long it lands far from the center.",
+    "To teach it, you need images from your own yard. During commissioning there is a *capture mode*, with permission and a visible sign: it saves images, the faces are blurred, someone marks the center of each footprint by hand, and one part is set aside for the exam.",
+    "Outside that mode, nothing is saved. As soon as the points are out, the image is erased from memory; it is not sent anywhere, and there is no face recognition. Tell people what is being measured and why.",
+    "In the yard, the network runs on *TensorRT*, which compiles it for one specific GPU. As a reference, a medium network takes {red_ms} per image on this kind of machine: {red_tanda} per set, half the time available. Here a simulator stands in for it and makes the same kinds of mistakes: points that jitter, a bias that does not average out, hidden objects, and people who are not there."
+   ],
+   "codigo": [
+    {
+     "archivo": "patio.py",
+     "region": "leer"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "leer"
+    },
+    {
+     "archivo": "entrega/exporta.sh",
+     "region": "exporta"
+    }
+   ],
+   "comprueba": "Turn off capture mode (the image export) and look for new files on the disk an hour later: there are none.",
+   "escena": {
+    "vista": "fotos",
+    "accion": "puntos"
+   }
+  },
+  {
+   "id": "fusion",
+   "fase": "software",
+   "titulo": "Four lists, one truth",
+   "que": [
+    "Each camera hands in its points, and you have to decide which ones are the same thing. There are three ideas. The *gate*: if a point lands too far from where you expected it, it is not a match. The *Hungarian algorithm*: out of all the possible pairings, it picks the cheapest one overall. The *Kalman filter*: it predicts where each object will be, compares that with what arrived, and settles somewhere in between, closer to whichever is more reliable.",
+    "One detail makes the difference: the uncertainty grows forward, not sideways. A forklift can brake hard, but it cannot slide to the side."
+   ],
+   "codigo": [
+    {
+     "archivo": "fusion.py",
+     "region": "predecir"
+    },
+    {
+     "archivo": "fusion.py",
+     "region": "corregir"
+    },
+    {
+     "archivo": "fusion.py",
+     "region": "paso"
+    }
+   ],
+   "comprueba": "The curve test: the forklift turns and is still the same track from start to finish.",
+   "escena": {
+    "vista": "holograma",
+    "accion": "fusion"
+   }
+  },
+  {
+   "id": "decide",
+   "fase": "software",
+   "titulo": "Are they going to meet?",
+   "que": [
+    "If both keep going as they are, when will they be closest, and how many meters apart? It takes two divisions. The machine's own length is subtracted from the time, because the forks get there first.",
+    "The further ahead you predict, the less sure you are, so the distance that triggers the warning grows with time: it is a *bubble*. And the light has *hysteresis*: it comes on after two risky frames in a row, but it takes a second and a half of calm to go off. People ignore a light that flickers."
+   ],
+   "codigo": [
+    {
+     "archivo": "aviso.py",
+     "region": "encuentro"
+    },
+    {
+     "archivo": "aviso.py",
+     "region": "histeresis"
+    }
+   ],
+   "comprueba": "The light comes on once and goes off once in every run. `test_la_luz_no_parpadea` checks it.",
+   "escena": {
+    "vista": "conductor",
+    "accion": "aviso"
+   }
+  },
+  {
+   "id": "todo",
+   "fase": "software",
+   "titulo": "The blind crossing, twenty times",
+   "que": [
+    "Everything together: simulated cameras, fusion, warning, and a driver who takes {reaccion} to react before braking. With the design settings, the forks stop {k_alto} short of the crosswalk. It has one flaw: in {k_falsos} quiet runs, with nobody at risk, the light came on when it should not have.",
+    "Read the bad cases. With a single camera the warning comes on, but the person disappears behind the stack right when it matters most. At {v18} the warning comes on almost as soon as the machine comes into view, and even that is not enough: it ends up {k_18} past the edge of the crosswalk."
+   ],
+   "codigo": [
+    {
+     "archivo": "demo.py",
+     "region": "corrida",
+     "salida": "salida/demo.txt"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "prueba_fallas.py"
+    }
+   ],
+   "comando": "uv run demo.py\nuv run prueba.py",
+   "comprueba": "The tests pass. Set `segundos` to 1 in `config.toml` and watch them fail.",
+   "escena": {
+    "vista": "holograma",
+    "accion": "veinte"
+   }
+  },
+  {
+   "id": "trato",
+   "fase": "produccion",
+   "titulo": "The deal with the PLC",
+   "que": [
+    "The computer writes five numbers to the PLC, twenty times a second. The first is the *heartbeat*: a counter that always changes. If it holds still for {latido_ms}, the PLC assumes nobody is watching and turns on the amber.",
+    "That is the rule for the whole system: **silence never means “all clear.”** The amber only goes off when the computer, all four cameras, and the calibration say they are fine.",
+    "A camera can be sending images and still be useless: dirty glass, sun in its eyes. So the program keeps count of what each one should be seeing and what it actually marks. If it marks less than half, it does not count as good."
+   ],
+   "codigo": [
+    {
+     "archivo": "salida_plc.py",
+     "region": "mensaje"
+    },
+    {
+     "archivo": "salud.py",
+     "region": "estado"
+    },
+    {
+     "archivo": "plc/aviso_patio.scl",
+     "region": "latido"
+    }
+   ],
+   "seguridad": "This warning is not a safety function and must not become one: it depends on a neural network, and sometimes a neural network does not see. If your risk assessment calls for *stopping* the machine, that takes certified equipment, kept separate.",
+   "comprueba": "Unplug the computer's network cable: the amber comes on in under a second. Plug it back in: it goes off by itself.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "computo",
+     "plc",
+     "balizas"
+    ],
+    "accion": "latido"
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Let it start itself and leave a trail",
+   "que": [
+    "The program runs as a Linux service: it starts with the machine and comes back every time it goes down. After a power cut, the cameras and the switch take longer to wake up than the computer: the program waits for them and keeps trying, and the amber stays on in the meantime. In the scene, each dot is one attempt.",
+    "If {calla_s} go by without a single image, it shuts itself down to start fresh. Every event leaves one line: what time it was, how many seconds were left, and how many meters apart they were going to pass. Never an image, and never who it was. Fusing, deciding, and sending takes {k_vuelta} per loop on the laptop where we tested it."
+   ],
+   "codigo": [
+    {
+     "archivo": "vigila.py",
+     "region": "vuelta",
+     "salida": "salida/vigila.txt"
+    },
+    {
+     "archivo": "entrega/patio.service"
+    }
+   ],
+   "comando": "uv run vigila.py --simulado --vueltas 150",
+   "comprueba": "Turn the enclosure off and on again. Without anyone touching anything, the amber goes off once everything is ready.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "arranque"
+   }
+  },
+  {
+   "id": "repite",
+   "fase": "produccion",
+   "titulo": "If nothing changes, does the reading change?",
+   "que": [
+    "Paint ten points on the floor and measure them with the total station: those are your *golden points*. One person stands on each of them three times, in three separate sessions: by day, by night, and after recalibrating. This test is called a *gauge R&R*, and it separates the instrument's own jitter from what changes between sessions.",
+    "In the simulation, the measurement eats up {k_grr} of a {tol} tolerance. The AIAG guideline accepts {grr_bien}, rejects {grr_mal}, and leaves what is in between to your judgment. For turning on a light with more than two meters to spare, it is good enough. For distances with legal weight, it is not."
+   ],
+   "codigo": [
+    {
+     "archivo": "acepta.py",
+     "region": "analisis",
+     "salida": "salida/acepta.txt"
+    }
+   ],
+   "comando": "uv run acepta.py",
+   "comprueba": "Your table, with data from the yard, comes in under {grr_tope}, and no point is off by more than half a meter.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "repetible"
+   }
+  },
+  {
+   "id": "sombra",
+   "fase": "produccion",
+   "titulo": "Two weeks in shadow mode",
+   "que": [
+    "The system decides and logs, but the lights stay covered. Every afternoon someone checks the day's warnings against what really happened. You are looking for two things: the ones that should not have come and, much more serious, the ones that never did. Expect a few extras: in the simulation, with people on their walkway and no risk, the light came on in {k_falsos} runs.",
+    "Measure the whole chain with a high-speed camera that has the dummy and the lamp in the same shot. Our budget is {latencia}, and the {lampara_ms} for the lamp is an assumption: some LED drivers take longer to start. If yours is slow, warn earlier."
+   ],
+   "como": [
+    "Start at walking pace and work up, little by little, to the yard's top speed.",
+    "Repeat with the sun shining straight into each camera.",
+    "Take away one camera, then the switch, then the PLC. Write down which light comes on.",
+    "Uncover the lights, train every shift, and sign the handover."
+   ],
+   "seguridad": "The hundred runs are done with a dummy and an empty forklift. Nobody steps out “just to test it.”",
+   "comprueba": "A hundred crossings with the dummy, spread over sun, night, rain, and dark clothing: the warning comes every time, with the lead time you asked for. Any miss gets explained before you go on.",
+   "escena": {
+    "vista": "conductor",
+    "accion": "sombra"
+   }
+  },
+  {
+   "id": "cuida",
+   "fase": "produccion",
+   "titulo": "Watch for drift",
+   "que": [
+    "Calibration does not last forever: a knock on the pole, a screw that gives, the heat. The sign is in the data. When a camera moves, all its points land shifted from everyone else's.",
+    "The program works out which rotation of each camera brings the points back together. That tells you which one moved, and around which axis. In the simulation it caught a {un_grado} rotation on all four cameras and all three axes, and it never blamed the wrong one; the amber comes on from {k_giro}. It needs a few passes of machines and people: from an empty yard it learns nothing.",
+    "The rules alert maintenance with numbers, with nobody staring at a screen. And because that calculation sees nothing if two cameras move together, once a week someone stands on three golden points, and the four fixed plates confirm it."
+   ],
+   "como": [
+    "Every week: three golden points, both test buttons, and the circle.",
+    "Every month: clean the glass and the filters, and check anchor bolts and tethers.",
+    "If the yard changes (a taller stack, a new lane), redo the blind-spot study."
+   ],
+   "codigo": [
+    {
+     "archivo": "salud.py",
+     "region": "giro"
+    },
+    {
+     "archivo": "entrega/alertas.yml"
+    }
+   ],
+   "comprueba": "Loosen one camera's ball joint and rotate it {un_grado}. After a few passes of the forklift, the amber comes on and the log says which one it was.",
+   "escena": {
+    "vista": "poste",
+    "accion": "poste_torcido"
+   }
+  },
+  {
+   "id": "cambia",
+   "fase": "produccion",
+   "titulo": "Change it without breaking it",
+   "que": [
+    "A new model only goes in if it passes the exam: the images you set aside in capture mode, with no faces, run through both the original model and the compiled engine. A TensorRT engine works {trt_igual}, so you build it on the yard computer itself, and again after every update.",
+    "Each version lives in its own folder, and “actual” is a pointer to the one in use. Going back means moving the pointer and restarting: one minute. At startup, the log records which version it is really pointing to. Check the license of the network you use, too; the example's is {yolo_lic}."
+   ],
+   "como": [
+    "On the shelf: one camera already focused, with its intrinsics, one lens, one of each power supply, two surge protectors, one 10GBASE-T module, one beacon, and a cloned disk.",
+    "When you replace a camera, you recalibrate. Always.",
+    "Keep the model version, `config.toml`, and `calib.json` together: you have to be able to explain a warning from a month ago."
+   ],
+   "codigo": [
+    {
+     "archivo": "entrega/patio.service"
+    }
+   ],
+   "comprueba": "Go back to the previous version on purpose and time it. Run `prueba.py` and ten passes with the dummy before you open the yard.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "version"
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Move the yard",
+  "parrafos": [
+   "Each control changes one thing. Try the cases first, then look for your own limit.",
+   "Is three cameras still enough? Yes, but with no spare. If the wrong one goes down, you are left with two, and several meters of the crossing are seen by just one."
+  ],
+  "escena": {
+   "vista": "aerea",
+   "accion": "aviso"
+  },
+  "controles": [
+   {
+    "id": "camaras",
+    "etiqueta": "Cameras",
+    "tipo": "opciones",
+    "valor": 4,
+    "opciones": [
+     {
+      "v": 1,
+      "t": "1"
+     },
+     {
+      "v": 2,
+      "t": "2"
+     },
+     {
+      "v": 3,
+      "t": "3"
+     },
+     {
+      "v": 4,
+      "t": "4"
+     }
+    ]
+   },
+   {
+    "id": "altura",
+    "etiqueta": "Pole height",
+    "tipo": "rango",
+    "min": 3,
+    "max": 10,
+    "paso": 0.5,
+    "valor": 6,
+    "unidad": "m",
+    "dec": 1
+   },
+   {
+    "id": "desfase",
+    "etiqueta": "Difference between clocks (0 = with PTP)",
+    "tipo": "rango",
+    "min": 0,
+    "max": 400,
+    "paso": 10,
+    "valor": 0,
+    "unidad": "ms"
+   },
+   {
+    "id": "velocidad",
+    "etiqueta": "Forklift speed",
+    "tipo": "rango",
+    "min": 5,
+    "max": 20,
+    "paso": 1,
+    "valor": 10,
+    "unidad": "km/h"
+   },
+   {
+    "id": "ruido",
+    "etiqueta": "Network point jitter",
+    "tipo": "rango",
+    "min": 1,
+    "max": 12,
+    "paso": 1,
+    "valor": 4,
+    "unidad": "px"
+   },
+   {
+    "id": "aviso",
+    "etiqueta": "Warn this far ahead",
+    "tipo": "rango",
+    "min": 1,
+    "max": 8,
+    "paso": 0.5,
+    "valor": 3.5,
+    "unidad": "s",
+    "dec": 1
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "cobertura",
+    "etiqueta": "Yard seen by two or more",
+    "ayuda": "With two views, one stack does not leave you blind."
+   },
+   {
+    "id": "error",
+    "etiqueta": "Worst error on the routes",
+    "ayuda": "95 out of 100 images land closer than this."
+   },
+   {
+    "id": "reloj",
+    "etiqueta": "Gap from the clocks",
+    "ayuda": "How far the forklift moves between two “simultaneous” images."
+   },
+   {
+    "id": "frenado",
+    "etiqueta": "To stop",
+    "ayuda": "Driver reaction plus braking."
+   },
+   {
+    "id": "sobra",
+    "etiqueta": "Meters to spare",
+    "ayuda": "From the stopped forks to the crosswalk. A pessimistic figure: it already subtracts the measurement error. In the full simulation, {k_alto} were left."
+   },
+   {
+    "id": "burbuja",
+    "etiqueta": "Trigger bubble",
+    "ayuda": "Closer to the lane than this, the system warns."
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "The design",
+    "estado": {},
+    "que_pasa": "Almost the whole yard has two views, the error is about a hand span, and the forklift stops with meters to spare. The {v10} limit was chosen to make this work."
+   },
+   {
+    "nombre": "Just one camera",
+    "estado": {
+     "camaras": 1
+    },
+    "que_pasa": "The stack hides the crosswalk. It sees the person coming and loses them right before they cross. A taller pole barely helps: you need to look from another side."
+   },
+   {
+    "nombre": "Short poles",
+    "estado": {
+     "altura": 3
+    },
+    "que_pasa": "At {altura3}, the camera looks almost level with the ground: the containers cast very long blind areas, and each pixel covers more meters. One stretch of the route is left that nobody sees."
+   },
+   {
+    "nombre": "Loose clocks",
+    "estado": {
+     "desfase": 300,
+     "velocidad": 12
+    },
+    "que_pasa": "{ms300} go by between one image and the next, and at {v12} that is {desfase_300}. The points no longer fit through the same gate, and two forklifts show up where there is one."
+   },
+   {
+    "nombre": "Too fast",
+    "estado": {
+     "velocidad": 18
+    },
+    "que_pasa": "At {v18}, it takes {para_18} to stop, and the yard does not have them: by the time the machine comes into view, it is already too late. No program can fix that. The speed limit does."
+   },
+   {
+    "nombre": "Too early",
+    "estado": {
+     "aviso": 8,
+     "velocidad": 8
+    },
+    "que_pasa": "This case runs at {v8}. Guessing that far ahead inflates the bubble until it reaches the walkway, where people are strolling along. The light comes on for everyone, and within a week nobody looks at it."
+   }
+  ],
+  "textos": {
+   "ciego": "no view",
+   "nota_ciego": "No camera sees {n} m of the route.",
+   "nota_doble": "They no longer fit in one track: two forklifts come out.",
+   "nota_compuerta": "Over {a} cm is thrown out; over {b} cm looks like another machine.",
+   "nota_sincruce": "No camera sees the crosswalk.",
+   "sin_aviso": "does not count",
+   "nota_sobra": "The warning comes on {t} s ahead, {d} m away.",
+   "nota_sinaviso": "The system loses the person before the crosswalk.",
+   "nota_aire": "{n} m of clearance left before the walkway.",
+   "nota_falsas": "Not enough clearance: it warns about people on their own walkway.",
+   "f_bien": "It sees them, tells them apart, and warns in time to brake.",
+   "f_justo": "It manages to stop, but barely: any delay eats up the margin.",
+   "f_tarde": "The warning comes too late: by the time the system finally sees both, there is no room left to stop at that speed.",
+   "f_ciego": "The stack hides the crosswalk. You cannot count on a warning that loses the person.",
+   "f_doble": "The clocks do not match: a single forklift shows up twice.",
+   "f_falsas": "It warns about everything: when the light is always on, nobody sees it.",
+   "f_error": "Some stretches have no view or too much error: a warning there is pure luck.",
+   "nota_unreloj": "With just one camera, there is no one to compare the time with.",
+   "nota_corto": "You asked for {a} s, but the system has only been seeing both for {t} s.",
+   "f_tarde_corto": "You are warning too late for that speed: warn earlier or slow down.",
+   "f_una": "It works, but the crossing depends on a single camera: over {n} m of the routes, there is no other to take over. If it gets dirty or goes down, you are blind."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "One forklift shows up twice",
+   "causa": "The camera clocks do not match. Almost always, someone swapped the switch for one that does not understand PTP, or a camera went back to its factory settings.",
+   "arreglo": "Compare the times of the four images in one set. `captura.py` already drops the one that is more than a millisecond off from the others, and turns on the amber when it does. Put back the switch with the transparent clock, and check that the cameras say who leads and who follows.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "doble"
+   }
+  },
+  {
+   "sintoma": "Everything one camera sees is a meter off",
+   "causa": "The pole took a hit, or the ball joint gave. Far away, {medio_grado} is {giro_medio}.",
+   "arreglo": "Check the paint mark on the screw. Tighten it, straighten it, and recalibrate with the fixed plates. The amber is on in the meantime, as it should be.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "poste_torcido"
+   }
+  },
+  {
+   "sintoma": "The light keeps coming on",
+   "causa": "The lead time is too long, or the network sees people where there are cones and shadows. It also happens when someone moves the walkway closer to the lane.",
+   "arreglo": "Look in the log for how many meters apart they were going to pass. If it is always the distance to the walkway, shorten the lead time or move the walkway away. If the people are not real, turn on capture mode with permission and a sign, collect those scenes, and retrain.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "falsas"
+   }
+  },
+  {
+   "sintoma": "At noon you cannot see the red circle",
+   "causa": "Direct sun puts {lux_dia} on the floor, and the projector about {pro_rojo}. The sun wins by {gana_sol}. On top of that, the projector is rated for {pro_temp}, and a hot day goes past that.",
+   "arreglo": "By day, the red beacon with the sounder is in charge. A roof over the crossing fixes both: the light and the heat. Do not buy a stronger projector hoping to beat the sun.",
+   "escena": {
+    "vista": "mastil",
+    "accion": "sol"
+   }
+  },
+  {
+   "sintoma": "The person vanishes right before the crosswalk",
+   "causa": "Someone stacked one more container, or parked a truck where the study said “keep clear.” The blind area changed.",
+   "arreglo": "Paint the maximum stacking height on the floor. If the new cargo is there to stay, redo the blind-spot study and add or move a camera.",
+   "escena": {
+    "vista": "aerea",
+    "accion": "apilado"
+   }
+  },
+  {
+   "sintoma": "Images arrive incomplete",
+   "causa": "The link from the switch to the computer came up at {un_giga}, and the four cameras together need {mbps_total}. Whatever does not fit is lost.",
+   "arreglo": "Check the link speed with `ethtool`. Swap the cable or the module until it says {diez_giga}. If all you have is an ordinary port, cut the frame rate in half.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "saturada"
+   }
+  }
+ ],
+ "honesto": [
+  "**We did not build it.** The geometry, the fusion, and the warning really ran, with a simulated sensor. We did not run the camera file, the TensorRT engine, the PLC program on a PLC, or the Modbus link. Nor the service (`patio.service`), the alerts (`alertas.yml`), or the script that compiles the model (`exporta.sh`).",
+  "The simulator uses a perfectly flat floor. Lens distortion is in the simulated calibration images, with the curve from the datasheet; you have to measure your own lens. A real yard slopes for drainage: every centimeter of height difference far from the pole moves the point several centimeters. Survey the floor and correct for it if you need to.",
+  "The service can only write to a private `/tmp`, which is wiped when it stops. That protects the day-to-day images; capture mode needs its own folder, its own permissions, and a date for deleting it.",
+  "The {ruido_px} jitter, the {sigma_modelo} bias, and the objects the network misses are reasonable assumptions. Yours come from your images, with your rain and your vests. Even so, in the simulation the light came on for nothing in {k_falsos} quiet runs.",
+  "The stopping table assumes a dry floor, good tires, and an alert driver. With water or a high load, you need more room.",
+  "There is one thing this system cannot solve: someone who starts moving suddenly, right next to the lane. Nothing can warn before they move. That is what the guardrail, a well-placed crosswalk, and low speed are for.",
+  "The network speed ({red_ms}) is for a general detection model, as published by its maker. Measure yours, with four images and a hot enclosure.",
+  "It is not a certified safety system. The obligations still stand: mirrors and posted speed limits (NOM-006-STPS-2023, in Mexico), and sounding the horn and slowing down at blind crossings (OSHA {osha_claxon})."
+ ]
+}

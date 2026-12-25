@@ -1,0 +1,6 @@
+posturas             residuo              error de la cámara    prueba del toque (9 puntos)
+  4 distintas      0.18 mm  0.014°      1.10 mm  0.037°    media   1.10 mm, peor   1.17 mm
+  8 distintas      0.19 mm  0.018°      0.25 mm  0.007°    media   0.28 mm, peor   0.30 mm
+ 15 distintas      0.17 mm  0.020°      0.26 mm  0.006°    media   0.22 mm, peor   0.24 mm
+ 25 distintas      0.15 mm  0.016°      0.08 mm  0.008°    media   0.11 mm, peor   0.14 mm
+ 15 casi iguales   1.00 mm  0.054°     15.37 mm  0.606°    media  11.44 mm, peor  11.75 mm

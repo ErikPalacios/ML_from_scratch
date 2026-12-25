@@ -1,0 +1,1154 @@
+{
+ "acento": "#7FB2FF",
+ "titulo": "Steel strip, line by line",
+ "linea": "A camera that sees a single line paints miles of steel, finds every scratch and tells you which roll is making it.",
+ "desc": "Steel strip inspection with a line scan camera: lighting, encoder, fiber, GPUs, memory bank and a defect map by the meter, from hardware to production.",
+ "intro": {
+  "parrafos": [
+   "A steel coil is one very long sheet: {largo_rollo} of strip, {ancho} wide, running at {velocidad}. The whole coil goes by in {tiempo_rollo}. A {defecto_min} pit can ruin a car door, and at that speed nobody can spot it.",
+   "Here you build the station that does. The camera takes one line at a time, at {disparos} shots per second, and builds the picture of the entire coil from them. You end up with a map: the meter where each defect sits, how far it is from the edge and, if it repeats, which roll left it."
+  ],
+  "datos": [
+   {
+    "que": "What each pixel sees",
+    "valor": "{pixel}"
+   },
+   {
+    "que": "Shots per second",
+    "valor": "{disparos}"
+   },
+   {
+    "que": "Light for each line",
+    "valor": "{exposicion}"
+   },
+   {
+    "que": "Raw image per coil",
+    "valor": "{datos_rollo}"
+   }
+  ],
+  "escena": {
+   "vista": "linea",
+   "accion": "pinta"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "A scanner the size of a steel line",
+   "parrafos": [
+    "A normal camera takes full frames. With strip that never stops, that gives you blurry pictures and overlapping pieces. A *line scan* camera has a single row: {pixeles}, laid across the width of the strip. It sees one line, and the motion of the strip supplies the rest, just like an office scanner.",
+    "Each pixel sees {pixel}, so the smallest defect covers about {def_px}. For the picture to keep its true shape, you have to take a line every time the strip moves exactly that far. Who gives the signal? The *encoder*: a sensor on a roll's shaft that puts out a pulse for every tiny bit it turns. If the line speeds up, the pulses come faster and the picture stays the same.",
+    "Here is how to read the screen in the scene. The strip moves sideways, so each line shows up as a vertical column, and the newest one enters from the right. There are two pictures of the same steel; the next card explains why. The coil map is on the left. Each box marks a finding: orange is a scratch; yellow is a *pit* (a tiny hole); purple is *scale* (oxide pressed into the strip); blue is a roll mark."
+   ],
+   "regla": "lines per second = speed ÷ what one pixel sees = {lineas}",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "pinta"
+   }
+  },
+  {
+   "titulo": "Two lights: one sees shadows, the other sees glints",
+   "parrafos": [
+    "Steel shines almost like a mirror. If the light sits where that mirror reflects into the camera, the strip looks bright and a pit looks black. That is *bright field*. If the light sits outside that reflection, the strip looks almost black and only the things that deflect light shine, like the edge of a scratch. That is *dark field*.",
+    "Neither one finds everything, so they take turns. Each line is taken twice, once with each light: that is why there are {disparos} shots per second, twice the number of lines. A single pass gives you two pictures: on the screen, the bright one is on top and the dark one below. Dark field is expensive: a study on rolled steel found it needs almost {ocho} more light."
+   ],
+   "regla": "bright field: light inside the reflection · dark field: light outside the reflection",
+   "escena": {
+    "vista": "optica",
+    "accion": "campos"
+   }
+  },
+  {
+   "titulo": "{exposicion} of light",
+   "parrafos": [
+    "With two lights taking turns, there are {periodo} between one shot and the next. Take away {tiempo_muerto} to switch one light off and the other on, and you have {exposicion} left. The strip moves {corrida} while the light is on: less than half a pixel, so nothing blurs. In that time each pixel has to collect enough *photons*, the tiny grains light is made of. The sensor turns many of them into electrons, up to {qe_pico} at its best color, and a pixel holds {pozo} before it saturates.",
+    "*Lux* measures how much light lands on a surface, and office lighting does not come close. That is why there are LED bars that put {lux} on a very thin strip. Even so, a defect in dark field collects {e_oscuro}: the pixel is only {e_lleno} full. Double the speed and you get less than half the light, because the time between shots is cut in two while the {tiempo_muerto} it takes to swap lights does not shrink.",
+    "The lens matters too. Its *f-number* tells you how far it is closed: a larger number means a smaller opening and less light, although it keeps more depth in focus."
+   ],
+   "regla": "light per pixel = brightness × time × pixel side² ÷ f-number²",
+   "escena": {
+    "vista": "optica",
+    "accion": "fotones"
+   }
+  },
+  {
+   "titulo": "Learn only what good looks like",
+   "parrafos": [
+    "A *neural network* is a program that learns from examples. Teaching it defects would take thousands of them, and a good line makes very few. Good strip, on the other hand, is everywhere. So you turn the problem around: you store a *memory bank* of vectors (lists of numbers) that describe small patches of normal strip. A new patch is compared with the bank, and if it looks like nothing in there, something is wrong with it. In the scene, the cloud is what is normal, and the red number says how many times past the limit the odd patch landed.",
+    "The idea is called *unsupervised anomaly detection*, and the bank method is *PatchCore*. You do not have to keep everything: with {core_1} of the vectors, well chosen, it finds almost as much, and the time per image drops {core_t}."
+   ],
+   "regla": "oddness = distance to the most similar vector in the bank",
+   "escena": {
+    "vista": "banco",
+    "accion": "banco"
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "What the station needs",
+  "parrafos": [
+   "The steel line is already there: it uncoils, flattens and coils again. You add a bridge with the optics, an encoder, a cabinet, and a server far from the oil and the noise."
+  ],
+  "escena": {
+   "vista": "linea",
+   "etiquetas": [
+    "skinpass",
+    "rodillo",
+    "camara",
+    "gabinete",
+    "placas",
+    "servidor",
+    "pantalla"
+   ]
+  },
+  "lista": [
+   {
+    "id": "desenrollador",
+    "nombre": "Uncoiler with its coil",
+    "corto": "Uncoiler",
+    "para": "Holds the steel coil and pays it out with even tension.",
+    "ficha": "On a real line, up to {real_peso} per coil."
+   },
+   {
+    "id": "skinpass",
+    "nombre": "Skin-pass mill",
+    "corto": "Skin-pass",
+    "para": "Two work rolls that give the strip its final finish. If one gets marked, it copies the mark on every turn.",
+    "ficha": "Rolls {rodillo_marca} in diameter; one turn is {vuelta_marca}. A real line uses {rodillo_real}."
+   },
+   {
+    "id": "enrollador",
+    "nombre": "Coiler",
+    "corto": "Coiler",
+    "para": "Pulls the inspected strip and winds the finished coil."
+   },
+   {
+    "id": "rodillo",
+    "nombre": "Inspection roll",
+    "corto": "Roll",
+    "para": "The strip wraps around it, so at that spot it does not vibrate or move up and down. The camera looks at exactly the line where it rests.",
+    "ficha": "{rodillo_insp} in diameter."
+   },
+   {
+    "id": "lamina",
+    "nombre": "Steel strip",
+    "corto": "Strip",
+    "para": "The thing being inspected. In the scene it carries scratches, pits, scale and a mark that repeats.",
+    "ficha": "{ancho} wide, at {velocidad}."
+   },
+   {
+    "id": "resguardo",
+    "nombre": "Guard",
+    "corto": "Guard",
+    "para": "Mesh and a bar that keep hands away from where the strip enters the roll. It also blocks light from the lamps toward the walkway."
+   },
+   {
+    "id": "arco",
+    "nombre": "Optics bridge",
+    "corto": "Bridge",
+    "para": "Holds the camera and the lights without touching the line, so motor vibration never reaches the image. A metal duct on its leg carries the encoder cable up."
+   },
+   {
+    "id": "camara",
+    "nombre": "Line scan camera and lens",
+    "corto": "Camera",
+    "para": "A row of pixels that sees the full width of the strip. It lives in a housing with a glass window and an air blow-off that keeps dust away. It sends the image over fiber.",
+    "ficha": "{pixeles} of {pixel_sensor}, up to {camara_lineas}, {enlace} output, {camara_dims}, {camara_potencia}. {lente_focal} lens at {lente_f_txt}. Reference: Emergent LR-8KG7."
+   },
+   {
+    "id": "luz_clara",
+    "nombre": "Bright field light",
+    "corto": "Bright field",
+    "para": "An LED bar at the angle of the reflection. The strip looks bright and pits look black.",
+    "ficha": "{luz_clara_largo} long: longer than the strip is wide, because the camera sees it reflected as if in a mirror."
+   },
+   {
+    "id": "luz_oscura",
+    "nombre": "Dark field light",
+    "corto": "Dark field",
+    "para": "An LED bar outside the reflection. The strip looks black and scratches shine.",
+    "ficha": "{luz_oscura_largo} long; {lux} on its typical curve and {lux_min} guaranteed. Reference: Corona II, reflector C."
+   },
+   {
+    "id": "placas",
+    "nombre": "Reference plates",
+    "corto": "Plates",
+    "para": "Two plates and a base with a rail that slides them under the camera, at strip height and with the line locked out. The matte white one shows what the light looks like; the steel one carries defects measured in a lab.",
+    "ficha": "As long as the strip is wide: {ancho}."
+   },
+   {
+    "id": "encoder",
+    "nombre": "Roll encoder",
+    "corto": "Encoder",
+    "para": "Puts out a pulse every {medio_pixel} of strip. It is the tape measure for the whole system.",
+    "ficha": "{pulsos} pulses per turn; it can be programmed up to {encoder_max}. Reference: SICK DFS60."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Line cabinet",
+    "corto": "Cabinet",
+    "para": "A sealed box, with a filter or cooling, for the electronics that have to stay close. It holds the {corriente} power supply."
+   },
+   {
+    "id": "disparo",
+    "nombre": "Trigger box",
+    "corto": "Trigger",
+    "para": "A microcontroller that, for every pulse, triggers the camera and turns on just one of the two lights. It can also trigger from a timer, to adjust the optics with the line stopped."
+   },
+   {
+    "id": "drivers",
+    "nombre": "Light controllers",
+    "corto": "Light control",
+    "para": "They feed the LEDs a steady current and cut it off in microseconds.",
+    "ficha": "Up to {luz_canal} per channel and {luz_destello} strobing, with pulses of {pulso_min} or longer; {luz_control_dims}. Reference: XLC4-1A, the fast version; the basic one cannot keep this pace."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "The computer that runs the line. It takes the vision system's reports and decides: hold the coil, warn at the shear that cuts between coils, or mark the coil as not inspected."
+   },
+   {
+    "id": "servidor",
+    "nombre": "GPU server",
+    "corto": "Server",
+    "para": "Receives the image, corrects it, looks for anything odd and builds the map. It lives in a clean room, with a battery backup (UPS) at the bottom of the rack.",
+    "ficha": "{gpus} and a {enlace} fiber network card."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Line display",
+    "corto": "Display",
+    "para": "Shows the strip as it is being painted, with defects boxed and the coil map on the side."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Stack light",
+    "corto": "Stack light",
+    "para": "Green: inspecting. Amber: coil on hold. Red: the vision system is not seeing."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "linea",
+   "fase": "armado",
+   "titulo": "Get to know the line and choose where to look",
+   "que": [
+    "The station goes after the skin-pass and before the coiler: there the strip already has its final finish and you can still hold the coil. This project uses a line running at {velocidad}, or {velocidad_s}, as its example; a real galvanizing line reaches {real_velocidad} in its process section and handles strip {real_ancho} wide.",
+    "Farther on there is a *shear* that cuts the strip between one coil and the next. Between the camera and the shear the strip still travels {tijera}, up and down over other rolls; that stretch is not shown in the scene.",
+    "Write down three things before you buy anything: the top speed, the widest strip and the smallest defect the customer rejects. Everything else follows from those three."
+   ],
+   "como": [
+    "Ask for the list of rolls that touch the strip, with their **measured** diameter, not the one on the drawing.",
+    "Measure how far the strip wanders sideways over a full coil.",
+    "Find a stretch with a roll where a bridge fits and where no oil or water drips."
+   ],
+   "seguridad": "With the line stopped, lock out and tag out the energy (LOTO) before going past any guard. The motors run on {fuerza}, and the strip stores tension even when nothing is moving.",
+   "comprueba": "You have the speed, width and minimum defect in writing, signed by quality and by production.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "desenrollador",
+     "skinpass",
+     "enrollador"
+    ],
+    "pon": [
+     "desenrollador",
+     "skinpass",
+     "enrollador"
+    ]
+   }
+  },
+  {
+   "id": "rodillo",
+   "fase": "armado",
+   "titulo": "Make the strip wrap a roll",
+   "que": [
+    "Strip hanging in the air vibrates. If it moves up and down, it goes out of focus and the reflection misses the camera. That is why you inspect it **on** a roll: the strip wraps around it, and at that line it is always at the same height.",
+    "The roll has to turn with the strip, without slipping. That rotation will be the tape measure for the whole system."
+   ],
+   "como": [
+    "Mount the roll square to the strip and level.",
+    "Before threading the strip, turn the roll by hand with a dial indicator resting on it and measure the runout.",
+    "Measure its real diameter at three points and write it down: later it goes into the configuration file.",
+    "Thread the strip with enough wrap angle that it cannot slip."
+   ],
+   "comprueba": "The indicator barely moves over a full turn, and the diameter is the same at all three points.",
+   "escena": {
+    "vista": "rodillo",
+    "etiquetas": [
+     "rodillo",
+     "lamina"
+    ],
+    "pon": [
+     "rodillo",
+     "lamina"
+    ]
+   },
+   "seguridad": "Do all of this with the motors locked out and tagged. Turn the roll by hand only when there is no strip on it; with strip under tension, nobody goes near the nip."
+  },
+  {
+   "id": "puente",
+   "fase": "armado",
+   "titulo": "The bridge and the guard",
+   "que": [
+    "The bridge is anchored to the floor, separate from the line. If you bolt it to the roll stands, the camera shakes with the motors and every scratch comes out as a zigzag. The reference plates hang next to it, within reach and away from knocks.",
+    "The guard goes in together with the bridge. The point where the strip enters the roll pulls in a hand without warning."
+   ],
+   "como": [
+    "Anchor the four legs to the concrete and level the beam.",
+    "Install the mesh and the guard bar before the strip moves again.",
+    "Leave a door with a safety switch for cleaning the optics."
+   ],
+   "seguridad": "The guard and the emergency stop run on certified safety circuits, according to the machine's risk assessment (ISO 12100). Vision is **not** a safety function and must never be what stops the line to protect someone.",
+   "comprueba": "With the guards closed and the line at top speed, an accelerometer bolted to the beam reads almost the same as with the line stopped. A fixed laser distance sensor, read from outside, says the strip does not move up or down on the roll.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "arco",
+     "resguardo",
+     "placas"
+    ],
+    "pon": [
+     "arco",
+     "resguardo",
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "The camera and its lens",
+   "que": [
+    "The distance comes from a division: the sensor is {sensor_ancho} wide and you need to see {campo}: the strip plus {margen_lado} extra on each side, because it wanders. With a {lente_focal} lens, the camera ends up {distancia} from the strip. The lens has to cover the whole sensor; line scan lenses of that focal length give a {lente_circulo} image circle.",
+    "The camera does not look straight down. It is tilted {ang_camara}, because that lets it see the reflection of one light and stay out of the reflection of the other."
+   ],
+   "como": [
+    "Put the camera on a mount that rotates on three axes and can be locked.",
+    "Measure the distance from the lens to the top of the roll with a tape, and the tilt with an inclinometer.",
+    "Line up the row of pixels with the roll axis: the housing has a mark.",
+    "Leave the screws half tight. Focusing comes later, once there is power and an image."
+   ],
+   "comprueba": "The tape reads {distancia} and the inclinometer reads {ang_camara}. A string pulled tight from the lens to the roll lands right on the crest.",
+   "escena": {
+    "vista": "camara",
+    "pon": [
+     "camara"
+    ]
+   },
+   "seguridad": "You will be working at height and above the strip: line locked out, harness on and tools tethered."
+  },
+  {
+   "id": "luz_clara",
+   "fase": "armado",
+   "titulo": "The bright field light",
+   "que": [
+    "It goes on the other side of the vertical, at the same angle as the camera: {ang_camara} and {ang_camara}. A study on rolled steel found that bright field defects show up well at angles of {ang_claro}. If you are a few degrees off, the reflection passes beside the lens and the image goes dark: that is why the fine adjustment is done while watching the brightness.",
+    "It has to be longer than the strip is wide. In a mirror you only see the light if it sits in the reflection, and at the edges that reflection falls farther out. The math asks for {luz_largo}; here you use a {luz_clara_largo} bar."
+   ],
+   "como": [
+    "Place it {luz_dist} from the strip; check the datasheet of the light you choose to confirm that distance suits it.",
+    "Measure its angle with the inclinometer and leave the screws half tight.",
+    "Center the bar: it should stick out the same amount past both edges."
+   ],
+   "seguridad": "Do not look straight into the bar when it is on. The white reference model is {luz_riesgo} under IEC 62471, but blue and ultraviolet ones fall into higher groups. The outside can reach {luz_caliente}: switch it off and wait before you touch it.",
+   "comprueba": "The inclinometer reads {ang_camara} on each side of the vertical, one for the camera and one for the light.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "luz_clara"
+    ],
+    "pon": [
+     "luz_clara"
+    ],
+    "accion": "espejo"
+   }
+  },
+  {
+   "id": "luz_oscura",
+   "fase": "armado",
+   "titulo": "The dark field light",
+   "que": [
+    "It goes on the same side as the camera, {ang_oscuro} from the vertical. From there the reflection lands far from the lens. The strip looks almost black, and the only light that comes back is the light that hits an edge.",
+    "There is a catch: a scratch **parallel** to the direction of travel barely shines, because its edges send the light sideways. For those you tilt the LEDs across the width, or add a side light. Ask quality whether those scratches matter before you buy the light."
+   ],
+   "como": [
+    "Place it at {luz_dist}, aimed at the same line as the other one. Its working distance is {luz_dist_rango}.",
+    "Use a string pulled tight from the lens to the roll to check that its body does not block the camera's view.",
+    "Leave these screws half tight as well."
+   ],
+   "comprueba": "The string runs from the lens to the line without touching either light.",
+   "escena": {
+    "vista": "optica",
+    "accion": "campos",
+    "etiquetas": [
+     "luz_oscura"
+    ],
+    "pon": [
+     "luz_oscura"
+    ]
+   }
+  },
+  {
+   "id": "encoder",
+   "fase": "armado",
+   "titulo": "The encoder on the roll shaft",
+   "que": [
+    "It goes on the same roll the camera looks at. One turn is {vuelta_insp} and you want a pulse every {medio_pixel}: that makes {pulsos} pulses per turn. It is an odd number, which is why you use a programmable encoder.",
+    "This way every pulse is a shot and there is nothing to multiply or divide. Pulses arrive at {disparos_k}, far below the {encoder_frec} the encoder can deliver."
+   ],
+   "como": [
+    "Use a flexible coupling: a misaligned shaft puts a ripple in the image, one per turn.",
+    "Program the pulses using the measured diameter.",
+    "Use twisted-pair cable and connect all four signals: A, inverted A, B and inverted B.",
+    "Connect the shield at both ends, as the datasheet asks: to the encoder housing and to the cabinet ground, with a clamp that grips the cable all the way around. Bond the line ground and the cabinet ground together."
+   ],
+   "comprueba": "The coupling has no play, and the arm keeps the encoder body from turning. Counting pulses comes later, when there is power.",
+   "escena": {
+    "vista": "rodillo",
+    "etiquetas": [
+     "encoder",
+     "rodillo"
+    ],
+    "pon": [
+     "encoder"
+    ]
+   },
+   "seguridad": "The roll shaft is right next to the nip: motors locked out and tagged, and no tension in the strip."
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "The line cabinet",
+   "que": [
+    "Only what has to be close stays next to the line: the light controllers, because a long cable distorts microsecond pulses, and the trigger box. So does the PLC, which many plants already have.",
+    "The computer does not go here. Iron dust conducts electricity and gets into the fans."
+   ],
+   "como": [
+    "Mount everything on rail and leave air above and below the light controllers.",
+    "Keep power cables apart from signal cables.",
+    "Label both ends of every cable before it goes into the duct.",
+    "Once there is power, leave it on for an hour with the door closed: the inside must stay below the temperature the datasheets ask for."
+   ],
+   "seguridad": "Work with the main breaker open, locked and tagged. Check with a meter that there is no voltage, and only qualified electricians open the {fuerza} section.",
+   "comprueba": "Power and signal cables enter on different sides, and each one has its label at both ends.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "drivers",
+     "disparo",
+     "plc",
+     "torreta"
+    ],
+    "pon": [
+     "gabinete",
+     "drivers",
+     "disparo",
+     "plc",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "servidor",
+   "fase": "armado",
+   "titulo": "The server, far away and clean",
+   "que": [
+    "The camera sends the image out over fiber, which reaches {fibra_max} and ignores motor noise. So the server can sit {fibra} away, in an air-conditioned room.",
+    "It carries {gpus}. The image is cut into tiles {tile} on a side, which is {tile_mm} of strip, and the line asks for {tiles} per second. They are checked by a *compact network*: a small neural network that is also trained only on good strip. The reference one, EfficientAD-S, does {tiles_compacto} tiles per second per card in a published test, so the cards run at {gpu_carga}."
+   ],
+   "como": [
+    "Mount the server in the rack, with the battery backup (UPS) at the bottom, since it is the heaviest part.",
+    "Give the camera its own network card and share it with nothing else.",
+    "Raise the packet size to 9,000 bytes (*jumbo frames*) on the card and on any equipment in between.",
+    "Put the display where the line operator can see it."
+   ],
+   "comprueba": "The server boots, sees all four cards and stays on when you unplug the UPS from the wall.",
+   "escena": {
+    "vista": "rack",
+    "etiquetas": [
+     "servidor"
+    ],
+    "pon": [
+     "servidor"
+    ]
+   }
+  },
+  {
+   "id": "cables",
+   "fase": "armado",
+   "titulo": "The cables, and power last",
+   "que": [
+    "The camera fiber carries {datos}, or {datos_g}: a fifth of what it can take. The trigger cable carries a pulse every {periodo}. Order matters: signals first, then lights, and power last. In the tray, a metal divider keeps signal on one side and power on the other.",
+    "Power comes from two circuits: one for the cabinet, with its own breaker, and one for the rack, which goes through the UPS. You switch things on in stages. The programs are not loaded yet, so with everything energized no light should come on."
+   ],
+   "como": [
+    "From the encoder to the trigger box, through the metal duct on the bridge; from there to the camera and the light controllers.",
+    "From the camera to the server, over fiber. Clean the tips and respect the cable's minimum bend.",
+    "Hang the display on its own frame, behind the line, and run its video cable. From the server to the PLC goes the control network, separate from the office network.",
+    "Last of all, the {corriente} supply."
+   ],
+   "seguridad": "Before you energize: tools out, people out, guards on and a single person holding the key.",
+   "comprueba": "The indicators on the camera, the controllers and the box light up. The fiber link reads {enlace}, and a minute of test traffic goes through without losing a single packet. No light comes on.",
+   "escena": {
+    "vista": "linea",
+    "etiquetas": [
+     "camara",
+     "encoder",
+     "servidor",
+     "pantalla"
+    ],
+    "pon": [
+     "pantalla",
+     "c_encoder",
+     "c_disparo",
+     "c_destello",
+     "c_luz_clara",
+     "c_luz_oscura",
+     "c_fibra",
+     "c_plc",
+     "c_torreta",
+     "c_pantalla",
+     "c_camara"
+    ]
+   }
+  },
+  {
+   "id": "cuentas",
+   "fase": "software",
+   "titulo": "The math, in one file",
+   "que": [
+    "Everything starts in `config.yaml`: the speed, the lens, the light, the roll diameters. No other file has stray numbers in it. `fisica.py` reads it and tells you whether the station can work, before you spend a dollar.",
+    "Look at the light. In bright field, with the lamp at full power, a pixel would collect {e_claro}: three times what it can hold, so you turn it down. In dark field, with everything on, a defect barely gets to {e_lleno}. The light is chosen for dark field.",
+    "Read the light's datasheet carefully. The {lux} are its typical curve; what it guarantees is {lux_min}, and with that the defect collects {e_min}: the pixel is {e_min_lleno} full. Ask for the measurement of the actual unit you will receive, or buy with margin."
+   ],
+   "codigo": [
+    {
+     "archivo": "fisica.py",
+     "region": "electrones",
+     "salida": "salida/fisica.txt"
+    },
+    {
+     "archivo": "config.yaml"
+    }
+   ],
+   "comando": "uv run fisica.py",
+   "comprueba": "The shots stay below the camera's limit and, with the **measured** output of your light, dark field fills at least a fifth of the pixel.",
+   "escena": {
+    "vista": "optica",
+    "accion": "fotones"
+   }
+  },
+  {
+   "id": "disparo",
+   "fase": "software",
+   "titulo": "One pulse, one shot, one light",
+   "que": [
+    "The trigger box counts the encoder pulses. For each one it does two things: it triggers the camera and turns on a light, the bright field one on even pulses and the dark field one on odd pulses.",
+    "Steel lines sometimes roll back a few inches when they stop. If you counted those pulses, the map would have strip that does not exist. So you only shoot when the strip gets **farther** than it ever has.",
+    "Strip that is standing still also trembles. The encoder sends two offset signals, A and B, and by comparing them you know whether each change was forward or backward. That way the trembling adds one, subtracts one and ends at zero."
+   ],
+   "codigo": [
+    {
+     "archivo": "disparo.cpp",
+     "region": "logica",
+     "salida": "salida/disparo.txt"
+    }
+   ],
+   "comando": "c++ -std=c++17 disparo.cpp -o /tmp/disparo && /tmp/disparo",
+   "comprueba": "The test gives 25,000 shots for two meters, even though halfway through the strip rolls back and trembles 8,000 times, and the lights never overlap.",
+   "escena": {
+    "vista": "optica",
+    "accion": "disparo"
+   }
+  },
+  {
+   "id": "camara_sw",
+   "fase": "software",
+   "titulo": "A fake camera, a real one, and the optics dialed in",
+   "que": [
+    "The simulator does what the station does: it moves the strip, alternates the lights, collects electrons with their noise and delivers blocks of 512 lines, one every {bloque_t}. It also has the flaws of a real light: brighter in the middle, and some pixels more sensitive than others.",
+    "The real camera lives in `camara_real.py`, with the same `leer()` function. The rest of the code does not know which of the two it is using. **We did not run that part on the hardware.** With it you finally have an image, and it is time to adjust what was left half tight."
+   ],
+   "codigo": [
+    {
+     "archivo": "simulador.py",
+     "region": "leer",
+     "salida": "salida/simulador.txt"
+    },
+    {
+     "archivo": "camara_real.py",
+     "region": "real"
+    }
+   ],
+   "comando": "uv run simulador.py",
+   "comprueba": "On the target you can tell {regla} lines apart, and the contrast at both edges is close to the contrast at the center. A scratch made on purpose, across the strip, shows up white in dark field.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "pinta"
+   },
+   "como": [
+    "Lock out the line, put the trigger box in timer mode and run `camara_real.py`: it shows brightness and focus in eight sections, from edge to edge.",
+    "Lay a target with fine lines on the roll. Focus with the lens wide open, then close it to {lente_f_txt} so that a change in thickness does not throw it out of focus.",
+    "Turn the bright field light little by little until the brightness peaks. Then dim it until the pixel sits at {senal_objetivo}. The dark field light stays at full power.",
+    "Tighten the screws, mark them with paint and write the angles on the station sheet.",
+    "Take everything out, close the guards and *jog* the line from the control panel. Between two painted marks {marcas_dist} apart, the counter should add up to {marcas_pulsos}."
+   ],
+   "seguridad": "Adjusting the optics means having your hands next to the roll: motors locked out and tagged. The lights do have to be on: do not look straight at them or touch them."
+  },
+  {
+   "id": "anillo",
+   "fase": "software",
+   "titulo": "The ring: the camera must never wait",
+   "que": [
+    "The camera does not stop and wait for you to finish. Its thread writes into a *ring buffer*: 64 memory slots reserved at startup and reused in a circle. The detector reads along behind it.",
+    "With {anillo} of memory, the detector can stall for {anillo_t} and nothing is lost. If it falls further behind, that block is dropped, it is **counted**, and the map says “not inspected” for those meters. The worst thing a system like this can do is lose strip silently.",
+    "If the camera fails, its thread closes the ring and the program goes down with the error in plain sight. That sounds bad, but it is what you want: the service brings it back on its own. A hung program stays that way all night."
+   ],
+   "codigo": [
+    {
+     "archivo": "anillo.py",
+     "region": "anillo"
+    },
+    {
+     "archivo": "anillo.py",
+     "region": "hilo"
+    }
+   ],
+   "comprueba": "The test stalls the detector on purpose: the camera does not wait, and the “not inspected” meters on the map add up to exactly the lost blocks.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "anillo"
+   }
+  },
+  {
+   "id": "parejo",
+   "fase": "software",
+   "titulo": "Take the lamp out of the picture",
+   "que": [
+    "The raw image has streaks along the strip (on the screen, they lie flat) that do not belong to the steel: they come from the lens, the LEDs and each individual pixel. You remove them with *flat-field correction*. With the line locked out and the box in timer mode, you rest the white plate on the roll and store what each pixel saw; from then on, each pixel is divided by its own value.",
+    "Before that you have to separate the two fields. If the camera misses a shot, even and odd get swapped. The code notices line by line, because bright field is always the brighter of the two: it marks that block as “not inspected” and carries on with the count corrected.",
+    "The light wears out over time. The code follows its brightness slowly, compensates for it and reports it. Slowly, so that it does not erase a stain that covers the full width."
+   ],
+   "codigo": [
+    {
+     "archivo": "correccion.py",
+     "region": "separar"
+    },
+    {
+     "archivo": "correccion.py",
+     "region": "plano"
+    }
+   ],
+   "comprueba": "The white plate goes from varying several points edge to edge to almost nothing. The exact number is on the first line of the full inspection.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "parejo"
+   }
+  },
+  {
+   "id": "detector",
+   "fase": "software",
+   "titulo": "The detector that only knows what good looks like",
+   "que": [
+    "First it finds the edge of the strip, because the camera sees extra and the strip wanders. What is inside gets split into {celda} cells. Each one gives 12 measurements: the average, the contrast and the edges, in both fields. Then each cell also looks at its neighbors, because a faint mark is easier to notice as a group.",
+    "The bank is filled with good strip, run with the light at {luces_banco}: that way it also knows the grain an old light brings. It keeps 400 vectors, chosen to cover everything normal. The threshold comes from **another** piece of good strip: the oddest cell in it, plus some margin. It runs on a CPU, with plain `numpy`.",
+    "`banco_gpu.py` does the same with features from a large pretrained neural network (it downloads it the first time) and measures the speed. On the computer where we ran it, it came out far below what the line needs. That is why in production the compact network checks everything and the large bank only confirms the doubtful tiles: the cards have enough spare time for {confirma} confirmations per second. The compact network is **not included** in this code; it takes the place of `banco.distancia()`."
+   ],
+   "codigo": [
+    {
+     "archivo": "correccion.py",
+     "region": "orillas"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "rasgos"
+    },
+    {
+     "archivo": "detector.py",
+     "region": "banco"
+    },
+    {
+     "archivo": "banco_gpu.py",
+     "region": "puntos",
+     "salida": "salida/banco_gpu.txt"
+    }
+   ],
+   "comando": "uv run banco_gpu.py",
+   "comprueba": "On good strip it has never seen, it flags nothing, even with the light down to {luz_minima}.",
+   "escena": {
+    "vista": "banco",
+    "accion": "banco"
+   }
+  },
+  {
+   "id": "mapa",
+   "fase": "software",
+   "titulo": "The coil map and the guilty roll",
+   "que": [
+    "Each spot becomes an event with its meter, which comes from the encoder and never from the clock, and its distance from the edge of the strip. A long scratch arrives in pieces, one per block; if the pieces touch, they count as one.",
+    "A marked roll leaves its print once per turn. The code wraps the meters around a cylinder the size of each roll: if the marks belong to it, they all land on the same point. In the test they repeat every {vuelta_marca}, and that points to the skin-pass work roll.",
+    "You need at least {dos_vueltas} of strip before the pattern starts to show. Here you ask for four marks, and the fewer there are, the more exactly they have to land: four unrelated defects sometimes line up by chance."
+   ],
+   "codigo": [
+    {
+     "archivo": "inspecciona.py",
+     "region": "ciclo",
+     "salida": "salida/inspecciona.txt"
+    },
+    {
+     "archivo": "rodillos.py",
+     "region": "periodo"
+    }
+   ],
+   "comando": "uv run inspecciona.py",
+   "comprueba": "It finds the 13 defects that were placed, no extras, and names the right roll.",
+   "escena": {
+    "vista": "rodillo",
+    "accion": "culpable"
+   }
+  },
+  {
+   "id": "sombra",
+   "fase": "produccion",
+   "titulo": "Commissioning: in the shadows first",
+   "que": [
+    "For the first few weeks the system watches and takes notes, but it is not in charge. This is called *shadow mode*. Over {sombra} in a row, you compare its map with what today's inspector finds, defect by defect.",
+    "Two numbers come out of that, and quality and production sign them together: how many serious defects got away and how many false alarms there were per coil. You use them to set the threshold margin, by type of steel and by finish."
+   ],
+   "como": [
+    "Clean the roll and the windows, and measure the white plate.",
+    "Fill the bank with several good coils of each finish, not just one.",
+    "Save the image of everything the system flagged and everything it missed.",
+    "Have two people label separately: wherever they disagree, the criterion is badly written."
+   ],
+   "comprueba": "There is a sheet with both numbers, by finish, signed by the person who will use the map.",
+   "escena": {
+    "vista": "linea",
+    "accion": "mapa"
+   }
+  },
+  {
+   "id": "patron",
+   "fase": "produccion",
+   "titulo": "Master plate and repeatability test",
+   "que": [
+    "A steel plate with known defects, measured in a lab, is your *golden sample*. At the start of every shift, with the line locked out, it goes on its base over the roll; a small motor slides it under the camera, always at the same speed. If one of the plate's pits does not show up, the station is not ready to work.",
+    "You also run a *gauge R&R*: measure the same thing many times, taking the plate off and putting it back, to learn how much of the variation comes from the measuring itself. Below {rr_bueno} of the total variation, the system is good; above {rr_malo}, it is no use for making decisions. The simulator comes in far below that; on the plant floor, with dirt and vibration, it will be higher."
+   ],
+   "codigo": [
+    {
+     "archivo": "grr.py",
+     "region": "varianzas",
+     "salida": "salida/grr.txt"
+    }
+   ],
+   "comando": "uv run grr.py",
+   "comprueba": "The R&R comes in under {rr_bueno} with the real plate, and the shift sheet says so.",
+   "escena": {
+    "vista": "optica",
+    "accion": "patron"
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "The handshake with the PLC, and what happens when something fails",
+   "que": [
+    "The vision system writes the coil, the meter, the edge distance and the severity, and at the very end it raises a *sequence number*. The PLC reads when that number changes and answers with the same number. If there is no answer, the report is repeated with the **same** number, so nobody counts it twice. After the third try, the vision system says it is not ready and the PLC marks the coil. The shear is {tijera} farther on and a defect takes {tijera_t} to get there, so there is plenty of time.",
+    "What matters most is what happens when the vision system **goes quiet**. Every half second it sends a heartbeat, but only if it is really checking strip. If the PLC does not get one within {latido}, it marks the coil as “not inspected.” The line does not stop, but that coil does not ship as good. In those seconds {latido_m} of strip go by unseen.",
+    "The PLC keeps each coil's result in memory that survives a power outage. So a held coil does not ship as good because someone restarted, and the reports for the coil already heading to the shear are not wiped when the next one comes in."
+   ],
+   "codigo": [
+    {
+     "archivo": "salida_plc.py",
+     "region": "enlace",
+     "salida": "salida/salida_plc.txt"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "latido"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "defecto"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "rollo"
+    }
+   ],
+   "comando": "uv run salida_plc.py --prueba",
+   "comprueba": "You unplug the server's network with the line running: the stack light turns red, the coil is held and the line keeps going.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "saludo"
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "produccion",
+   "titulo": "Starts by itself, updates, and can roll back",
+   "que": [
+    "`servicio.py` puts everything together: the endless loop, the map of each coil, the severity of each defect, the heartbeat and the reports to the PLC. It runs as a service: it starts with the computer and comes back by itself if it crashes. It ships in a container with its version number. The tests run **while it is being built**: if the physics or the detector breaks, that version never comes into existence.",
+    "To update, the new version runs in the shadows next to the old one on the same coils. Each version lives in its own folder, and a link called `actual` says which one is in use. Changing versions, or going back, means moving that link and restarting between two coils. `config.yaml` travels inside the container, and the bank and the threshold are saved under the same recipe number."
+   ],
+   "como": [
+    "Switch to the new version: `ln -sfn /opt/lamina/v7 /opt/lamina/actual && systemctl restart lamina`. Going back is the same, with `v6`.",
+    "Check which version and which recipe started: `journalctl -u lamina -n 20`.",
+    "Watch three full coils on the display.",
+    "Keep the previous version for at least a month."
+   ],
+   "codigo": [
+    {
+     "archivo": "servicio.py",
+     "region": "servicio",
+     "salida": "salida/servicio.txt"
+    },
+    {
+     "archivo": "hilo_plc.py",
+     "region": "plc"
+    },
+    {
+     "archivo": "prueba.py",
+     "region": "pruebas",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "lamina.service"
+    },
+    {
+     "archivo": "version.env"
+    },
+    {
+     "archivo": "Containerfile"
+    }
+   ],
+   "comando": "uv run prueba.py && uv run servicio.py --prueba",
+   "comprueba": "You go to the previous version and back, between two coils, and production never notices.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "version"
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Watch the station, not just the strip",
+   "que": [
+    "LEDs age, the lens fogs up, the roll gets reground. The system keeps giving you numbers, but they get worse and worse. This is called *drift*. You watch for it with simple things: the brightness of the white plate, lost blocks, lost shots, alarms per coil and the average oddness of good strip.",
+    "If the brightness falls to {luz_minima} of day one, clean or replace the light. Down to there the code compensates; below it, the grain starts to look like defects. If the oddness goes up on **every** coil, the steel or the finish has changed: fill another bank, with strip quality has already approved. It never learns by itself from whatever goes by, because it would end up believing a mark is normal.",
+    "Every time the roll is reground, two things have to happen: enter its new diameter in `config.yaml`, which makes a new version, **and** reprogram the encoder pulses. If it loses {rectificado} and nobody says so, the meter is off by {rect_error}: by the end of the coil that is {rect_metros}. If you enter the diameter and forget the encoder, the program refuses to start and tells you how many pulses to set."
+   ],
+   "como": [
+    "A sign in the roll shop: “Did you enter the diameter and reprogram the encoder?”",
+    "An alarm for lost blocks: anything above zero gets investigated.",
+    "A monthly review of what the system let through."
+   ],
+   "comprueba": "There is a chart of brightness by day, and an alert that goes to a person with a name.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "envejece"
+   }
+  },
+  {
+   "id": "refacciones",
+   "fase": "produccion",
+   "titulo": "Spares and cleaning",
+   "que": [
+    "A station like this lives in a dirty place. The windows on the camera and the lights are cleaned at every shift change, with the line stopped. Oil mist on a window looks like a change in the steel and sets off false alarms.",
+    "Waiting in the storeroom you should have: a light, a light controller, an encoder already programmed, a set of fibers, a camera with its lens focused and a trigger box with its program loaded. Anything that takes weeks to arrive is bought before you need it."
+   ],
+   "como": [
+    "Replace the part and run the master plate: that is the proof that it worked.",
+    "After moving the camera or a light, redo the flat field.",
+    "Practice the swap once a year, against the clock."
+   ],
+   "seguridad": "Cleaning the optics means entering the strip area: line stopped, energy locked out and tagged, and lights cold.",
+   "comprueba": "A maintenance technician replaces the encoder and the master plate passes, without calling anyone from IT.",
+   "escena": {
+    "vista": "optica",
+    "accion": "polvo",
+    "etiquetas": [
+     "camara",
+     "luz_oscura",
+     "encoder"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Push the line until it breaks",
+  "parrafos": [
+   "Change a control and watch the screen in the scene. Each part breaks in its own way: the camera, the light, the encoder or the cards.",
+   "Along the top of the screen you have the speed, the shots, the data and one box per card. Along the bottom, what one pixel sees and how full it gets. If the picture stretches or shrinks, the distance between roll marks shows up there in red."
+  ],
+  "escena": {
+   "vista": "pantalla",
+   "accion": "pinta"
+  },
+  "controles": [
+   {
+    "id": "velocidad",
+    "etiqueta": "Strip speed",
+    "tipo": "rango",
+    "min": 10,
+    "max": 1200,
+    "paso": 10,
+    "valor": 150,
+    "unidad": "m/min"
+   },
+   {
+    "id": "ancho",
+    "etiqueta": "Strip width",
+    "tipo": "rango",
+    "min": 600,
+    "max": 2000,
+    "paso": 50,
+    "valor": 1200,
+    "unidad": "mm"
+   },
+   {
+    "id": "pixeles",
+    "etiqueta": "Camera pixels",
+    "tipo": "opciones",
+    "valor": 8192,
+    "opciones": [
+     {
+      "v": 4096,
+      "t": "4k"
+     },
+     {
+      "v": 8192,
+      "t": "8k"
+     },
+     {
+      "v": 16384,
+      "t": "16k"
+     }
+    ]
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Light",
+    "tipo": "opciones",
+    "valor": "ambas",
+    "opciones": [
+     {
+      "v": "claro",
+      "t": "Bright only"
+     },
+     {
+      "v": "oscuro",
+      "t": "Dark only"
+     },
+     {
+      "v": "ambas",
+      "t": "Taking turns"
+     }
+    ]
+   },
+   {
+    "id": "encoder",
+    "etiqueta": "Extra or missing encoder pulses",
+    "tipo": "rango",
+    "min": -20,
+    "max": 20,
+    "paso": 0.5,
+    "valor": 0,
+    "unidad": "%",
+    "dec": 1
+   },
+   {
+    "id": "modelo",
+    "etiqueta": "Who checks each tile",
+    "tipo": "opciones",
+    "valor": "compacto",
+    "opciones": [
+     {
+      "v": "compacto",
+      "t": "Compact network"
+     },
+     {
+      "v": "banco",
+      "t": "Bank with large network"
+     }
+    ]
+   },
+   {
+    "id": "gpus",
+    "etiqueta": "GPU cards",
+    "tipo": "rango",
+    "min": 1,
+    "max": 12,
+    "paso": 1,
+    "valor": 4,
+    "unidad": ""
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "pixel",
+    "etiqueta": "What one pixel sees",
+    "ayuda": "The smaller it is, the finer the defect it finds."
+   },
+   {
+    "id": "lineas",
+    "etiqueta": "Shots per second",
+    "ayuda": "What the speed asks for."
+   },
+   {
+    "id": "luz",
+    "etiqueta": "How full the pixel gets",
+    "ayuda": "With the weakest field you are using."
+   },
+   {
+    "id": "forma",
+    "etiqueta": "One real meter comes out as",
+    "ayuda": "If it is not one meter, the picture is stretched or squeezed."
+   },
+   {
+    "id": "datos",
+    "etiqueta": "Camera data",
+    "ayuda": "What travels over the fiber."
+   },
+   {
+    "id": "gpu",
+    "etiqueta": "GPU load",
+    "ayuda": "Above one hundred, they fall behind."
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "The design",
+    "estado": {},
+    "que_pasa": "Everything fits: the camera runs at a fifth of what it can do, there is enough light for both fields and the cards are at {gpu_carga}."
+   },
+   {
+    "nombre": "4k camera",
+    "estado": {
+     "pixeles": 4096
+    },
+    "que_pasa": "It is cheap and has light to spare, because each pixel is larger. But a {defecto_min} defect no longer covers even two pixels: it gets lost in the grain of the steel."
+   },
+   {
+    "nombre": "A mill at full speed",
+    "estado": {
+     "velocidad": 1200
+    },
+    "que_pasa": "At {molino_m} you would need more shots than two alternating lights can take: each flash needs {pulso_min} or more. Over half the lines are lost and the picture comes out squeezed. Fast mills use several cameras, or one for each light."
+   },
+   {
+    "nombre": "The encoder overcounts",
+    "estado": {
+     "encoder": 10
+    },
+    "que_pasa": "The picture stretches. Defects look longer, the meter on the map is wrong, and the roll mark measures a distance that belongs to no roll: the system cannot say which one left it."
+   },
+   {
+    "nombre": "Wide strip with 16k",
+    "estado": {
+     "ancho": 1600,
+     "pixeles": 16384,
+     "gpus": 12
+    },
+    "que_pasa": "The detail is excellent and there are cards to spare. What is missing is light: twice as many pixels fit in the same sensor length, each with a quarter of the area, and the time per line is shorter too. In dark field, faint defects get lost in the noise."
+   },
+   {
+    "nombre": "The bank with the large network",
+    "estado": {
+     "modelo": "banco"
+    },
+    "que_pasa": "It finds defects very well, but does {tiles_banco} tiles per second on one card. You would need {gpus_banco}. That is why it is kept for confirming doubtful cases."
+   }
+  ],
+  "textos": {
+   "n_pixel": "The smallest defect covers {n} pixels; you want 3.",
+   "n_lineas": "The limit is {t} kHz.",
+   "n_pierde": "The limit is {t} kHz: {n}% of the lines are lost.",
+   "n_luz": "{t} µs of light; a faint defect comes out at {s} times the noise and you need {m}.",
+   "n_forma": "The roll mark measures every {p} mm; the real one is every {r}.",
+   "n_datos": "{n} TB of raw image per hour.",
+   "n_gpu": "The line asks for {t} tiles per second.",
+   "n_atraso": "It asks for {t} tiles per second: every minute they fall {n} seconds behind.",
+   "f_bien": "The station holds up: it sees the full width, with both lights and on time.",
+   "f_lineas": "Lines arrive faster than they can be taken. The strip goes by and nobody sees all of it.",
+   "f_luz": "There is not enough light in so little time: faint defects get lost in the grain of the image.",
+   "f_forma": "The picture does not have the shape of the steel, and the map is wrong about the meter.",
+   "f_gpu": "The camera can keep up, the cards cannot. The ring fills up and starts losing strip.",
+   "f_pixel": "The pixels are too large for the defect you are after.",
+   "f_claro": "Everything fits, but with bright field alone fine scratches barely show.",
+   "f_oscuro": "Everything fits, but with dark field alone flat stains are invisible."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "Round pits come out oval",
+   "causa": "The picture is stretched: the encoder and the strip disagree. If you can see it with the naked eye, the encoder was programmed with the wrong pulses or the strip is slipping on the roll. A reground roll stretches it by only {rect_error}: you cannot see that, you find out because the map shows more meters than the coil has. The scene exaggerates it with a row of circles: the green ring is the true shape.",
+   "arreglo": "Measure the roll, correct the diameter and reprogram the pulses. Paint two marks on the strip a known distance apart: the map must give the same distance. If it slips, it needs more tension or more wrap angle.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "estira"
+   }
+  },
+  {
+   "sintoma": "Suddenly the bright picture turns dark and the dark one turns bright",
+   "causa": "The camera missed a shot. From there on, even and odd are swapped: what the program believes is bright field is dark field.",
+   "arreglo": "The code loses one block, marks it and straightens itself out, but you still have to find the reason. Check that the pulse has the length and the voltage the camera input asks for, and check the trigger cable and its connectors. The encoder is not to blame: the light and the camera both work from the same count.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "rayado"
+   }
+  },
+  {
+   "sintoma": "A thin line appears on every coil, always at the same distance from the edge",
+   "causa": "It is a speck on the housing window or on the sensor. Since the camera always looks with the same pixel, a grain of dust paints a line miles long.",
+   "arreglo": "Clean the window and redo the flat field with the white plate. If it is still there, the speck is on the sensor. Never do the flat field with strip: you would erase a real scratch that runs the whole length.",
+   "escena": {
+    "vista": "optica",
+    "accion": "polvo"
+   }
+  },
+  {
+   "sintoma": "Lengthwise scratches are missed, and crosswise ones are caught",
+   "causa": "It is the geometry of the light. The edges of a scratch parallel to the direction of travel send the glint sideways, not toward the camera.",
+   "arreglo": "Add light tilted across the width, or a side light. Raising the sensitivity does not help: that light never reaches the lens.",
+   "escena": {
+    "vista": "optica",
+    "accion": "paralela"
+   }
+  },
+  {
+   "sintoma": "The map shows “not inspected” meters when the line speeds up",
+   "causa": "The cards cannot keep up and the ring fills. It may be the speed, a card that heats up and slows down, or another program using the same GPU.",
+   "arreglo": "Look at how full the ring is and at the temperature. Remove whatever shares the card, add a GPU or use the compact network. Do not make the ring bigger: that only delays the problem.",
+   "escena": {
+    "vista": "servidor",
+    "accion": "atraso"
+   }
+  },
+  {
+   "sintoma": "Overnight, everything is a defect",
+   "causa": "What the system knows as normal has changed: a different finish, more oil, or a light with a dead section.",
+   "arreglo": "Run the master plate. If it passes, the steel has changed: use the bank for that finish or fill a new one with approved strip. If it fails, the problem is the station: check the lights, the windows and the flat field.",
+   "escena": {
+    "vista": "pantalla",
+    "accion": "envejece"
+   }
+  }
+ ],
+ "honesto": [
+  "None of this has run on a steel line. The camera, the lights, the PLC and the trigger box are simulated; `camara_real.py`, the service and the container are written but not tested on hardware. The PLC program has not been compiled on any PLC.",
+  "The full service was tested with a simulated camera and a fake PLC. It uses the simple `numpy` bank: the compact network used to size the cards is **not included**, and without it a CPU cannot check all {pixeles} at full speed.",
+  "The simulator's defects are cleaner than real ones. Finding all 13 in the test shows that the code works, not how well it will do on your steel. Shadow mode tells you that.",
+  "The light calculation uses approximations: how much light the steel returns, an average color for the white LED and a lens with no falloff at the edges. It is good for knowing whether you are close; the brightness is measured with the real plate. The {lux} are the datasheet's typical curve, not a guarantee.",
+  "Two pixels next to the edge are left unchecked, where strip and roll blend together. A real edge also shines and has burrs: adjust this with real strip.",
+  "The networks' tiles per second come from a paper that used an RTX A6000 card and other images. Measure yours with `banco_gpu.py` on your own card before you buy four.",
+  "The test runs on a slice of 1,024 of the {pixeles}. The full line is eight times wider.",
+  "Only one side is inspected here. For the other, repeat the station on a roll where the strip turns over.",
+  "Scratches parallel to the direction of travel need a side light that this design does not include.",
+  "Brands and models are only the reference the data comes from. We are not telling you which one to buy."
+ ]
+}

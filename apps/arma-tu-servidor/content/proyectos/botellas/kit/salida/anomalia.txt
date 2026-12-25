@@ -1,0 +1,20 @@
+aprendió de 160 cuellos buenos y puso el límite con otros 80: 2.26
+
+40 botellas de cada una      reglas   modelo   alguna de las dos
+buena (rechazos de más)        0/40     0/40        0/40
+sin tapa                      40/40    40/40       40/40
+tapa chueca                   40/40    40/40       40/40
+nivel bajo                    40/40    40/40       40/40
+sin etiqueta                  40/40     1/40       40/40
+etiqueta chueca               40/40     0/40       40/40
+cuerpo extraño                 0/40    40/40       40/40
+despostillada                  0/40    40/40       40/40
+
+¿qué tan chico lo ve? un punto negro en el cuello, 30 botellas de cada tamaño
+  0.2 mm de ancho:  2/30
+  0.3 mm de ancho:  5/30
+  0.4 mm de ancho: 28/30
+  0.6 mm de ancho: 30/30
+  1.0 mm de ancho: 30/30
+
+el modelo tarda 0.44 ms por foto

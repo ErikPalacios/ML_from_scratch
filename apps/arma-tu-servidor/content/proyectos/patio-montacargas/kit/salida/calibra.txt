@@ -1,0 +1,5 @@
+cámara    placas   error en la foto   peor del piso, plano   peor del piso, calibrada
+cam1           7            0.48 px                 979 cm                     1.7 cm
+cam2          10            0.81 px                 750 cm                     1.7 cm
+cam3           9            0.80 px                 535 cm                     1.6 cm
+cam4           9            0.87 px                 182 cm                     4.0 cm

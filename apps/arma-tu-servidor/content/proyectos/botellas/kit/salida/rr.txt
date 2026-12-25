@@ -1,0 +1,12 @@
+con la regla del primer día
+  medida              repite   reproduce   R&R (σ)   tolerancia   R&R / tolerancia
+  nivel_mm             0.036       0.329     0.331         10.0             19.9 %  depende
+  tapa_alto_mm         0.024       0.257     0.258          2.0             77.4 %  no sirve
+  tapa_giro_grados     0.003       0.000     0.003          4.0              0.5 %  bien
+  etiqueta_base_mm     0.024       0.478     0.479          6.0             47.9 %  no sirve
+calibrando con la botella patrón después de cada montaje
+  medida              repite   reproduce   R&R (σ)   tolerancia   R&R / tolerancia
+  nivel_mm             0.034       0.029     0.045         10.0              2.7 %  bien
+  tapa_alto_mm         0.024       0.028     0.037          2.0             11.1 %  depende
+  tapa_giro_grados     0.003       0.000     0.003          4.0              0.4 %  bien
+  etiqueta_base_mm     0.024       0.028     0.037          6.0              3.7 %  bien

@@ -1,0 +1,7 @@
+60 piezas, brillo 0.4, promedio de 4 pilas
+altura    poses    de lado   95 % bajo   pose mala
+   900    33.0      0.04 mm     0.15 mm      0.0 %
+  1100    34.0      0.05 mm     0.23 mm      0.0 %
+  1300    34.0      0.07 mm     0.21 mm      0.0 %
+  1500    33.0      0.09 mm     0.26 mm      0.8 %
+  1700    30.2      0.11 mm     0.26 mm      0.0 %

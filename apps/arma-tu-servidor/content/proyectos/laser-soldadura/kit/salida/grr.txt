@@ -1,0 +1,8 @@
+10 piezas × 3 montajes × 3 pasadas (simuladas)
+
+              repite   montaje       R&R  tolerancia  % tol.   ndc
+alto          1.8 µm    0.6 µm    1.9 µm     2.50 mm    0.5%   254
+ancho         7.5 µm   17.5 µm   19.0 µm     4.00 mm    2.9%     —
+socavado      2.0 µm    0.6 µm    2.1 µm     0.50 mm    2.5%   118
+
+% tol. = 6 × R&R / tolerancia. El ancho no lleva ndc: las diez piezas se hicieron del mismo ancho.

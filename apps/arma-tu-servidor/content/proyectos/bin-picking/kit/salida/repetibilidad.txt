@@ -1,0 +1,6 @@
+90 de 90 mediciones con pose
+equipo (repetir la foto)        0.017 mm
+calibración (volver a calibrar) 0.060 mm
+sistema completo                0.063 mm
+sesgo promedio                  -0.017 mm
+tolerancia ±6 mm: 6 × 0.063 / 12 = 3.1 % -> pasa

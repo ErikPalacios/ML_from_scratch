@@ -1,0 +1,9 @@
+                                  banda parada   qué fue de cada pieza
+buena, mala, buena                       0.1 s   pasó, apartada, pasó
+banda a 40 mm/s                          0.1 s   pasó, apartada
+la segunda no tiene respuesta            0.1 s   pasó, apartada
+la visión muere a medio golpe            4.3 s   apartada, pasó
+dos con 100 mm de hueco                  4.0 s   pasó, apartada
+dos pegadas, sin hueco                   4.9 s   a mano, a mano, pasó
+nadie oprime Reponer                    25.0 s   no se movió
+abren la puerta y la vacían              4.1 s   a mano, pasó

@@ -1,0 +1,14 @@
+la máquina de verdad: 1x = 29.6 Hz, 2x = 59.2 Hz, pista exterior = 90.4 Hz · 4.68 mm/s
+
+cámara                 datos   mm/s  picos que reporta (mm/s eficaces)
+   30 cuadros/s       28 MB/s   0.07  nada
+   60 cuadros/s       55 MB/s   4.16  29.5 Hz (4.16)
+  240 cuadros/s      221 MB/s   4.65  29.5 Hz (4.37), 90.5 Hz (1.18), 59.2 Hz (1.06)
+ 1000 cuadros/s      922 MB/s   4.74  29.5 Hz (4.37), 90.5 Hz (1.18), 59.2 Hz (0.85)
+eventos              13 Mev/s   4.78  29.5 Hz (4.43), 90.5 Hz (1.13), 59.2 Hz (0.80)
+
+dónde se esconde cada frecuencia: 
+    30 cuadros/s: 1x →   0.4 Hz   2x →   0.8 Hz   pista →   0.4 Hz 
+    60 cuadros/s: 1x →  29.6 Hz   2x →   0.8 Hz   pista →  29.6 Hz 
+   240 cuadros/s: 1x →  29.6 Hz   2x →  59.2 Hz   pista →  90.4 Hz 
+  1000 cuadros/s: 1x →  29.6 Hz   2x →  59.2 Hz   pista →  90.4 Hz

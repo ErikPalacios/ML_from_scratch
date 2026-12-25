@@ -1,0 +1,18 @@
+botella           tapa mm  giro°  nivel mm  etiqueta mm  giro°   dictamen
+buena              229.05   -0.9    159.75        17.82   -0.3   pasa
+buena              229.05    0.0    155.89        17.91    0.0   pasa
+sin tapa           228.50   -0.0    157.76        18.55   -0.8   pasa luz donde va la tapa (90 %)
+tapa chueca        230.18    6.7    155.67        18.27    0.0   tapa_alto_mm=230.2; tapa_giro_grados=6.7
+nivel bajo         228.96   -0.5    138.05        18.24   -0.4   nivel_mm=138.1
+sin etiqueta       228.96    0.5    157.95          nan    nan   etiqueta_base_mm: sin medida; etiqueta_giro_grados: sin medida
+etiqueta chueca    228.96    0.5    157.25        18.75   -3.3   etiqueta_giro_grados=-3.3
+cuerpo extraño     229.05   -0.0    156.69        18.27    0.0   pasa
+despostillada      229.05   -0.0    156.38        18.09   -0.0   pasa
+
+medir y juzgar: 0.9 ms por foto
+
+la misma botella buena, con distinta luz:
+  estrobo de 50 µs             fondo   208   borde  2.1 px   pasa
+  panel continuo, 275 µs       fondo   213   borde  2.6 px   foto: salió movida
+  panel continuo, 50 µs        fondo    38   borde  2.1 px   foto: el panel no da la luz de siempre
+  estrobo, obturador de 2 ms   fondo   250   borde  2.7 px   foto: el panel no da la luz de siempre

@@ -1,0 +1,16 @@
+bien  prueba_balero
+bien  prueba_alias
+bien  prueba_quieta_no_habla
+bien  prueba_mide_velocidad
+bien  prueba_causas
+bien  prueba_balero_sano_a_pocas_vueltas
+bien  prueba_a_lo_largo_del_eje
+bien  prueba_parpadeo_es_dudoso
+bien  prueba_rafagas
+bien  prueba_ciega_no_es_sana
+bien  prueba_apoyo
+bien  prueba_una_columna_de_cada_ocho
+bien  prueba_driver_con_camara_de_mentiras
+bien  prueba_alarma
+bien  prueba_reinicio_en_alarma
+15 pruebas pasaron

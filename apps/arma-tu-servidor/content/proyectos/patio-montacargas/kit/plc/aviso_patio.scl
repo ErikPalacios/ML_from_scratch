@@ -1,0 +1,44 @@
+(* El trato con la computadora del patio, en SCL para un S7-1200. No lo compilamos: no tuvimos el PLC en la mesa.
+   La computadora escribe cinco palabras por Modbus TCP, 20 veces por segundo:
+   latido, estado (0 fuera, 1 degradado, 2 bien), aviso, décimas de segundo, decímetros.
+   Para armarlo en TIA Portal:
+     1. Un bloque de datos "Recado" SIN acceso optimizado, con Regs : Array[0..4] of Word.
+     2. En el bloque principal, MB_SERVER en el puerto 502 con MB_HOLD_REG apuntando a "Recado".Regs.
+     3. Después, este bloque: sus tres primeras entradas son Regs[0], Regs[1] y Regs[2]; sus salidas van a %Q0.0, %Q0.1 y %Q0.2.
+   Es una AYUDA para el conductor, no una función de seguridad: no detiene ninguna máquina. *)
+FUNCTION_BLOCK "AvisoPatio"
+VERSION : 0.1
+VAR_INPUT
+    Latido : Word;
+    Estado : Word;
+    Aviso  : Word;
+    PruebaRojo  : Bool;                   (* los dos botones de prueba de la puerta *)
+    PruebaAmbar : Bool;
+END_VAR
+VAR_OUTPUT
+    Proyector    : Bool;                  (* %Q0.0: relevador del círculo rojo *)
+    Roja         : Bool;                  (* %Q0.1: baliza roja con sirena *)
+    ApagaAmbar   : Bool;                  (* %Q0.2: contacto CERRADO en reposo; sin PLC, la ámbar se prende sola *)
+END_VAR
+VAR
+    LatidoPrev : Word;
+    SinLatido  : TON_TIME;
+    Arranque   : TON_TIME;
+    Vive       : Bool;
+    Confia     : Bool;
+END_VAR
+BEGIN
+    (* region latido *)
+    // mientras el latido cambie, el temporizador se reinicia; si se queda quieto medio segundo, no hay vigilancia
+    #SinLatido(IN := (#Latido = #LatidoPrev), PT := T#500ms);
+    #LatidoPrev := #Latido;
+    #Arranque(IN := TRUE, PT := T#5s);    // al encender, no se confía hasta que pasen cinco segundos
+
+    #Vive   := #Arranque.Q AND NOT #SinLatido.Q;
+    #Confia := #Vive AND (#Estado = 2);
+
+    #Proyector  := (#Vive AND (#Aviso = 1)) OR #PruebaRojo;
+    #Roja       := (#Vive AND (#Aviso = 1)) OR #PruebaRojo;
+    #ApagaAmbar := #Confia AND NOT #PruebaAmbar;   // la ámbar solo se apaga si TODO está bien
+    (* endregion *)
+END_FUNCTION_BLOCK

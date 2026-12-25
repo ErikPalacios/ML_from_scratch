@@ -1,0 +1,5 @@
+error típico de altura, en µm      sin moteado   con moteado
+  píxel más brillante                 24.0          60.0
+  parábola                             2.0          52.4
+  centro de gravedad                   0.3          23.3
+extraer(): 0.47 ms por perfil, 2151 perfiles por segundo en un núcleo

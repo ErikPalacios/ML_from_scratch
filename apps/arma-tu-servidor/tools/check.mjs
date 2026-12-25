@@ -75,7 +75,9 @@ const VISION = '/simuladores/vision/';
 const GIGANTE = '/simuladores/modelo-gigante/';   // «El modelo gigante» (fase 5 de «Corre tu modelo»)
 const CALC = '/calculadora/';
 const MODELO = '/calculadora/tu-modelo/';   // «Corre tu modelo» (fase 3)
-const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO];
+// «Proyectos de visión»: aquí, sin WebGL, se revisan los textos y la imagen de respaldo; la escena, con tools/proyectos-captura.mjs --revisar
+const PROYECTOS = ['/proyectos/', ...JSON.parse(readFileSync(new URL('../content/proyectos/indice.json', import.meta.url), 'utf8')).orden.map((id) => `/proyectos/${id}/`)];
+const PAGES = ['/', RETO, TORRE, RACK, JETSON, COMPU, UNIFICADA, ENCHUFALO, DESPACHO, CUARTO, WORKSTATION, ESCALA, DGX, FILA, VISION, GIGANTE, CALC, '/calculadora/guia/', MODELO, ...PROYECTOS];
 // «Los 6 casos»: el índice y los cinco simuladores nuevos (el despacho es el simulador 8)
 const CASOS = ['/casos/', ...['clinica', 'fabrica', 'financiera', 'gobierno', 'saas'].map((c) => `/simuladores/caso-${c}/`)];
 const TYPES = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };

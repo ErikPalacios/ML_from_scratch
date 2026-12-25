@@ -1,0 +1,56 @@
+# Un archivo por máquina. Cambiarlo es cambiar la medición: va en git y se despliega con versión.
+version = "2026.12-1"
+
+[maquina]
+nombre = "BOMBA-07"
+rpm_placa = 1775.0            # el número real lo da el tacómetro en cada vuelta
+bolas = 8                     # rodamiento 6311, lado cople
+bola_mm = 20.638
+paso_mm = 87.5                # diámetro de paso: (55 + 120) / 2
+alabes = 6
+
+[optica]
+pixel_um = 4.86
+aumento = 0.20                # se confirma con las rayas de la etiqueta (1 mm = 41 px)
+um_por_px = 24.3
+
+[etiqueta]
+raya_mm = 1.0                 # cada raya; un borde cada 41 px
+contraste = 10.0              # blanco entre negro: 80 % contra 8 % de reflexión
+bordes_y = 15                 # rayas horizontales: miden arriba-abajo
+bordes_x = 9                  # rayas verticales: miden a lo largo del eje
+giro_grados = 1.0             # girada a propósito: cada columna ve el borde en otra parte del píxel
+columnas_y = 411
+columnas_x = 658
+
+[zonas]                       # x0, y0, x1, y1 en píxeles: qué pedazo de la imagen mide qué
+y_maquina = [20, 30, 431, 690]
+x_maquina = [441, 30, 852, 690]
+y_fija = [900, 30, 1260, 350]
+x_fija = [900, 370, 1260, 690]
+
+[sensor]
+umbral = 0.25                 # cambio de luz que dispara un evento
+refractario_us = 80
+erc_mev_s = 40.0              # tope de eventos (millones por segundo) que deja salir la cámara
+
+[calibracion]                 # sale de calibrar.py; se repite si cambia el umbral, el lente o la etiqueta
+ganancia = 0.966
+perdida_um = 8.92
+codo_um = 16.00
+
+[medicion]
+bin_us = 250                  # 4,000 muestras por segundo
+ventana_s = 4.0               # 0.25 Hz entre rayitas del espectro
+banda_hz = [10.0, 1000.0]
+
+[limites]                     # mm/s eficaces, grupo 2: [A/B, B/C, C/D]
+rigido = [1.4, 2.8, 4.5]
+flexible = [2.3, 4.5, 7.1]
+natural_hz = 40.0             # frecuencia natural del apoyo, medida con un golpe
+base = 0.80                   # lo que este sistema lee con la máquina sana, tomado al arrancar
+
+[opcua]                       # 127.0.0.1 solo sirve para probar. En planta: la IP de esta computadora en la red del PLC
+url = "opc.tcp://127.0.0.1:4840/motor-vibra"
+certificado = ""              # en planta, los dos archivos: con ellos el servicio solo acepta conexiones cifradas
+llave = ""

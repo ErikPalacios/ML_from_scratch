@@ -1,0 +1,1154 @@
+{
+ "acento": "#FFB547",
+ "titulo": "The robot that picks parts out of a bin",
+ "linea": "A 3D camera sweeps stripes of light over a bin of jumbled pins, finds every one, and the arm pulls out the one it can actually grab.",
+ "desc": "Build a bin-picking cell: structured-light 3D camera, six-axis robot, hand-eye calibration, 6D pose, grasps, safety, and commissioning.",
+ "intro": {
+  "parrafos": [
+   "Plenty of machines want their parts one at a time and neatly lined up, but the parts show up dumped in a bin. Somebody spends the shift reaching in, pulling one out, and setting it straight. Having a robot do it is called *bin picking*, and it is hard for one reason: no part is ever where the last one was.",
+   "Here you build the whole cell. A camera measures the pile in 3D, the software finds each pin with its position and rotation, checks where the fingers fit, and the arm sets it in a tray, always with the head facing the same way. All the code runs on your computer, with a simulated pile of parts that falls and settles under real physics."
+  ],
+  "datos": [
+   {
+    "que": "The part",
+    "valor": "Aluminum pin, {masa}"
+   },
+   {
+    "que": "In the bin",
+    "valor": "{n_piezas}, jumbled"
+   },
+   {
+    "que": "Error per pose",
+    "valor": "{e_pose} (simulator)"
+   },
+   {
+    "que": "Each part takes",
+    "valor": "{ciclo} (simulator)"
+   }
+  ],
+  "escena": {
+   "vista": "celda",
+   "accion": "ciclo"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "Stripes of light that measure depth",
+   "parrafos": [
+    "A photo tells you which direction each point is in, but not how far away it is. For that you need two points of view. Here one is the camera and the other is a projector, {base_cam} away. The projector paints stripes on the pile and the camera watches how they shift: where a part sits higher, the stripe lands somewhere else. This is called *structured light*.",
+    "You have to know which stripe is which. First come black-and-white patterns that give each zone its own number (*Gray code*). Then come smooth stripes that shift a little at a time, to tell where inside the stripe each pixel falls (*phase shifting*). Our simulator uses {patrones} patterns. With that, every camera pixel becomes a point in 3D. All of them together are the *point cloud*."
+   ],
+   "regla": "off by one full stripe = {franja_z} of height · off by a hundredth of a stripe = {centesima}",
+   "escena": {
+    "vista": "optica",
+    "accion": "franjas",
+    "etiquetas": [
+     "camara3d",
+     "caja"
+    ]
+   }
+  },
+  {
+   "titulo": "Shiny metal fools the camera",
+   "parrafos": [
+    "The method assumes every point gets its light straight from the projector. Polished metal breaks that rule twice. The direct glare burns out the image, and no data is left there. And light bounces from one pin to its neighbor, which receives a stripe meant for the other one. The software reads it, believes it, and puts a point where there is nothing. That bounce is called *interreflection*.",
+    "We measured it in the simulator: with matte metal, {malos_mate} of the points are off by more than a millimeter. With mirror-finish metal, {malos_espejo}. You fight it with several exposures (*HDR*), with patterns that [hold up better against bounces](https://www.cs.cmu.edu/~ILIM/projects/IL/lightscan/lightscanindex.html) and, above all, with software that distrusts stray points."
+   ],
+   "escena": {
+    "vista": "caja",
+    "accion": "rebote",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  },
+  {
+   "titulo": "Translate from the camera to the robot",
+   "parrafos": [
+    "The camera says where the part is as seen from the camera. The robot only understands distances from its own base. Each one has its own *reference frame*: an origin and three axes. What is missing is the translation between the two, and getting it is called *hand-eye calibration*.",
+    "The robot holds a printed board and shows it in several poses. In each one we know where the robot says its hand is and where the camera sees the board. Only one translation makes all of them agree at once. Rotation is the touchy part: the camera is far away, so an error of {cal_gr} moves the fingertips {palanca1}. With {tres_decimas} it is already {palanca3}, and the fingers land on top of the part."
+   ],
+   "regla": "where the part is for the robot = (base → camera) × (camera → part)",
+   "escena": {
+    "vista": "calibra",
+    "accion": "marcos",
+    "etiquetas": [
+     "robot",
+     "camara3d",
+     "tablero"
+    ]
+   }
+  },
+  {
+   "titulo": "Seeing it is not enough: you have to be able to grab it",
+   "parrafos": [
+    "Knowing where a pin is means knowing six numbers: three for position and three for rotation. That is its *6D pose*. With it you place the gripper over the pin and ask what matters: can both fingers come down without hitting another part or the bin wall?",
+    "The answer is almost always no. In the example bin, the software finds {poses} pins and only {agarrables} can be grabbed at that moment. That is fine, because one is enough. The best one comes out, the pile shifts, the camera takes another shot, and it starts over."
+   ],
+   "escena": {
+    "vista": "garra",
+    "accion": "candidatos",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "Everything in the cell",
+  "parrafos": [
+   "Tap a part to see it in the scene. The models we name are concrete references so the math closes with real data; another brand with the same numbers works just as well."
+  ],
+  "escena": {
+   "vista": "celda",
+   "etiquetas": [
+    "robot",
+    "camara3d",
+    "caja",
+    "charola",
+    "gabinete",
+    "cortina"
+   ]
+  },
+  "lista": [
+   {
+    "id": "pedestal",
+    "nombre": "Robot pedestal",
+    "corto": "Pedestal",
+    "para": "A steel column anchored to the floor. If it moves, the calibration is no good anymore.",
+    "ficha": "Height: {altura_base}. The arm's base is {base_robot} across."
+   },
+   {
+    "id": "robot",
+    "nombre": "Six-axis arm",
+    "corto": "Robot",
+    "para": "Six joints are enough to put the hand in any position and at any angle within its reach.",
+    "ficha": "Reference: Universal Robots UR10e. Carries {carga}, reaches {alcance}, repeats to {repite}, and weighs {peso_robot}."
+   },
+   {
+    "id": "garra",
+    "nombre": "Electric gripper with custom fingers",
+    "corto": "Gripper",
+    "para": "Two fingers that close at the same time. They have a V groove that centers the pin, and an extension keeps the wrist out of the bin.",
+    "ficha": "Reference: Robotiq Hand-E. Opens {carrera}, squeezes with {fuerza}, weighs {peso_garra}, {ip_garra}. With the extension and fingers it measures {largo_garra}."
+   },
+   {
+    "id": "mesa",
+    "nombre": "Work table",
+    "corto": "Table",
+    "para": "A thick, level steel plate. It carries the bin, the tray, and everything that holds them in place."
+   },
+   {
+    "id": "topes",
+    "nombre": "Stops, sensors, and master pin",
+    "corto": "Stops",
+    "para": "Two L-shaped stops and a clamp put the bin in the same spot every time, and two sensors warn you if the bin or the tray is missing. The *master pin* never leaves: the camera measures it in every shot to find out whether something moved."
+   },
+   {
+    "id": "caja",
+    "nombre": "Industrial plastic bin",
+    "corto": "Bin",
+    "para": "The stackable bin the plant already uses to move the parts.",
+    "ficha": "Standard KLT size: {caja_fuera} outside, {caja_dentro} inside. Holds about {caja_carga}."
+   },
+   {
+    "id": "pernos",
+    "nombre": "The pins",
+    "corto": "Pins",
+    "para": "Turned aluminum, with a body and a head. They come jumbled, and they shine.",
+    "ficha": "{pieza} with a {cabeza} head. Each one weighs {masa}; the example bin holds {peso_caja}."
+   },
+   {
+    "id": "charola",
+    "nombre": "Tray with nests",
+    "corto": "Tray",
+    "para": "Twelve V-shaped spots where the pin lies down with its head facing the same way."
+   },
+   {
+    "id": "arco",
+    "nombre": "Camera frame",
+    "corto": "Frame",
+    "para": "Two posts and an arm made of heavy extrusion, anchored to the floor. It does not touch the pedestal, so the robot cannot shake it."
+   },
+   {
+    "id": "camara3d",
+    "nombre": "Structured-light 3D camera",
+    "corto": "3D camera",
+    "para": "A projector and a camera in the same housing. One capture gives you a *point cloud* in millimeters.",
+    "ficha": "Reference: Zivid 2+ MR130. {megas}, sees {campo} at {foco}, one pixel covers {detalle}, and each point jitters {precision}. Weighs {peso_cam}."
+   },
+   {
+    "id": "tablero",
+    "nombre": "Calibration board",
+    "corto": "Board",
+    "para": "A checkerboard with markers that identify themselves (*ChArUco*). The robot shows it to the camera to calibrate.",
+    "ficha": "{tablero}, bonded to a rigid plate."
+   },
+   {
+    "id": "controlador",
+    "nombre": "Robot controller",
+    "corto": "Controller",
+    "para": "Drives the six motors and runs the arm program. Its teach pendant lets you teach positions by hand and move the arm slowly.",
+    "ficha": "{caja_control}. The cable to the arm is {cable_robot} long and the robot draws up to {pot_robot}."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Electrical cabinet",
+    "corto": "Cabinet",
+    "para": "Keeps the PLC, the safety relay, the power supply, and the computer locked up and away from dust."
+   },
+   {
+    "id": "computo",
+    "nombre": "Industrial computer with a GPU",
+    "corto": "Vision PC",
+    "para": "Receives the cloud, computes the poses, and answers over the network. It never moves the robot directly.",
+    "ficha": "The camera software asks for a GPU with {gpu} or more and a {red_cam} network."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "The computer that runs the cell: it gives permission, counts parts, and calls for help."
+   },
+   {
+    "id": "seguridad",
+    "nombre": "Safety relay",
+    "corto": "Safety",
+    "para": "Ties the e-stop and the light curtain into one certified dual-channel circuit. If anything opens, it takes away the robot's permission without asking any program."
+   },
+   {
+    "id": "cortina",
+    "nombre": "Light curtain",
+    "corto": "Curtain",
+    "para": "A fence of invisible beams on the side where people come in. If someone breaks it, the robot stops.",
+    "ficha": "Reference: SICK deTec4. Resolution of {cortina_res}, responds in {cortina_t}, protects {cortina_alto} of height."
+   },
+   {
+    "id": "resguardo",
+    "nombre": "Perimeter fence",
+    "corto": "Fence",
+    "para": "Closes the three sides nobody needs to enter through."
+   },
+   {
+    "id": "paro",
+    "nombre": "Emergency stop button",
+    "corto": "E-stop",
+    "para": "The red mushroom on yellow, within arm's reach and outside the cell. The reset button sits next to it."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Operator screen",
+    "corto": "Screen",
+    "para": "Shows the last shot, which pins it found, and which ones can be grabbed. The kit publishes the numbers; you build the screen with whatever your plant already uses."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Stack light",
+    "corto": "Stack light",
+    "para": "Green when it is working, amber when it needs someone, red when it is stopped. You can see it from far away."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "base",
+   "fase": "armado",
+   "titulo": "Anchor the pedestal and the table",
+   "que": [
+    "Everything this cell measures will be measured from the robot base. That is why you start at the floor: a pedestal that rocks by one millimeter ruins any calibration.",
+    "Set the table and the pedestal at the same height, {altura_base}, and check that the bin and the tray sit comfortably inside the {alcance} of reach. Near the limit, the arm stretches all the way out and loses freedom to tilt the hand."
+   ],
+   "como": [
+    "Mark the center of the robot and of the bin on the floor.",
+    "Drill and anchor both base plates with concrete expansion anchors.",
+    "Level with shims before the final tightening."
+   ],
+   "comprueba": "You lean your full weight on the pedestal and a dial indicator at the top does not move. The level reads true in both directions.",
+   "escena": {
+    "vista": "banco",
+    "etiquetas": [
+     "pedestal",
+     "mesa"
+    ],
+    "pon": [
+     "pedestal",
+     "mesa"
+    ]
+   }
+  },
+  {
+   "id": "robot",
+   "fase": "armado",
+   "titulo": "Bolt on the arm",
+   "que": [
+    "The arm weighs {peso_robot} and ships folded in its box. Lift it with two people or a hoist, holding it by the tubes and never by the joints.",
+    "It is held by four M8 screws and two dowel pins, steel cylinders that center it. The cable leaves toward the back, away from the bin, with a wide bend."
+   ],
+   "como": [
+    "Set the arm onto the dowel pins.",
+    "Tighten the screws in a cross pattern, in two passes.",
+    "Mark every screw head with a line of paint."
+   ],
+   "seguridad": "An unpowered arm has its brakes on, but it still weighs the same. Keep your hands out from between the tubes while you lift it.",
+   "comprueba": "All four screws are at {torque} by torque wrench and marked with paint. If one loosens, the mark splits and you can see it.",
+   "escena": {
+    "vista": "banco",
+    "etiquetas": [
+     "robot"
+    ],
+    "pon": [
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "arco",
+   "fase": "armado",
+   "titulo": "Raise the camera frame",
+   "que": [
+    "The camera sits {altura} above the bottom of the bin. From there it sees {campo} and one pixel covers {detalle}. It also leaves air for the arm: the elbow rises to {codo_alto} above the robot base and still has {aire_codo} to spare before the camera.",
+    "The frame is anchored to the floor on its own. Bolt it to the pedestal and every robot start shakes the camera, and the stripes come out blurred."
+   ],
+   "como": [
+    "Anchor both posts behind the table, out of the arm's way.",
+    "Mount the crossbar and the arm that reaches the center of the bin.",
+    "Put gussets on the joints: without them, the extrusion alone twists."
+   ],
+   "comprueba": "You push the frame's arm with one finger and it stops vibrating almost right away. The distance from the camera plate to the bottom of the bin matches the drawing.",
+   "escena": {
+    "vista": "optica",
+    "etiquetas": [
+     "arco"
+    ],
+    "pon": [
+     "arco"
+    ],
+    "accion": "pie"
+   }
+  },
+  {
+   "id": "reja",
+   "fase": "armado",
+   "titulo": "Close off the cell",
+   "que": [
+    "A robot moving fast with a piece of metal in its hand needs distance. The fence closes three sides. The fourth, where the bin and the tray get swapped, has the light curtain.",
+    "How far out does the curtain go? Far enough that the robot is already still when your hand gets there. The math comes from the ISO 13855 standard and assumes you approach at {k_mano}. With a total stopping time of {t_paro}, which is an assumption here, the minimum distance is {dist_cortina}. We put it {plano} from the limit the robot is forbidden to cross. The {norma_dist} edition [adds allowances](https://www.sick.com/au/en/from-theory-to-safe-implementation-/w/blog-separation-distance-iso-138552024-interview) that this math leaves out: get the final number from whoever certifies your cell."
+   ],
+   "como": [
+    "Anchor the fence posts and bolt the panels with tools: nobody should be able to remove them by hand.",
+    "Mount the curtain's emitter and receiver at the same height, facing each other.",
+    "Mark the robot's zone on the floor with yellow paint."
+   ],
+   "seguridad": "A person can stand between the curtain and the table, and there the curtain no longer sees them. That is why the reset button goes outside, where you can see the whole cell, and where nobody inside can reach it. The risk assessment decides whether you also need a floor scanner or a safety mat. Until you measure the stopping time in your own cell, it does not run in automatic.",
+   "comprueba": "You measure from the curtain to the robot limit and get more than {dist_cortina}. You cannot reach an arm over, under, or around it. Someone stands between the curtain and the table, and from the reset button you can see all of them.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "resguardo",
+     "cortina"
+    ],
+    "pon": [
+     "resguardo",
+     "cortina"
+    ]
+   }
+  },
+  {
+   "id": "caja",
+   "fase": "armado",
+   "titulo": "Give the bin and the tray a fixed place",
+   "que": [
+    "The camera measures the parts, but we take the bin for granted: the software believes the walls are where the configuration says. If the bin can sit off its mark, the fingers will hit it. Two L-shaped stops and a clamp put it in the same place every time.",
+    "The tray has its own dowel pins. Each nest is V-shaped so the pin centers itself, even if the gripper lets go a little off. Next to the bin sits a pin that never leaves, the *master pin*. It is bolted to the table and the camera measures it in every shot: if it shows up out of place, what moved was the camera."
+   ],
+   "como": [
+    "Bolt down the stops, the clamp, the two sensors, and the master pin block.",
+    "Push the bin against the stops, close the clamp, and measure its four inside corners from the robot base.",
+    "Write those measurements and the master pin's center into `celda.toml`."
+   ],
+   "comprueba": "You take the bin out and put it back ten times and the gap at the stop does not change. Both sensors light up with the bin and the tray in place, and go dark when either is missing.",
+   "escena": {
+    "vista": "charola",
+    "etiquetas": [
+     "topes",
+     "caja",
+     "charola"
+    ],
+    "pon": [
+     "topes",
+     "caja",
+     "pernos",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "garra",
+   "fase": "armado",
+   "titulo": "Mount the gripper and its fingers",
+   "que": [
+    "The gripper goes on the end of the arm with a {extension} extension. Without it, the wrist would have to go into the bin to reach the bottom, and it does not fit.",
+    "The fingers are custom made: {largo_dedo} long, {dedo} thick, with a V groove for the body of the pin, which measures {cuerpo}. The thinner they are, the more gaps they fit into. On the way down, the gripper opens {abre}: the pin plus {holgura} of clearance on each side."
+   ],
+   "como": [
+    "Bolt the extension to the *flange*, the drilled disk where the arm ends, and the gripper to the extension.",
+    "Fit the fingers and close with no part: the tips should meet evenly.",
+    "Measure from the flange to the tip and write that distance down: it is the point the robot is going to move."
+   ],
+   "comprueba": "You put a pin between the fingers and it seats in the V without wobbling. The total at the wrist is about {mano_robot}, far below the {carga} the arm can carry.",
+   "escena": {
+    "vista": "garra",
+    "etiquetas": [
+     "garra"
+    ],
+    "pon": [
+     "garra"
+    ],
+    "accion": "puesta"
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Hang the camera and prepare the board",
+   "que": [
+    "The camera looks straight down. The long side of its image runs along the long side of the bin. Under each screw the surface has to be flat to {planitud}: if the plate is warped, tightening bends the camera and the measurement changes.",
+    "The calibration board lives in its own holder, behind the table and inside the cell. It is not a one-day tool. You will use it every time someone touches the camera."
+   ],
+   "como": [
+    "Clean the plate and set the camera on its dowel pins.",
+    "Tighten its three M5 screws alternately, a little at a time, up to {par_cam}. They should go {rosca_cam} into the camera: a longer one damages it.",
+    "Leave the lens cover on until the very end, when dust is no longer falling."
+   ],
+   "comprueba": "It is {altura} from the lens to the bottom. The board, laid on a flat table, does not rock on any corner.",
+   "escena": {
+    "vista": "lente",
+    "etiquetas": [
+     "camara3d"
+    ],
+    "pon": [
+     "camara3d",
+     "tablero"
+    ]
+   },
+   "seguridad": "This camera's projector is [Risk Group 2](https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf): a glance does no harm, staring into it can. Nobody looks into the window while it fires, and you power the camera off to clean the lens."
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Put the controls in the cabinet",
+   "que": [
+    "Four computers with different jobs live here. The controller moves the arm. The vision PC thinks. The *PLC*, an industrial computer that reads sensors and switches outputs, runs the cell. The safety relay knows how to do only one thing, stop, and that is why it is the only one trusted with the e-stop.",
+    "Leave outside, where the person is, the things they use: the screen, the e-stop, and the stack light."
+   ],
+   "como": [
+    "Mount the PLC, the relay, and the {volt_ctrl} supply on DIN rail.",
+    "Put the computer where it gets air, without covering its vents.",
+    "Keep the robot controller within {cable_robot} of the arm, which is how long its cable is."
+   ],
+   "comprueba": "Everything is labeled with the same name as on the drawing. The door locks with a key and you can reach the e-stop without crossing the curtain.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "gabinete",
+     "plc",
+     "seguridad",
+     "computo",
+     "controlador"
+    ],
+    "pon": [
+     "controlador",
+     "gabinete",
+     "computo",
+     "plc",
+     "seguridad",
+     "pantalla",
+     "paro",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "datos",
+   "fase": "armado",
+   "titulo": "Connect the data and the signals",
+   "que": [
+    "Each cable has a single job. The camera's carries the cloud at {red_cam}. The network cable, green, carries the conversation between the robot and the computer. The gray one carries signals between the robot and the PLC: permission, help, tray. The gripper's runs along the outside of the arm and has the hardest life, because it bends on every cycle.",
+    "The camera gets its own {volt_cam} supply. That supply has to be able to deliver {amp_cam}, because the projector draws a lot of current when it fires."
+   ],
+   "como": [
+    "Run the camera network straight to the computer, without going through the office network, and the two table sensors to the PLC.",
+    "Fasten the gripper cable to the arm with clips that let it rotate.",
+    "Keep data cables and power cables in separate ducts."
+   ],
+   "comprueba": "Every cable has enough slack for the arm to reach its extremes without stretching or kinking it, and none crosses the camera's view. You check it again on the first slow move.",
+   "escena": {
+    "vista": "celda",
+    "etiquetas": [
+     "camara3d",
+     "computo",
+     "plc"
+    ],
+    "pon": [
+     "c_camara",
+     "c_cam24",
+     "c_robot",
+     "c_garra",
+     "c_red",
+     "c_senales",
+     "c_torreta"
+    ],
+    "accion": "tendido"
+   }
+  },
+  {
+   "id": "seguridad",
+   "fase": "armado",
+   "titulo": "Wire the safety circuit and, last of all, the power",
+   "que": [
+    "The e-stop and the curtain each reach the relay on two wires. If one breaks or sticks, the other still stops the cell, and the relay notices that they disagree. Another two wires, the yellow ones, go from the relay straight to the robot's safety input. No program sits in between.",
+    "Power goes in last, once everything else has been checked."
+   ],
+   "como": [
+    "Wire both channels of the e-stop and of the curtain.",
+    "Connect the ground, and then the power.",
+    "Switch it off again, remove one e-stop wire on purpose, and power up: the relay must not let you start."
+   ],
+   "seguridad": "Cut the power, put on your lock and your tag, and check with a multimeter that there is no voltage before you touch anything. In Mexico, NOM-004-STPS requires it. The connection to the electrical panel is done by an electrician.",
+   "comprueba": "With the robot moving slowly, you press the e-stop and it stops. You release it and it does not start on its own: you have to reset it with the button. You repeat the test by breaking the curtain.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "seguridad",
+     "paro"
+    ],
+    "pon": [
+     "c_paro",
+     "c_cortina",
+     "c_seg",
+     "c_ac"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "software",
+   "titulo": "Turn stripes into distances",
+   "que": [
+    "This file does the work that happens inside the camera, so you can see where the cloud comes from. It draws the patterns, reads at each pixel which projector column lit it, and crosses the two directions to get the distance.",
+    "A commercial camera hands you this step already done. It is worth understanding anyway: when you see odd spikes in the cloud, you will know they are misread stripes."
+   ],
+   "codigo": [
+    {
+     "archivo": "luz.py",
+     "region": "decodificar",
+     "salida": "salida/luz.txt"
+    },
+    {
+     "archivo": "luz.py",
+     "region": "triangular"
+    }
+   ],
+   "comando": "uv run luz.py",
+   "comprueba": "The test with no scene gives a typical error of a hundredth of a column. One stripe is sixteen columns wide, so in height that is barely a tenth of a millimeter.",
+   "escena": {
+    "vista": "optica",
+    "accion": "decodifica",
+    "etiquetas": [
+     "camara3d"
+    ]
+   },
+   "como": [
+    "Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs each file with the libraries it asks for.",
+    "Download all the kit files into one folder and open a terminal there.",
+    "The first run of each file will be slow: it is downloading its libraries."
+   ]
+  },
+  {
+   "id": "sensor",
+   "fase": "software",
+   "titulo": "Simulate a camera that makes mistakes",
+   "que": [
+    "Testing with perfect data teaches you nothing. This simulated sensor casts rays at the pile, adds noise, burns out the glare, and lets light bounce once between parts. Its errors have the same cause as a real camera's.",
+    "The parts really fall, too: a physics engine drops the pins and waits for them to settle. The file for the real camera has the same interface, and **we have not run it**, because we do not have the camera."
+   ],
+   "codigo": [
+    {
+     "archivo": "escaner.py",
+     "region": "rebote",
+     "salida": "salida/escaner.txt"
+    },
+    {
+     "archivo": "escaner_real.py",
+     "region": "camara"
+    }
+   ],
+   "comando": "uv run escaner.py",
+   "comprueba": "As shininess goes up, the `1 mm` and `5 mm` columns (points off by more than that) grow on every row. If they do not, the bounce is not getting in.",
+   "escena": {
+    "vista": "caja",
+    "accion": "nube",
+    "etiquetas": [
+     "pernos"
+    ]
+   }
+  },
+  {
+   "id": "mano_ojo",
+   "fase": "software",
+   "titulo": "Calibrate the camera with the robot",
+   "que": [
+    "The robot shows the board in several poses and the program looks for the translation that makes them agree. The camera maker recommends {posturas}. What matters most is that they differ: the board should tilt in every direction.",
+    "Look at the last row. Fifteen nearly identical poses leave a *residual*, the part that never quite agreed, of {residuo_malo}. It looks acceptable. In the touch test, that calibration misses by {toque_malo}. With fifteen varied poses it misses by {toque_bueno}. **The residual does not tell you whether the calibration is any good. Touching a known point does.**"
+   ],
+   "codigo": [
+    {
+     "archivo": "mano_ojo.py",
+     "region": "resolver",
+     "salida": "salida/mano_ojo.txt"
+    }
+   ],
+   "comando": "# on your computer, with the simulator\nuv run mano_ojo.py\n\n# in the cell: we have not run this with a real camera\nuv run escaner_real.py ajustes.yml posturas/\nuv run mano_ojo.py posturas/ calibracion.json",
+   "comprueba": "In the simulator, fifteen different poses miss by less than half a millimeter in the touch test. In the cell there is no error column to look at: there you do the touch test with the robot, in “Start slow”.",
+   "escena": {
+    "vista": "calibra",
+    "accion": "posturas",
+    "etiquetas": [
+     "tablero",
+     "camara3d",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "pose",
+   "fase": "software",
+   "titulo": "Find every pin and its rotation",
+   "que": [
+    "First the bin and the stray points come out, and whatever is left gets split into chunks. The model of the pin is fitted to each chunk, a little at a time, until the points lie on its surface. That fit is called *ICP* (*iterative closest point*).",
+    "Now the catch: from the side, a pin and the same pin turned end for end look a lot alike. So the program draws how each option would look from the camera and compares it with the shot. If neither one clearly wins, that part is not attempted."
+   ],
+   "codigo": [
+    {
+     "archivo": "pose.py",
+     "region": "verificar",
+     "salida": "salida/pose.txt"
+    },
+    {
+     "archivo": "pose.py",
+     "region": "encontrar"
+    }
+   ],
+   "comando": "uv run pose.py",
+   "comprueba": "The head column says “bien” (good) on every row, and the sideways error is much smaller than the gripper's {holgura} of clearance.",
+   "escena": {
+    "vista": "caja",
+    "accion": "pose"
+   }
+  },
+  {
+   "id": "agarre",
+   "fase": "software",
+   "titulo": "Choose where to grab",
+   "que": [
+    "Each pin gets many candidate grasps: at the center, toward one end, more or less tilted. For each one, the program checks whether the fingers and the gripper body hit the cloud, the other pins, or the walls. The survivors are ranked by score.",
+    "The winners are on top, clearly visible, near the center of mass, and with room to spare. The gripper tilts up to {inclina}, which helps when the pin is up against the wall."
+   ],
+   "codigo": [
+    {
+     "archivo": "agarre.py",
+     "region": "libre",
+     "salida": "salida/agarre.txt"
+    },
+    {
+     "archivo": "agarre.py",
+     "region": "proponer"
+    }
+   ],
+   "comando": "uv run agarre.py",
+   "comprueba": "None of the proposed grasps goes wrong when you compare them with the true position of the parts, which the simulator does know.",
+   "escena": {
+    "vista": "garra",
+    "accion": "puntaje"
+   }
+  },
+  {
+   "id": "ciclo",
+   "fase": "software",
+   "titulo": "Move the arm and time the cycle",
+   "que": [
+    "The grasp says where the hand goes. What is missing is how far each joint turns to take it there. That is *inverse kinematics*, and on this arm it can have up to eight answers. The program picks the one that does not make the robot take an extra turn or drop its elbow.",
+    "The time of each segment adds up to the cycle: {ciclo} per part, {por_hora} per hour. The camera fires while the arm is setting down the previous part, so thinking costs no time. It barely fits, with {t_foto} for the shot and {pensar} for the math, which is what it took on our computer: with a slower one, the arm waits."
+   ],
+   "codigo": [
+    {
+     "archivo": "cinematica.py",
+     "region": "inversa",
+     "salida": "salida/cinematica.txt"
+    },
+    {
+     "archivo": "ciclo.py",
+     "region": "ciclo",
+     "salida": "salida/ciclo.txt"
+    }
+   ],
+   "comando": "uv run cinematica.py\nuv run ciclo.py",
+   "comprueba": "Across two thousand random poses, running the math forward and back returns to the same point. In the breakdown, the wait for vision is zero.",
+   "escena": {
+    "vista": "celda",
+    "accion": "reloj",
+    "etiquetas": [
+     "robot",
+     "charola"
+    ]
+   }
+  },
+  {
+   "id": "dialogo",
+   "fase": "software",
+   "titulo": "Let the robot ask and vision answer",
+   "que": [
+    "The arm program runs inside its own controller. When it needs a part it sends the word `PIDE` (request), and the computer answers with eight numbers: whether there is one or not, three for position in meters, three for rotation in radians, and the shot number. If there is nothing to grab, the position says where to stir the pile.",
+    "If the computer does not answer within {espera_red}, the robot goes to its *home* position, where it waits out of the way, and calls for help. A shot is good for only one grasp, because taking a part out moves the others. If it is more than {edad_foto} old, a new one is taken before answering."
+   ],
+   "codigo": [
+    {
+     "archivo": "servidor.py",
+     "region": "protocolo",
+     "salida": "salida/servidor.txt"
+    },
+    {
+     "archivo": "recoger.script",
+     "region": "ciclo"
+    },
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    }
+   ],
+   "comando": "uv run robot_falso.py 4\nuv run prueba.py",
+   "comprueba": "The fake robot takes out four parts. The test ends in “todo bien” (all good): among other things, it retakes a shot that got too old, reports when the camera drops out, and stops if the master pin shows up out of place.",
+   "escena": {
+    "vista": "celda",
+    "accion": "dialogo",
+    "etiquetas": [
+     "computo",
+     "controlador"
+    ]
+   }
+  },
+  {
+   "id": "riesgos",
+   "fase": "produccion",
+   "titulo": "Assess the risks before you turn it loose",
+   "que": [
+    "Calling a robot *collaborative* does not make the cell safe. The arm can limit its force, but it carries metal fingers and a pin with edges. A qualified person has to go through every task: swapping the bin, freeing a jammed part, cleaning the lens, doing maintenance, and what happens if someone stays between the curtain and the table.",
+    "The industrial robot standard is ISO 10218. Its {norma} edition already includes what used to come separately in ISO/TS 15066 for working next to people. The assessment decides which safety functions you need and how reliable they must be."
+   ],
+   "como": [
+    "List every task and every way to get hurt, including the ones during maintenance.",
+    "Set the zone and speed limits in the robot and protect them with a password.",
+    "Test every safety function and keep the record."
+   ],
+   "seguridad": "The camera, the software, and the PLC are not safety functions. Do not use vision to decide whether a person is nearby: stopping goes through certified equipment.",
+   "comprueba": "The stopping time has been measured with an instrument in your cell, with the arm stretched out, loaded, and at full speed. That number is used to recalculate the curtain distance, and the document is signed.",
+   "escena": {
+    "vista": "celda",
+    "accion": "cruce",
+    "etiquetas": [
+     "cortina",
+     "seguridad",
+     "robot"
+    ]
+   }
+  },
+  {
+   "id": "arranque",
+   "fase": "produccion",
+   "titulo": "Start slow, and touch before you grab",
+   "que": [
+    "The first moves are done in manual mode, with the teach pendant in your hand and below {v_manual}. That is where you do the *touch test*. You put a plate over the bin and lay the board flat on top. The camera measures nine of its corners and `toque.py` writes a program that you carry to the pendant on a USB stick. The robot, with a pointer instead of the fingers, stops above each corner so you can measure how far off it was.",
+    "Then everyone leaves, the curtain gets reset, and the robot goes to *remote mode*, where it accepts programs over the network. Run one cycle at {v_arranque} speed with a single pin. Then five. Then the full bin. The table shows why calibration matters: with the camera shifted {alarma} and rotated {tres_decimas}, the success rate drops to {acierto_030}."
+   ],
+   "como": [
+    "In manual mode, run `toque.script` from the pendant and measure the nine points.",
+    "Take the board away and record where the master pin sits with `--fija-maestro`.",
+    "Step out, reset, and switch to remote mode. If `estado` (status) says safety is normal, send `cargar` (load).",
+    "At that speed a cycle does not fit in the minute the PLC waits: raise `Vigila` while you test and put it back at the end."
+   ],
+   "codigo": [
+    {
+     "archivo": "toque.py",
+     "region": "toque"
+    },
+    {
+     "archivo": "robot_ur.py",
+     "region": "cargar"
+    },
+    {
+     "archivo": "barrido.py",
+     "salida": "salida/barrido_calibracion.txt"
+    }
+   ],
+   "comando": "# manual mode: the touch test\nuv run escaner_real.py ajustes.yml toque/\nuv run toque.py toque/01.png toque/lente.json calibracion.json\nuv run --with zivid==2.19.0 servidor.py --ajustes ajustes.yml --calibracion calibracion.json --fija-maestro\n\n# everyone out, remote mode\nuv run robot_ur.py 192.168.10.20 estado\nuv run robot_ur.py 192.168.10.20 cargar",
+   "seguridad": "Nobody inside the cell in automatic, not even with the robot running slow. In manual mode only one person goes in, with the pendant and its three-position *enabling device*: at half press the robot moves; let go or squeeze it all the way and it [stops](https://www.universal-robots.com/manuals/EN/HTML/SW5_26/Content/prod-usr-man/software/PolyScope/content/operational_modes_g5/operational_mode_selection_g5_en.htm). Keep the e-stop within reach.",
+   "comprueba": "The pointer reaches all nine points with less than half a millimeter of error, and twenty pins in a row come out without anyone stepping in.",
+   "escena": {
+    "vista": "calibra",
+    "accion": "toque",
+    "etiquetas": [
+     "robot",
+     "tablero"
+    ]
+   }
+  },
+  {
+   "id": "aprueba",
+   "fase": "produccion",
+   "titulo": "Prove it measures the same every day",
+   "que": [
+    "Make a set of *reference parts*: pins fixed in a block whose position was measured by a lab. Shoot them many times, take the camera off, put it back, recalibrate, and repeat. The study is called a *gauge R&R*, and it separates how much the equipment varies from how much the person calibrating it does.",
+    "You compare it against the room you have, the {holgura} on each side. Below {grr_ok} it is accepted, and above {grr_no} it is rejected. The simulator gives {grr}, under conditions much cleaner than a plant's."
+   ],
+   "codigo": [
+    {
+     "archivo": "repetibilidad.py",
+     "region": "anova",
+     "salida": "salida/repetibilidad.txt"
+    }
+   ],
+   "comando": "uv run repetibilidad.py",
+   "comprueba": "The study comes in under {grr_ok}. Then, {corrida} in a row with normal, shiny, and nearly empty bins, with less than {ayudas} needing help.",
+   "escena": {
+    "vista": "optica",
+    "accion": "maestra",
+    "etiquetas": [
+     "camara3d"
+    ]
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "Let the PLC run the show",
+   "que": [
+    "The robot asks permission for every part, and the PLC gives it only if the bin and the tray are there. When the robot raises a signal (yellow on the chart), the PLC answers it (green) and **holds it** until the robot lowers its own. A momentary pulse gets lost, and the cell sits there waiting forever. The blue one is the permission.",
+    "If the network goes down, the robot waits {espera_red}, goes home, and calls for help: the stack light turns amber. Red is for whatever nobody reported. If no part comes out within {vigila} and the robot has said nothing, the PLC takes the permission away and stops."
+   ],
+   "codigo": [
+    {
+     "archivo": "celda.st",
+     "region": "estados"
+    }
+   ],
+   "comprueba": "You unplug the computer's network in the middle of a shift: the robot finishes its move, goes home, and the stack light turns amber. Nothing is left hanging and nobody had to press the e-stop.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "permiso",
+    "etiquetas": [
+     "plc",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "vigila",
+   "fase": "produccion",
+   "titulo": "Watch the drift, not just the stops",
+   "que": [
+    "A cell like this almost never fails all at once. The frame loosens, the lens gets dirty, the fingers wear down, and one day the success rate is ten points lower. That is why you log the success rate, the poses per shot, the calls for help, and the compute time, and you watch the trend.",
+    "In every shot, the camera also measures the master pin bolted to the table. If it shows up more than {alarma} out of place, something moved: the software stops handing out grasps and it is time to recalibrate. The table shows it with the camera knocked on purpose. Give it {calienta} of warm-up before you trust it."
+   ],
+   "como": [
+    "Clean the lens and the projector window with an optical cloth every week.",
+    "Measure the fingers every month and replace them at {cambio_dedos} of wear.",
+    "Keep in stock a set of fingers, the gripper cable, a camera cable, and a computer already set up."
+   ],
+   "codigo": [
+    {
+     "archivo": "vision.py",
+     "region": "vision"
+    },
+    {
+     "archivo": "maestro.py",
+     "region": "medir",
+     "salida": "salida/maestro.txt"
+    }
+   ],
+   "comprueba": "You loosen the camera on purpose, shift it a little, and the master pin check catches it before the robot takes out a single part.",
+   "escena": {
+    "vista": "celda",
+    "accion": "deriva",
+    "etiquetas": [
+     "pantalla",
+     "camara3d"
+    ]
+   },
+   "comando": "uv run maestro.py"
+  },
+  {
+   "id": "cambia",
+   "fase": "produccion",
+   "titulo": "Update with a guaranteed way back",
+   "que": [
+    "Sooner or later something has to change: another part, another threshold, another version. Each version lives in its own folder and a link says which one is active. Before switching, the tests run on that same computer. If they fail, nothing moves. If they pass but the new one does not answer properly within a minute, the script goes back to the previous one on its own.",
+    "The calibration and the camera settings live in `/etc/bin-picking`, outside those folders, because they belong to the cell and not to the program. The settings are the `.yml` file you export from the camera software. Also keep a backup of the robot, with its safety settings, and another of the PLC."
+   ],
+   "codigo": [
+    {
+     "archivo": "desplegar.sh"
+    },
+    {
+     "archivo": "bin-picking.service"
+    }
+   ],
+   "comando": "./desplegar.sh 2027-01-15\n./desplegar.sh volver",
+   "comprueba": "You deploy a version with an error on purpose and the script refuses. You deploy a good one, go back to the previous one with `volver` (go back), and the cell is as it was.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "version",
+    "etiquetas": [
+     "computo"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "How many come out, and how many get away?",
+  "parrafos": [
+   "Move the calibration and watch the fingers land off target. How many can be grabbed in each shot came from running the simulator on many piles. The error is geometry, and the failed attempts follow a curve that passes close to what we measured."
+  ],
+  "escena": {
+   "vista": "caja",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "altura",
+    "etiqueta": "Camera height",
+    "tipo": "rango",
+    "min": 900,
+    "max": 1700,
+    "paso": 20,
+    "valor": 1300,
+    "unidad": "mm",
+    "dec": 0
+   },
+   {
+    "id": "cal_mm",
+    "etiqueta": "Calibration shift",
+    "tipo": "rango",
+    "min": 0,
+    "max": 3,
+    "paso": 0.1,
+    "valor": 0.5,
+    "unidad": "mm",
+    "dec": 1
+   },
+   {
+    "id": "cal_gr",
+    "etiqueta": "Calibration rotation",
+    "tipo": "rango",
+    "min": 0,
+    "max": 0.5,
+    "paso": 0.01,
+    "valor": 0.05,
+    "unidad": "°",
+    "dec": 2
+   },
+   {
+    "id": "brillo",
+    "etiqueta": "Metal shininess",
+    "tipo": "rango",
+    "min": 0,
+    "max": 100,
+    "paso": 5,
+    "valor": 40,
+    "unidad": "%",
+    "dec": 0
+   },
+   {
+    "id": "piezas",
+    "etiqueta": "Pins in the bin",
+    "tipo": "rango",
+    "min": 5,
+    "max": 90,
+    "paso": 1,
+    "valor": 60,
+    "unidad": "",
+    "dec": 0
+   },
+   {
+    "id": "holgura",
+    "etiqueta": "Clearance on each side of the pin",
+    "tipo": "rango",
+    "min": 1,
+    "max": 13,
+    "paso": 0.5,
+    "valor": 6,
+    "unidad": "mm",
+    "dec": 1
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "vista",
+    "etiqueta": "Bin the camera sees",
+    "ayuda": "How much of the bin fits in the image"
+   },
+   {
+    "id": "codo",
+    "etiqueta": "Air between elbow and camera",
+    "ayuda": "What the arm has to spare at the top"
+   },
+   {
+    "id": "error",
+    "etiqueta": "Error on arrival",
+    "ayuda": "How far off the fingers land in the worst case"
+   },
+   {
+    "id": "agarres",
+    "etiqueta": "Pins that can be grabbed",
+    "ayuda": "In one shot, on average"
+   },
+   {
+    "id": "acierto",
+    "etiqueta": "Attempts that work",
+    "ayuda": "Out of every hundred"
+   },
+   {
+    "id": "ciclo",
+    "etiqueta": "Time per good part",
+    "ayuda": "Retries included"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "As delivered",
+    "estado": {},
+    "que_pasa": "The error on arrival is much smaller than the gripper clearance. Almost every attempt works, and the time goes into moving the arm."
+   },
+   {
+    "nombre": "Someone hit the camera",
+    "estado": {
+     "cal_mm": 1,
+     "cal_gr": 0.3
+    },
+    "que_pasa": "A rotation you cannot see with the naked eye moves the fingers several millimeters. They land on top of the pin and the robot stops again and again."
+   },
+   {
+    "nombre": "Mirror-finish metal",
+    "estado": {
+     "brillo": 100
+    },
+    "que_pasa": "The bounces dirty the cloud. Fewer pins are found, with more error, and there are fewer to choose from."
+   },
+   {
+    "nombre": "Camera too low",
+    "estado": {
+     "altura": 900
+    },
+    "que_pasa": "It sees finer detail, but the whole bin no longer fits and the arm's elbow hits it. The cell cannot work like this."
+   },
+   {
+    "nombre": "Gripper almost closed",
+    "estado": {
+     "holgura": 1
+    },
+    "que_pasa": "The fingers fit into more gaps, but they no longer forgive any error. An ordinary shift is enough to hit the pin."
+   },
+   {
+    "nombre": "Wide open and full bin",
+    "estado": {
+     "holgura": 13,
+     "piezas": 90
+    },
+    "que_pasa": "It forgives every error, but the open fingers find few gaps among so many pins. In some shots there are none, and it is time to stir with the gripper closed."
+   }
+  ],
+  "textos": {
+   "choca": "collides",
+   "parado": "stopped",
+   "n_vista": "one pixel covers {px} mm",
+   "n_codo": "the elbow passes under the camera",
+   "n_error": "the fingers leave {holgura} mm of clearance per side",
+   "n_agarres": "out of {poses} pins with a reliable pose",
+   "n_acierto": "the finger comes down free and misses the neighbor",
+   "n_ciclo": "about {hora} parts per hour",
+   "n_parado": "it takes out no parts like this",
+   "f_bien": "The fingers arrive with {error} mm of error and have {holgura} mm of clearance per side. About {hora} parts per hour come out.",
+   "f_justo": "It still works, but only just: {error} mm of error against {holgura} mm of clearance. Any knock on the camera puts it out of tolerance.",
+   "f_dedo": "The fingers land up to {error} mm off and there are only {holgura} mm of clearance. Many times they come down on top of the pin.",
+   "f_vecina": "The pin still fits between the fingers, but at {error} mm off they already hit its neighbors. {acierto} out of every 100 work.",
+   "f_atorada": "The gripper opens {abre} mm and there are few gaps to lower it into. The shot leaves about {agarres} possible pins, and sometimes none: that is when it has to stir.",
+   "f_brillo": "Mirror-finish metal fills the cloud with false points. {poses} reliable pins are left and the error rises to {error} mm.",
+   "f_codo": "The camera ended up in the elbow's path. Raise it before you move the robot."
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "The fingers land on top, always toward the same side",
+   "causa": "The camera moved. Someone leaned a ladder on the frame or a screw came loose, and the translation between camera and robot no longer matches.",
+   "arreglo": "If it is more than {alarma}, the master pin already said so and vision stopped handing out grasps. Tighten the mount, recalibrate, and repeat the touch test. Do not “fix” it by adding millimeters by hand: a rotation error changes in every corner of the bin.",
+   "escena": {
+    "vista": "garra",
+    "accion": "descalibrada"
+   }
+  },
+  {
+   "sintoma": "The cloud has holes and spikes that do not exist",
+   "causa": "The metal reflects the projector's light. Where it goes straight into the camera there is no data, and where it bounces from one pin to another a false height appears.",
+   "arreglo": "Add exposures, block the overhead lights, and rotate the camera so the projector sits over the wall that bounces the most. If the part allows it, a matte coating solves it at the root.",
+   "escena": {
+    "vista": "caja",
+    "accion": "espejo"
+   }
+  },
+  {
+   "sintoma": "The last parts never come out",
+   "causa": "Pins up against the wall or in a corner leave no room for the finger on that side to come down. The software sees them, but every grasp collides.",
+   "arreglo": "The kit already stirs: the closed gripper goes in at the lowest edge of the pile and sweeps toward the center. If some still stay behind, tilt the hand more, use thinner fingers, or accept a leftover and swap the bin. Chasing the last part costs more time than the ones before it.",
+   "escena": {
+    "vista": "caja",
+    "accion": "pared"
+   }
+  },
+  {
+   "sintoma": "It finds pins where the arm is",
+   "causa": "The shot was taken before the robot left the camera's view. The software fitted a pin to the tube of the arm.",
+   "arreglo": "The shoot command goes after reaching the tray, never before. Check that no *motion blending*, when the robot rounds the corner between two segments so it does not have to stop, sends the signal early.",
+   "escena": {
+    "vista": "optica",
+    "accion": "tapada"
+   }
+  },
+  {
+   "sintoma": "It drops the part halfway there",
+   "causa": "The fingers wore down, there is oil on the pins, or the gripper squeezes too little. When the arm brakes, the pin slips.",
+   "arreglo": "This pin needs at least {sujeta} per finger, margin included. Here we use {f_cierre}. Clean the fingers, measure them, and have the robot check that it is carrying a part before it reaches the tray.",
+   "escena": {
+    "vista": "garra",
+    "accion": "resbala"
+   }
+  },
+  {
+   "sintoma": "The robot stops by itself on the way down into the bin",
+   "causa": "It touched something it did not expect and went into a *protective stop*. Almost always the bin was off its stops, or a pin was left standing and the camera did not see all of it.",
+   "arreglo": "Check the stops and the bin sensor. Then open the cloud from that attempt: it is saved in the `malas` folder when the robot reconnects. Do not restart it from the pendant until you know what it touched.",
+   "escena": {
+    "vista": "caja",
+    "accion": "choque"
+   }
+  }
+ ],
+ "honesto": [
+  "**None of this has run on a real robot or with a real camera.** What ran on a computer was the simulation, the math, and the conversation with a fake robot. We did not test `recoger.script`, `toque.py`, `escaner_real.py`, `celda.st`, or the calibration from photos on their own equipment. The service and `desplegar.sh` have not run on Linux either: we rehearsed the script with stand-in commands.",
+  "The arm maker offers a simulator of its controller, [URSim](https://hub.docker.com/r/universalrobots/ursim_e-series), which runs in Docker. We did not run that either. It is the first place you should try `recoger.script`, before powering up an arm.",
+  "The simulated camera uses a quarter of the pixels per side, a single bounce, and noise chosen to resemble the datasheet. Your metal, with oil and scratches, will give other numbers. The compute time, {pensar}, is our computer's.",
+  "The success rates come from few piles and few attempts. They are good for seeing what makes what worse. They are not a performance promise.",
+  "The simulator checks whether the hand collides, but not every collision of the whole arm, nor how the pile deforms when a finger pushes it. Stirring is not simulated either, and `recoger.script` does it without sensing force: if it gets stuck, the robot's own limit stops it.",
+  "The gripper functions in `recoger.script` use one output and one input at the wrist, and that way you cannot tell it how far to open: that takes each brand's own function. The dimensions of its body, the extension, and the fingers are our assumptions.",
+  "The cell's stopping time is an assumption. The curtain distance only holds once you measure it on your own equipment.",
+  "The 3D scene works out its own pile with a coarser camera than the kit's, so it can run in your browser. Its counts look like the ones in the tables, but they are not the same. Calibration errors are drawn larger than they are."
+ ]
+}

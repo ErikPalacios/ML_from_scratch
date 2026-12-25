@@ -1,0 +1,15 @@
+  real   medido (promedio de 9)
+  0.8    0.79 mm
+  1.0    1.00 mm
+  1.2    1.21 mm
+  1.4    1.39 mm
+  1.6    1.59 mm
+  1.8    1.79 mm
+  2.0    2.01 mm
+  2.2    2.17 mm
+  2.4    2.39 mm
+  2.6    2.58 mm
+
+repetición  0.0044 mm
+montaje     0.0072 mm
+R&R         0.0085 mm = 1.4% de la variación total (menos de 10 % es bueno)

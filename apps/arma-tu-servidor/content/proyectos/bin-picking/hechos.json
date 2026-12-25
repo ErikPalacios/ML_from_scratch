@@ -1,0 +1,973 @@
+[
+ {
+  "id": "alcance",
+  "valor": "1300 mm",
+  "n": 1300,
+  "que": "Alcance del brazo UR10e",
+  "que_en": "Reach of the UR10e arm",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "carga",
+  "valor": "12.5 kg",
+  "que": "Carga máxima del brazo",
+  "que_en": "Maximum payload of the arm",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "repite",
+  "valor": "±0.05 mm",
+  "n": 0.05,
+  "que": "Repetibilidad de la posición según ISO 9283",
+  "que_en": "Pose repeatability per ISO 9283",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "base_robot",
+  "valor": "190 mm",
+  "que": "Diámetro de la base del brazo",
+  "que_en": "Diameter of the arm's base",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "peso_robot",
+  "valor": "33.3 kg",
+  "que": "Peso del brazo con su cable",
+  "que_en": "Weight of the arm with its cable",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cable_robot",
+  "valor": "6 m",
+  "que": "Largo del cable entre el brazo y su controlador",
+  "que_en": "Length of the cable between the arm and its control box",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pot_robot",
+  "valor": "615 W",
+  "que": "Potencia máxima del robot",
+  "que_en": "Maximum power of the robot",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "caja_control",
+  "valor": "460 × 449 × 254 mm",
+  "que": "Tamaño del controlador del robot",
+  "que_en": "Size of the robot's control box",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "v_base",
+  "valor": "120 °/s",
+  "que": "Velocidad máxima de la base y el hombro",
+  "que_en": "Maximum speed of the base and the shoulder",
+  "fuente": "Universal Robots, UR10e datasheet",
+  "url": "https://www.universal-robots.com/manuals/latest/en/datasheets/ur10e/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "torque",
+  "valor": "20 N·m",
+  "que": "Par de los cuatro tornillos M8 de la base del brazo",
+  "que_en": "Torque of the four M8 bolts at the arm's base",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "par_paro",
+  "valor": "0.18 s",
+  "que": "Tiempo de paro del hombro, a toda velocidad, estirado y con un tercio de la carga (leído de la gráfica)",
+  "que_en": "Stopping time of the shoulder at full speed, fully extended, with a third of the payload (read from the chart)",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "v_manual",
+  "valor": "250 mm/s",
+  "que": "Velocidad tope de la herramienta en modo manual normal",
+  "que_en": "Speed limit of the tool in normal manual mode",
+  "fuente": "Universal Robots, UR10e User Manual (SW 5.26)",
+  "url": "https://www.universal-robots.com/manuals/EN/PDF/SW5_26/user-manual-UR10e-PDF_online/711-039-00_UR10e_User_Manual_en_Global.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "p_programa",
+  "valor": "30002",
+  "que": "Puerto del controlador que recibe programas de URScript",
+  "que_en": "Port of the controller that receives URScript programs",
+  "fuente": "Universal Robots, Overview of client interfaces",
+  "url": "https://www.universal-robots.com/articles/ur/interface-communication/overview-of-client-interfaces/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "p_tablero",
+  "valor": "29999",
+  "que": "Puerto del servidor de tablero del robot",
+  "que_en": "Port of the robot's dashboard server",
+  "fuente": "Universal Robots, Overview of client interfaces",
+  "url": "https://www.universal-robots.com/articles/ur/interface-communication/overview-of-client-interfaces/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "dh_brazo",
+  "valor": "613 y 572 mm",
+  "valor_en": "613 and 572 mm",
+  "que": "Largo de los dos huesos del brazo (parámetros a2 y a3)",
+  "que_en": "Length of the arm's two bones (parameters a2 and a3)",
+  "fuente": "Universal Robots, DH Parameters",
+  "url": "https://www.universal-robots.com/articles/ur/application-installation/dh-parameters-for-calculations-of-kinematics-and-dynamics/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fov_h",
+  "valor": "33.91°",
+  "n": 33.91,
+  "que": "Campo de visión horizontal de la cámara",
+  "que_en": "Horizontal field of view of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fov_v",
+  "valor": "28.62°",
+  "n": 28.62,
+  "que": "Campo de visión vertical de la cámara",
+  "que_en": "Vertical field of view of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "campo",
+  "valor": "790 × 650 mm",
+  "que": "Lo que ve la cámara a la distancia de enfoque",
+  "que_en": "What the camera sees at its focus distance",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "foco",
+  "valor": "1300 mm",
+  "que": "Distancia de enfoque de la cámara",
+  "que_en": "Focus distance of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rango_cam",
+  "valor": "de 1000 a 1600 mm",
+  "valor_en": "1000 to 1600 mm",
+  "que": "Distancia de trabajo óptima",
+  "que_en": "Optimal working distance",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "detalle",
+  "valor": "0.32 mm",
+  "n": 0.000249,
+  "que": "Lo que mide un pixel a la distancia de enfoque",
+  "que_en": "What one pixel covers at the focus distance",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "megas",
+  "valor": "5 MP",
+  "que": "Resolución de la cámara (2448 × 2048)",
+  "que_en": "Resolution of the camera (2448 × 2048)",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "base_cam",
+  "valor": "111.83 mm",
+  "que": "Distancia entre el proyector y el lente",
+  "que_en": "Distance between the projector and the lens",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "precision",
+  "valor": "0.21 mm",
+  "que": "Cuánto baila un punto de una captura a otra, a la distancia de enfoque",
+  "que_en": "How much a point varies from capture to capture, at the focus distance",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "t_captura",
+  "valor": "de 25 a 1500 ms",
+  "valor_en": "25 to 1500 ms",
+  "que": "Tiempo de una captura, según cuántas exposiciones lleve",
+  "que_en": "Time of one capture, depending on how many exposures it takes",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "peso_cam",
+  "valor": "1 kg",
+  "que": "Peso de la cámara",
+  "que_en": "Weight of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tam_cam",
+  "valor": "169 × 124 × 56 mm",
+  "que": "Tamaño de la cámara",
+  "que_en": "Size of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pot_cam",
+  "valor": "45 W",
+  "que": "Consumo máximo de la cámara",
+  "que_en": "Maximum power draw of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "volt_cam",
+  "valor": "24 V",
+  "que": "Alimentación de la cámara",
+  "que_en": "Supply voltage of the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "amp_cam",
+  "valor": "5 A",
+  "que": "Corriente que debe poder dar la fuente de la cámara",
+  "que_en": "Current the camera's supply must be able to deliver",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "calienta",
+  "valor": "10 min",
+  "que": "Calentamiento mínimo antes de medir",
+  "que_en": "Minimum warm-up before measuring",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "red_cam",
+  "valor": "10 Gbps",
+  "que": "Red que pide la cámara para ir a toda velocidad",
+  "que_en": "Network the camera needs to run at full speed",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "planitud",
+  "valor": "±0.05 mm",
+  "que": "Planitud que pide la superficie donde se atornilla la cámara",
+  "que_en": "Flatness required of the surface the camera is bolted to",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "gpu",
+  "valor": "3 GB",
+  "que": "Memoria mínima de la GPU que pide el SDK de la cámara",
+  "que_en": "Minimum GPU memory the camera's SDK asks for",
+  "fuente": "Zivid, System Requirements",
+  "url": "https://support.zivid.com/en/latest/camera/getting-started/user-guide/system-requirements.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "posturas",
+  "valor": "de 10 a 20",
+  "valor_en": "10 to 20",
+  "que": "Posturas recomendadas para la calibración mano-ojo",
+  "que_en": "Recommended poses for hand-eye calibration",
+  "fuente": "Zivid, Hand-Eye Calibration Process",
+  "url": "https://support.zivid.com/en/v2.9/academy/applications/hand-eye/hand-eye-calibration-process.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "carrera",
+  "valor": "50 mm",
+  "n": 50,
+  "que": "Cuánto abre la garra",
+  "que_en": "How far the gripper opens",
+  "fuente": "Robotiq, Hand-E Product Sheet",
+  "url": "https://robotiq.com/hubfs/Hand-E_Adaptive_Gripper_ProductSheet_EN_2024-11_WEB.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fuerza",
+  "valor": "de 20 a 185 N",
+  "valor_en": "20 to 185 N",
+  "que": "Fuerza de cierre ajustable de cada dedo",
+  "que_en": "Adjustable closing force per finger",
+  "fuente": "Robotiq, Hand-E Product Sheet",
+  "url": "https://robotiq.com/hubfs/Hand-E_Adaptive_Gripper_ProductSheet_EN_2024-11_WEB.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "peso_garra",
+  "valor": "1 kg",
+  "que": "Peso de la garra",
+  "que_en": "Weight of the gripper",
+  "fuente": "Robotiq, Hand-E Product Sheet",
+  "url": "https://robotiq.com/hubfs/Hand-E_Adaptive_Gripper_ProductSheet_EN_2024-11_WEB.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "ip_garra",
+  "valor": "IP67",
+  "que": "Protección de la garra contra polvo y agua",
+  "que_en": "Protection of the gripper against dust and water",
+  "fuente": "Robotiq, Hand-E Product Sheet",
+  "url": "https://robotiq.com/hubfs/Hand-E_Adaptive_Gripper_ProductSheet_EN_2024-11_WEB.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "caja_fuera",
+  "valor": "600 × 400 × 280 mm",
+  "que": "Medidas exteriores de la caja RL-KLT 6280",
+  "que_en": "Outer dimensions of the RL-KLT 6280 bin",
+  "fuente": "de-pack, Kleinladungsträger (KLT, VDA)",
+  "url": "https://de-pack.de/sites/default/files/2019-11/de-pack-kleinladungstraeger-klt.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "caja_dentro",
+  "valor": "544 × 359 × 262 mm",
+  "que": "Medidas interiores de la caja RL-KLT 6280",
+  "que_en": "Inner dimensions of the RL-KLT 6280 bin",
+  "fuente": "de-pack, Kleinladungsträger (KLT, VDA)",
+  "url": "https://de-pack.de/sites/default/files/2019-11/de-pack-kleinladungstraeger-klt.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "caja_carga",
+  "valor": "20 kg",
+  "que": "Carga para la que se diseña una caja KLT de esta medida",
+  "que_en": "Load a KLT bin of this size is designed for",
+  "fuente": "boxic24 / Auer, KLT datasheet (600 × 400 × 280)",
+  "url": "https://boxic24.com/english/datasheet/pdf/index/id/152552/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cortina_res",
+  "valor": "30 mm",
+  "n": 30,
+  "que": "Resolución de la cortina de luz",
+  "que_en": "Resolution of the light curtain",
+  "fuente": "SICK deTec4 C4P-EA15031, datasheet",
+  "url": "https://www.sick.com/media/pdf/0/90/890/dataSheet_C4P-EA15031CA0_1109373_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cortina_t",
+  "valor": "13 ms",
+  "que": "Tiempo de respuesta de la cortina de luz",
+  "que_en": "Response time of the light curtain",
+  "fuente": "SICK deTec4 C4P-EA15031, datasheet",
+  "url": "https://www.sick.com/media/pdf/0/90/890/dataSheet_C4P-EA15031CA0_1109373_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cortina_alto",
+  "valor": "1500 mm",
+  "que": "Altura del campo protegido",
+  "que_en": "Height of the protected field",
+  "fuente": "SICK deTec4 C4P-EA15031, datasheet",
+  "url": "https://www.sick.com/media/pdf/0/90/890/dataSheet_C4P-EA15031CA0_1109373_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "k_mano",
+  "valor": "1600 mm/s",
+  "que": "Velocidad de acercamiento de una persona que usa la fórmula",
+  "que_en": "Approach speed of a person used by the formula",
+  "fuente": "Keyence, Safety Knowledge (ISO 13855)",
+  "url": "https://www.keyence.com/ss/products/safetyknowledge/caution/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "norma",
+  "valor": "2025",
+  "que": "Año de la edición de ISO 10218 que ya integra lo que decía ISO/TS 15066",
+  "que_en": "Year of the ISO 10218 edition that already includes what ISO/TS 15066 said",
+  "fuente": "arXiv 2602.17822 (ISO 10218:2011 vs. 2025)",
+  "url": "https://www.arxiv.org/pdf/2602.17822",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "grr_ok",
+  "valor": "10 %",
+  "que": "Un sistema de medición se acepta por debajo de esto",
+  "que_en": "A measurement system is accepted below this",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "grr_no",
+  "valor": "30 %",
+  "que": "Y por arriba de esto se rechaza",
+  "que_en": "And rejected above this",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "t_paro",
+  "valor": "0.3 s",
+  "n": 0.3,
+  "que": "Tiempo de paro total de la celda que usamos hasta medirlo: cortina, relevador y robot",
+  "que_en": "Total stopping time of the cell we use until it is measured: curtain, relay, and robot",
+  "supuesto": true
+ },
+ {
+  "id": "altura",
+  "valor": "1300 mm",
+  "n": 1300,
+  "que": "Altura del lente sobre el fondo de la caja",
+  "que_en": "Height of the lens above the bottom of the bin",
+  "supuesto": true
+ },
+ {
+  "id": "pieza",
+  "valor": "24 × 106 mm",
+  "que": "El perno: grueso del cuerpo y largo total",
+  "que_en": "The pin: body thickness and total length",
+  "supuesto": true
+ },
+ {
+  "id": "cabeza",
+  "valor": "40 mm",
+  "que": "Diámetro de la cabeza del perno",
+  "que_en": "Diameter of the pin's head",
+  "supuesto": true
+ },
+ {
+  "id": "cuerpo",
+  "valor": "24 mm",
+  "que": "Diámetro del cuerpo del perno",
+  "que_en": "Diameter of the pin's body",
+  "supuesto": true
+ },
+ {
+  "id": "r_cuerpo",
+  "valor": "12 mm",
+  "n": 12,
+  "que": "Radio del cuerpo del perno",
+  "que_en": "Radius of the pin's body",
+  "supuesto": true
+ },
+ {
+  "id": "caja_largo",
+  "valor": "544 mm",
+  "n": 544,
+  "que": "Lado largo interior de la caja, para las cuentas",
+  "que_en": "Long inner side of the bin, for the calculations",
+  "supuesto": true
+ },
+ {
+  "id": "caja_ancho",
+  "valor": "359 mm",
+  "n": 359,
+  "que": "Lado corto interior de la caja, para las cuentas",
+  "que_en": "Short inner side of the bin, for the calculations",
+  "supuesto": true
+ },
+ {
+  "id": "caja_piso",
+  "valor": "18 mm",
+  "n": 18,
+  "que": "Altura del piso interior sobre la base del robot",
+  "que_en": "Height of the inner floor above the robot's base",
+  "supuesto": true
+ },
+ {
+  "id": "camara_medio",
+  "valor": "62 mm",
+  "n": 62,
+  "que": "Lo que baja el cuerpo de la cámara desde el lente, para no chocar",
+  "que_en": "How far the camera's body hangs below the lens, to avoid a crash",
+  "supuesto": true
+ },
+ {
+  "id": "holgura",
+  "valor": "6 mm",
+  "n": 6,
+  "que": "Aire entre cada dedo y la pieza antes de cerrar",
+  "que_en": "Clearance between each finger and the part before closing",
+  "supuesto": true
+ },
+ {
+  "id": "dedo",
+  "valor": "10 mm",
+  "que": "Grueso de cada dedo",
+  "que_en": "Thickness of each finger",
+  "supuesto": true
+ },
+ {
+  "id": "largo_dedo",
+  "valor": "90 mm",
+  "que": "Largo de los dedos hechos a la medida",
+  "que_en": "Length of the custom fingers",
+  "supuesto": true
+ },
+ {
+  "id": "largo_garra",
+  "valor": "300 mm",
+  "que": "De la brida del robot a la punta de los dedos, con la extensión",
+  "que_en": "From the robot's flange to the fingertips, with the extension",
+  "supuesto": true
+ },
+ {
+  "id": "extension",
+  "valor": "110 mm",
+  "que": "Largo de la extensión con su cople",
+  "que_en": "Length of the extension with its coupling",
+  "supuesto": true
+ },
+ {
+  "id": "lleno",
+  "valor": "60",
+  "n": 60,
+  "que": "Pernos en la caja del ejemplo",
+  "que_en": "Pins in the example bin",
+  "supuesto": true
+ },
+ {
+  "id": "n_piezas",
+  "valor": "60 piezas",
+  "valor_en": "60 parts",
+  "que": "Pernos en la caja del ejemplo",
+  "que_en": "Pins in the example bin",
+  "supuesto": true
+ },
+ {
+  "id": "altura_base",
+  "valor": "650 mm",
+  "que": "Altura del pedestal y de la mesa sobre el piso",
+  "que_en": "Height of the pedestal and of the table above the floor",
+  "supuesto": true
+ },
+ {
+  "id": "t_revolver",
+  "valor": "5 s",
+  "n": 5,
+  "que": "Lo que tarda en revolver la pila con la garra cerrada",
+  "que_en": "Time to stir the pile with the gripper closed",
+  "supuesto": true
+ },
+ {
+  "id": "t_foto",
+  "valor": "0.5 s",
+  "que": "Captura con varias exposiciones para metal brillante",
+  "que_en": "Capture with several exposures for shiny metal",
+  "supuesto": true
+ },
+ {
+  "id": "v_caja",
+  "valor": "500 mm/s",
+  "que": "Velocidad al entrar y salir de la caja",
+  "que_en": "Speed going in and out of the bin",
+  "supuesto": true
+ },
+ {
+  "id": "f_cierre",
+  "valor": "40 N",
+  "que": "Fuerza de cierre que usamos",
+  "que_en": "Closing force we use",
+  "supuesto": true
+ },
+ {
+  "id": "inclina",
+  "valor": "30°",
+  "que": "Lo más que se inclina la garra para entrar",
+  "que_en": "The most the gripper tilts to get in",
+  "supuesto": true
+ },
+ {
+  "id": "plano",
+  "valor": "700 mm",
+  "que": "Distancia de la cortina al plano de seguridad que el robot no cruza",
+  "que_en": "Distance from the curtain to the safety limit the robot does not cross",
+  "supuesto": true
+ },
+ {
+  "id": "vigila",
+  "valor": "60 s",
+  "que": "Tiempo sin piezas después del cual el PLC quita el permiso",
+  "que_en": "Time without parts after which the PLC withdraws permission",
+  "supuesto": true
+ },
+ {
+  "id": "cal_mm",
+  "valor": "0.5 mm",
+  "que": "Corrimiento de la calibración en el ejemplo",
+  "que_en": "Calibration shift in the example",
+  "supuesto": true
+ },
+ {
+  "id": "cal_gr",
+  "valor": "0.05°",
+  "que": "Giro equivocado de la calibración en el ejemplo",
+  "que_en": "Calibration rotation error in the example",
+  "supuesto": true
+ },
+ {
+  "id": "alarma",
+  "valor": "1 mm",
+  "que": "Cuánto puede aparecer corrido el perno maestro antes de parar",
+  "que_en": "How far out of place the master pin may show up before stopping",
+  "supuesto": true
+ },
+ {
+  "id": "cambio_dedos",
+  "valor": "0.5 mm",
+  "que": "Desgaste de los dedos con el que se cambian",
+  "que_en": "Finger wear at which they are replaced",
+  "supuesto": true
+ },
+ {
+  "id": "v_arranque",
+  "valor": "10 %",
+  "que": "Velocidad de los primeros ciclos",
+  "que_en": "Speed of the first cycles",
+  "supuesto": true
+ },
+ {
+  "id": "corrida",
+  "valor": "500 piezas",
+  "valor_en": "500 parts",
+  "que": "Piezas seguidas que pedimos en la entrega",
+  "que_en": "Parts in a row we ask for at acceptance",
+  "supuesto": true
+ },
+ {
+  "id": "ayudas",
+  "valor": "1 %",
+  "que": "Ayudas de una persona que aceptamos en la entrega, por cada pieza buena",
+  "que_en": "Human assists we accept at acceptance, per good part",
+  "supuesto": true
+ },
+ {
+  "id": "tablero",
+  "valor": "280 × 280 mm",
+  "que": "Tablero de calibración ChArUco del ejemplo: siete por siete cuadros",
+  "que_en": "ChArUco calibration board in the example: seven by seven squares",
+  "supuesto": true
+ },
+ {
+  "id": "edad_foto",
+  "valor": "20 s",
+  "que": "Edad máxima de una foto antes de tomar otra",
+  "que_en": "Maximum age of a shot before taking another",
+  "supuesto": true
+ },
+ {
+  "id": "masa",
+  "valor": "164 g",
+  "que": "Peso de un perno de aluminio",
+  "que_en": "Weight of one aluminum pin",
+  "calculo": "Volumen de los dos cilindros, 60.8 cm³, por 2.70 g/cm³",
+  "calculo_en": "Volume of the two cylinders, 60.8 cm³, times 2.70 g/cm³"
+ },
+ {
+  "id": "peso_caja",
+  "valor": "9.9 kg",
+  "que": "Peso de las piezas de la caja del ejemplo",
+  "que_en": "Weight of the parts in the example bin",
+  "calculo": "60 × 0.1642 kg",
+  "calculo_en": "60 × 0.1642 kg"
+ },
+ {
+  "id": "palanca1",
+  "valor": "1.1 mm",
+  "que": "Lo que se corre la punta por el giro del ejemplo",
+  "que_en": "How far the tip shifts because of the example's rotation error",
+  "calculo": "1300 mm × tan(0.05°)",
+  "calculo_en": "1300 mm × tan(0.05°)"
+ },
+ {
+  "id": "palanca3",
+  "valor": "6.8 mm",
+  "que": "Lo que se corre la punta con tres décimas de grado",
+  "que_en": "How far the tip shifts with three tenths of a degree",
+  "calculo": "1300 mm × tan(0.3°)",
+  "calculo_en": "1300 mm × tan(0.3°)"
+ },
+ {
+  "id": "tres_decimas",
+  "valor": "0.3°",
+  "que": "El giro que ya saca a los dedos de la pieza",
+  "que_en": "The rotation that already pushes the fingers off the part",
+  "calculo": "6.8 mm de corrimiento a 1300 mm de distancia son 0.3°",
+  "calculo_en": "A 6.8 mm shift at a distance of 1300 mm is 0.3°"
+ },
+ {
+  "id": "abre",
+  "valor": "36 mm",
+  "que": "Cuánto se abre la garra para bajar",
+  "que_en": "How far the gripper opens to go down",
+  "calculo": "24 mm + 2 × 6 mm",
+  "calculo_en": "24 mm + 2 × 6 mm"
+ },
+ {
+  "id": "sujeta",
+  "valor": "9.7 N",
+  "que": "Fuerza mínima por dedo para que la pieza no resbale",
+  "que_en": "Minimum force per finger so the part does not slip",
+  "calculo": "0.164 kg × (9.8 + 2.0) m/s² × 2 de margen ÷ (2 dedos × 0.2 de fricción)",
+  "calculo_en": "0.164 kg × (9.8 + 2.0) m/s² × safety factor 2 ÷ (2 fingers × 0.2 friction)"
+ },
+ {
+  "id": "mano_robot",
+  "valor": "1.8 kg",
+  "que": "Lo que carga la muñeca: garra, extensión, dedos y pieza",
+  "que_en": "What the wrist carries: gripper, extension, fingers, and part",
+  "calculo": "1.0 kg de garra + 0.6 kg supuestos de extensión y dedos + 0.164 kg",
+  "calculo_en": "1.0 kg gripper + an assumed 0.6 kg for extension and fingers + 0.164 kg"
+ },
+ {
+  "id": "dist_cortina",
+  "valor": "608 mm",
+  "que": "Distancia mínima entre la cortina y el peligro",
+  "que_en": "Minimum distance between the curtain and the hazard",
+  "calculo": "1600 mm/s × 0.3 s + 8 × (30 − 14) mm",
+  "calculo_en": "1600 mm/s × 0.3 s + 8 × (30 − 14) mm"
+ },
+ {
+  "id": "codo_alto",
+  "valor": "868 mm",
+  "n": 868,
+  "que": "Lo más alto que llega el codo sobre la base del robot",
+  "que_en": "The highest the elbow gets above the robot's base",
+  "calculo": "180.7 + 612.7 mm de los parámetros DH + 75 mm supuestos de radio del tubo",
+  "calculo_en": "180.7 + 612.7 mm from the DH parameters + an assumed 75 mm tube radius"
+ },
+ {
+  "id": "aire_codo",
+  "valor": "388 mm",
+  "que": "Aire entre el codo y la cámara",
+  "que_en": "Clearance between the elbow and the camera",
+  "calculo": "18 + 1300 − 62 − 868 mm",
+  "calculo_en": "18 + 1300 − 62 − 868 mm"
+ },
+ {
+  "id": "patrones",
+  "valor": "22",
+  "que": "Patrones de una captura en nuestro simulador",
+  "que_en": "Patterns in one capture in our simulator",
+  "calculo": "7 de Gray + sus 7 negativos + 8 franjas corridas",
+  "calculo_en": "7 Gray + their 7 negatives + 8 shifted stripes"
+ },
+ {
+  "id": "franja_z",
+  "valor": "168 mm",
+  "que": "Lo que cambia la altura si te equivocas por una franja completa",
+  "que_en": "How much the height changes if you are off by one whole stripe",
+  "calculo": "1300 mm × 14.43 mm ÷ 111.83 mm",
+  "calculo_en": "1300 mm × 14.43 mm ÷ 111.83 mm"
+ },
+ {
+  "id": "centesima",
+  "valor": "1.7 mm",
+  "que": "Lo que cambia la altura con una centésima de franja",
+  "que_en": "How much the height changes with a hundredth of a stripe",
+  "calculo": "168 mm ÷ 100",
+  "calculo_en": "168 mm ÷ 100"
+ },
+ {
+  "id": "malos_mate",
+  "valor": "0.7 %",
+  "que": "Puntos con más de un milímetro de error en metal mate (simulador)",
+  "que_en": "Points off by more than one millimeter on matte metal (simulator)",
+  "calculo": "Kit, salida/escaner.txt, brillo 0",
+  "calculo_en": "Kit, salida/escaner.txt, shininess 0"
+ },
+ {
+  "id": "malos_espejo",
+  "valor": "40.7 %",
+  "que": "Puntos con más de un milímetro de error en metal de espejo (simulador)",
+  "que_en": "Points off by more than one millimeter on mirror-like metal (simulator)",
+  "calculo": "Kit, salida/escaner.txt, brillo 1",
+  "calculo_en": "Kit, salida/escaner.txt, shininess 1"
+ },
+ {
+  "id": "poses",
+  "valor": "35",
+  "que": "Poses confiables en una foto de la caja del ejemplo (simulador)",
+  "que_en": "Reliable poses in one capture of the example bin (simulator)",
+  "calculo": "Kit, salida/pose.txt",
+  "calculo_en": "Kit, salida/pose.txt"
+ },
+ {
+  "id": "e_pose",
+  "valor": "0.07 mm",
+  "que": "Error de lado típico de una pose (simulador)",
+  "que_en": "Typical sideways error of a pose (simulator)",
+  "calculo": "Kit, salida/pose.txt",
+  "calculo_en": "Kit, salida/pose.txt"
+ },
+ {
+  "id": "agarrables",
+  "valor": "5",
+  "que": "Piezas que se pueden agarrar en esa foto (simulador)",
+  "que_en": "Parts that can be grasped in that capture (simulator)",
+  "calculo": "Kit, salida/agarre.txt",
+  "calculo_en": "Kit, salida/agarre.txt"
+ },
+ {
+  "id": "toque_bueno",
+  "valor": "0.22 mm",
+  "que": "Error medio en la prueba del toque con quince posturas distintas (simulador)",
+  "que_en": "Mean error in the touch test with fifteen distinct poses (simulator)",
+  "calculo": "Kit, salida/mano_ojo.txt",
+  "calculo_en": "Kit, salida/mano_ojo.txt"
+ },
+ {
+  "id": "toque_malo",
+  "valor": "11.4 mm",
+  "que": "Error medio con quince posturas casi iguales (simulador)",
+  "que_en": "Mean error with fifteen nearly identical poses (simulator)",
+  "calculo": "Kit, salida/mano_ojo.txt",
+  "calculo_en": "Kit, salida/mano_ojo.txt"
+ },
+ {
+  "id": "residuo_malo",
+  "valor": "1 mm",
+  "que": "Residuo que reporta esa misma calibración mala (simulador)",
+  "que_en": "Residual reported by that same bad calibration (simulator)",
+  "calculo": "Kit, salida/mano_ojo.txt",
+  "calculo_en": "Kit, salida/mano_ojo.txt"
+ },
+ {
+  "id": "ciclo",
+  "valor": "6.6 s",
+  "que": "Tiempo por pieza en el simulador",
+  "que_en": "Time per part in the simulator",
+  "calculo": "Kit, salida/ciclo.txt: 12 piezas de una caja de 60",
+  "calculo_en": "Kit, salida/ciclo.txt: 12 parts from a bin of 60"
+ },
+ {
+  "id": "t_ciclo",
+  "valor": "6.6 s",
+  "n": 6.63,
+  "que": "El mismo ciclo, para las cuentas del juego",
+  "que_en": "The same cycle, for the game's calculations",
+  "calculo": "Kit, salida/ciclo.txt",
+  "calculo_en": "Kit, salida/ciclo.txt"
+ },
+ {
+  "id": "por_hora",
+  "valor": "543",
+  "que": "Piezas por hora de ese ciclo",
+  "que_en": "Parts per hour at that cycle",
+  "calculo": "3600 ÷ 6.63 s",
+  "calculo_en": "3600 ÷ 6.63 s"
+ },
+ {
+  "id": "acierto_030",
+  "valor": "16 %",
+  "que": "Agarres que salen bien con la calibración corrida un milímetro y girada tres décimas de grado (simulador)",
+  "que_en": "Grasps that succeed with the calibration shifted one millimeter and rotated three tenths of a degree (simulator)",
+  "calculo": "Kit, salida/barrido_calibracion.txt: 9 de 55",
+  "calculo_en": "Kit, salida/barrido_calibracion.txt: 9 of 55"
+ },
+ {
+  "id": "grr",
+  "valor": "3.1 %",
+  "que": "Repetibilidad y reproducibilidad del sistema simulado contra la tolerancia",
+  "que_en": "Repeatability and reproducibility of the simulated system against the tolerance",
+  "calculo": "6 × 0.063 mm ÷ 12 mm, kit, salida/repetibilidad.txt",
+  "calculo_en": "6 × 0.063 mm ÷ 12 mm, kit, salida/repetibilidad.txt"
+ },
+ {
+  "id": "volt_ctrl",
+  "valor": "24 V",
+  "que": "Voltaje del circuito de control",
+  "que_en": "Voltage of the control circuit",
+  "calculo": "El mismo de la cámara, la cortina y las entradas del robot",
+  "calculo_en": "The same as the camera, the curtain, and the robot's inputs"
+ },
+ {
+  "id": "par_cam",
+  "valor": "3 N·m",
+  "que": "Par máximo de los tornillos de la cámara",
+  "que_en": "Maximum torque for the camera screws",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rosca_cam",
+  "valor": "de 5 a 7 mm",
+  "valor_en": "5 to 7 mm",
+  "que": "Cuánto deben entrar los tornillos M5 en la cámara",
+  "que_en": "Thread engagement for the M5 screws in the camera",
+  "fuente": "Zivid 2+ MR130 Datasheet (rev. 1.3)",
+  "url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202%2B%20MR130%20Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "norma_dist",
+  "valor": "2024",
+  "que": "Año de la edición vigente de ISO 13855, la de las distancias de seguridad",
+  "que_en": "Year of the current edition of ISO 13855, the safety distance standard",
+  "fuente": "SICK, interview: Separation distance, ISO 13855:2024",
+  "url": "https://www.sick.com/au/en/from-theory-to-safe-implementation-/w/blog-separation-distance-iso-138552024-interview",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "espera_red",
+  "valor": "9 s",
+  "que": "Lo que espera el robot la respuesta de la visión antes de pedir ayuda",
+  "que_en": "How long the robot waits for vision before asking for help",
+  "supuesto": true
+ },
+ {
+  "id": "pensar",
+  "valor": "1.25 s",
+  "que": "Calcular poses y agarres de una foto: lo que tardó en nuestra compu, fijo en el simulador del ciclo",
+  "que_en": "Computing the poses and grasps of one shot: what it took on our computer, held fixed in the cycle simulator",
+  "supuesto": true
+ }
+]

@@ -1,0 +1,1219 @@
+[
+ {
+  "id": "potencia",
+  "valor": "18.5 kW",
+  "que": "Potencia del motor de referencia",
+  "que_en": "Power of the reference motor",
+  "fuente": "WEG, W22 01818ET3Y180M-W22 Data Sheet",
+  "url": "https://advantageelectricsupplystoragepublic.s3-us-west-1.amazonaws.com/PartAttachment/4150007/Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "marco",
+  "valor": "180M",
+  "que": "Tamaño del motor (marco IEC)",
+  "que_en": "Motor size (IEC frame)",
+  "fuente": "WEG, W22 01818ET3Y180M-W22 Data Sheet",
+  "url": "https://advantageelectricsupplystoragepublic.s3-us-west-1.amazonaws.com/PartAttachment/4150007/Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "motor_kg",
+  "valor": "174 kg",
+  "que": "Peso aproximado del motor (la hoja dice 383 libras)",
+  "que_en": "Approximate motor weight (the sheet says 383 lb)",
+  "fuente": "WEG, W22 01818ET3Y180M-W22 Data Sheet",
+  "url": "https://advantageelectricsupplystoragepublic.s3-us-west-1.amazonaws.com/PartAttachment/4150007/Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "balero_mod",
+  "valor": "6311",
+  "que": "Rodamiento del lado del cople",
+  "que_en": "Drive-end bearing",
+  "fuente": "WEG, W22 01818ET3Y180M-W22 Data Sheet",
+  "url": "https://advantageelectricsupplystoragepublic.s3-us-west-1.amazonaws.com/PartAttachment/4150007/Datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rpm",
+  "valor": "1,775 rpm",
+  "n": 1775,
+  "que": "Velocidad a plena carga del mismo motor, 4 polos en red de 60 Hz",
+  "que_en": "Full-load speed of the same motor, 4 poles on 60 Hz mains",
+  "fuente": "MRO Supply, WEG 01818ET3Y180M-W22",
+  "url": "https://www.mrosupply.com/electric-motors/1314669_01818et3y180m-w22_weg/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fr",
+  "valor": "29.6 Hz",
+  "que": "Vueltas por segundo del eje",
+  "que_en": "Shaft turns per second",
+  "calculo": "1,775 ÷ 60 = 29.58 vueltas por segundo",
+  "calculo_en": "1,775 ÷ 60 = 29.58 turns per second"
+ },
+ {
+  "id": "fr2",
+  "valor": "59.2 Hz",
+  "que": "Dos veces por vuelta",
+  "que_en": "Twice per turn",
+  "calculo": "2 × 29.58 = 59.17",
+  "calculo_en": "2 × 29.58 = 59.17"
+ },
+ {
+  "id": "bolas",
+  "valor": "8",
+  "n": 8,
+  "que": "Bolas del 6311",
+  "que_en": "Balls in the 6311",
+  "fuente": "NSK, 6311",
+  "url": "https://www.nsk.com/engineering/6311-apn.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bola",
+  "valor": "20.638 mm",
+  "n": 20.638,
+  "que": "Diámetro de cada bola",
+  "que_en": "Diameter of each ball",
+  "fuente": "NSK, 6311",
+  "url": "https://www.nsk.com/engineering/6311-apn.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "balero_med",
+  "valor": "55 mm por 120 mm",
+  "valor_en": "55 mm by 120 mm",
+  "que": "Diámetro interior y exterior del 6311",
+  "que_en": "Inner and outer diameter of the 6311",
+  "fuente": "NSK, 6311",
+  "url": "https://www.nsk.com/engineering/6311-apn.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "paso_bolas",
+  "valor": "87.5 mm",
+  "n": 87.5,
+  "que": "Diámetro del círculo que recorren las bolas",
+  "que_en": "Diameter of the circle the balls travel",
+  "calculo": "(55 + 120) ÷ 2 = 87.5",
+  "calculo_en": "(55 + 120) ÷ 2 = 87.5"
+ },
+ {
+  "id": "bpfo_x",
+  "valor": "3.057",
+  "n": 3.057,
+  "que": "Golpes por vuelta con un daño en la pista exterior",
+  "que_en": "Hits per turn with outer-race damage",
+  "fuente": "SNR (NTN Europe), 6311C3 Data Sheet",
+  "url": "https://docs.rs-online.com/1f09/A700000014903177.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bpfi_x",
+  "valor": "4.943",
+  "n": 4.943,
+  "que": "Golpes por vuelta con un daño en la pista interior",
+  "que_en": "Hits per turn with inner-race damage",
+  "fuente": "SNR (NTN Europe), 6311C3 Data Sheet",
+  "url": "https://docs.rs-online.com/1f09/A700000014903177.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bpfo",
+  "valor": "90.4 Hz",
+  "que": "Frecuencia de la pista exterior",
+  "que_en": "Outer-race frequency",
+  "calculo": "3.057 × 29.58 = 90.44; con la geometría: 8 ÷ 2 × (1 − 20.638 ÷ 87.5) = 3.057",
+  "calculo_en": "3.057 × 29.58 = 90.44; from geometry: 8 ÷ 2 × (1 − 20.638 ÷ 87.5) = 3.057"
+ },
+ {
+  "id": "bpfi",
+  "valor": "146.2 Hz",
+  "que": "Frecuencia de la pista interior",
+  "que_en": "Inner-race frequency",
+  "calculo": "4.943 × 29.58 = 146.2",
+  "calculo_en": "4.943 × 29.58 = 146.2"
+ },
+ {
+  "id": "x3",
+  "valor": "88.8 Hz",
+  "que": "Tres veces por vuelta",
+  "que_en": "Three times per turn",
+  "calculo": "3 × 29.58 = 88.75",
+  "calculo_en": "3 × 29.58 = 88.75"
+ },
+ {
+  "id": "separa",
+  "valor": "1.7 Hz",
+  "que": "Distancia entre la tercera armónica y la pista exterior",
+  "que_en": "Gap between the third harmonic and the outer race",
+  "calculo": "90.44 − 88.75 = 1.69",
+  "calculo_en": "90.44 − 88.75 = 1.69"
+ },
+ {
+  "id": "alabes",
+  "valor": "6",
+  "n": 6,
+  "que": "Álabes del impulsor de la bomba",
+  "que_en": "Vanes on the pump impeller",
+  "supuesto": true
+ },
+ {
+  "id": "desbalance_g",
+  "valor": "80 g",
+  "que": "Masa de más en el cople, en el ejemplo",
+  "que_en": "Extra mass on the coupling, in the example",
+  "supuesto": true
+ },
+ {
+  "id": "radio_cople",
+  "valor": "70 mm",
+  "n": 70,
+  "que": "Radio donde van los tornillos del cople",
+  "que_en": "Radius of the coupling bolts",
+  "supuesto": true
+ },
+ {
+  "id": "fuerza",
+  "valor": "193 N",
+  "que": "Fuerza que gira con esos gramos",
+  "que_en": "Rotating force from those grams",
+  "calculo": "m·r·ω² = 0.080 × 0.070 × (2π × 29.58)² = 193",
+  "calculo_en": "m·r·ω² = 0.080 × 0.070 × (2π × 29.58)² = 193"
+ },
+ {
+  "id": "masa_modal",
+  "valor": "200 kg",
+  "n": 200,
+  "que": "Masa que se mueve en el modo principal",
+  "que_en": "Mass that moves in the main mode",
+  "supuesto": true
+ },
+ {
+  "id": "natural",
+  "valor": "40 Hz",
+  "n": 40,
+  "que": "Frecuencia natural del motor sobre su base",
+  "que_en": "Natural frequency of the motor on its base",
+  "supuesto": true
+ },
+ {
+  "id": "rpm_nat",
+  "valor": "2,400 rpm",
+  "que": "Velocidad que cae en la frecuencia natural",
+  "que_en": "Speed that lands on the natural frequency",
+  "calculo": "40 × 60 = 2,400",
+  "calculo_en": "40 × 60 = 2,400"
+ },
+ {
+  "id": "rpm_rigido",
+  "valor": "1,920 rpm",
+  "que": "Hasta esta velocidad el apoyo cuenta como rígido",
+  "que_en": "Up to this speed the support counts as rigid",
+  "calculo": "40 ÷ 1.25 × 60 = 1,920",
+  "calculo_en": "40 ÷ 1.25 × 60 = 1,920"
+ },
+ {
+  "id": "amortiguamiento",
+  "valor": "6 %",
+  "n": 0.06,
+  "que": "Amortiguamiento supuesto",
+  "que_en": "Assumed damping",
+  "supuesto": true
+ },
+ {
+  "id": "empuje_1x",
+  "valor": "200 N",
+  "n": 200,
+  "que": "Empuje a una vez por vuelta por cada milímetro de desalineación",
+  "que_en": "Push once per turn for each millimeter of misalignment",
+  "supuesto": true
+ },
+ {
+  "id": "empuje_2x",
+  "valor": "500 N",
+  "n": 500,
+  "que": "Empuje a dos veces por vuelta por cada milímetro de desalineación",
+  "que_en": "Push twice per turn for each millimeter of misalignment",
+  "supuesto": true
+ },
+ {
+  "id": "banda_iso",
+  "valor": "de 10 a 1,000 Hz",
+  "valor_en": "10 to 1,000 Hz",
+  "que": "Banda en que se mide la velocidad",
+  "que_en": "Band where velocity is measured",
+  "fuente": "Vibromera, ISO 20816-3",
+  "url": "https://vibromera.eu/glossary/iso-20816-3",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "banda_alta",
+  "valor": "1,000 Hz",
+  "n": 1000,
+  "que": "Borde alto de esa banda",
+  "que_en": "Upper edge of that band",
+  "fuente": "Vibromera, ISO 20816-3",
+  "url": "https://vibromera.eu/glossary/iso-20816-3",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rig_ab",
+  "valor": "1.4 mm/s",
+  "n": 1.4,
+  "que": "Grupo 2, apoyo rígido: de zona A a B",
+  "que_en": "Group 2, rigid support: zone A to B",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rig_bc",
+  "valor": "2.8 mm/s",
+  "n": 2.8,
+  "que": "Grupo 2, apoyo rígido: de zona B a C",
+  "que_en": "Group 2, rigid support: zone B to C",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rig_cd",
+  "valor": "4.5 mm/s",
+  "n": 4.5,
+  "que": "Grupo 2, apoyo rígido: de zona C a D",
+  "que_en": "Group 2, rigid support: zone C to D",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "flex_ab",
+  "valor": "2.3 mm/s",
+  "n": 2.3,
+  "que": "Grupo 2, apoyo flexible: de zona A a B",
+  "que_en": "Group 2, flexible support: zone A to B",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "flex_bc",
+  "valor": "4.5 mm/s",
+  "n": 4.5,
+  "que": "Grupo 2, apoyo flexible: de zona B a C",
+  "que_en": "Group 2, flexible support: zone B to C",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "flex_cd",
+  "valor": "7.1 mm/s",
+  "n": 7.1,
+  "que": "Grupo 2, apoyo flexible: de zona C a D",
+  "que_en": "Group 2, flexible support: zone C to D",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "margen_rigido",
+  "valor": "25 %",
+  "que": "Cuánto debe ganarle la frecuencia natural al giro para contar como rígido",
+  "que_en": "How far the natural frequency must exceed the shaft speed to count as rigid",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "grupo2",
+  "valor": "de 15 a 300 kW",
+  "valor_en": "15 to 300 kW",
+  "que": "Potencias del grupo 2",
+  "que_en": "Power range of group 2",
+  "fuente": "Fabrico, ISO 20816 vibration severity zones",
+  "url": "https://www.fabrico.io/blog/iso-20816-vibration-severity-zones/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "sube_aviso",
+  "valor": "0.7 mm/s",
+  "que": "Cuánto sobre lo normal se pone el aviso",
+  "que_en": "How far above normal the warning is set",
+  "calculo": "25 % de 2.8 = 0.7, la regla de la norma según Fabrico",
+  "calculo_en": "25% of 2.8 = 0.7, the rule in the standard as reported by Fabrico"
+ },
+ {
+  "id": "alarma",
+  "valor": "3.5 mm/s",
+  "que": "Límite de alarma",
+  "que_en": "Alarm limit",
+  "calculo": "1.25 × 2.8 = 3.5",
+  "calculo_en": "1.25 × 2.8 = 3.5"
+ },
+ {
+  "id": "disparo",
+  "valor": "5.6 mm/s",
+  "que": "Límite de disparo",
+  "que_en": "Trip limit",
+  "calculo": "1.25 × 4.5 = 5.6",
+  "calculo_en": "1.25 × 4.5 = 5.6"
+ },
+ {
+  "id": "norma_fecha",
+  "valor": "octubre de 2026",
+  "valor_en": "October 2026",
+  "que": "Publicación de la segunda edición de ISO 20816-3",
+  "que_en": "Publication of the second edition of ISO 20816-3",
+  "fuente": "European Standards, ISO 20816-3:2026",
+  "url": "https://www.en-standard.eu/iso-20816-3-2026-mechanical-vibration-measurement-and-evaluation-of-machine-vibration-part-3-industrial-machines-with-operating-speeds-between-120-r-min-and-30-000-r-min/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "norma_no",
+  "valor": "la condición de los rodamientos",
+  "valor_en": "the condition of rolling bearings",
+  "que": "Lo que ISO 20816-3 dice que no evalúa",
+  "que_en": "What ISO 20816-3 says it does not assess",
+  "fuente": "European Standards, ISO 20816-3:2026",
+  "url": "https://www.en-standard.eu/iso-20816-3-2026-mechanical-vibration-measurement-and-evaluation-of-machine-vibration-part-3-industrial-machines-with-operating-speeds-between-120-r-min-and-30-000-r-min/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bomba_kw",
+  "valor": "1 kW",
+  "que": "Potencia desde la que ISO 10816-7 cubre bombas",
+  "que_en": "Power above which ISO 10816-7 covers pumps",
+  "fuente": "ISO 10816-7:2009 (preview)",
+  "url": "https://cdn.standards.iteh.ai/samples/41726/6d70c56d3bcc4cc9b4b0e07895816fff/ISO-10816-7-2009.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "micras_bc",
+  "valor": "43 µm",
+  "que": "Movimiento de punta a punta en el límite B/C, a una vez por vuelta",
+  "que_en": "Peak-to-peak motion at the B/C limit, once per turn",
+  "calculo": "2 × √2 × 2.8 ÷ (2π × 29.58) = 0.0426 mm",
+  "calculo_en": "2 × √2 × 2.8 ÷ (2π × 29.58) = 0.0426 mm"
+ },
+ {
+  "id": "px_bc",
+  "valor": "1.75 px",
+  "que": "Ese movimiento visto por la cámara",
+  "que_en": "That motion as the camera sees it",
+  "calculo": "42.6 ÷ 24.3 = 1.75",
+  "calculo_en": "42.6 ÷ 24.3 = 1.75"
+ },
+ {
+  "id": "sensor_px",
+  "valor": "1280 × 720",
+  "que": "Píxeles del sensor",
+  "que_en": "Sensor pixels",
+  "fuente": "Prophesee / Sony, IMX636 Product Brief",
+  "url": "https://prophesee.ai/wp-content/uploads/2024/09/IMX636-AAMR-C-Product-Brief-2024.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pixeles",
+  "valor": "921,600",
+  "n": 921600,
+  "que": "Total de píxeles",
+  "que_en": "Total pixels",
+  "calculo": "1280 × 720 = 921,600",
+  "calculo_en": "1280 × 720 = 921,600"
+ },
+ {
+  "id": "pixel",
+  "valor": "4.86 µm",
+  "que": "Lado de cada píxel",
+  "que_en": "Side of each pixel",
+  "fuente": "Prophesee / Sony, IMX636 Product Brief",
+  "url": "https://prophesee.ai/wp-content/uploads/2024/09/IMX636-AAMR-C-Product-Brief-2024.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "umbral",
+  "valor": "25 %",
+  "n": 25,
+  "que": "Cambio de luz que dispara un evento, de fábrica",
+  "que_en": "Light change that triggers an event, factory setting",
+  "fuente": "Prophesee / Sony, IMX636 Product Brief",
+  "url": "https://prophesee.ai/wp-content/uploads/2024/09/IMX636-AAMR-C-Product-Brief-2024.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "latencia",
+  "valor": "100 µs",
+  "que": "Retraso máximo del píxel con buena luz",
+  "que_en": "Maximum pixel delay in good light",
+  "fuente": "Prophesee / Sony, IMX636 Product Brief",
+  "url": "https://prophesee.ai/wp-content/uploads/2024/09/IMX636-AAMR-C-Product-Brief-2024.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lux_ficha",
+  "valor": "1,000 lux",
+  "que": "Luz con la que se mide ese retraso",
+  "que_en": "Light level for that delay",
+  "fuente": "Prophesee / Sony, IMX636 Product Brief",
+  "url": "https://prophesee.ai/wp-content/uploads/2024/09/IMX636-AAMR-C-Product-Brief-2024.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_med",
+  "valor": "44 × 29 × 45.3 mm",
+  "que": "Medidas de la cámara",
+  "que_en": "Camera dimensions",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC",
+  "url": "https://thinklucid.com/?p=171084",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_peso",
+  "valor": "90 g",
+  "que": "Peso de la cámara",
+  "que_en": "Camera weight",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC",
+  "url": "https://thinklucid.com/?p=171084",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_v",
+  "valor": "de 12 a 24 V",
+  "valor_en": "12 to 24 V",
+  "que": "Alimentación de la cámara",
+  "que_en": "Camera supply",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC",
+  "url": "https://thinklucid.com/?p=171084",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_w",
+  "valor": "3.1 W",
+  "que": "Consumo con fuente externa",
+  "que_en": "Power draw on external supply",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC",
+  "url": "https://thinklucid.com/?p=171084",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_temp",
+  "valor": "de −20 a 55 °C",
+  "valor_en": "−20 to 55 °C",
+  "que": "Temperatura de trabajo de la cámara",
+  "que_en": "Camera operating temperature",
+  "fuente": "LUCID, Triton2 EVS TRT009S-EC",
+  "url": "https://thinklucid.com/?p=171084",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "red",
+  "valor": "2.5 Gbps",
+  "n": 2.5,
+  "que": "Velocidad de la red de la cámara",
+  "que_en": "Camera network speed",
+  "fuente": "LUCID, Triton2 EVS Datasheet",
+  "url": "https://cse.sc.edu/~adowney2/resources/data_sheets/LUCID_Triton2-EVS-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "erc",
+  "valor": "40 Mev/s",
+  "n": 40,
+  "que": "Tope de eventos elegido: el que LUCID recomienda para una red de 1 Gbps. Con 2.5 Gbps se puede subir, si la computadora aguanta",
+  "que_en": "Chosen event cap: the one LUCID recommends for a 1 Gbps link. At 2.5 Gbps it can go higher, if the computer keeps up",
+  "fuente": "LUCID, Event Rate Control",
+  "url": "https://support.thinklucid.com/knowledgebase/controlling-the-triton2-evs-cameras-event-rate/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "afk",
+  "valor": "de 50 a 500 Hz",
+  "valor_en": "50 to 500 Hz",
+  "que": "Banda que borra el filtro contra parpadeo",
+  "que_en": "Band the anti-flicker filter erases",
+  "fuente": "Prophesee, Event Signal Processing",
+  "url": "https://docs.prophesee.ai/stable/hw/manuals/esp.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "ref",
+  "valor": "80 µs",
+  "que": "Tiempo que un píxel se queda ciego después de avisar",
+  "que_en": "Time a pixel stays blind after firing",
+  "supuesto": true
+ },
+ {
+  "id": "un_px",
+  "valor": "un píxel",
+  "valor_en": "one pixel",
+  "que": "Movimiento mínimo que pide el ejemplo de vibración del fabricante",
+  "que_en": "Minimum motion the maker’s own vibration sample asks for",
+  "fuente": "Prophesee, Vibration Estimation (Metavision SDK)",
+  "url": "https://docs.prophesee.ai/stable/samples/modules/analytics/vibration_py.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lente_mm",
+  "valor": "75 mm",
+  "que": "Distancia focal del lente",
+  "que_en": "Lens focal length",
+  "fuente": "Stemmer Imaging, Computar M7528-MP",
+  "url": "https://www.stemmer-imaging.com/en/computar-m7528mp",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lente_min",
+  "valor": "300 mm",
+  "que": "Distancia mínima de enfoque",
+  "que_en": "Minimum focusing distance",
+  "fuente": "Stemmer Imaging, Computar M7528-MP",
+  "url": "https://www.stemmer-imaging.com/en/computar-m7528mp",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "lente_med",
+  "valor": "35 mm de diámetro y 57.8 mm de largo",
+  "valor_en": "35 mm in diameter and 57.8 mm long",
+  "que": "Medidas del lente",
+  "que_en": "Lens dimensions",
+  "fuente": "Stemmer Imaging, Computar M7528-MP",
+  "url": "https://www.stemmer-imaging.com/en/computar-m7528mp",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "dist",
+  "valor": "450 mm",
+  "que": "Distancia del lente a la etiqueta",
+  "que_en": "Distance from lens to label",
+  "supuesto": true
+ },
+ {
+  "id": "aumento",
+  "valor": "0.20",
+  "que": "Aumento del lente a esa distancia",
+  "que_en": "Lens magnification at that distance",
+  "calculo": "75 ÷ (450 − 75) = 0.20",
+  "calculo_en": "75 ÷ (450 − 75) = 0.20"
+ },
+ {
+  "id": "um_px",
+  "valor": "24.3 µm",
+  "n": 24.3,
+  "que": "Lo que mide un píxel sobre la etiqueta",
+  "que_en": "Size of one pixel on the label",
+  "calculo": "4.86 ÷ 0.20 = 24.3",
+  "calculo_en": "4.86 ÷ 0.20 = 24.3"
+ },
+ {
+  "id": "campo",
+  "valor": "31 × 17.5 mm",
+  "que": "Lo que alcanza a ver la cámara",
+  "que_en": "What the camera sees",
+  "calculo": "1280 × 24.3 µm = 31.1 mm; 720 × 24.3 µm = 17.5 mm",
+  "calculo_en": "1280 × 24.3 µm = 31.1 mm; 720 × 24.3 µm = 17.5 mm"
+ },
+ {
+  "id": "fnum",
+  "valor": "F/8",
+  "que": "Apertura del lente",
+  "que_en": "Lens aperture",
+  "supuesto": true
+ },
+ {
+  "id": "prof",
+  "valor": "2.3 mm",
+  "que": "Profundidad de campo",
+  "que_en": "Depth of field",
+  "calculo": "2 × 8 × 0.00486 × 1.2 ÷ 0.20² = 2.33",
+  "calculo_en": "2 × 8 × 0.00486 × 1.2 ÷ 0.20² = 2.33"
+ },
+ {
+  "id": "borde_px",
+  "valor": "un quinto de píxel",
+  "valor_en": "a fifth of a pixel",
+  "que": "Lo más chico que hace hablar a un píxel",
+  "que_en": "Smallest motion that makes a pixel fire",
+  "calculo": "un borde 10 a 1, borroso 0.8 px, cambia a lo más ln = 1.1 por píxel; hace falta ln(1.25) = 0.22; 0.22 ÷ 1.1 = 0.2 px",
+  "calculo_en": "a 10-to-1 edge blurred by 0.8 px changes at most ln = 1.1 per pixel; it takes ln(1.25) = 0.22; 0.22 ÷ 1.1 = 0.2 px"
+ },
+ {
+  "id": "eti",
+  "valor": "20 × 16 mm",
+  "que": "Etiqueta que va en el motor",
+  "que_en": "Label on the motor",
+  "supuesto": true
+ },
+ {
+  "id": "eti_fija",
+  "valor": "8.7 × 16 mm",
+  "que": "Etiqueta fija, en su propio brazo",
+  "que_en": "Fixed label, on its own arm",
+  "supuesto": true
+ },
+ {
+  "id": "raya",
+  "valor": "1 mm",
+  "que": "Ancho de cada raya",
+  "que_en": "Width of each stripe",
+  "supuesto": true
+ },
+ {
+  "id": "raya_px",
+  "valor": "41",
+  "que": "Píxeles que mide una raya en la imagen",
+  "que_en": "Pixels per stripe in the image",
+  "calculo": "1,000 ÷ 24.3 = 41.2",
+  "calculo_en": "1,000 ÷ 24.3 = 41.2"
+ },
+ {
+  "id": "contraste",
+  "valor": "10 a 1",
+  "valor_en": "10 to 1",
+  "n": 10,
+  "que": "Contraste entre el blanco y el negro de la etiqueta",
+  "que_en": "Contrast between the white and black of the label",
+  "supuesto": true
+ },
+ {
+  "id": "giro",
+  "valor": "1°",
+  "que": "Giro a propósito de la etiqueta",
+  "que_en": "Deliberate tilt of the label",
+  "supuesto": true
+ },
+ {
+  "id": "taco",
+  "valor": "20 × 20 × 10 mm",
+  "que": "Bloque de acero donde va la etiqueta",
+  "que_en": "Steel block that carries the label",
+  "supuesto": true
+ },
+ {
+  "id": "sucia",
+  "valor": "30 %",
+  "que": "Cuánto baja la lectura si el contraste cae a la mitad",
+  "que_en": "How much the reading drops if contrast halves",
+  "calculo": "1 − ln 5 ÷ ln 10 = 0.30",
+  "calculo_en": "1 − ln 5 ÷ ln 10 = 0.30"
+ },
+ {
+  "id": "luz_v",
+  "valor": "24 V",
+  "que": "Voltaje de la barra de luz",
+  "que_en": "Light bar voltage",
+  "fuente": "Stemmer Imaging, LXE300-WHI",
+  "url": "https://www.stemmer-imaging.com/en/svl-bar-light-lxe300whi",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "luz_w",
+  "valor": "20 W",
+  "que": "Consumo de la barra de luz",
+  "que_en": "Light bar power draw",
+  "fuente": "Stemmer Imaging, LXE300-WHI",
+  "url": "https://www.stemmer-imaging.com/en/svl-bar-light-lxe300whi",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "luz_med",
+  "valor": "305 × 52 × 42 mm",
+  "que": "Medidas de la barra de luz",
+  "que_en": "Light bar dimensions",
+  "fuente": "Stemmer Imaging, LXE300-WHI",
+  "url": "https://www.stemmer-imaging.com/en/svl-bar-light-lxe300whi",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "luz_lux",
+  "valor": "2,000 lux",
+  "que": "Luz mínima sobre la etiqueta",
+  "que_en": "Minimum light on the label",
+  "supuesto": true
+ },
+ {
+  "id": "luz_red",
+  "valor": "120 Hz",
+  "n": 120,
+  "que": "Parpadeo de muchas lámparas conectadas a la red de 60 Hz",
+  "que_en": "Flicker of many lamps on 60 Hz mains",
+  "fuente": "U.S. DOE, Photometric Flicker",
+  "url": "https://www.energy.gov/sites/prod/files/2016/03/f30/characterizing-photometric-flicker.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "parp",
+  "valor": "20 %",
+  "que": "Parpadeo del ejemplo, hacia arriba y hacia abajo",
+  "que_en": "Flicker in the example, up and down",
+  "supuesto": true
+ },
+ {
+  "id": "tx_rango",
+  "valor": "de 0 a 25 mm/s",
+  "valor_en": "0 to 25 mm/s",
+  "que": "Rango del transmisor",
+  "que_en": "Transmitter range",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tx_ma",
+  "valor": "de 4 a 20 mA",
+  "valor_en": "4 to 20 mA",
+  "que": "Salida del transmisor",
+  "que_en": "Transmitter output",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tx_err",
+  "valor": "±3 %",
+  "que": "Error del transmisor, sobre su escala completa",
+  "que_en": "Transmitter error, of full scale",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tx_error_v",
+  "valor": "0.75 mm/s",
+  "que": "Ese error, en velocidad",
+  "que_en": "That error, as velocity",
+  "calculo": "3 % de 25 = 0.75",
+  "calculo_en": "3% of 25 = 0.75"
+ },
+ {
+  "id": "tx_par",
+  "valor": "8 N·m",
+  "que": "Par de apriete del transmisor",
+  "que_en": "Transmitter tightening torque",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tx_rosca",
+  "valor": "M8 × 1.25",
+  "que": "Rosca del transmisor",
+  "que_en": "Transmitter thread",
+  "fuente": "ifm, VTV122 Data Sheet",
+  "url": "https://www.instrumart.com/assets/ifm-efector-vtv-series-VTV122-vibration-transmitter-datasheet.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pc_v",
+  "valor": "de 12 a 28 V",
+  "valor_en": "12 to 28 V",
+  "que": "Alimentación de la computadora",
+  "que_en": "Computer supply",
+  "fuente": "IEI, DRPC-124-EHL",
+  "url": "https://www.ieiworld.com/en/product/model.php?II=965",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pc_w",
+  "valor": "36.6 W",
+  "que": "Consumo de la computadora (12 V × 3.05 A)",
+  "que_en": "Computer power draw (12 V × 3.05 A)",
+  "fuente": "IEI, DRPC-124-EHL",
+  "url": "https://www.ieiworld.com/en/product/model.php?II=965",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pc_red",
+  "valor": "tres puertos de 2.5 Gbps",
+  "valor_en": "three 2.5 Gbps ports",
+  "que": "Red de la computadora",
+  "que_en": "Computer networking",
+  "fuente": "IEI, DRPC-124-EHL",
+  "url": "https://www.ieiworld.com/en/product/model.php?II=965",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pc_temp",
+  "valor": "de −10 a 50 °C, con aire moviéndose a 0.7 m/s",
+  "valor_en": "−10 to 50 °C, with air moving at 0.7 m/s",
+  "que": "Temperatura de trabajo de la computadora",
+  "que_en": "Computer operating temperature",
+  "fuente": "IEI, DRPC-124-EHL",
+  "url": "https://www.ieiworld.com/en/product/model.php?II=965",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "ma_total",
+  "valor": "2.5 A",
+  "que": "Corriente de cálculo a 24 V",
+  "que_en": "Design current at 24 V",
+  "calculo": "(20 de la luz + 3.1 de la cámara + 36.6 de la computadora) ÷ 24 = 2.5. Faltan el PLC, la torreta y los sensores: por eso la fuente es de 5 A",
+  "calculo_en": "(20 for the light + 3.1 for the camera + 36.6 for the computer) ÷ 24 = 2.5. The PLC, stack light and sensors come on top, hence the 5 A supply"
+ },
+ {
+  "id": "fuente_a",
+  "valor": "5 A",
+  "que": "Capacidad de la fuente",
+  "que_en": "Power supply rating",
+  "supuesto": true
+ },
+ {
+  "id": "cal_hz",
+  "valor": "159.15 Hz",
+  "que": "Frecuencia del calibrador de mano",
+  "que_en": "Handheld calibrator frequency",
+  "fuente": "Gracey & Associates, B&K 4294",
+  "url": "https://gracey.co.uk/specifications/bk-4294-s1.htm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cal_v",
+  "valor": "10 mm/s",
+  "que": "Velocidad eficaz del calibrador",
+  "que_en": "Calibrator RMS velocity",
+  "fuente": "Gracey & Associates, B&K 4294",
+  "url": "https://gracey.co.uk/specifications/bk-4294-s1.htm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cal_g",
+  "valor": "70 g",
+  "que": "Peso máximo que carga el calibrador",
+  "que_en": "Maximum load on the calibrator",
+  "fuente": "Gracey & Associates, B&K 4294",
+  "url": "https://gracey.co.uk/specifications/bk-4294-s1.htm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "grr_ok",
+  "valor": "10 %",
+  "que": "Debajo de esto, el medidor se acepta",
+  "que_en": "Below this, the gauge is accepted",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "grr_mal",
+  "valor": "30 %",
+  "que": "Arriba de esto, el medidor no sirve",
+  "que_en": "Above this, the gauge is rejected",
+  "fuente": "Minitab, Is my measurement system acceptable? (AIAG)",
+  "url": "https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/measurement-system-analysis/supporting-topics/gage-r-r-and-wheeler-s-emp-studies/is-my-measurement-system-acceptable/",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "nom",
+  "valor": "bloquear la energía, poner candado y tarjeta de aviso, y verificar el bloqueo",
+  "valor_en": "isolate the energy, fit a lock and a warning tag, and verify the lockout",
+  "que": "Lo que pide la NOM-004 antes de meter las manos",
+  "que_en": "What NOM-004 requires before hands go in",
+  "fuente": "STPS, NOM-004-STPS-1999",
+  "url": "https://www.gob.mx/cms/uploads/attachment/file/680125/NOM-004-STPS-1999.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fl_1x",
+  "valor": "una vez por vuelta",
+  "valor_en": "once per turn",
+  "que": "Frecuencia típica del desbalance",
+  "que_en": "Typical frequency of unbalance",
+  "fuente": "Fluke, Vibration Analysis: Common Faults",
+  "url": "https://www.fluke.com/en-gb/learn/blog/alignment/understanding-vibration-monitoring-common-faults-part-4",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "fl_2x",
+  "valor": "una y dos veces por vuelta",
+  "valor_en": "once and twice per turn",
+  "que": "Frecuencias típicas de la desalineación",
+  "que_en": "Typical frequencies of misalignment",
+  "fuente": "Fluke, Vibration Analysis: Common Faults",
+  "url": "https://www.fluke.com/en-gb/learn/blog/alignment/understanding-vibration-monitoring-common-faults-part-4",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "muestras",
+  "valor": "4,000",
+  "que": "Muestras de posición por segundo",
+  "que_en": "Position samples per second",
+  "calculo": "1 ÷ 0.000250 s = 4,000",
+  "calculo_en": "1 ÷ 0.000250 s = 4,000"
+ },
+ {
+  "id": "ventana",
+  "valor": "4 s",
+  "que": "Lo que dura cada medición",
+  "que_en": "Length of each measurement",
+  "supuesto": true
+ },
+ {
+  "id": "raya_hz",
+  "valor": "0.25 Hz",
+  "que": "Separación entre rayitas del espectro",
+  "que_en": "Spacing between spectrum lines",
+  "calculo": "1 ÷ 4 = 0.25",
+  "calculo_en": "1 ÷ 4 = 0.25"
+ },
+ {
+  "id": "corta",
+  "valor": "1 s",
+  "que": "Una ventana demasiado corta",
+  "que_en": "A window that is too short",
+  "supuesto": true
+ },
+ {
+  "id": "mudo",
+  "valor": "15 s",
+  "que": "Silencio que el PLC le aguanta a la cámara",
+  "que_en": "Silence the PLC tolerates from the camera",
+  "supuesto": true
+ },
+ {
+  "id": "espera",
+  "valor": "10 s",
+  "que": "Espera al arrancar, mientras pasa la resonancia",
+  "que_en": "Wait at start-up while passing resonance",
+  "supuesto": true
+ },
+ {
+  "id": "sostiene",
+  "valor": "5 s",
+  "que": "Tiempo sostenido antes de disparar",
+  "que_en": "Sustained time before tripping",
+  "supuesto": true
+ },
+ {
+  "id": "difieren",
+  "valor": "1 mm/s",
+  "que": "Diferencia entre los dos medidores que pide revisión",
+  "que_en": "Difference between the two gauges that calls for a check",
+  "supuesto": true
+ },
+ {
+  "id": "ma_roto",
+  "valor": "3.6 mA",
+  "que": "Corriente que delata un cable roto",
+  "que_en": "Current that reveals a broken wire",
+  "supuesto": true
+ },
+ {
+  "id": "k_sana",
+  "valor": "0.82 mm/s",
+  "que": "Lectura del kit con la máquina sana (de verdad: 0.73)",
+  "que_en": "Kit reading for the healthy machine (true: 0.73)",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_80",
+  "valor": "4.39 mm/s",
+  "que": "Velocidad de verdad con los gramos de más",
+  "que_en": "True velocity with the extra mass",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_80m",
+  "valor": "4.51 mm/s",
+  "que": "Lo que leyó el kit en ese caso",
+  "que_en": "What the kit read in that case",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_par",
+  "valor": "2.28 mm/s",
+  "que": "Lo que leyó con la lámpara que parpadea",
+  "que_en": "What it read with the flickering lamp",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_mev",
+  "valor": "212 Mev/s",
+  "que": "Eventos que genera la escena con esa lámpara",
+  "que_en": "Events the scene generates with that lamp",
+  "calculo": "kit/salida/sensor_sim.txt",
+  "calculo_en": "kit/salida/sensor_sim.txt"
+ },
+ {
+  "id": "k_tira",
+  "valor": "86 %",
+  "que": "Eventos que se pierden con esa lámpara",
+  "que_en": "Events lost with that lamp",
+  "calculo": "kit/salida/sensor_sim.txt. El promedio daría 1 − 40 ÷ 212 = 81 %; se pierde más porque los eventos llegan en ráfagas",
+  "calculo_en": "kit/salida/sensor_sim.txt. The average would give 1 − 40 ÷ 212 = 81%; more is lost because events arrive in bursts"
+ },
+ {
+  "id": "k_mev80",
+  "valor": "12.6 Mev/s",
+  "que": "Eventos con los gramos de más y buena luz",
+  "que_en": "Events with the extra mass and good light",
+  "calculo": "kit/salida/sensor_sim.txt",
+  "calculo_en": "kit/salida/sensor_sim.txt"
+ },
+ {
+  "id": "k_bal",
+  "valor": "1.34 mm/s",
+  "que": "Lectura con la pista exterior dañada",
+  "que_en": "Reading with a damaged outer race",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_30",
+  "valor": "0.07 mm/s",
+  "que": "Lo que ve la cámara de 30 cuadros por segundo",
+  "que_en": "What the camera at 30 frames per second sees",
+  "calculo": "kit/salida/comparar.txt",
+  "calculo_en": "kit/salida/comparar.txt"
+ },
+ {
+  "id": "alias30",
+  "valor": "0.4 Hz",
+  "que": "Dónde cae el giro visto a 30 cuadros por segundo",
+  "que_en": "Where shaft speed lands at 30 frames per second",
+  "calculo": "30 − 29.58 = 0.42",
+  "calculo_en": "30 − 29.58 = 0.42"
+ },
+ {
+  "id": "nyq30",
+  "valor": "15 Hz",
+  "que": "Lo más rápido que distingue una cámara de 30 cuadros",
+  "que_en": "Fastest motion a 30-frame camera can tell apart",
+  "calculo": "30 ÷ 2 = 15",
+  "calculo_en": "30 ÷ 2 = 15"
+ },
+ {
+  "id": "c30",
+  "valor": "30 cuadros por segundo",
+  "valor_en": "30 frames per second",
+  "que": "Cámara común",
+  "que_en": "Ordinary camera",
+  "supuesto": true
+ },
+ {
+  "id": "c60",
+  "valor": "60 cuadros por segundo",
+  "valor_en": "60 frames per second",
+  "que": "Cámara de comparación",
+  "que_en": "Comparison camera",
+  "supuesto": true
+ },
+ {
+  "id": "c1000",
+  "valor": "1,000 cuadros por segundo",
+  "valor_en": "1,000 frames per second",
+  "que": "Cámara rápida",
+  "que_en": "High-speed camera",
+  "supuesto": true
+ },
+ {
+  "id": "mb1000",
+  "valor": "922 MB/s",
+  "que": "Datos de la cámara rápida, con un byte por píxel",
+  "que_en": "High-speed camera data, one byte per pixel",
+  "calculo": "1280 × 720 × 1,000 = 921.6 millones de bytes",
+  "calculo_en": "1280 × 720 × 1,000 = 921.6 million bytes"
+ },
+ {
+  "id": "k_cal",
+  "valor": "1.8 %",
+  "que": "Peor error de la calibración simulada",
+  "que_en": "Worst error of the simulated calibration",
+  "calculo": "kit/salida/calibrar.txt",
+  "calculo_en": "kit/salida/calibrar.txt"
+ },
+ {
+  "id": "k_perdida",
+  "valor": "21 %",
+  "que": "Lo que se pierde sin corregir en vibraciones de 15 µm",
+  "que_en": "What is lost without correction at 15 µm",
+  "calculo": "1 − 11.5 ÷ 14.5 = 0.21, en kit/salida/calibrar.txt",
+  "calculo_en": "1 − 11.5 ÷ 14.5 = 0.21, in kit/salida/calibrar.txt"
+ },
+ {
+  "id": "k_grr",
+  "valor": "2.5 %",
+  "que": "Resultado del estudio de repetibilidad simulado",
+  "que_en": "Result of the simulated repeatability study",
+  "calculo": "kit/salida/repetibilidad.txt",
+  "calculo_en": "kit/salida/repetibilidad.txt"
+ },
+ {
+  "id": "res24",
+  "valor": "5.3 mm/s",
+  "que": "Máquina sana girando en su frecuencia natural",
+  "que_en": "Healthy machine running at its natural frequency",
+  "calculo": "kit/salida/maquina.txt",
+  "calculo_en": "kit/salida/maquina.txt"
+ },
+ {
+  "id": "k_ext",
+  "valor": "1.58 mm/s",
+  "que": "Vibración de verdad con la pista exterior dañada",
+  "que_en": "True vibration with a damaged outer race",
+  "calculo": "kit/salida/diagnostico.txt",
+  "calculo_en": "kit/salida/diagnostico.txt"
+ },
+ {
+  "id": "k_ext_pierde",
+  "valor": "15 %",
+  "que": "Lo que la cámara lee de menos en ese caso",
+  "que_en": "How far below the truth the camera reads in that case",
+  "calculo": "1 − 1.34 ÷ 1.58 = 0.15",
+  "calculo_en": "1 − 1.34 ÷ 1.58 = 0.15"
+ },
+ {
+  "id": "ma_prueba",
+  "valor": "12 mA",
+  "que": "Corriente para probar el disparo",
+  "que_en": "Current used to test the trip",
+  "calculo": "4 + 16 × 12.5 ÷ 25 = 12",
+  "calculo_en": "4 + 16 × 12.5 ÷ 25 = 12"
+ },
+ {
+  "id": "v_prueba",
+  "valor": "12.5 mm/s",
+  "que": "Vibración que finge esa corriente",
+  "que_en": "Vibration that current fakes",
+  "calculo": "(12 − 4) ÷ 16 × 25 = 12.5",
+  "calculo_en": "(12 − 4) ÷ 16 × 25 = 12.5"
+ },
+ {
+  "id": "rpm_min",
+  "valor": "790 rpm",
+  "que": "Velocidad más baja en que 4 s de medición separan la pista del múltiplo del giro",
+  "que_en": "Lowest speed at which 4 s of data separate the race from the shaft harmonic",
+  "calculo": "hacen falta 3 rayitas: 3 × 0.25 = 0.75 Hz; 0.75 ÷ 0.057 = 13.2 vueltas por segundo; × 60 = 790",
+  "calculo_en": "it takes 3 lines: 3 × 0.25 = 0.75 Hz; 0.75 ÷ 0.057 = 13.2 turns per second; × 60 = 790"
+ },
+ {
+  "id": "roto_min",
+  "valor": "10 min",
+  "que": "Tiempo que el motor puede seguir con el transmisor roto antes de que el PLC lo pare",
+  "que_en": "Time the motor may keep running on a broken transmitter before the PLC stops it",
+  "supuesto": true
+ },
+ {
+  "id": "base_sana",
+  "valor": "0.80 mm/s",
+  "que": "Lo que este sistema lee con la máquina sana (base en config.toml)",
+  "que_en": "What this system reads on the healthy machine (base in config.toml)",
+  "calculo": "kit/config.toml; en el kit se leyó 0.82",
+  "calculo_en": "kit/config.toml; the kit read 0.82",
+  "n": 0.8
+ },
+ {
+  "id": "motor_err",
+  "valor": "19 %",
+  "que": "Peor diferencia entre la parte para jugar y el kit",
+  "que_en": "Largest gap between the interactive section and the kit",
+  "calculo": "30 estados comparados con el umbral en 25 %, de 900 a 2,700 rpm; el peor, máquina sana a 1,400 rpm: 1.25 contra 1.05 mm/s",
+  "calculo_en": "30 states compared with the threshold at 25%, from 900 to 2,700 rpm; the worst was the healthy machine at 1,400 rpm: 1.25 vs. 1.05 mm/s"
+ }
+]

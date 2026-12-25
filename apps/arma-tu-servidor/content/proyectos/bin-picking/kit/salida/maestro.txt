@@ -1,0 +1,7 @@
+lo que se movió la cámara   dónde cae la punta   el perno maestro dice
+     0.0 mm  0.00°                0.00 mm              0.05 mm   sigue
+     0.5 mm  0.00°                0.50 mm              0.51 mm   sigue
+     1.0 mm  0.00°                1.00 mm              0.99 mm   sigue
+     0.0 mm  0.02°                0.44 mm              0.46 mm   sigue
+     0.0 mm  0.05°                1.10 mm              1.12 mm   se avisa y se para
+     0.0 mm  0.30°                6.60 mm              6.64 mm   se avisa y se para

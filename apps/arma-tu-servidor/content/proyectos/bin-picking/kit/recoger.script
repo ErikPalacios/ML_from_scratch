@@ -1,0 +1,154 @@
+# El programa que corre ADENTRO del controlador del robot (URScript). La compu de visión solo contesta poses:
+# si se apaga, el robot se queda quieto en un lugar seguro en vez de quedarse a medio movimiento.
+def recoger():
+  # region ajustes
+  set_tcp(p[0, 0, 0.300, 0, 0, 0])                  # de la brida a la punta de los dedos
+  set_target_payload(1.60, [0, 0, 0.12])            # garra + extensión; se mide con el asistente del robot
+  textmsg("recoger: inicio")
+  borde = 0.320                                     # la punta ya libró la caja (m, desde la base)
+  apertura = 36                                     # mm entre los dedos al bajar: el cuerpo del perno (24) y 6 de aire por lado
+  casa = [1.8516, -1.6205, 1.7012, -1.6515, -1.5708, -2.8608]      # ángulos: a un lado, codo arriba, fuera de la foto
+  # salidas al PLC: 0 en ciclo · 1 necesito ayuda o caja nueva · 2 charola llena · 3 pieza buena
+  # entradas del PLC: 0 permiso para trabajar · 1 ya atendí · 2 charola nueva en su lugar
+  # endregion
+
+  # region garra
+  # Estas tres funciones son lo único que cambia con la marca de la garra (su URCap trae las suyas)
+  # OJO: visión revisó los choques con los dedos a `apertura`. Esta versión solo prende y apaga una señal e ignora los mm:
+  # con una garra así, que siempre abre completo, pon holgura = 13 en celda.toml para que revise con 50 mm
+  def garra_abre(mm):
+    set_tool_digital_out(0, False)
+    sleep(0.2)
+  end
+  def garra_cierra():
+    set_tool_digital_out(0, True)
+    sleep(0.3)
+  end
+  def garra_trae():
+    return get_tool_digital_in(0)                   # la garra detectó algo entre los dedos antes de cerrar del todo
+  end
+  # endregion
+
+  def esperar(cual):                                # avisa por esa salida y espera la misma entrada: así se da la mano
+    set_standard_digital_out(cual, True)
+    while get_standard_digital_in(cual) == False:
+      sleep(0.1)
+    end
+    set_standard_digital_out(cual, False)
+  end
+  def revolver(x, y, z):                            # la garra cerrada entra por la orilla más baja y barre hacia el centro
+    garra_cierra()
+    movej(get_inverse_kin(p[x, y, borde, 3.1416, 0, 0], casa), a=2.0, v=1.5)
+    movel(p[x, y, z, 3.1416, 0, 0], a=0.5, v=0.10)
+    movel(p[0.750, 0, z, 3.1416, 0, 0], a=0.5, v=0.10)
+    movel(p[0.750, 0, borde, 3.1416, 0, 0], a=1.0, v=0.3)
+    garra_abre(apertura)
+  end                                               # no siente la fuerza: si se atora, lo detiene el límite del propio robot
+
+  # region pedir
+  def pedir():
+    socket_send_line("PIDE", "vision")
+    local lee = socket_read_ascii_float(8, "vision", 9)     # local: si se llamara como la de afuera, usaría esa y no cabe
+    if lee[0] != 8:                                 # no contestó a tiempo o contestó otra cosa
+      return [-1, 0, 0, 0, 0, 0, 0, 0]
+    end
+    return [lee[1], lee[2], lee[3], lee[4], lee[5], lee[6], lee[7], lee[8]]
+  end
+  # endregion
+
+  def conectar():                                   # conexión nueva: así no queda en la fila una respuesta vieja
+    local intentos = 0
+    socket_close("vision")
+    while socket_open("192.168.10.30", 50010, "vision") == False:     # cada intento tarda hasta 2 s
+      intentos = intentos + 1
+      if intentos % 5 == 0:
+        esperar(1)                                  # la compu no está: que alguien se entere
+      end
+      sleep(1.0)
+    end
+  end
+
+  # region inicio
+  # puede arrancar después de un paro, con la mano adentro de la caja: primero sube derecho y despacio, sin soltar nada
+  aqui = get_actual_tcp_pose()
+  if aqui[2] < borde:
+    movel(p[aqui[0], aqui[1], borde, aqui[3], aqui[4], aqui[5]], a=0.3, v=0.05)
+  end
+  movej(casa, a=1.0, v=0.5)
+  if garra_trae():
+    esperar(1)                                      # trae una pieza de antes: se la quita una persona, con la tableta
+  end
+  garra_abre(apertura)
+  esperar(2)                                        # la cuenta empieza en cero, así que la charola también debe estar vacía
+  conectar()
+  n = 0
+  # endregion
+  revueltas = 0
+  fallas = 0
+
+  # region ciclo
+  while True:
+    set_standard_digital_out(0, False)
+    while get_standard_digital_in(0) == False:      # sin permiso del PLC no se empieza otra pieza
+      sleep(0.1)
+    end                                             # si aquí esperó mucho, visión tira la foto vieja y toma otra
+    set_standard_digital_out(0, True)
+    r = pedir()
+    set_standard_digital_out(3, False)
+    if r[0] == 1:
+      agarre = p[r[1], r[2], r[3], r[4], r[5], r[6]]
+      arriba = p[r[1], r[2], borde, r[4], r[5], r[6]]
+      if is_within_safety_limits(agarre) and is_within_safety_limits(arriba):
+        movej(get_inverse_kin(arriba, casa), a=4.2, v=2.09, r=0.02)
+        movel(agarre, a=2.0, v=0.5)
+        garra_cierra()
+        movel(arriba, a=2.0, v=0.5, r=0.02)
+        if garra_trae():
+          i = n % 3
+          j = floor(n / 3) % 4
+          nido = p[0.210 + 0.145*i, -0.720 + 0.070*j, 0.050, 3.1416, 0, 0]
+          sobre = p[nido[0], nido[1], borde, 3.1416, 0, 0]
+          movej(get_inverse_kin(sobre, casa), a=4.2, v=2.09)
+          socket_send_line("FOTO", "vision")        # ya no tapo la vista: que vaya pensando mientras dejo esta
+          movel(nido, a=2.0, v=0.5)
+          garra_abre(apertura)
+          movel(sobre, a=2.0, v=0.5, r=0.02)
+          socket_send_line("FUE BIEN", "vision")
+          set_standard_digital_out(3, True)         # el PLC cuenta cuando esta salida sube
+          n = n + 1
+          revueltas = 0
+          fallas = 0
+          if n % 12 == 0:                           # doce nidos: se pide otra charola
+            movej(casa, a=2.0, v=1.5)
+            esperar(2)
+            socket_send_line("FOTO", "vision")      # alguien metió la mano: la foto de antes ya no se usa
+          end
+        else:
+          garra_abre(apertura)
+          socket_send_line("FUE MAL", "vision")
+          fallas = fallas + 1
+          movej(casa, a=2.0, v=1.5)
+          socket_send_line("FOTO", "vision")
+        end
+      else:
+        socket_send_line("FUE MAL", "vision")       # fuera de los planos de seguridad: se pide otro
+      end
+    elif r[0] == 0 and revueltas < 3:
+      revolver(r[1], r[2], r[3])
+      revueltas = revueltas + 1
+      movej(casa, a=2.0, v=1.5)
+      socket_send_line("FOTO", "vision")
+    else:
+      fallas = fallas + 3
+    end
+    if fallas >= 3:                                 # tres seguidas ya no es mala suerte: se avisa y se espera
+      movej(casa, a=2.0, v=1.0)
+      esperar(1)
+      conectar()
+      fallas = 0
+      revueltas = 0
+      socket_send_line("FOTO", "vision")
+    end
+  end
+  # endregion
+end

@@ -1,0 +1,34 @@
+campo plano: la placa blanca cambiaba 8.6% de orilla a orilla; ya corregida, 0.1%
+banco: 400 vectores de 24 números; umbral 8.90 (8.8 s en aprender)
+
+ metro   orilla  tipo          puntos  claro  oscuro
+ 0.700   62.4   marca tenue     5.0   −13%   ×1.6
+ 1.900   40.2   raya           40.8   −15%   ×4.4
+ 2.114   62.3   marca tenue     4.8   −12%   ×1.6
+ 3.150  120.8   picadura       21.3   −72%   ×3.5
+ 3.527   62.1   marca tenue     4.4   −12%   ×1.6
+ 4.941   61.8   marca tenue     4.6   −12%   ×1.6
+ 5.480   83.8   cascarilla      8.0   −46%   ×1.6
+ 6.355   61.3   marca tenue     5.3   −12%   ×1.6
+ 7.720  111.8   raya           62.5   −15%   ×6.5
+ 7.769   61.8   marca tenue     4.9   −12%   ×1.6
+ 9.182   62.0   marca tenue     4.7   −13%   ×1.6
+ 9.400   22.0   picadura       17.1   −62%   ×3.3
+10.596   62.3   marca tenue     4.4   −11%   ×1.6
+
+  ························································o···············
+  ····=······/=········=·······=········=·······=········=·······=········
+  ································#·······································
+  ··················o···························/·························
+  ········································································
+  0 m                                                                12 m
+
+defectos puestos: 13; encontrados: 13; eventos de más: 0
+marca repetida a 62 mm de la orilla: 8 veces, cada 1,413.7 mm → trabajo del skin-pass
+    trabajo del skin-pass     1,413.7 mm   nota 1.00
+    deflector                 2,042.0 mm   nota 0.15
+    tensor de entrada         2,513.3 mm   nota 0.13
+    rodillo de inspección     1,885.0 mm   nota 0.03
+    prensor                     942.5 mm   nota 0.03
+
+1168 cuadros a 407 por segundo en esta CPU; la línea completa pide 1,831; bloques perdidos: 0; metros sin ver: 0.00

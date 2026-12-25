@@ -1,0 +1,10 @@
+nivel                 montaje 1             montaje 2             montaje 3   (mm/s, tres repeticiones)
+ 15 g          1.02  1.03  1.02      1.03  1.00  1.01      0.99  0.99  1.00
+ 30 g          1.83  1.81  1.83      1.77  1.80  1.78      1.77  1.77  1.77
+ 45 g          2.65  2.67  2.67      2.63  2.60  2.63      2.60  2.61  2.59
+ 60 g          3.50  3.49  3.50      3.46  3.45  3.44      3.43  3.42  3.43
+ 80 g          4.54  4.54  4.56      4.54  4.49  4.45      4.46  4.47  4.45
+
+repetibilidad 0.016 mm/s · reproducibilidad 0.031 mm/s · entre niveles 1.368 mm/s
+%GRR = 2.5% de la variación total · categorías distintas = 55
+aceptado (menos de 10 %)

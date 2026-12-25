@@ -1,0 +1,988 @@
+[
+ {
+  "id": "linea",
+  "valor": "45,000 botellas por hora",
+  "valor_en": "45,000 bottles per hour",
+  "n": 45000,
+  "que": "La velocidad de la línea del ejemplo",
+  "que_en": "The line speed of the example",
+  "supuesto": true
+ },
+ {
+  "id": "paso",
+  "valor": "100 mm",
+  "n": 100,
+  "que": "De centro a centro de una botella a la siguiente",
+  "que_en": "Center-to-center bottle spacing",
+  "supuesto": true
+ },
+ {
+  "id": "pulso",
+  "valor": "50 µs",
+  "n": 50,
+  "que": "Lo que dura el destello",
+  "que_en": "How long the flash lasts",
+  "supuesto": true
+ },
+ {
+  "id": "pulso_corto",
+  "valor": "44 µs",
+  "n": 44,
+  "que": "El pulso recortado con el que se prueba el aviso de luz: el fondo baja de 208 a 183, que todavía pasa",
+  "que_en": "The shortened pulse used to test the light alert: the background drops from 208 to 183, which still passes",
+  "supuesto": true
+ },
+ {
+  "id": "expo",
+  "valor": "100 µs",
+  "n": 100,
+  "que": "Lo que está abierto el obturador",
+  "que_en": "How long the shutter stays open",
+  "supuesto": true
+ },
+ {
+  "id": "dist",
+  "valor": "800 mm",
+  "n": 800,
+  "que": "De la cámara al empujador",
+  "que_en": "From the camera to the pusher",
+  "supuesto": true
+ },
+ {
+  "id": "dist_salida",
+  "valor": "120 mm",
+  "n": 120,
+  "que": "Del empujador a la fotocelda de salida",
+  "que_en": "From the pusher to the exit photocell",
+  "supuesto": true
+ },
+ {
+  "id": "ambiente",
+  "valor": "3 %",
+  "n": 3,
+  "que": "La luz de la nave que se cuela, comparada con la del panel prendido siempre",
+  "que_en": "Plant light that leaks in, relative to the always-on panel",
+  "supuesto": true
+ },
+ {
+  "id": "mm_px",
+  "valor": "0.18 mm",
+  "n": 0.18,
+  "que": "Lo que mide un pixel en el centro de la botella",
+  "que_en": "What one pixel covers at the center of the bottle",
+  "supuesto": true
+ },
+ {
+  "id": "lente",
+  "valor": "16 mm",
+  "n": 16,
+  "que": "La distancia focal del lente",
+  "que_en": "Focal length of the lens",
+  "supuesto": true
+ },
+ {
+  "id": "apertura",
+  "valor": "f/5.6",
+  "que": "La apertura del lente",
+  "que_en": "Lens aperture",
+  "supuesto": true
+ },
+ {
+  "id": "t_aviso",
+  "valor": "4 ms",
+  "n": 4,
+  "que": "Lo que tarda el dictamen por la red hasta el PLC",
+  "que_en": "Network time for the verdict to reach the PLC",
+  "supuesto": true
+ },
+ {
+  "id": "ciclo_plc",
+  "valor": "2 ms",
+  "n": 2,
+  "que": "Cada cuánto corre la tarea rápida del PLC",
+  "que_en": "Period of the fast PLC task",
+  "supuesto": true
+ },
+ {
+  "id": "ciclos_plc",
+  "valor": "4 ms",
+  "n": 4,
+  "que": "Lo más que tarda el PLC en reaccionar: dos vueltas de su tarea",
+  "que_en": "Longest PLC reaction: two passes of its task",
+  "calculo": "2 × 2 ms",
+  "calculo_en": "2 × 2 ms"
+ },
+ {
+  "id": "t_actua",
+  "valor": "12 ms",
+  "n": 12,
+  "que": "De la orden de la válvula a que la placa toca la botella",
+  "que_en": "From the valve command to the plate touching the bottle",
+  "supuesto": true
+ },
+ {
+  "id": "trabajadores",
+  "valor": "4",
+  "n": 4,
+  "que": "Fotos que la computadora revisa a la vez",
+  "que_en": "Photos the computer checks at the same time",
+  "supuesto": true
+ },
+ {
+  "id": "proceso",
+  "valor": "25 ms",
+  "n": 25,
+  "que": "El tiempo por foto que se le aparta a la computadora",
+  "que_en": "Time budgeted per photo on the computer",
+  "supuesto": true
+ },
+ {
+  "id": "placa",
+  "valor": "30 mm",
+  "n": 30,
+  "que": "El ancho de la placa del empujador",
+  "que_en": "Width of the pusher plate",
+  "supuesto": true
+ },
+ {
+  "id": "tol_tiro",
+  "valor": "15 mm",
+  "n": 15,
+  "que": "Qué tan fuera del centro se vale pegar",
+  "que_en": "How far off center a hit may land",
+  "supuesto": true
+ },
+ {
+  "id": "piston",
+  "valor": "16 mm",
+  "n": 16,
+  "que": "El diámetro del pistón del empujador",
+  "que_en": "Bore of the pusher cylinder",
+  "supuesto": true
+ },
+ {
+  "id": "presion",
+  "valor": "4 bar",
+  "n": 4,
+  "que": "La presión del aire del empujador",
+  "que_en": "Air pressure at the pusher",
+  "supuesto": true
+ },
+ {
+  "id": "nivel",
+  "valor": "157.5 mm",
+  "n": 157.5,
+  "que": "La altura correcta del líquido, desde la base",
+  "que_en": "Correct liquid height, from the base",
+  "supuesto": true
+ },
+ {
+  "id": "nivel_tol",
+  "valor": "5 mm",
+  "n": 5,
+  "que": "Cuánto se deja variar el nivel hacia arriba o hacia abajo",
+  "que_en": "Allowed level deviation, up or down",
+  "supuesto": true
+ },
+ {
+  "id": "cuello",
+  "valor": "20 mm",
+  "n": 20,
+  "que": "El diámetro por dentro del cuello, donde queda el nivel",
+  "que_en": "Inner neck diameter at the fill level",
+  "supuesto": true
+ },
+ {
+  "id": "friccion",
+  "valor": "0.15",
+  "n": 0.15,
+  "que": "El roce entre el vidrio y la cadena",
+  "que_en": "Friction between glass and chain",
+  "supuesto": true
+ },
+ {
+  "id": "banda_alto",
+  "valor": "900 mm",
+  "n": 900,
+  "que": "La altura de la banda sobre el piso",
+  "que_en": "Conveyor height above the floor",
+  "supuesto": true
+ },
+ {
+  "id": "capacitor",
+  "valor": "2,200 µF",
+  "n": 2200,
+  "que": "El capacitor junto al panel",
+  "que_en": "Capacitor next to the panel",
+  "supuesto": true
+ },
+ {
+  "id": "sombra",
+  "valor": "una semana",
+  "valor_en": "one week",
+  "que": "Lo que dura la prueba sin rechazar",
+  "que_en": "How long the no-reject trial runs",
+  "supuesto": true
+ },
+ {
+  "id": "retos",
+  "valor": "cuatro horas",
+  "valor_en": "four hours",
+  "que": "Cada cuánto pasan las botellas de reto",
+  "que_en": "How often challenge bottles run",
+  "supuesto": true
+ },
+ {
+  "id": "lineas",
+  "valor": "24,000, 36,000, 48,000 y 60,000 botellas por hora",
+  "valor_en": "24,000, 36,000, 48,000 and 60,000 bottles per hour",
+  "que": "Capacidades estándar de una línea de vidrio (botella de medio litro)",
+  "que_en": "Standard glass-line capacities (half-liter bottle)",
+  "fuente": "KHS",
+  "url": "https://khs.com/en/products/machines-equipment/detail/filling-systems-for-beer-in-refillable-glass-bottles",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bot_alto",
+  "valor": "228.6 mm",
+  "n": 228.6,
+  "que": "Altura de la botella",
+  "que_en": "Bottle height",
+  "fuente": "The Cary Company, 30WCLN",
+  "url": "https://www.thecarycompany.com/12-oz-355-ml-clear-glass-long-neck-beer-bottles-crown-pry-off-26-611-bulk-pack",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "diam",
+  "valor": "60.63 mm",
+  "n": 60.63,
+  "que": "Diámetro de la botella",
+  "que_en": "Bottle diameter",
+  "fuente": "The Cary Company, 30WCLN",
+  "url": "https://www.thecarycompany.com/12-oz-355-ml-clear-glass-long-neck-beer-bottles-crown-pry-off-26-611-bulk-pack",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bot_peso",
+  "valor": "193 g",
+  "n": 193,
+  "que": "Peso de la botella vacía",
+  "que_en": "Empty bottle weight",
+  "fuente": "The Cary Company, 30WCLN",
+  "url": "https://www.thecarycompany.com/12-oz-355-ml-clear-glass-long-neck-beer-bottles-crown-pry-off-26-611-bulk-pack",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "bot_cap",
+  "valor": "355 mL",
+  "n": 355,
+  "que": "Contenido de la botella",
+  "que_en": "Bottle contents",
+  "fuente": "The Cary Company, 30WCLN",
+  "url": "https://www.thecarycompany.com/12-oz-355-ml-clear-glass-long-neck-beer-bottles-crown-pry-off-26-611-bulk-pack",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tapa_diam",
+  "valor": "32.1 mm",
+  "n": 32.05,
+  "que": "Diámetro de la corcholata (1.262 pulgadas)",
+  "que_en": "Crown cap diameter (1.262 inches)",
+  "fuente": "Tapon Corona, EPAC-05",
+  "url": "https://beermex.odoo.com/web/content/product.template/7382/x_studio_binary_field_1kikp?download=1",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "tapa_alto",
+  "valor": "6.0 mm",
+  "n": 5.99,
+  "que": "Altura de la corcholata (0.236 pulgadas)",
+  "que_en": "Crown cap height (0.236 inches)",
+  "fuente": "Tapon Corona, EPAC-05",
+  "url": "https://beermex.odoo.com/web/content/product.template/7382/x_studio_binary_field_1kikp?download=1",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_res",
+  "valor": "1440 × 1080 px",
+  "que": "Resolución de la cámara",
+  "que_en": "Camera resolution",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_pixel",
+  "valor": "3.45 µm",
+  "n": 3.45,
+  "que": "Tamaño de cada pixel del sensor",
+  "que_en": "Sensor pixel size",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_fps",
+  "valor": "73 fps",
+  "n": 73,
+  "que": "Fotos por segundo que alcanza a mandar por su cable",
+  "que_en": "Frames per second it can send over its cable",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cam_w",
+  "valor": "3.2 W",
+  "que": "Consumo de la cámara, alimentada por el cable de red",
+  "que_en": "Camera power draw over the network cable",
+  "fuente": "Basler, acA1440-73gm",
+  "url": "https://docs.baslerweb.com/aca1440-73gm",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "opto",
+  "valor": "27 a 38 µs",
+  "valor_en": "27 to 38 µs",
+  "que": "Lo que tarda en subir una salida con optoacoplador (medido en la familia USB 3.0)",
+  "que_en": "Rise delay of an opto-coupled output (measured on the USB 3.0 family)",
+  "fuente": "Basler, I/O Timing Characteristics",
+  "url": "https://docs.baslerweb.com/io-timing-characteristics",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "gpio",
+  "valor": "menos de 2.5 µs",
+  "valor_en": "less than 2.5 µs",
+  "que": "Lo que tarda en subir una salida GPIO (medido en la familia USB 3.0)",
+  "que_en": "Rise delay of a GPIO output (measured on the USB 3.0 family)",
+  "fuente": "Basler, I/O Timing Characteristics",
+  "url": "https://docs.baslerweb.com/io-timing-characteristics",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "pozo",
+  "valor": "10,499 electrones",
+  "valor_en": "10,499 electrons",
+  "n": 10499,
+  "que": "Lo que le cabe a un pixel antes de quemarse, medido en otra cámara con el mismo sensor",
+  "que_en": "What one pixel holds before it saturates, measured on another camera with the same sensor",
+  "fuente": "Teledyne FLIR, EMVA 1288, BFS-PGE-16S2M",
+  "url": "https://softwareservices.flir.com/BFS-PGE-16S2/latest/EMVA/EMVA.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "panel_area",
+  "valor": "200 × 300 mm",
+  "que": "Área que alumbra el panel",
+  "que_en": "Lit area of the panel",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "panel_color",
+  "valor": "465 nm",
+  "que": "Longitud de onda del panel azul",
+  "que_en": "Wavelength of the blue panel",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "irr_continua",
+  "valor": "377 W/m²",
+  "n": 377,
+  "que": "Luz del panel prendido siempre",
+  "que_en": "Panel output in continuous mode",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "irr_estrobo",
+  "valor": "2,060 W/m²",
+  "n": 2060,
+  "que": "Luz del panel en destellos",
+  "que_en": "Panel output in strobe mode",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "panel_a",
+  "valor": "14.4 A",
+  "n": 14.4,
+  "que": "Corriente del panel durante el destello",
+  "que_en": "Panel current during the flash",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "panel_ciclo",
+  "valor": "10 %",
+  "n": 10,
+  "que": "Máximo de tiempo prendido en modo de destello",
+  "que_en": "Maximum duty cycle in strobe mode",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "panel_riesgo",
+  "valor": "grupo de riesgo 1",
+  "valor_en": "risk group 1",
+  "que": "Clasificación del panel azul según la norma de seguridad fotobiológica",
+  "que_en": "Photobiological safety class of the blue panel",
+  "fuente": "Opto Engineering, LT3BC200300-B",
+  "url": "https://opto-e.com/repository/LT3BC%20series/Datasheets/LT3BC200300-B_EN_v02.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "t_sensor",
+  "valor": "0.5 ms",
+  "n": 0.5,
+  "que": "Respuesta de la fotocelda para vidrio",
+  "que_en": "Response time of the glass photocell",
+  "fuente": "Pepperl+Fuchs, ML100-55-G/102/115",
+  "url": "https://files.pepperl-fuchs.com/webcat/navi/productInfo/45/455183c.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "contraste",
+  "valor": "18 %",
+  "n": 18,
+  "que": "Cuánta luz tiene que faltar para que la fotocelda vea vidrio claro",
+  "que_en": "Light loss the photocell needs to see clear glass",
+  "fuente": "Pepperl+Fuchs, ML100-55-G/102/115",
+  "url": "https://files.pepperl-fuchs.com/webcat/navi/productInfo/45/455183c.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rueda_vuelta",
+  "valor": "300 mm",
+  "n": 300,
+  "que": "Circunferencia de la rueda del encoder",
+  "que_en": "Encoder wheel circumference",
+  "fuente": "SICK, DFV60A-22PM00S06",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rueda_pulsos",
+  "valor": "6,000 pulsos",
+  "valor_en": "6,000 pulses",
+  "n": 6000,
+  "que": "Pulsos del encoder por vuelta",
+  "que_en": "Encoder pulses per turn",
+  "fuente": "SICK, DFV60A-22PM00S06",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cuenta",
+  "valor": "0.05 mm",
+  "n": 0.05,
+  "que": "Lo que avanza la banda en una cuenta",
+  "que_en": "Belt travel per count",
+  "fuente": "SICK, DFV60A-22PM00S06",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "err_rueda",
+  "valor": "4 mm por metro",
+  "valor_en": "4 mm per meter",
+  "n": 4,
+  "que": "Error de la rueda, hacia arriba o hacia abajo",
+  "que_en": "Wheel error, up or down",
+  "fuente": "SICK, DFV60A-22PM00S06",
+  "url": "https://www.sick.com/media/pdf/7/47/447/dataSheet_DFV60A-22PM00S06_1083028_en.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "plc_hsc",
+  "valor": "80 kHz",
+  "n": 80,
+  "que": "Lo más rápido que cuenta el PLC con las dos señales de un encoder",
+  "que_en": "Fastest the PLC counts with both encoder signals",
+  "fuente": "Siemens, 6ES7214-1AG40-0XB0 (PDF: wm.umg.edu.pl)",
+  "url": "https://wm.umg.edu.pl/sites/default/files/zalaczniki/data_sheet_s7-1200_6es7214-1ag40-0xb0_0.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "plc_filtro",
+  "valor": "0.2 ms",
+  "n": 0.2,
+  "que": "El filtro más corto de una entrada normal del PLC",
+  "que_en": "Shortest filter on a standard PLC input",
+  "fuente": "Siemens, 6ES7214-1AG40-0XB0 (PDF: wm.umg.edu.pl)",
+  "url": "https://wm.umg.edu.pl/sites/default/files/zalaczniki/data_sheet_s7-1200_6es7214-1ag40-0xb0_0.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "plc_filtro_largo",
+  "valor": "6.4 ms",
+  "n": 6.4,
+  "que": "Uno de los filtros más largos que se pueden escoger",
+  "que_en": "One of the longer selectable filters",
+  "fuente": "Siemens, 6ES7214-1AG40-0XB0 (PDF: wm.umg.edu.pl)",
+  "url": "https://wm.umg.edu.pl/sites/default/files/zalaczniki/data_sheet_s7-1200_6es7214-1ag40-0xb0_0.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "plc_io",
+  "valor": "14 entradas y 10 salidas",
+  "valor_en": "14 inputs and 10 outputs",
+  "que": "Entradas y salidas del PLC",
+  "que_en": "PLC inputs and outputs",
+  "fuente": "Siemens, 6ES7214-1AG40-0XB0 (PDF: wm.umg.edu.pl)",
+  "url": "https://wm.umg.edu.pl/sites/default/files/zalaczniki/data_sheet_s7-1200_6es7214-1ag40-0xb0_0.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "valvula",
+  "valor": "1.7 ms",
+  "n": 1.7,
+  "que": "Lo que tarda la válvula en abrir",
+  "que_en": "Valve switch-on time",
+  "fuente": "Festo, MHE2-MS1H-3/2G-QS-4",
+  "url": "https://www.ahlsell.fi/external-assets/Documents/35/82/AssetDocument77483582.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "ram",
+  "valor": "2,000 envases por minuto",
+  "valor_en": "2,000 containers per minute",
+  "n": 2000,
+  "que": "Lo que anuncia un rechazador de émbolo comercial, según el producto",
+  "que_en": "Rate claimed for a commercial ram rejector, product dependent",
+  "fuente": "Beverage Industry, Teledyne TapTone",
+  "url": "https://www.bevindustry.com/articles/91623-teledyne-taptone-introduces-ram-rejector-for-package-inspection",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "carrera",
+  "valor": "25.4 mm",
+  "n": 25.4,
+  "que": "Una de sus carreras: una pulgada",
+  "que_en": "One of its strokes: one inch",
+  "fuente": "Beverage Industry, Teledyne TapTone",
+  "url": "https://www.bevindustry.com/articles/91623-teledyne-taptone-introduces-ram-rejector-for-package-inspection",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "cil_comun",
+  "valor": "40 ms",
+  "n": 40,
+  "que": "Ida y vuelta de un cilindro convencional rápido, según esa patente de 1992",
+  "que_en": "Full cycle of a fast conventional cylinder, per that 1992 patent",
+  "fuente": "US 5,141,111",
+  "url": "https://patents.google.com/patent/US5141111",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rr_bien",
+  "valor": "menos de 10 %",
+  "valor_en": "under 10%",
+  "que": "R&R aceptable",
+  "que_en": "Acceptable gauge R&R",
+  "fuente": "Rework, Gage R&R (AIAG)",
+  "url": "https://resources.rework.com/libraries/process-management/gage-rr",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "rr_mal",
+  "valor": "más de 30 %",
+  "valor_en": "over 30%",
+  "que": "R&R inaceptable",
+  "que_en": "Unacceptable gauge R&R",
+  "fuente": "Rework, Gage R&R (AIAG)",
+  "url": "https://resources.rework.com/libraries/process-management/gage-rr",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "oiml",
+  "valor": "3 %",
+  "n": 3,
+  "que": "Faltante tolerado en un envase de 300 a 500 mL",
+  "que_en": "Tolerable shortage for a 300 to 500 mL package",
+  "fuente": "OIML R 87:2016",
+  "url": "https://www.oiml.org/en/files/pdf_r/r087-e16.pdf",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "iso_paro",
+  "valor": "ISO 13850:2015",
+  "que": "Norma del paro de emergencia",
+  "que_en": "Emergency stop standard",
+  "fuente": "ISO 13850:2015",
+  "url": "https://committee.iso.org/standard/59970.html",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "nom",
+  "valor": "NOM-004-STPS-1999",
+  "que": "Norma mexicana de protección en maquinaria: bloqueo de energía y paro de urgencia",
+  "que_en": "Mexican machine-guarding standard: lockout and emergency stop",
+  "fuente": "NOM-004-STPS-1999, DOF",
+  "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=4948965",
+  "fecha": "2026-12-24"
+ },
+ {
+  "id": "vel",
+  "valor": "1.25 m/s",
+  "n": 1.25,
+  "que": "Velocidad de la banda",
+  "que_en": "Conveyor speed",
+  "calculo": "45,000 ÷ 3,600 s × 0.1 m",
+  "calculo_en": "45,000 ÷ 3,600 s × 0.1 m"
+ },
+ {
+  "id": "entre",
+  "valor": "80 ms",
+  "n": 80,
+  "que": "Tiempo entre una botella y la siguiente",
+  "que_en": "Time between bottles",
+  "calculo": "3,600 s ÷ 45,000",
+  "calculo_en": "3,600 s ÷ 45,000"
+ },
+ {
+  "id": "hueco",
+  "valor": "39 mm",
+  "que": "El hueco entre dos botellas",
+  "que_en": "Gap between two bottles",
+  "calculo": "100 − 60.63 mm",
+  "calculo_en": "100 − 60.63 mm"
+ },
+ {
+  "id": "campo",
+  "valor": "259 × 194 mm",
+  "que": "Lo que abarca la foto",
+  "que_en": "Field of view",
+  "calculo": "1440 × 0.18 mm por 1080 × 0.18 mm",
+  "calculo_en": "1440 × 0.18 mm by 1080 × 0.18 mm"
+ },
+ {
+  "id": "lejos",
+  "valor": "850 mm",
+  "n": 850,
+  "que": "Del lente a la botella",
+  "que_en": "From the lens to the bottle",
+  "calculo": "f × (1 + 1/m) con f = 16 mm y m = 4.97 mm ÷ 259.2 mm = 0.0192: 851 mm",
+  "calculo_en": "f × (1 + 1/m) with f = 16 mm and m = 4.97 mm ÷ 259.2 mm = 0.0192: 851 mm"
+ },
+ {
+  "id": "campo_prof",
+  "valor": "107 mm",
+  "que": "La profundidad que sale enfocada",
+  "que_en": "Depth of field",
+  "calculo": "2 × 5.6 × 3.45 µm × (1 + m) ÷ m²",
+  "calculo_en": "2 × 5.6 × 3.45 µm × (1 + m) ÷ m²"
+ },
+ {
+  "id": "borron_mm",
+  "valor": "0.06 mm",
+  "que": "Lo que avanza la botella durante el destello",
+  "que_en": "Bottle travel during the flash",
+  "calculo": "1.25 m/s × 50 µs = 0.0625 mm",
+  "calculo_en": "1.25 m/s × 50 µs = 0.0625 mm"
+ },
+ {
+  "id": "borron",
+  "valor": "0.35 px",
+  "n": 0.35,
+  "que": "El borrón con el destello",
+  "que_en": "Blur with the flash",
+  "calculo": "0.0625 mm ÷ 0.18 mm",
+  "calculo_en": "0.0625 mm ÷ 0.18 mm"
+ },
+ {
+  "id": "fuerza_luz",
+  "valor": "5.5 veces",
+  "valor_en": "5.5 times",
+  "n": 5.46,
+  "que": "Cuánta más luz da el panel en destello",
+  "que_en": "How much brighter the panel is when strobed",
+  "calculo": "2,060 ÷ 377",
+  "calculo_en": "2,060 ÷ 377"
+ },
+ {
+  "id": "expo_cont",
+  "valor": "273 µs",
+  "n": 273,
+  "que": "El obturador que haría falta con el panel prendido siempre, para la misma foto",
+  "que_en": "Shutter needed with the panel always on for the same exposure",
+  "calculo": "50 µs × 2,060 ÷ 377",
+  "calculo_en": "50 µs × 2,060 ÷ 377"
+ },
+ {
+  "id": "borron_cont",
+  "valor": "1.9 px",
+  "que": "El borrón de esa foto",
+  "que_en": "Blur of that photo",
+  "calculo": "1.25 m/s × 273 µs ÷ 0.18 mm",
+  "calculo_en": "1.25 m/s × 273 µs ÷ 0.18 mm"
+ },
+ {
+  "id": "borron_max",
+  "valor": "1.3 px",
+  "n": 1.3,
+  "que": "El borrón a partir del cual medir.py dice que la foto salió movida",
+  "que_en": "Blur above which medir.py calls the photo smeared",
+  "calculo": "Medido con el simulador del kit: con 1.0 px pasan 6 de 6 fotos; con 1.4 px, ninguna",
+  "calculo_en": "Measured with the kit simulator: at 1.0 px, 6 of 6 photos pass; at 1.4 px, none do"
+ },
+ {
+  "id": "brillo_ref",
+  "valor": "81 %",
+  "n": 81,
+  "que": "Qué tan lleno queda un pixel que ve el panel, con un destello",
+  "que_en": "How full a pixel looking at the panel gets with one flash",
+  "calculo": "2,060 W/m² × 0.7 de transmisión ÷ [4 × 5.6² × (1 + m)²] = 11.1 W/m² en el sensor; por el área del pixel, 50 µs y 0.55 electrones por fotón de 465 nm: 8,470 de 10,499. La transmisión y el 0.55 son supuestos",
+  "calculo_en": "2,060 W/m² × 0.7 transmission ÷ [4 × 5.6² × (1 + m)²] = 11.1 W/m² at the sensor; times pixel area, 50 µs and 0.55 electrons per 465 nm photon: 8,470 of 10,499. The transmission and the 0.55 are assumptions"
+ },
+ {
+  "id": "luz_min",
+  "valor": "67 %",
+  "n": 66.7,
+  "que": "Con menos fondo que esto, el programa no se cree la foto",
+  "que_en": "Below this background level the software does not trust the photo",
+  "calculo": "170 ÷ 255, el límite de linea.toml",
+  "calculo_en": "170 ÷ 255, the limit in linea.toml"
+ },
+ {
+  "id": "luz_max",
+  "valor": "92 %",
+  "n": 92.2,
+  "que": "Con más fondo que esto, tampoco",
+  "que_en": "Above this background level it does not trust it either",
+  "calculo": "235 ÷ 255, el límite de linea.toml",
+  "calculo_en": "235 ÷ 255, the limit in linea.toml"
+ },
+ {
+  "id": "panel_uso",
+  "valor": "0.06 %",
+  "que": "Parte del tiempo que el panel está prendido",
+  "que_en": "Share of time the panel is lit",
+  "calculo": "50 µs ÷ 80 ms",
+  "calculo_en": "50 µs ÷ 80 ms"
+ },
+ {
+  "id": "panel_caida",
+  "valor": "0.33 V",
+  "que": "Lo que baja el voltaje del capacitor en cada destello",
+  "que_en": "Capacitor voltage drop per flash",
+  "calculo": "14.4 A × 50 µs ÷ 2,200 µF",
+  "calculo_en": "14.4 A × 50 µs ÷ 2,200 µF"
+ },
+ {
+  "id": "t_lectura",
+  "valor": "13.7 ms",
+  "n": 13.7,
+  "que": "Lo que tarda la foto en salir de la cámara",
+  "que_en": "Time for the photo to leave the camera",
+  "calculo": "1 s ÷ 73 fotos: el cable es lo que limita",
+  "calculo_en": "1 s ÷ 73 frames: the cable is the limit"
+ },
+ {
+  "id": "viaje",
+  "valor": "640 ms",
+  "n": 640,
+  "que": "Lo que tarda la botella de la cámara al empujador",
+  "que_en": "Travel time from the camera to the pusher",
+  "calculo": "800 mm ÷ 1.25 m/s",
+  "calculo_en": "800 mm ÷ 1.25 m/s"
+ },
+ {
+  "id": "gasto",
+  "valor": "59 ms",
+  "que": "Lo que gasta el sistema, sumando todo",
+  "que_en": "Total time the system spends",
+  "calculo": "0.5 fotocelda + 0.1 obturador + 13.7 cable + 25 programa + 4 red + 4 PLC + 12 aire",
+  "calculo_en": "0.5 photocell + 0.1 shutter + 13.7 cable + 25 software + 4 network + 4 PLC + 12 air"
+ },
+ {
+  "id": "cuentas_viaje",
+  "valor": "16,000 cuentas",
+  "valor_en": "16,000 counts",
+  "n": 16000,
+  "que": "El viaje, medido con el encoder",
+  "que_en": "The trip, in encoder counts",
+  "calculo": "800 mm ÷ 0.05 mm",
+  "calculo_en": "800 mm ÷ 0.05 mm"
+ },
+ {
+  "id": "cuentas_hz",
+  "valor": "25 kHz",
+  "n": 25,
+  "que": "Cuentas por segundo a la velocidad de la línea",
+  "que_en": "Counts per second at line speed",
+  "calculo": "1.25 m/s ÷ 0.05 mm",
+  "calculo_en": "1.25 m/s ÷ 0.05 mm"
+ },
+ {
+  "id": "pulso_enc",
+  "valor": "20 µs",
+  "que": "Lo que dura cada pulso del encoder",
+  "que_en": "Width of each encoder pulse",
+  "calculo": "1 ÷ 25 kHz ÷ 2",
+  "calculo_en": "1 ÷ 25 kHz ÷ 2"
+ },
+ {
+  "id": "vuelta",
+  "valor": "215 km",
+  "que": "La banda que cabe en el contador antes de dar la vuelta",
+  "que_en": "Belt length before the counter wraps",
+  "calculo": "2³² × 0.05 mm",
+  "calculo_en": "2³² × 0.05 mm"
+ },
+ {
+  "id": "filtro_mm",
+  "valor": "8 mm",
+  "que": "Lo que avanza la botella mientras un filtro largo se decide",
+  "que_en": "Bottle travel while a long filter makes up its mind",
+  "calculo": "6.4 ms × 1.25 m/s",
+  "calculo_en": "6.4 ms × 1.25 m/s"
+ },
+ {
+  "id": "adelanto",
+  "valor": "15 mm",
+  "que": "Lo que avanza la botella mientras el empujador llega",
+  "que_en": "Bottle travel while the pusher gets there",
+  "calculo": "12 ms × 1.25 m/s",
+  "calculo_en": "12 ms × 1.25 m/s"
+ },
+ {
+  "id": "err_tiempo",
+  "valor": "200 mm",
+  "que": "El error del cronómetro si la banda baja 25 %",
+  "que_en": "Timer error if the belt slows by 25%",
+  "calculo": "800 mm × 0.25",
+  "calculo_en": "800 mm × 0.25"
+ },
+ {
+  "id": "fichas",
+  "valor": "8 botellas",
+  "valor_en": "8 bottles",
+  "n": 8,
+  "que": "Botellas que viajan entre la cámara y el empujador",
+  "que_en": "Bottles in flight between camera and pusher",
+  "calculo": "800 mm ÷ 100 mm",
+  "calculo_en": "800 mm ÷ 100 mm"
+ },
+ {
+  "id": "ciclo_empuje",
+  "valor": "30 ms",
+  "n": 30,
+  "que": "Lo que se le da al empujador para salir y volver",
+  "que_en": "Time allowed for the pusher to go out and back",
+  "calculo": "60 s ÷ 2,000",
+  "calculo_en": "60 s ÷ 2,000"
+ },
+ {
+  "id": "ventana",
+  "valor": "43.7 ms",
+  "que": "Lo que tarda la siguiente botella en llegar a la placa",
+  "que_en": "Time until the next bottle reaches the plate",
+  "calculo": "(100 − 30.3 − 15) mm ÷ 1.25 m/s",
+  "calculo_en": "(100 − 30.3 − 15) mm ÷ 1.25 m/s"
+ },
+ {
+  "id": "masa",
+  "valor": "548 g",
+  "que": "Peso de la botella llena",
+  "que_en": "Weight of the full bottle",
+  "calculo": "193 g + 355 mL de líquido",
+  "calculo_en": "193 g + 355 mL of liquid"
+ },
+ {
+  "id": "empuje_n",
+  "valor": "80 N",
+  "que": "La fuerza del pistón",
+  "que_en": "Cylinder force",
+  "calculo": "4 bar × 2.01 cm²",
+  "calculo_en": "4 bar × 2.01 cm²"
+ },
+ {
+  "id": "ml_mm",
+  "valor": "0.31 mL",
+  "que": "Líquido que cabe en un milímetro de cuello",
+  "que_en": "Liquid per millimeter of neck",
+  "calculo": "π × (1 cm)² × 0.1 cm",
+  "calculo_en": "π × (1 cm)² × 0.1 cm"
+ },
+ {
+  "id": "ml_tol",
+  "valor": "1.6 mL",
+  "que": "Lo que significan esos milímetros de nivel",
+  "que_en": "What that level tolerance means in liquid",
+  "calculo": "5 × 0.314 mL",
+  "calculo_en": "5 × 0.314 mL"
+ },
+ {
+  "id": "oiml_ml",
+  "valor": "10.7 mL",
+  "que": "Ese faltante en una botella de 355 mL",
+  "que_en": "That shortage on a 355 mL bottle",
+  "calculo": "3 % de 355 mL = 10.65, que la norma redondea hacia arriba",
+  "calculo_en": "3% of 355 mL = 10.65, which the standard rounds up"
+ },
+ {
+  "id": "frenado",
+  "valor": "0.85 s",
+  "que": "Lo menos que debe tardar la banda en parar para que no resbale ninguna botella",
+  "que_en": "Shortest stop that keeps every bottle from slipping",
+  "calculo": "1.25 m/s ÷ (0.15 × 9.81 m/s²)",
+  "calculo_en": "1.25 m/s ÷ (0.15 × 9.81 m/s²)"
+ },
+ {
+  "id": "k_lento",
+  "valor": "3.6 ms",
+  "que": "Con 99 de cada 100 fotos, la compu del ensayo tardó menos que esto",
+  "que_en": "99 of 100 photos took less than this on the test computer",
+  "calculo": "Salió de kit/salida/inspector.txt",
+  "calculo_en": "From kit/salida/inspector.txt"
+ },
+ {
+  "id": "k_lento_carga",
+  "valor": "34 ms",
+  "que": "Lo mismo, con la compu ocupada al tope en otras tareas",
+  "que_en": "The same, with the computer maxed out on other jobs",
+  "calculo": "Otra corrida del mismo ensayo: 99 de cada 100 en menos de 34.2 ms",
+  "calculo_en": "Another run of the same rehearsal: 99 of 100 in under 34.2 ms"
+ },
+ {
+  "id": "k_punto",
+  "valor": "0.4 mm",
+  "que": "El punto negro más chico que el modelo vio casi siempre",
+  "que_en": "Smallest black spot the model almost always caught",
+  "calculo": "Salió de kit/salida/anomalia.txt: 28 de 30",
+  "calculo_en": "From kit/salida/anomalia.txt: 28 of 30"
+ },
+ {
+  "id": "k_rr_sin",
+  "valor": "77 %",
+  "que": "R&R de la altura de la tapa sin volver a calibrar",
+  "que_en": "Gauge R&R of the cap height without recalibrating",
+  "calculo": "Salió de kit/salida/rr.txt",
+  "calculo_en": "From kit/salida/rr.txt"
+ },
+ {
+  "id": "k_rr_con",
+  "valor": "11 %",
+  "que": "R&R de la altura de la tapa con la botella patrón",
+  "que_en": "Gauge R&R of the cap height with the master bottle",
+  "calculo": "Salió de kit/salida/rr.txt",
+  "calculo_en": "From kit/salida/rr.txt"
+ },
+ {
+  "id": "k_nivel_rr",
+  "valor": "2.7 %",
+  "que": "R&R del nivel con la botella patrón",
+  "que_en": "Gauge R&R of the fill level with the master bottle",
+  "calculo": "Salió de kit/salida/rr.txt",
+  "calculo_en": "From kit/salida/rr.txt"
+ }
+]

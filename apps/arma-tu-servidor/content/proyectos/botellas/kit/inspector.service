@@ -1,0 +1,21 @@
+# /etc/systemd/system/inspector.service
+[Unit]
+Description=Inspector de botellas
+After=network-online.target
+Wants=network-online.target
+# sin tope de intentos: si la cámara tarda en aparecer, se sigue intentando
+StartLimitIntervalSec=0
+
+[Service]
+User=vision
+# «actual» es un enlace a la versión instalada: regresar a la anterior es mover el enlace y reiniciar
+WorkingDirectory=/opt/inspector/actual
+ExecStart=/usr/local/bin/uv run --offline --with pypylon inspector.py --modelo /var/lib/inspector/cuello.npz --regla /var/lib/inspector/regla.json
+Restart=always
+RestartSec=2
+# la foto no puede esperar a que termine una tarea del sistema
+Nice=-10
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

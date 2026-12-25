@@ -1,0 +1,22 @@
+eje y: movimiento real  66.7 µm de punta a punta · medido  60.2 µm · error típico, sin corregir, 5.36 µm
+eje x: movimiento real  33.4 µm de punta a punta · medido  29.8 µm · error típico, sin corregir, 4.28 µm
+
+superficie de tiempo de un borde (+ más luz, - menos luz); baja porque la etiqueta va girada un grado:
+  . . . . . . . . . . . . . .
+  . . . . . . . . . . . . . .
+  . . . . . . . . . . . . . .
+  + . . . . . . . . . . . . .
+  + + . . . . . . . . . . . .
+  + + + + + . . . . . . . . .
+  + + + + + + . . . . . . . .
+  + + + + + + + + . . . . . .
+  . . + + + + + + + + . . . .
+  . . . . + + + + + + + + . .
+  . . . . . . + + + + + + + .
+  . . . . . . . + + + + + + +
+  . . . . . . . . . + + + + +
+  . . . . . . . . . . . + + +
+  . . . . . . . . . . . . . +
+  . . . . . . . . . . . . . .
+  . . . . . . . . . . . . . .
+  . . . . . . . . . . . . . .

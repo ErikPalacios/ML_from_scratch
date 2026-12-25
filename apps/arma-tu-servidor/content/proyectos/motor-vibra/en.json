@@ -1,0 +1,1157 @@
+{
+ "acento": "#C99BFF",
+ "titulo": "The camera that sees a motor shake",
+ "linea": "Every pixel reports in microseconds when something moves. That is enough to measure, without touching the machine, a vibration thinner than a hair.",
+ "desc": "Measure the vibration of an industrial motor with an event camera: physics, assembly, Python code, spectrum, faults, ISO 20816, OPC UA and PLC.",
+ "intro": {
+  "parrafos": [
+   "Almost every rotating machine warns you before it breaks: it starts to shake differently. The trouble is that it shakes very little and very fast. When this {potencia} motor needs attention, its bearing housing moves {micras_bc}, almost thirty times a second. You can't see it, and neither can an ordinary camera.",
+   "Here you will use a camera that takes no pictures. Each pixel reports on its own, the instant its light changes. From those reports you will rebuild the motion, split it into frequencies, and find out whether the motor carries extra weight, is out of line, or already has a damaged bearing."
+  ],
+  "datos": [
+   {
+    "que": "The machine",
+    "valor": "{potencia} motor at {rpm}"
+   },
+   {
+    "que": "Motion that matters",
+    "valor": "{micras_bc} peak to peak"
+   },
+   {
+    "que": "One pixel covers",
+    "valor": "{um_px}"
+   },
+   {
+    "que": "Positions per second",
+    "valor": "{muestras}"
+   }
+  ],
+  "escena": {
+   "vista": "conjunto",
+   "accion": "reposo"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "A pixel that only speaks when something changes",
+   "parrafos": [
+    "A normal camera takes pictures: every so often it writes down the whole scene, whether it moved or not. An *event camera* (also called neuromorphic, because it imitates the retina) takes no pictures. Each pixel works alone. It remembers the last light level it reported and stays quiet until the light changes by {umbral}. Then it fires an *event*: here, at this microsecond, there is more light. Or less. That is all it says.",
+    "In the scene, a small frame marks a single pixel. The white line is the light it receives. The two dashed lines are its threshold: when the white line touches one, the pixel fires an event, drawn as a dot, and the dashed lines settle around the new level. Blue means more light, red means less. Watch where the sparks appear: on the edges of whatever moves, never on flat areas or on anything still.",
+    "The pixel compares *logarithms*, which means proportions. That is why it sees a black-and-white edge the same way at noon and at dusk: white is still ten times brighter than black."
+   ],
+   "regla": "event = |ln(light now) − ln(stored light)| ≥ ln(1 + threshold) · factory threshold: {umbral}",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "evento"
+   }
+  },
+  {
+   "titulo": "Why an ordinary camera sees a shaking motor as still",
+   "parrafos": [
+    "This motor makes almost thirty turns a second. Film it at {c30} and every frame catches it at nearly the same point of the turn: on video it looks still. The same thing makes wheels spin backwards in movies. It is called *aliasing*, and no software can fix it afterwards, because whatever happened between frames was never recorded.",
+    "The rule comes from Nyquist: with a given frame rate you can only tell apart frequencies up to half of it. With {c30}, that is {nyq30}. In the scene, a white mark turns on the coupling, the part that joins the two shafts, and its events draw a helix: two axes are position and the third is time. The helix is continuous. The planes are the frames: they always cut it on the same side."
+   ],
+   "regla": "what you see = distance from {fr} to the nearest multiple of 30 = {alias30}",
+   "escena": {
+    "vista": "cople",
+    "accion": "helice",
+    "etiquetas": [
+     "cople"
+    ]
+   }
+  },
+  {
+   "titulo": "Adding up events measures microns",
+   "parrafos": [
+    "Stick a striped label on the motor's bearing housing. When the housing rises, each edge sweeps over the pixels and they report. Every event is worth the same small step of light, so the math is direct: **add the events with their sign and you get how far the edge moved**. Thousands of columns watch edges at the same time, and their average can see far less than one pixel.",
+    "You need that, because the motion is tiny. At the line between “fine to keep running” and “needs attention”, the housing moves {micras_bc} peak to peak. In the image that is {px_bc}. The smallest motion that makes a single pixel speak is {borde_px}. Below that it helps that the label is tilted {giro}, because each column sees the edge at a different spot within the pixel."
+   ],
+   "regla": "motion = signed sum of events × ln(1 + threshold) ÷ ln(contrast) ÷ columns × {um_px}",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "bordes"
+   }
+  },
+  {
+   "titulo": "Every fault shakes to its own beat",
+   "parrafos": [
+    "A single number tells you how much a machine vibrates. To learn why, you split the motion into its frequencies, the way a prism splits light. The math is called the *Fourier transform* and the result is a *spectrum*. Extra weight pushes {fl_1x}: that is *unbalance*. Two shafts that did not end up in line push {fl_2x}: *misalignment*.",
+    "The *bearing* is the most interesting one. If its outer race has a pit, there is a knock every time a ball rolls over it. How many balls pass per turn depends only on geometry: in a {balero_mod}, {bolas} balls of {bola} run around a circle of {paso_bolas}, the *pitch diameter*, and that gives {bpfo_x}. It is not a whole number, and that gives it away: nothing else in the machine keeps that beat. Software calls it *BPFO*, with an O for the *outer* race; the *inner* race is *BPFI*."
+   ],
+   "regla": "outer race = balls ÷ 2 × (1 − ball ÷ pitch) × {fr} = {bpfo} · inner race, with a plus sign = {bpfi}",
+   "escena": {
+    "vista": "corte",
+    "accion": "espectro",
+    "etiquetas": [
+     "motor"
+    ]
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "From the motor to the stack light",
+  "parrafos": [
+   "Tap a part to find it in the scene. The brands are concrete references, so the math closes with real numbers. Any other part with the same figures works just as well."
+  ],
+  "escena": {
+   "vista": "conjunto",
+   "etiquetas": [
+    "motor",
+    "bomba",
+    "camara",
+    "luz",
+    "transmisor",
+    "gabinete",
+    "pantalla"
+   ]
+  },
+  "lista": [
+   {
+    "id": "motor",
+    "nombre": "Electric motor",
+    "corto": "Motor",
+    "para": "Drives the pump. In the scene it is cut open so you can see the rotor and its two bearings.",
+    "ficha": "Reference: WEG W22, frame {marco}, {potencia}, {motor_kg}, {balero_mod} bearing on the coupling side ({balero_med}). Runs at {rpm}."
+   },
+   {
+    "id": "bomba",
+    "nombre": "Centrifugal pump",
+    "corto": "Pump",
+    "para": "The load. Its impeller has {alabes} vanes, so it leaves its own fingerprint in the spectrum too."
+   },
+   {
+    "id": "cople",
+    "nombre": "Flexible coupling",
+    "corto": "Coupling",
+    "para": "Joins the two shafts and forgives small alignment errors. It carries the tachometer mark and the bolts where a balance weight goes.",
+    "ficha": "Bolts {radio_cople} from the center."
+   },
+   {
+    "id": "base",
+    "nombre": "Baseplate and foundation",
+    "corto": "Baseplate",
+    "para": "A steel frame filled with grout and anchored to the floor. If the base is weak, the whole machine shakes more."
+   },
+   {
+    "id": "guarda",
+    "nombre": "Coupling guard",
+    "corto": "Guard",
+    "para": "A cage that keeps hands off whatever spins. In the scene its ends are open so you can see the coupling; a real one encloses it completely. It only comes off with the energy locked out."
+   },
+   {
+    "id": "etiqueta",
+    "nombre": "Striped label",
+    "corto": "Label",
+    "para": "What the camera looks at. Horizontal stripes measure up and down; vertical stripes measure along the shaft. It sits on a steel block bonded to the bearing housing.",
+    "ficha": "{eti}, {raya} stripes, contrast {contraste}, tilted {giro}. Block: {taco}."
+   },
+   {
+    "id": "testigo",
+    "nombre": "Fixed label",
+    "corto": "Fixed label",
+    "para": "The same print, on an arm that does not touch the machine. Anything that moves here is the camera shaking, and it gets subtracted.",
+    "ficha": "{eti_fija}, in the same image."
+   },
+   {
+    "id": "poste",
+    "nombre": "Camera post",
+    "corto": "Post",
+    "para": "Holds the camera and the light. It is anchored to the floor, never to the machine's base."
+   },
+   {
+    "id": "camara",
+    "nombre": "Event camera",
+    "corto": "Camera",
+    "para": "Delivers the place, instant and sign of every change of light.",
+    "ficha": "Reference: LUCID Triton2 EVS, Sony IMX636 sensor with {sensor_px} pixels of {pixel}, {cam_med}, {cam_peso}, {cam_v}. Delay of each pixel: under {latencia} at {lux_ficha}."
+   },
+   {
+    "id": "lente",
+    "nombre": "Lens",
+    "corto": "Lens",
+    "para": "Brings the label close enough for one pixel to cover {um_px}. The *iris* is the opening that lets light in: the higher its F-number, the more it is closed. Focus and iris lock with a screw so vibration can't move them.",
+    "ficha": "Reference: Computar M7528-MP, {lente_mm}, focuses from {lente_min}, {lente_med}. Here, at {dist} and {fnum}."
+   },
+   {
+    "id": "luz",
+    "nombre": "Steady light bar",
+    "corto": "Light",
+    "para": "Lights the label without flicker. It is the most underrated part.",
+    "ficha": "Reference: Smart Vision Lights LXE300, white, {luz_v}, {luz_w}, {luz_med}."
+   },
+   {
+    "id": "tacometro",
+    "nombre": "Speed sensor",
+    "corto": "Tachometer",
+    "para": "An inductive sensor that gives one pulse per turn. Without the exact speed, no fault can be named."
+   },
+   {
+    "id": "transmisor",
+    "nombre": "Vibration transmitter",
+    "corto": "Transmitter",
+    "para": "An industrial accelerometer screwed to the same housing. It is the machine's protection, and it depends on neither the camera nor the computer.",
+    "ficha": "Reference: ifm VTV122, {tx_rango}, {tx_ma} output, {banda_iso}, error of {tx_err} of full scale."
+   },
+   {
+    "id": "gabinete",
+    "nombre": "Control cabinet",
+    "corto": "Cabinet",
+    "para": "Keeps dust and water off the electrical parts, with power and signals kept apart. It also holds the relay the PLC uses to withdraw the motor's permission to run."
+   },
+   {
+    "id": "fuente",
+    "nombre": "DC power supply",
+    "corto": "Power supply",
+    "para": "Feeds the camera, light, computer and PLC.",
+    "ficha": "{luz_v}, {fuente_a}. The camera, light and computer draw about {ma_total}."
+   },
+   {
+    "id": "computo",
+    "nombre": "Industrial computer",
+    "corto": "Computer",
+    "para": "Receives the events, does the math and publishes. Fanless, on a DIN rail.",
+    "ficha": "Reference: IEI DRPC-124-EHL, {pc_red}, {pc_v}, {pc_temp}."
+   },
+   {
+    "id": "plc",
+    "nombre": "PLC",
+    "corto": "PLC",
+    "para": "The computer that runs the machine. It reads the camera over the network and the transmitter over a wire, and decides whether the motor may run."
+   },
+   {
+    "id": "pantalla",
+    "nombre": "Two screens",
+    "corto": "Screens",
+    "para": "On the left, what a frame camera would see. On the right, the events and the spectrum."
+   },
+   {
+    "id": "torreta",
+    "nombre": "Stack light",
+    "corto": "Stack light",
+    "para": "Green, amber or red, visible from the aisle."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "maquina",
+   "fase": "armado",
+   "titulo": "Start with the machine stopped and healthy",
+   "que": [
+    "You are about to set a reference, so first leave the machine the way it should be. The motor and the pump sit on the same base, joined by the coupling. Tighten the feet in a cross pattern and check for *soft foot*: loosen one bolt at a time and see whether that corner lifts. If it does, the motor is being twisted by its own mounting.",
+    "Then align the shafts with a laser aligner or dial indicators. If you measure a misaligned machine and call it “normal”, the system will learn that this is normal."
+   ],
+   "como": [
+    "Lock out and tag the motor's disconnect switch.",
+    "Clean the feet and the base; remove paint and burrs.",
+    "Measure soft foot and correct it with steel shims.",
+    "Align the shafts and write down the final reading."
+   ],
+   "seguridad": "Before you touch the coupling: {nom}. Mexico's NOM-004-STPS requires it. Close the pump valves too: water flowing back can spin the pump by itself.",
+   "comprueba": "With the energy locked out, the shaft turns by hand, evenly and without rubbing, and no foot lifts when you loosen its bolt.",
+   "escena": {
+    "vista": "conjunto",
+    "etiquetas": [
+     "motor",
+     "cople",
+     "bomba",
+     "base"
+    ],
+    "pon": [
+     "base",
+     "motor",
+     "bomba",
+     "cople"
+    ]
+   }
+  },
+  {
+   "id": "tacometro",
+   "fase": "armado",
+   "titulo": "Fit the speed sensor and close the guard",
+   "que": [
+    "The inductive sensor sees the head of one coupling bolt go by and gives one pulse per turn. With that pulse the software knows the exact speed and looks for each fault in the right place, even if the motor has a *variable-frequency drive*, the unit that changes its speed.",
+    "Then comes the guard. From here on, nobody needs to reach in again: the camera measures from outside, and that is one of its advantages."
+   ],
+   "como": [
+    "Fix the sensor bracket to the base, not to the guard.",
+    "With a feeler gauge, set the gap between sensor and bolt that the datasheet asks for.",
+    "Turn the shaft by hand, one full turn: the bolt must not touch the sensor.",
+    "Fit the guard with its four bolts."
+   ],
+   "seguridad": "A spinning coupling grabs clothes and gloves. The guard is bolted on before the padlock comes off, no exceptions.",
+   "comprueba": "The sensor gap matches its datasheet all the way around the turn, and the guard doesn't move when you pull it. The sensor's indicator gets checked later, once there is power.",
+   "escena": {
+    "vista": "tacometro",
+    "etiquetas": [
+     "tacometro"
+    ],
+    "pon": [
+     "tacometro",
+     "guarda"
+    ]
+   }
+  },
+  {
+   "id": "etiqueta",
+   "fase": "armado",
+   "titulo": "Stick the label where the standard measures",
+   "que": [
+    "Vibration is measured on the bearing housing, because that is where the shaft's force comes out. A sheet-metal cover, a cooling fin or the terminal box shake on their own and would give you a different number.",
+    "The label goes on a steel block of {taco}, bonded with rigid epoxy to clean, unpainted metal. Don't use foam tape: it is a spring. And don't set it straight: tilt it {giro}. If the edges lined up with the pixel rows, every column would report at the same time and the measurement would climb in steps."
+   ],
+   "como": [
+    "Sand the paint off the housing down to bare metal and wipe it with alcohol.",
+    "Bond the block with structural epoxy and wait for the full cure in its datasheet.",
+    "Apply the matte, laser-printed label and press it down without bubbles."
+   ],
+   "comprueba": "The block sounds solid when you tap it with a coin, just like the housing. With a square you can tell the stripes are not level.",
+   "escena": {
+    "vista": "etiqueta",
+    "etiquetas": [
+     "etiqueta"
+    ],
+    "pon": [
+     "etiqueta"
+    ]
+   }
+  },
+  {
+   "id": "transmisor",
+   "fase": "armado",
+   "titulo": "Screw in the transmitter that protects",
+   "que": [
+    "The camera is very good at diagnosis, but it depends on a light, a clean lens and a computer running software. That can't be the only thing between you and a broken bearing. The transmitter is a sealed accelerometer that outputs {tx_ma} according to vibration velocity. It goes straight to the PLC.",
+    "It has a second job: it is another witness on the same part. It measures in one direction only, along its screw. Here it stands upright, so it is compared with what the camera sees up and down. If the two don't agree, one of them is lying, and you want to know."
+   ],
+   "como": [
+    "Tap an {tx_rosca} thread in the housing, or use the one already there for a sensor.",
+    "Clean both faces and put a thin film of grease between them.",
+    "Tighten to {tx_par} with a torque wrench."
+   ],
+   "comprueba": "The base of the transmitter seats completely, with no paint under it, and the wrench reached {tx_par}. Its current is measured later, once it is wired.",
+   "escena": {
+    "vista": "transmisor",
+    "etiquetas": [
+     "transmisor"
+    ],
+    "pon": [
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "poste",
+   "fase": "armado",
+   "titulo": "Anchor the post to the floor, away from the base",
+   "que": [
+    "If the camera rests on the motor's base, it shakes along with it and sees nothing: both move the same way. The post is anchored to the concrete, separately. Even so, the floor trembles a little with the forklifts and the other machines.",
+    "That is what the fixed label is for. It is a rigid arm rising from the same floor that holds a second label next to the motor's, inside the same image and at the same distance. **What moves in both is the camera. What moves in only one is the motor.**"
+   ],
+   "como": [
+    "Drill the concrete and set mechanical anchors, with the motor still locked out.",
+    "Level the post and tighten its four nuts.",
+    "Bring the arm of the fixed label in until both faces are at the same distance from the camera."
+   ],
+   "comprueba": "The fixed label sits next to the motor's label without touching it: a sheet of paper slides between them. When you push the post with a finger, it doesn't sway.",
+   "escena": {
+    "vista": "poste",
+    "etiquetas": [
+     "testigo"
+    ],
+    "pon": [
+     "poste",
+     "testigo"
+    ]
+   }
+  },
+  {
+   "id": "camara",
+   "fase": "armado",
+   "titulo": "Mount the camera and the lens",
+   "que": [
+    "With a {lente_mm} lens at {dist}, the magnification is {aumento} and each pixel sees {um_px} of the label. The whole field measures {campo}: both labels fit and nothing else. If you move back, more fits, but the vibration gets small in the image.",
+    "The camera looks straight on, at shaft height. It sees what goes up and down and what runs along the shaft. **It does not see what moves toward it or away from it.** If horizontal vibration matters to you, you need another camera, or you have to move this one and measure from above."
+   ],
+   "como": [
+    "Screw the camera to its plate without overtightening.",
+    "Thread on the lens, open it all the way and take off the cap.",
+    "Center both labels and tighten the plate to the post."
+   ],
+   "comprueba": "The distance from the lens to the label is {dist} on a tape measure, and the camera sits parallel to the face of the label.",
+   "escena": {
+    "vista": "lente",
+    "pon": [
+     "camara",
+     "lente"
+    ]
+   }
+  },
+  {
+   "id": "luz",
+   "fase": "armado",
+   "titulo": "Fit a light that doesn't flicker",
+   "que": [
+    "Many mains-powered lamps flicker at {luz_red}, twice the line frequency. Your eyes don't notice. This camera does: to it, a flicker is every pixel shouting at once. The bar runs on direct current and its light is constant.",
+    "It goes above the camera, tilted, so the label's reflection heads down and stays out of the lens. For now you only mount it. Focusing and measuring the light come at the end, once there is power."
+   ],
+   "como": [
+    "Put the bar above the camera, tilted toward the label.",
+    "Tighten both hinge screws: if the bar moves, the light changes.",
+    "Use a hood to block light coming from other lamps."
+   ],
+   "comprueba": "Crouch next to the label and look up: you can see the whole bar. Neither the camera nor the lens casts a shadow.",
+   "escena": {
+    "vista": "camara",
+    "etiquetas": [
+     "luz"
+    ],
+    "pon": [
+     "luz"
+    ]
+   }
+  },
+  {
+   "id": "gabinete",
+   "fase": "armado",
+   "titulo": "Fill the cabinet",
+   "que": [
+    "Inside go the power supply, the computer and the PLC, on DIN rail. Mains power arrives on the right at the *main switch*, goes through the *circuit breakers*, which trip by themselves on a short, and ends at the power supply. Signals arrive from below at the *terminal blocks*, the row of connectors where every outside wire gets screwed in. If they run together, noise from the drive gets into the transmitter's signal.",
+    "Leave air around the computer. It has no fan: its case is the heat sink. It works at {pc_temp}. Inside a closed cabinet in the sun, with still air, you hit that limit quickly."
+   ],
+   "comprueba": "Every unit holds firmly to its rail, the door closes without pinching cables, and the green-and-yellow wire reaches the ground bar screwed to the plate.",
+   "escena": {
+    "vista": "gabinete",
+    "etiquetas": [
+     "fuente",
+     "computo",
+     "plc"
+    ],
+    "pon": [
+     "gabinete",
+     "fuente",
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "senales",
+   "fase": "armado",
+   "titulo": "Wire the signals",
+   "que": [
+    "The camera uses two cables. One is the network, at {red}, where the events come out. The other carries power and the tachometer pulse. That pulse goes into the camera and comes out stamped with the same clock as the events, so there is nothing to synchronize.",
+    "The transmitter goes to the PLC over shielded cable, with the shield grounded at one end only. The computer talks to the PLC over a separate network from the camera's.",
+    "One cable is left, the one that gives the protection its teeth. The motor is switched by a *contactor*: a large switch that closes when its coil gets current. The PLC drives a small relay, and that relay is wired in series with the coil. If the PLC withdraws permission, the contactor opens and the motor stops."
+   ],
+   "como": [
+    "Run the cables in the tray. Where people walk, cover them with a cable ramp; better yet, take them overhead.",
+    "Use CAT6A cable or better for the camera, and leave a slack loop at every unit that vibrates.",
+    "Distribute the direct current from the terminal blocks to each unit. Leave the wires on the supply side disconnected.",
+    "Take the PLC's permission output to the control circuit of the motor starter, in series, without touching the emergency stop.",
+    "Label both ends of every cable."
+   ],
+   "comprueba": "No connector comes loose with a gentle pull, and the multimeter shows no short between positive and negative before you power up.",
+   "escena": {
+    "vista": "conjunto",
+    "etiquetas": [
+     "camara",
+     "transmisor",
+     "tacometro",
+     "gabinete"
+    ],
+    "pon": [
+     "c_taco",
+     "c_trans",
+     "c_gpio",
+     "c_red",
+     "c_luz",
+     "c_opcua",
+     "c_24v",
+     "c_24c",
+     "c_permiso",
+     "c_arranca"
+    ]
+   }
+  },
+  {
+   "id": "energia",
+   "fase": "armado",
+   "titulo": "The stack light, the power and, last of all, the focus",
+   "que": [
+    "The stack light goes where it can be seen from the aisle. The screens help a lot during startup; after that, what matters is the alarm. Power goes last, and to the cabinet alone first, with the motor still locked out.",
+    "Now that there is light, focus. There is a trick to it: with everything still, the image is empty. Move the fixed label slightly, with a tap of your finger, and the edges appear. When they are at their thinnest, you are in focus. Then close the iris to {fnum}. That gives you {prof} of *depth of field*: everything inside that thickness comes out sharp, and both labels fit in it."
+   ],
+   "como": [
+    "With the output terminals disconnected, power up the supply and measure {luz_v}. Switch off, connect, and turn on one unit at a time.",
+    "Load the PLC program.",
+    "Focus by tapping the fixed label, close the iris to {fnum} and tighten both lens screws.",
+    "Close the cabinet and remove locks and tags. The same person who put them on takes them off."
+   ],
+   "seguridad": "There is mains voltage inside the cabinet. Only qualified electrical personnel power it up, with the door marked and the circuit protected.",
+   "comprueba": "The stack light is amber: the PLC is already working and nobody is publishing to it yet. No measurement, no green. The light meter reads at least {luz_lux} on the label and almost no events come out; if the whole image sparkles, a lamp in the building is flickering. The transmitter gives the minimum of its scale, and at the first start the tachometer's indicator pulses.",
+   "escena": {
+    "vista": "conjunto",
+    "pon": [
+     "pantalla",
+     "torreta",
+     "c_video",
+     "c_torre",
+     "c_24f",
+     "c_ac3",
+     "c_ac2",
+     "c_ac"
+    ],
+    "accion": "enfoque"
+   }
+  },
+  {
+   "id": "sensor",
+   "fase": "software",
+   "titulo": "Build an event camera that fits in your computer",
+   "que": [
+    "These cameras are expensive and slow to arrive. Meanwhile, you can write one. The simulator moves a blurred edge over the pixels and applies the rule to each one: if the logarithm of the light changed by more than the threshold, it reports and stores the new level. It also adds what the real one has: thresholds that are not identical, noise, and a *refractory period* of {ref} when the pixel goes blind after reporting.",
+    "Look at the third line of the printout. With a flickering lamp, the scene generates {k_mev} (millions of events per second), and the camera was given a cap of {erc}. Events arrive in bursts that go far over it, and {k_tira} are lost."
+   ],
+   "codigo": [
+    {
+     "archivo": "maquina.py",
+     "region": "fuerzas"
+    },
+    {
+     "archivo": "sensor_sim.py",
+     "region": "pixel",
+     "salida": "salida/sensor_sim.txt"
+    },
+    {
+     "archivo": "config.toml"
+    }
+   ],
+   "comando": "uv run sensor_sim.py",
+   "comprueba": "The healthy machine gives few events, the unbalanced one gives several times more, and the flickering lamp makes the camera drop them.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "evento"
+   }
+  },
+  {
+   "id": "borde",
+   "fase": "software",
+   "titulo": "Turn events into microns",
+   "que": [
+    "The program gathers the events of each edge, 250 microseconds per row: {muestras} positions per second. First it has to know the sign of each edge. On one that goes from black to white, moving up gives more light; on the next one, less. It learns that by itself, by comparing each edge with the first.",
+    "The last part is the *time surface*: an image where each pixel tells how long ago it reported. It is for looking, not for measuring. In it, the edge shows up as a slanted band, because the label is tilted {giro}."
+   ],
+   "codigo": [
+    {
+     "archivo": "borde.py",
+     "region": "mapa"
+    },
+    {
+     "archivo": "borde.py",
+     "region": "desplazamiento"
+    },
+    {
+     "archivo": "borde.py",
+     "region": "superficie",
+     "salida": "salida/borde.txt"
+    }
+   ],
+   "comando": "uv run borde.py",
+   "comprueba": "The measured motion looks like the real one, a little smaller. The next step corrects that difference.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "bordes"
+   }
+  },
+  {
+   "id": "calibrar",
+   "fase": "software",
+   "titulo": "Measure what gets lost and give it back",
+   "que": [
+    "Every time the edge changes direction, the pixels go quiet until they build up another full threshold. That is a few microns lost per turn. In a large vibration you hardly notice. In a small one it can be {k_perdida} of the reading, and always downward: the dangerous side.",
+    "The fix comes from the lab. You put the same label on a shaker table with known motion, try several amplitudes and fit a curve. Here the table is simulated, and the worst error came out at {k_cal}. That holds for a single back-and-forth motion. A small knock riding on a large swing, like a bearing's, still reads low. One curious detail: with the camera trembling a little, the curve comes out smoother. The outside tremble keeps the pixels awake."
+   ],
+   "codigo": [
+    {
+     "archivo": "calibrar.py",
+     "region": "ajuste",
+     "salida": "salida/calibrar.txt"
+    },
+    {
+     "archivo": "diagnostico.py",
+     "region": "espectro"
+    }
+   ],
+   "comando": "uv run calibrar.py",
+   "comprueba": "The “corregido” (corrected) column looks like the table's own column in every row.",
+   "escena": {
+    "vista": "camara",
+    "accion": "calibra",
+    "etiquetas": [
+     "camara",
+     "etiqueta"
+    ]
+   }
+  },
+  {
+   "id": "diagnostico",
+   "fase": "software",
+   "titulo": "From spectrum to a named cause",
+   "que": [
+    "The program answers two questions. The first is *how bad*: total velocity from {banda_iso}, in millimeters per second, compared with the zones of ISO 20816-3. It is *RMS* velocity, a kind of average that gives more weight to the strong moments. A *rigid support* is one that doesn't sway at running speed. For a {grupo2} motor on a rigid support, zone A ends at {rig_ab}, B at {rig_bc} and C at {rig_cd}. Above that is D: damage is likely. The second is *what is causing it*, and it comes from looking for each fault's peak at its own frequency.",
+    "Look at the outer race: it reads {k_bal}, zone A, and yet the bearing is damaged. Its true vibration is {k_ext}, barely in B. The camera reads {k_ext_pierde} low because the small knocks, riding on the rotation, partly escape it. With either number you would say “fine to keep running”. The standard itself warns that it does not assess {norma_no}. That is why the two questions are kept apart.",
+    "Two more rules. The camera measures two directions, vertical and along the shaft, and the worse one wins. And a machine can have two faults: the program names the bearing, sets it aside and judges what is left."
+   ],
+   "codigo": [
+    {
+     "archivo": "diagnostico.py",
+     "region": "diagnostico",
+     "salida": "salida/diagnostico.txt"
+    }
+   ],
+   "comando": "uv run diagnostico.py",
+   "comprueba": "All six cases with good light come out with the right cause, including the one with two faults. The seventh comes out “dudosa” (doubtful), and that is correct too.",
+   "escena": {
+    "vista": "corte",
+    "accion": "diagnostico"
+   }
+  },
+  {
+   "id": "comparar",
+   "fase": "software",
+   "titulo": "Compare it with frame cameras, no tricks",
+   "que": [
+    "It is easy to make the other camera look bad. Here it is simulated in its favor: perfect focus, little noise and a very short exposure. The one at {c30} reads {k_30} on a machine that is in zone D. It missed it completely.",
+    "The one at {c60} is sneakier. It sees the rotation, but the outer race, at {bpfo}, folds back and lands almost exactly on top of it. It gives a believable number and hides the bearing. The one at {c1000} does see everything; in exchange it delivers {mb1000}, which don't fit on this network, and it needs much more light."
+   ],
+   "codigo": [
+    {
+     "archivo": "comparar.py",
+     "region": "cuadros",
+     "salida": "salida/comparar.txt"
+    }
+   ],
+   "comando": "uv run comparar.py",
+   "comprueba": "In the last table, at {c60} the rotation and the race land on the same frequency.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "alias",
+    "etiquetas": [
+     "pantalla"
+    ]
+   }
+  },
+  {
+   "id": "servicio",
+   "fase": "software",
+   "titulo": "Publish over OPC UA, calmly",
+   "que": [
+    "OPC UA is the language plant equipment speaks: every value has a name, a type and a time, and it can be encrypted. The service publishes the velocity, the zone, the cause, the alarm level, whether the measurement can be trusted, and a *heartbeat*, a counter that goes up every cycle. As long as the heartbeat moves, the PLC knows someone is on the other side.",
+    "The warning sits {sube_aviso} above this machine's normal, and the alarm at {alarma}. Neither one jumps at the first reading. Each measurement is a {ventana} *window*; the level goes up after three windows in a row and comes down after six. In the run, the first two come out doubtful: the program has just started and promises nothing on so little data. Then the unbalance grows bit by bit. In window seven a flickering lamp gets in: the reading drops and the machine seems to improve. The program marks the measurement as doubtful and **leaves the alarm alone**.",
+    "The level is also saved to disk. If the computer restarts while the machine is in alarm, it wakes up in alarm. In the plant, `url` holds the computer's address on the PLC network, the connection uses certificates, and the port is open to that unit only."
+   ],
+   "codigo": [
+    {
+     "archivo": "servicio.py",
+     "region": "alarma"
+    },
+    {
+     "archivo": "servicio.py",
+     "region": "opcua",
+     "salida": "salida/servicio.txt"
+    }
+   ],
+   "comando": "uv run servicio.py --ciclos 10",
+   "comprueba": "The level goes up to 1 and then to 2, and doesn't move in the doubtful window.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "publica",
+    "etiquetas": [
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "driver",
+   "fase": "software",
+   "titulo": "The real camera, in its own file",
+   "que": [
+    "Everything so far receives events without knowing where they come from. To swap the simulator for the camera, only one file changes, `driver_evs.py`, which delivers the same things: time, column, row and sign. **It is written from the Metavision HAL documentation and we did not run it on hardware.** We only tested it with a fake camera that has the same methods. It needs the Prophesee SDK and the camera maker's plugin, which don't install with `uv`. Since the real camera delivers the whole label, only one column in eight is kept here: enough to average, and the computer doesn't choke.",
+    "Read the second setting. These cameras ship with an anti-flicker filter that erases whatever repeats at {afk}. Sounds good. But twice the running speed and both bearing races live in that band: the filter would erase exactly what you are looking for. It stays off, and lighting problems get fixed with lighting."
+   ],
+   "codigo": [
+    {
+     "archivo": "driver_evs.py",
+     "region": "ajustes"
+    }
+   ],
+   "comprueba": "The maker's viewer shows both labels and a thin edge on every stripe. When you switch off the light, the program complains instead of carrying on as if nothing happened.",
+   "escena": {
+    "vista": "camara",
+    "accion": "driver",
+    "etiquetas": [
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "arranque",
+   "fase": "produccion",
+   "titulo": "Day one: against two references and with a knock",
+   "que": [
+    "Before you believe it, compare it. First, a handheld vibration calibrator: it shakes at {cal_hz} with {cal_v} RMS and carries up to {cal_g}. You put an identical label on it, in front of the camera, and the reading must match. That is your *reference standard*, repeated every month. Second, an analyzer with an accelerometer on the same housing, with the motor running.",
+    "One more test: with the motor stopped, hit it with a rubber mallet and see at what frequency it keeps ringing. That is the *natural frequency*. In this example it is {natural}. It beats the running speed by more than {margen_rigido}: that is why the support counts as rigid. If the motor has a variable-frequency drive, forbid running near {rpm_nat}: there, even the healthy machine reaches {res24}.",
+    "After that, two weeks of just watching. The system measures and logs without driving the stack light. That is where the normal of **this** machine comes from, at its own load and speed."
+   ],
+   "como": [
+    "Compare with the calibrator and save the result with its date.",
+    "Compare with the analyzer at three different loads.",
+    "Do the knock test in both directions the camera sees.",
+    "Log two weeks and put the normal value in `base`."
+   ],
+   "seguridad": "The knock test is done with the motor locked out. The analyzer is fitted with the guard in place.",
+   "comprueba": "The calibrator and analyzer readings fall inside the margin you agreed on in writing, and the normal value is recorded in `config.toml`.",
+   "escena": {
+    "vista": "camara",
+    "accion": "golpe",
+    "etiquetas": [
+     "camara",
+     "motor"
+    ]
+   }
+  },
+  {
+   "id": "grr",
+   "fase": "produccion",
+   "titulo": "Is it the machine that changes, or the gauge?",
+   "que": [
+    "If you measure the same thing three times, do you get the same number? And if someone else takes the camera off and puts it back? The study is called *gauge R&R*: repeatability and reproducibility. You take several vibration levels, measure them several times with several setups, and separate the variation that belongs to the gauge.",
+    "Below {grr_ok} it is accepted. Above {grr_mal}, it is no use. The kit gives {k_grr}, but be careful with that number: the simulator has no grime, no sun through the window, and no lens working loose. The one that counts is the one you get in the plant, with the shaker table and people from two shifts."
+   ],
+   "codigo": [
+    {
+     "archivo": "repetibilidad.py",
+     "region": "grr",
+     "salida": "salida/repetibilidad.txt"
+    }
+   ],
+   "comando": "uv run repetibilidad.py",
+   "comprueba": "Your on-site study comes in below {grr_ok}, or below {grr_mal} with a written reason for accepting it.",
+   "escena": {
+    "vista": "camara",
+    "accion": "grr"
+   }
+  },
+  {
+   "id": "plc",
+   "fase": "produccion",
+   "titulo": "The PLC decides, and the camera is not the protection",
+   "que": [
+    "Clear roles. The camera **diagnoses**: it warns early and asks for a work order. The transmitter **protects**: if it stays above {disparo} for {sostiene}, the PLC drops the permission relay, the contactor opens and the motor stops, even if the camera is off. And the emergency stop goes through neither one: it is a separate safety circuit with its own wiring.",
+    "Now, what happens when something breaks. If the heartbeat stops for {mudo}, the camera is mute, and mute is not healthy: amber goes on. If the transmitter's current falls below {ma_roto}, a wire is broken: amber, and **the machine has lost its protection**. The PLC waits {roto_min} for someone to stop it in an orderly way. After that it stops the motor itself, and won't let it start until the wire is fixed. If the two gauges differ by more than {difieren} for several minutes, someone has to go and look.",
+    "At startup it waits {espera}, because the motor passes through its resonance. The trip stays latched even if the power goes out, and it only clears by pressing the reset button with the motor stopped. That is why the start command must be a pulse: if it were held on, the motor would start by itself as soon as the permission came back."
+   ],
+   "codigo": [
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "proteccion"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "latido"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "avisos"
+    }
+   ],
+   "seguridad": "A vibration trip looks after the machine, not people. Safety functions run on certified hardware, with their own risk assessment.",
+   "comprueba": "Start the motor and wait more than {espera}. Unplug the camera's network: amber, and the motor keeps running. With a *loop simulator*, a device that fakes the transmitter's current, inject {ma_prueba}, which equals {v_prueba}, and hold it for more than {sostiene}: red, and the motor stops. Reset, start again and drop the current to zero: amber.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "protege",
+    "etiquetas": [
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "romper",
+   "fase": "produccion",
+   "titulo": "Break it yourself before the plant does",
+   "que": [
+    "List everything that can go wrong and cause it on purpose: cover the lens, switch off the light, turn on a cheap lamp, unplug the network, restart the computer in the middle of a measurement, move the post. In every case the question is the same: does the system say it doesn't know, or does it make up a number?",
+    "The kit's tests do part of that in a minute, and you run them before every change. One demands that the flickering lamp be marked as doubtful. Another covers the lens: with no events the reading is almost zero, and a machine that spins without vibrating at all isn't healthy, it isn't being measured. Another restarts the program in the middle of an alarm. And another gives a healthy bearing a normal vibration almost on top of the race frequency, and demands that nobody accuse it."
+   ],
+   "codigo": [
+    {
+     "archivo": "prueba.py",
+     "salida": "salida/prueba.txt"
+    },
+    {
+     "archivo": "prueba_planta.py"
+    }
+   ],
+   "comando": "uv run prueba.py",
+   "comprueba": "Every fault you cause ends in amber or red. None ends in green.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "parpadeo",
+    "etiquetas": [
+     "pantalla"
+    ]
+   }
+  },
+  {
+   "id": "vigilar",
+   "fase": "produccion",
+   "titulo": "What to check every week and every month",
+   "que": [
+    "An optical gauge ages. The label collects oil, and with half the contrast the reading drops {sucia}. Nothing crashes: the machine seems to get better on its own. That is why you watch the difference between the camera and the transmitter, which get dirty in different ways. The tolerance can't be too tight: the transmitter itself can be off by {tx_error_v}.",
+    "The service writes `metricas.prom` every cycle: velocity, events per second, lost events, quality and the time of the last measurement. That is enough for a dashboard and a “hasn't measured in a while” alert. Also save one spectrum per hour. When a bearing fails, you will want to see when it began."
+   ],
+   "como": [
+    "Every week: clean the label and the lens with a lint-free cloth.",
+    "Every month: handheld calibrator and a stack light test.",
+    "Every year, or after replacing a bearing: record the normal value again.",
+    "In the storeroom: one camera already configured, one lens with its focus marked, one light bar, one power supply, two cables of each type and ten labels."
+   ],
+   "comprueba": "There is a chart of the last month with the camera, the transmitter and the difference between them, and a named person reviews it.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "vigila",
+    "etiquetas": [
+     "camara",
+     "transmisor"
+    ]
+   }
+  },
+  {
+   "id": "versiones",
+   "fase": "produccion",
+   "titulo": "Update without fear, with a way back",
+   "que": [
+    "Each version lives in its own folder, and a link called `actual` points to the one that is running. Updating means moving the link and restarting the service. Going back means moving it again, and it takes seconds. The version is published over OPC UA with every measurement, so you always know which program took a given reading.",
+    "Before you deploy a new version, run the saved recordings from the difficult weeks and compare. Then leave it in parallel for a week, without driving the stack light. If you change the threshold, the lens or the label, that isn't an update: it is a different gauge, and it has to be calibrated again."
+   ],
+   "codigo": [
+    {
+     "archivo": "motor-vibra.service"
+    }
+   ],
+   "comprueba": "You went back to the previous version once, on purpose: the stack light turned amber while the program gathered its first three measurements, with no false red, and went back to green by itself.",
+   "escena": {
+    "vista": "gabinete",
+    "accion": "versiones",
+    "etiquetas": [
+     "computo"
+    ]
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "Break the motor",
+  "parrafos": [
+   "Pick a case or move the controls. The first reading is what the machine is doing; the second is what the camera manages to see. When the two don't agree, find out why.",
+   "On the screens in the scene, the left one is the frame camera and the right one is the event camera. The lit frame tells you which one feeds the readings. An empty outline is a bar that camera can't see."
+  ],
+  "escena": {
+   "vista": "pantallas",
+   "accion": "juega"
+  },
+  "controles": [
+   {
+    "id": "rpm",
+    "etiqueta": "Motor speed",
+    "tipo": "rango",
+    "min": 900,
+    "max": 2700,
+    "paso": 5,
+    "valor": 1775,
+    "unidad": "rpm"
+   },
+   {
+    "id": "desbalance",
+    "etiqueta": "Extra mass on the coupling",
+    "tipo": "rango",
+    "min": 0,
+    "max": 150,
+    "paso": 5,
+    "valor": 10,
+    "unidad": "g"
+   },
+   {
+    "id": "desalineacion",
+    "etiqueta": "Shaft misalignment",
+    "tipo": "rango",
+    "min": 0,
+    "max": 0.5,
+    "paso": 0.05,
+    "valor": 0.05,
+    "unidad": "mm",
+    "dec": 2
+   },
+   {
+    "id": "balero",
+    "etiqueta": "Coupling-side bearing",
+    "tipo": "opciones",
+    "valor": "sano",
+    "opciones": [
+     {
+      "v": "sano",
+      "t": "Healthy"
+     },
+     {
+      "v": "exterior",
+      "t": "Damaged outer race"
+     },
+     {
+      "v": "interior",
+      "t": "Damaged inner race"
+     }
+    ]
+   },
+   {
+    "id": "camara",
+    "etiqueta": "Camera (frames per second)",
+    "tipo": "opciones",
+    "valor": "eventos",
+    "opciones": [
+     {
+      "v": "eventos",
+      "t": "Event camera"
+     },
+     {
+      "v": 30,
+      "t": "Frames, at 30"
+     },
+     {
+      "v": 60,
+      "t": "Frames, at 60"
+     },
+     {
+      "v": 1000,
+      "t": "Frames, at 1,000"
+     }
+    ]
+   },
+   {
+    "id": "umbral",
+    "etiqueta": "Pixel threshold (event camera only)",
+    "tipo": "rango",
+    "min": 10,
+    "max": 50,
+    "paso": 5,
+    "valor": 25,
+    "unidad": "%"
+   },
+   {
+    "id": "luz",
+    "etiqueta": "Lamp",
+    "tipo": "opciones",
+    "valor": "cd",
+    "opciones": [
+     {
+      "v": "cd",
+      "t": "Direct current"
+     },
+     {
+      "v": "red",
+      "t": "Flickers with the mains"
+     }
+    ]
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "real",
+    "etiqueta": "True vibration",
+    "ayuda": "RMS velocity at the housing"
+   },
+   {
+    "id": "medida",
+    "etiqueta": "What the camera reports",
+    "ayuda": "should match the true one"
+   },
+   {
+    "id": "causa",
+    "etiqueta": "Diagnosis",
+    "ayuda": "the cause the program names"
+   },
+   {
+    "id": "pico",
+    "etiqueta": "Highest peak it sees",
+    "ayuda": "the dominant frequency"
+   },
+   {
+    "id": "techo",
+    "etiqueta": "Highest frequency it reaches",
+    "ayuda": "the Nyquist limit"
+   },
+   {
+    "id": "datos",
+    "etiqueta": "Data coming out",
+    "ayuda": "against what the output can take"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "Extra weight",
+    "estado": {
+     "desbalance": 80
+    },
+    "que_pasa": "Someone replaced a coupling bolt with a heavier one. {desbalance_g} at {radio_cople} from the center push with {fuerza} on every turn. The bar at {fr} grows alone and the machine gets close to zone D."
+   },
+   {
+    "nombre": "Shafts out of line",
+    "estado": {
+     "desalineacion": 0.4
+    },
+    "que_pasa": "The bar that grows most is not the one at running speed but the one at twice that: {fr2}. The coupling flexes twice per turn. Balancing would do nothing; the shafts need aligning."
+   },
+   {
+    "nombre": "The forbidden speed",
+    "estado": {
+     "rpm": 2400
+    },
+    "que_pasa": "Nothing is broken. At {rpm_nat} the rotation lands right on the natural frequency of the support, and a small push, repeated at the right moment, grows large. That is *resonance*. You fix it with another speed or a stiffer base."
+   },
+   {
+    "nombre": "The same weight, on ordinary video",
+    "estado": {
+     "desbalance": 80,
+     "camara": 30
+    },
+    "que_pasa": "The machine is as bad as in the first case, but the camera sees it as still. Every frame catches it at nearly the same point of the turn. The system would say “healthy” with full confidence."
+   },
+   {
+    "nombre": "The hidden bearing",
+    "estado": {
+     "balero": "exterior",
+     "camara": 60
+    },
+    "que_pasa": "At {c60}, the knocks from the race, at {bpfo}, fold back and land on top of the rotation, at {fr}. The reading is that of a healthy machine, and the damaged bearing vanishes from the diagnosis."
+   },
+   {
+    "nombre": "The flickering lamp",
+    "estado": {
+     "desbalance": 80,
+     "luz": "red"
+    },
+    "que_pasa": "Every pixel reports at once, at {luz_red}. The camera can't get that many events out and drops most of them, without choosing. The reading falls by half, to zone B, while the machine is still close to D. If the program didn't count what was lost, it would hand you false good news."
+   }
+  ],
+  "textos": {
+   "causas": {
+    "sano": "Healthy",
+    "desbalance": "Unbalance",
+    "desalineacion": "Misalignment",
+    "exterior": "Outer race",
+    "interior": "Inner race",
+    "resonancia": "Resonance",
+    "sin_nombre": "Unnamed"
+   },
+   "no_confiable": "Not reliable",
+   "n_rigido": "zone {zona}, rigid support",
+   "n_flexible": "zone {zona}, flexible support",
+   "n_medida": "this would say zone {zonam}",
+   "n_dudosa": "events were lost: not used",
+   "n_pico": "the true highest: {q} Hz",
+   "n_techo": "half of {fps} frames per second",
+   "n_techo_ev": "4,000 positions per second",
+   "n_datos_ev": "camera cap: 40 Mev/s",
+   "n_tira": "{tirados}% is dropped",
+   "n_datos": "the network gives 2.5 Gbps",
+   "n_acierta": "that is what the machine has",
+   "n_verdad": "the truth: {causa}",
+   "f_parpadeo": "The lamp fills the camera's output and {tirados}% of the events are dropped. The machine vibrates at {real} mm/s and the number that comes out is {medida}. The program marks it as not reliable.",
+   "f_satura": "There are so many events that the camera drops {tirados}%. Raise the threshold, crop the image or slow the machine down: the vibration is already huge.",
+   "f_quieta": "The camera sees the machine as still, and it vibrates at {real} mm/s. The rotation, at {fr} Hz, is faster than {fps} frames per second can follow.",
+   "f_alias": "At {fps} frames per second, anything fast folds back and shows up at another frequency. The camera would say “{dicho}”; the truth is “{causa}”.",
+   "f_alias_sano": "The machine is healthy, but at {fps} frames per second this camera couldn't know: it would say the same if it weren't.",
+   "f_red": "This camera does see the right frequency. The problem is that its data doesn't fit on the network.",
+   "f_resonancia": "The speed lands close to a resonance: the support amplifies every push. Move the rpm and watch it drop.",
+   "f_umbral": "The calibration was done with the threshold at 25%. With another threshold the reading shifts: {medida} against {real} mm/s. Changing it means calibrating again.",
+   "f_balero": "Total vibration is in zone {zona} and the bearing is damaged all the same. One number is not enough.",
+   "f_errada": "The camera would say “{dicho}” and the truth is “{causa}”: the fault's signal came out too small or on top of another one.",
+   "f_sano": "Healthy machine: {real} mm/s, zone {zona}. This is the starting point everything else is compared with.",
+   "f_falla": "{causa}: {real} mm/s, zone {zona}. The camera sees it well and names the right cause.",
+   "n_ciega": "almost nothing to measure: lens covered?",
+   "n_orilla": "depends on where each frame lands",
+   "n_resonancia": "the rotation lands on the natural frequency",
+   "n_dos": "both of the machine's faults",
+   "f_cero": "With no extra weight, no misalignment and no damage, nothing pushes. In real life that doesn't happen: if the camera reads zero on a machine that is spinning, the program assumes the lens is covered and marks the measurement as doubtful.",
+   "f_orilla": "The rotation, at {fr} Hz, lands exactly on half of {fps} frames per second. Depending on where in the turn each frame falls, the reading can come out whole or zero. On that edge there is no reliable measurement.",
+   "f_dos": "There are two faults at once: {causa}. Total vibration, {real} mm/s, is in zone {zona}. The program names the bearing first and then judges what is left.",
+   "n_nada": "nothing to measure"
+  }
+ },
+ "fallas": [
+  {
+   "sintoma": "The machine is loud and the reading suddenly dropped",
+   "causa": "Someone switched on a lamp that flickers at {luz_red}. The camera's output fills up and {k_tira} of the events are dropped. In the kit, a machine at {k_80} was read as {k_par}, one zone lower.",
+   "arreglo": "Use direct-current lighting and a hood, and watch the lost events. A measurement with losses must not move any alarm.",
+   "escena": {
+    "vista": "pantallas",
+    "accion": "parpadeo"
+   }
+  },
+  {
+   "sintoma": "Twice-per-turn and the bearings disappeared",
+   "causa": "To remove a flicker, someone turned on the camera's filter. It erases whatever repeats at {afk}, and the faults you are looking for are in there too.",
+   "arreglo": "Turn the filter off, remove the flickering lamp, and keep the camera settings in git, so the service applies them every time it starts.",
+   "escena": {
+    "vista": "corte",
+    "accion": "filtro"
+   }
+  },
+  {
+   "sintoma": "There is a slow sway the machine doesn't have",
+   "causa": "It is the camera that moves. The post came loose, a forklift is passing, or the fixed label went out of focus and is no longer subtracted.",
+   "arreglo": "Look at the motion of the fixed label first. Tighten the anchors and check that both labels are at the same distance.",
+   "escena": {
+    "vista": "camara",
+    "accion": "poste"
+   }
+  },
+  {
+   "sintoma": "The reading dropped by itself in a month",
+   "causa": "Suspiciously good news. The label has oil on it. With half the contrast, each edge gives fewer events and the reading drops {sucia}.",
+   "arreglo": "Clean or replace the label and confirm with the calibrator. Have the PLC compare the camera with the transmitter all the time.",
+   "escena": {
+    "vista": "etiqueta",
+    "accion": "sucia"
+   }
+  },
+  {
+   "sintoma": "A bearing warning that comes and goes",
+   "causa": "The outer race of the {balero_mod} gives {bpfo_x} knocks per turn, almost three. The third *harmonic* of the rotation, meaning three times per turn, is only {separa} away. With {corta} windows, the two look like a single bar.",
+   "arreglo": "Measure {ventana} in a row: the lines of the spectrum end up {raya_hz} apart, and at {rpm} the two peaks separate. Below {rpm_min} that is no longer enough and the program marks the measurement as doubtful: there, use a longer window. Also confirm with twice the race frequency.",
+   "escena": {
+    "vista": "corte",
+    "accion": "ventana"
+   }
+  },
+  {
+   "sintoma": "With the drive, everything shakes at a certain speed",
+   "causa": "No part is broken. The rotation reached the natural frequency of the motor on its base, near {rpm_nat}.",
+   "arreglo": "Program a band of forbidden speeds in the drive, or stiffen the base. From {rpm_rigido} up, the support also stops counting as rigid and the limits change.",
+   "escena": {
+    "vista": "conjunto",
+    "accion": "resonancia"
+   }
+  }
+ ],
+ "honesto": [
+  "**We did not run it on hardware.** The events come from a simulator we wrote from the physics of the pixel. `driver_evs.py`, the PLC program and the Linux service are written from documentation. For the PLC program we checked the syntax and followed its logic in Python. We tested the encrypted connection on a single computer, with a test certificate.",
+  "The simulated machine is one mass on a spring. The mass, the natural frequency, the damping and how hard a misalignment pushes are assumptions. On yours, you measure them. The interactive section uses a short version of the kit: with good light, no lost events and the threshold at {umbral}, it came within {motor_err} of what the kit reads.",
+  "The two bearing faults in the example are advanced. At first, a pit rings at thousands of hertz and moves the housing much less than a micron: **at that stage an accelerometer sees it before this camera does**, by a long way.",
+  "The camera sees two directions. It doesn't measure vibration toward the lens, and on many machines the horizontal one is the strongest.",
+  "A fast frame camera, with the image cropped to the label, can measure this too. The event camera wins when you want the full frame, little network load and modest light.",
+  "The reading needs {luz_lux} on the label and a clear view. Steam, oil mist or a dangling hose leave it blind.",
+  "The zone limits come from articles that explain ISO 20816-3, because the standard itself is paid. The second edition came out in {norma_fecha}: confirm the numbers there. That part covers the motor. The pump, from {bomba_kw} up, is judged with ISO 10816-7.",
+  "The vibration example in the maker's SDK asks for at least {un_px} of motion. Ours goes below that because it averages thousands of columns and is calibrated; in the plant you have to prove it with the calibrator."
+ ]
+}

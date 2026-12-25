@@ -1,0 +1,57 @@
+# El patio de referencia. En metros, segundos y pixeles. Lo leen todos los programas de esta carpeta.
+[patio]
+largo = 24.0            # eje x; el carril del montacargas va por z = 0
+ancho = 16.0            # eje z
+cruce_x = 2.6           # el paso de peatones cruza el carril aquí
+pasillo = 3.5           # del eje del carril al pasillo peatonal paralelo
+# lo que tapa la vista: [x0, x1, z0, z1, altura]
+cajas = [[-5.43, 0.63, -6.20, -3.76, 5.18], [4.60, 10.66, 5.20, 7.64, 2.59]]
+
+[camaras]
+postes = [[-12.6, -8.6], [12.6, 8.6], [12.6, -8.6], [-12.6, 8.6]]
+altura = 6.0
+focal_mm = 4.0
+pixel_um = 3.45
+ancho_px = 1920
+alto_px = 1200
+cuadros = 20            # fotos por segundo, las cuatro al mismo tiempo
+
+[placas]
+# el centro de cada placa ArUco, medido con estación total; el lugar en la lista es el número de la marca
+lado = 1.0
+centros = [[-9.5, -5.5], [-9.5, 0.0], [-9.5, 7.4], [-4.0, 1.8], [-4.0, 7.4], [2.0, -6.5], [2.0, 4.0], [0.8, 0.8], [6.5, -1.5], [6.5, 2.8], [9.8, -6.0], [9.8, 0.8]]
+fijas = [0, 2, 4, 10]   # las que se quedan para siempre: en la orilla, donde no pasa ninguna máquina
+
+[error]
+ruido_px = 4.0          # cuánto baila el punto del piso que marca la red
+modelo_m = 0.15         # y cuánto se carga hacia un lado (la red no sabe el centro exacto)
+
+[seguir]
+q_largo = 0.5           # cuánto puede cambiar la velocidad hacia adelante (m²/s³)
+q_lado = 0.005          # y de lado: casi nada, un montacargas no camina de costado
+compuerta = 9.21        # chi² de 2 grados al 99 %: más lejos que esto no es la misma cosa
+nace = 25.0             # y más lejos que esto ya es otra cosa; en medio, el dato se tira
+confirma = 3            # cuadros seguidos para creer en un objeto nuevo
+olvida_s = 1.0
+
+[aviso]
+segundos = 3.5          # con cuánto tiempo se avisa
+radio = 1.2             # medio montacargas + una persona + aire
+punta = 2.455           # del centro a la punta de las horquillas, más medio paso de peatones
+votos = 2               # cuadros seguidos con riesgo para prender
+apaga_s = 1.5           # tiempo sin riesgo para apagar
+
+[cadena]
+latencia_s = 0.29       # de la foto a la luz (presupuesto; mídelo en tu patio)
+reaccion_s = 1.5
+desacelera = 1.9
+
+[salud]
+pierde_s = 0.3          # una cámara sin fotos este tiempo cuenta como perdida
+aporta = 0.5            # y si marca menos de la mitad de lo que debería ver, cuenta como ciega
+giro_grados = 0.4       # lo que se le perdona a la calibración antes de prender la ámbar
+muere_s = 10.0          # sin una sola foto este tiempo, el programa se cierra y systemd lo levanta
+
+[plc]
+ip = "192.168.50.20"
+puerto = 502
