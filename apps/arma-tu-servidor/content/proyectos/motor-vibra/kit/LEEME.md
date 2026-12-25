@@ -14,5 +14,5 @@ Con `uv` instalado, en esta carpeta y sin ningún equipo conectado:
 
 Lo que imprimió cada uno está en `salida/`. `config.toml` trae los números de esta máquina. Para la planta:
 `driver_evs.py` (la cámara de verdad), `plc_vibracion.st` y `motor-vibra.service`. Esos tres no se corrieron en
-hardware. El driver se probó con una cámara de mentiras que tiene los mismos métodos. Al programa del PLC se le revisó la
-sintaxis y su lógica se siguió en Python, no en un PLC. Antes de conectar el PLC, lee los comentarios de [opcua].
+hardware. El driver se probó con una cámara de mentiras que tiene los mismos métodos. El programa del PLC
+pasó por un compilador libre, y las pruebas de `prueba_plc/` le cortan los hilos uno por uno. No ha corrido en un PLC físico. Antes de conectar el PLC, lee los comentarios de [opcua].

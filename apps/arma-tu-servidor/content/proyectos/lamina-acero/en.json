@@ -759,7 +759,8 @@
    "que": [
     "The vision system writes the coil, the meter, the edge distance and the severity, and at the very end it raises a *sequence number*. The PLC reads when that number changes and answers with the same number. If there is no answer, the report is repeated with the **same** number, so nobody counts it twice. After the third try, the vision system says it is not ready and the PLC marks the coil. The shear is {tijera} farther on and a defect takes {tijera_t} to get there, so there is plenty of time.",
     "What matters most is what happens when the vision system **goes quiet**. Every half second it sends a heartbeat, but only if it is really checking strip. If the PLC does not get one within {latido}, it marks the coil as “not inspected.” The line does not stop, but that coil does not ship as good. In those seconds {latido_m} of strip go by unseen.",
-    "The PLC keeps each coil's result in memory that survives a power outage. So a held coil does not ship as good because someone restarted, and the reports for the coil already heading to the shear are not wiped when the next one comes in."
+    "The PLC keeps each coil's result in memory that survives a power outage. So a held coil does not ship as good because someone restarted, and the reports for the coil already heading to the shear are not wiped when the next one comes in.",
+    "A broken cable looks a lot like “all good”: both are a zero. That is why the output is a **permission**. `SoltarRollo` closes a contact, and the line releases the coil only while it sees it closed: with the PLC off or the wire broken, it holds. The incoming signals watch each other. If the meter runs while the line says it is stopped, or a coil never ends, a cable is missing and the coil gets marked."
    ],
    "codigo": [
     {
@@ -773,15 +774,24 @@
     },
     {
      "archivo": "plc/inspeccion.st",
+     "region": "cables",
+     "salida": "salida/prueba_plc.txt"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
      "region": "defecto"
     },
     {
      "archivo": "plc/inspeccion.st",
      "region": "rollo"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "salida"
     }
    ],
    "comando": "uv run salida_plc.py --prueba",
-   "comprueba": "You unplug the server's network with the line running: the stack light turns red, the coil is held and the line keeps going.",
+   "comprueba": "You unplug the server's network with the line running: the stack light turns red, the coil is held and the line keeps going. Then you shut the PLC down: the line holds the coil.",
    "escena": {
     "vista": "gabinete",
     "accion": "saludo"
@@ -1140,7 +1150,7 @@
   }
  ],
  "honesto": [
-  "None of this has run on a steel line. The camera, the lights, the PLC and the trigger box are simulated; `camara_real.py`, the service and the container are written but not tested on hardware. The PLC program has not been compiled on any PLC.",
+  "None of this has run on a steel line. The camera, the lights, the PLC and the trigger box are simulated; `camara_real.py`, the service and the container are written but not tested on hardware. The PLC program went through a free compiler, and its tests break the cables one by one, on a computer. It has not run on a physical PLC.",
   "The full service was tested with a simulated camera and a fake PLC. It uses the simple `numpy` bank: the compact network used to size the cards is **not included**, and without it a CPU cannot check all {pixeles} at full speed.",
   "The simulator's defects are cleaner than real ones. Finding all 13 in the test shows that the code works, not how well it will do on your steel. Shadow mode tells you that.",
   "The light calculation uses approximations: how much light the steel returns, an average color for the white LED and a lens with no falloff at the edges. It is good for knowing whether you are close; the brightness is measured with the real plate. The {lux} are the datasheet's typical curve, not a guarantee.",

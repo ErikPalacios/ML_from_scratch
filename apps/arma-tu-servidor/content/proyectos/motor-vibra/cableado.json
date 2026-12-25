@@ -1064,20 +1064,20 @@
       "de": {
         "e": "arranca",
         "b": [
-          "contacto auxiliar del contactor, libre de voltaje",
-          "contactor auxiliary contact, voltage-free"
+          "dos contactos auxiliares del contactor, libres de voltaje",
+          "two contactor auxiliary contacts, voltage-free"
         ]
       },
       "a": {
         "e": "plc",
         "b": [
-          "entrada `MotorAndando`",
-          "input `MotorAndando`"
+          "entradas `MotorAndando` y `MotorParado`",
+          "inputs `MotorAndando` and `MotorParado`"
         ]
       },
       "lleva": [
-        "Que el motor está andando",
-        "That the motor is running"
+        "Si el motor anda o está parado, dicho por dos contactos",
+        "Whether the motor is running or stopped, told by two contacts"
       ],
       "cable": [
         "Cable de varios hilos, para máquina",
@@ -1085,14 +1085,17 @@
       ],
       "calibre": "awg18",
       "nota": [
-        "Usa un contacto que no comparta nada con el mando del arrancador: aquí entra la corriente del gabinete. **Si este hilo se corta, el PLC cree que el motor está parado, deja de vigilar el disparo y no avisa.** Compruébalo cada mes.",
-        "Use a contact that shares nothing with the starter control: the cabinet’s own power goes in here. **If this wire breaks, the PLC believes the motor is stopped, stops watching for a trip and gives no warning.** Check it every month."
+        "Un contacto está abierto en reposo y el otro, cerrado: siempre llega voltaje por uno y nada más por uno. **Si se corta un hilo, dejan de cuadrar: el PLC prende ámbar y sigue vigilando el disparo como si el motor anduviera.** Los dos contactos deben estar libres de voltaje: aquí entra la corriente del gabinete.",
+        "One contact is open at rest and the other closed: voltage always arrives through one, and only one. **If a wire breaks, they stop matching: the PLC turns on amber and keeps watching for a trip as if the motor were running.** Both contacts must be voltage-free: the cabinet’s own power goes in here."
       ],
       "hilos": [
         {
           "c": "azul",
           "de": "-F3",
-          "a": "13",
+          "a": [
+            "13 y 21, con un puente",
+            "13 and 21, with a jumper"
+          ],
           "lleva": [
             "Positivo",
             "Positive"
@@ -1106,8 +1109,20 @@
             "input MotorAndando"
           ],
           "lleva": [
-            "Señal",
-            "Signal"
+            "Señal: anda",
+            "Signal: running"
+          ]
+        },
+        {
+          "c": "azul",
+          "de": "22",
+          "a": [
+            "entrada MotorParado",
+            "input MotorParado"
+          ],
+          "lleva": [
+            "Señal: parado",
+            "Signal: stopped"
           ]
         }
       ]
@@ -1985,6 +2000,10 @@
         "Orden": [
           "pide una orden de trabajo. No lleva borne: queda en el PLC para que la lea por red el sistema de mantenimiento, si la planta tiene uno",
           "asks for a work order. No terminal: it stays in the PLC for the maintenance system to read over the network, if the plant has one"
+        ],
+        "AvisoRoto": [
+          "la calcula el programa: los dos contactos del arrancador no cuadran. No lleva borne; se ve en ámbar en la torreta",
+          "computed by the program: the two starter contacts do not match. No terminal; it shows as amber on the stack light"
         ]
       }
     }
@@ -2016,6 +2035,20 @@
       "estado": [
         "1, el contactor está cerrado",
         "1, the contactor is closed"
+      ]
+    },
+    {
+      "var": "MotorParado",
+      "dir": "E",
+      "borne": [
+        "entrada normal",
+        "standard input"
+      ],
+      "equipo": "arranca",
+      "cable": "W15",
+      "estado": [
+        "1, el contactor está abierto",
+        "1, the contactor is open"
       ]
     },
     {
@@ -2360,12 +2393,12 @@
         "Watch the inputs on the PLC"
       ],
       "mide": [
-        "Con el programa en línea y el motor bloqueado, lee la corriente del transmisor, oprime «rearme» y, con un puente en el contacto auxiliar, finge que el motor anda.",
-        "With the program online and the motor locked out, read the transmitter current, press reset and, with a jumper across the auxiliary contact, pretend the motor is running."
+        "Con el programa en línea y el motor bloqueado, lee la corriente del transmisor, oprime «rearme» y mira los dos contactos del arrancador. Luego finge que el motor anda: suelta el hilo del borne 22 y puentea 13 con 14.",
+        "With the program online and the motor locked out, read the transmitter current, press reset and watch the two starter contacts. Then pretend the motor is running: take the wire off terminal 22 and jumper 13 to 14."
       ],
       "debe": [
-        "El transmisor da el mínimo de su escala. `Rearme` y `MotorAndando` cambian a 1. Quita el puente al terminar.",
-        "The transmitter reads the bottom of its scale. `Rearme` and `MotorAndando` go to 1. Remove the jumper when done."
+        "El transmisor da el mínimo de su escala y `Rearme` cambia a 1. Parado, `MotorParado` está en 1 y `MotorAndando` en 0. Con el hilo suelto y sin el puente, prende ámbar; con el puente, los dos quedan al revés y el aviso se quita. Deja todo como estaba al terminar.",
+        "The transmitter reads the bottom of its scale and `Rearme` goes to 1. Stopped, `MotorParado` is 1 and `MotorAndando` is 0. With the wire off and no jumper, amber comes on; with the jumper, both flip and the warning clears. Put everything back when done."
       ],
       "cables": [
         "W14",
@@ -2380,12 +2413,12 @@
         "Test the trip with a loop simulator"
       ],
       "mide": [
-        "Con el mando del arrancador todavía sin voltaje, pon el simulador en lugar del transmisor y el puente en el contacto auxiliar. Espera {espera} y sostén {ma_prueba} más de {sostiene}. Mira el relevador.",
-        "With the starter control still without voltage, put the simulator in place of the transmitter and the jumper across the auxiliary contact. Wait {espera} and hold {ma_prueba} for more than {sostiene}. Watch the relay."
+        "Con el mando del arrancador todavía sin voltaje, pon el simulador en lugar del transmisor y finge que el motor anda, como en la prueba anterior. Espera {espera} y sostén {ma_prueba} más de {sostiene}. Mira el relevador.",
+        "With the starter control still without voltage, put the simulator in place of the transmitter and pretend the motor is running, as in the previous test. Wait {espera} and hold {ma_prueba} for more than {sostiene}. Watch the relay."
       ],
       "debe": [
-        "El relevador suelta, el permiso se abre y prende la luz roja. Solo vuelve con «rearme», ya sin el puente.",
-        "The relay drops out, the permit opens and the red light comes on. It only returns with reset, once the jumper is removed."
+        "El relevador suelta, el permiso se abre y prende la luz roja. Solo vuelve con «rearme», ya con los contactos como estaban.",
+        "The relay drops out, the permit opens and the red light comes on. It only returns with reset, once the contacts are back as they were."
       ],
       "cables": [
         "W14",
@@ -2458,16 +2491,16 @@
   ],
   "depende": [
     [
-      "**El arrancador del motor.** Es de la planta: su circuito de fuerza no se toca y no está en este plano. Pide su diagrama antes de empezar. Ahí ves el voltaje del mando, dónde está el paro y si hay un contacto auxiliar libre. El motor es de {potencia}.",
-      "**The motor starter.** It belongs to the plant: its power circuit is not touched and is not in this drawing. Ask for its diagram before you start. It tells you the control voltage, where the stop is and whether there is a spare auxiliary contact. The motor is {potencia}."
+      "**El arrancador del motor.** Es de la planta: su circuito de fuerza no se toca y no está en este plano. Pide su diagrama antes de empezar. Ahí ves el voltaje del mando, dónde está el paro y si hay dos contactos auxiliares libres, uno abierto y otro cerrado en reposo; si no, a la mayoría de los contactores se les agrega un bloque de contactos. El motor es de {potencia}.",
+      "**The motor starter.** It belongs to the plant: its power circuit is not touched and is not in this drawing. Ask for its diagram before you start. It tells you the control voltage, where the stop is and whether there are two spare auxiliary contacts, one open and one closed at rest; if not, most contactors accept an add-on contact block. The motor is {potencia}."
     ],
     [
       "**La bobina del contactor.** El relevador de referencia mueve bobinas de hasta {k1_bobina}. Si la de tu contactor pide más, o su mando pasa de {k1_contacto} o de {k1_volt}, usa un relevador hecho para eso. En arrancadores grandes el mando a veces va al mismo voltaje que el motor: míralo en su diagrama.",
       "**The contactor coil.** The reference relay drives coils of up to {k1_bobina}. If your contactor’s draws more, or its control circuit exceeds {k1_contacto} or {k1_volt}, use a relay rated for it. On large starters the control circuit sometimes runs at the motor voltage: check its diagram."
     ],
     [
-      "**Si el motor lleva variador.** Ya no hay bobina que interrumpir: el permiso va a su entrada de *habilitar*, y `MotorAndando` sale de su relevador de «en marcha». Los bornes los da su manual. Tampoco ahí es una función de seguridad.",
-      "**If the motor has a drive.** There is no coil to interrupt: the permit goes to its *enable* input, and `MotorAndando` comes from its “running” relay. The manual gives the terminals. It is not a safety function there either."
+      "**Si el motor lleva variador.** Ya no hay bobina que interrumpir: el permiso va a su entrada de *habilitar*, y `MotorAndando` y `MotorParado` salen de los dos lados de su relevador de «en marcha». Los bornes los da su manual. Tampoco ahí es una función de seguridad.",
+      "**If the motor has a drive.** There is no coil to interrupt: the permit goes to its *enable* input, and `MotorAndando` and `MotorParado` come from the two sides of its “running” relay. The manual gives the terminals. It is not a safety function there either."
     ],
     [
       "**El PLC.** Los bornes son del Siemens CPU 1511C-1 PN, que va en su propio riel. Si compras otro, debe cumplir tres cosas: ser *cliente* de OPC UA, o sea ir él por los datos; tener una entrada {tx_ma}, y aceptar los tipos `LINT` y `LREAL`. El manual del S7-1200, más chico, no trae `LINT`, y Siemens lo documenta como servidor de OPC UA, no como cliente.",

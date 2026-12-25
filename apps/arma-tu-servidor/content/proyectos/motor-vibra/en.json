@@ -444,14 +444,14 @@
    "que": [
     "The camera uses two cables. One is the network, at {red}, where the events come out. The other carries power and the tachometer pulse. That pulse goes into the camera and comes out stamped with the same clock as the events, so there is nothing to synchronize.",
     "The transmitter goes to the PLC over shielded cable, with the shield grounded at one end only, the cabinet end. The computer talks to the PLC over a separate network from the camera's.",
-    "One cable is left, the one that gives the protection its teeth. The motor is switched by a *contactor*: a large switch that closes when its coil gets current. The PLC drives a small relay, and that relay is wired in series with the coil. If the PLC withdraws permission, the contactor opens and the motor stops. Coming back, an auxiliary contact on the contactor tells the PLC whether the motor is running."
+    "One cable is left, the one that gives the protection its teeth. The motor is switched by a *contactor*: a large switch that closes when its coil gets current. The PLC drives a small relay, and that relay is wired in series with the coil. If the PLC withdraws permission, the contactor opens and the motor stops. On the way back, two auxiliary contacts on the contactor tell the PLC whether the motor is running or stopped. There are two so that a broken wire shows."
    ],
    "como": [
     "Run the cables in the tray. Where people walk, cover them with a cable ramp; better yet, take them overhead.",
     "Use CAT6A cable or better for the camera, and leave a slack loop at every unit that vibrates.",
     "Distribute the direct current from the terminal blocks to each unit, with one fuse per branch. Leave the wires on the supply side disconnected.",
     "Take the PLC's permission output to its relay, and that relay's contact to the control circuit of the motor starter, in series, without touching the emergency stop. That pair of wires carries the starter's voltage: it does not go off with the cabinet.",
-    "Bring a spare auxiliary contact from the starter to the PLC's `MotorAndando` input, in a separate conduit.",
+    "Bring two spare auxiliary contacts from the starter to the PLC's `MotorAndando` and `MotorParado` inputs, in a separate conduit.",
     "Label both ends of every cable with the number it has in [the electrical diagram](/proyectos/motor-vibra/cableado/)."
    ],
    "comprueba": "No connector comes loose with a gentle pull, and the multimeter shows no short between positive and negative before you power up.",
@@ -754,12 +754,18 @@
    "que": [
     "Clear roles. The camera **diagnoses**: it warns early and asks for a work order. The transmitter **protects**: if it stays above {disparo} for {sostiene}, the PLC drops the permission relay, the contactor opens and the motor stops, even if the camera is off. And the emergency stop goes through neither one: it is a separate safety circuit with its own wiring.",
     "Now, what happens when something breaks. If the heartbeat stops for {mudo}, the camera is mute, and mute is not healthy: amber goes on. If the transmitter's current falls below {ma_roto}, a wire is broken: amber, and **the machine has lost its protection**. The PLC waits {roto_min} for someone to stop it in an orderly way. After that it stops the motor itself, and won't let it start until the wire is fixed. If the two gauges differ by more than {difieren} for several minutes, someone has to go and look.",
+    "The PLC also has to know whether the motor is running, because only then does it watch. A broken wire reads the same as “stopped,” and with a single signal the machine would lose its protection with no warning. That is why two arrive, one the opposite of the other. If they do not match, the PLC turns on amber and keeps watching as if the motor were running.",
     "At startup it waits {espera}, because the motor passes through its resonance. The trip stays latched even if the power goes out, and it only clears by pressing the reset button with the motor stopped. That is why the start command must be a pulse: if it were held on, the motor would start by itself as soon as the permission came back."
    ],
    "codigo": [
     {
      "archivo": "plc_vibracion.st",
      "region": "proteccion"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "andando",
+     "salida": "salida/prueba_plc.txt"
     },
     {
      "archivo": "plc_vibracion.st",
@@ -771,7 +777,7 @@
     }
    ],
    "seguridad": "A vibration trip looks after the machine, not people. Safety functions run on certified hardware, with their own risk assessment.",
-   "comprueba": "Start the motor and wait more than {espera}. Unplug the camera's network: amber, and the motor keeps running. With a *loop simulator*, a device that fakes the transmitter's current, inject {ma_prueba}, which equals {v_prueba}, and hold it for more than {sostiene}: red, and the motor stops. Reset, start again and drop the current to zero: amber.",
+   "comprueba": "Start the motor and wait more than {espera}. Unplug the camera's network: amber, and the motor keeps running. With a *loop simulator*, a device that fakes the transmitter's current, inject {ma_prueba}, which equals {v_prueba}, and hold it for more than {sostiene}: red, and the motor stops. Reset, start again and drop the current to zero: amber. Last, take one wire off the starter contacts: amber again.",
    "escena": {
     "vista": "conjunto",
     "accion": "protege",
@@ -1148,7 +1154,7 @@
   }
  ],
  "honesto": [
-  "**We did not run it on hardware.** The events come from a simulator we wrote from the physics of the pixel. `driver_evs.py`, the PLC program and the Linux service are written from documentation. For the PLC program we checked the syntax and followed its logic in Python. We tested the encrypted connection on a single computer, with a test certificate.",
+  "**We did not run it on hardware.** The events come from a simulator we wrote from the physics of the pixel. `driver_evs.py`, the PLC program and the Linux service are written from documentation. The PLC program went through a free compiler, and its tests break the wires one by one, on a computer; it has not run on a physical PLC. We tested the encrypted connection on a single computer, with a test certificate.",
   "The simulated machine is one mass on a spring. The mass, the natural frequency, the damping and how hard a misalignment pushes are assumptions. On yours, you measure them. The interactive section uses a short version of the kit: with good light, no lost events and the threshold at {umbral}, it came within {motor_err} of what the kit reads.",
   "The two bearing faults in the example are advanced. At first, a pit rings at thousands of hertz and moves the housing much less than a micron: **at that stage an accelerometer sees it before this camera does**, by a long way.",
   "The camera sees two directions. It doesn't measure vibration toward the lens, and on many machines the horizontal one is the strongest.",

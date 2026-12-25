@@ -1,0 +1,14 @@
+STruC++ Test Runner v1.0
+
+prueba.st
+  [PASS] recién encendido no suelta nada; el rollo siguiente, bueno, sí sale
+  [PASS] la línea frena, para y arranca: no es una falla
+  [PASS] se corta el pulso del metro: retiene
+  [PASS] se corta el pulso del metro con dos rollos entre la cámara y la tijera: retiene
+  [PASS] se corta el hilo de Avanza: retiene
+  [PASS] se corta el hilo de RolloNuevo: retiene cuando el rollo sale más largo que cualquiera
+  [PASS] la visión se calla: retiene
+  [PASS] un defecto grave: retiene, prende ámbar y avisa al llegar a la tijera
+
+-----------------------------------------
+8 tests, 8 passed, 0 failed

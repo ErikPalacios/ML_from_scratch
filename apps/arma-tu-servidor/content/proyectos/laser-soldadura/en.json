@@ -191,7 +191,7 @@
     "id": "gabinete",
     "nombre": "Electrical cabinet",
     "corto": "Cabinet",
-    "para": "Keeps the electrics away from dust and hands. It holds the main disconnect, which can be padlocked, the fuses, and the *contactors*, the big switches that feed the belt motor. The “reset” and “jog” buttons are on the door."
+    "para": "Keeps the electrics away from dust and hands. On its side is the main disconnect, which can be padlocked, and the “reset” and “jog” buttons are on the door."
    },
    {
     "id": "fuente",
@@ -201,10 +201,34 @@
     "ficha": "{volts}, {fuente_w}."
    },
    {
+    "id": "fusibles",
+    "nombre": "Fuses and breakers",
+    "corto": "Fuses",
+    "para": "They cut the power if a cable shorts, and only that branch goes dark. The scene draws three; [the electrical diagram](/proyectos/laser-soldadura/cableado/) has them all, with their ratings."
+   },
+   {
+    "id": "bornes",
+    "nombre": "Rail terminals",
+    "corto": "Terminals",
+    "para": "The row of connections where every outside cable lands. To replace a sensor you loosen it here and leave the rest alone."
+   },
+   {
     "id": "rele",
     "nombre": "Safety relay",
     "corto": "Safety relay",
     "para": "Watches the emergency stop and the door over two channels, and cuts the laser, the belt, and the air. It does not go through the computer or the PLC program. A key selector puts it in *setup* mode, to align the laser with the door open and the belt dead."
+   },
+   {
+    "id": "contactor",
+    "nombre": "Belt contactor",
+    "corto": "Contactor",
+    "para": "A big switch moved by a small signal. It feeds the belt motor, and if the safety relay drops out, it opens and the motor stops."
+   },
+   {
+    "id": "relevadores",
+    "nombre": "Belt and pusher relays",
+    "corto": "Relays",
+    "para": "Two small switches driven by the PLC: one asks for the belt to run, the other for the pusher stroke. Their power has already gone through the safety relay: if it cuts, the PLC cannot move anything."
    },
    {
     "id": "plc",
@@ -433,13 +457,18 @@
      "fuente",
      "computo",
      "plc",
+     "contactor",
      "rele"
     ],
     "pon": [
      "gabinete",
      "fuente",
+     "fusibles",
      "computo",
      "plc",
+     "bornes",
+     "contactor",
+     "relevadores",
      "rele"
     ]
    }

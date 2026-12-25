@@ -138,7 +138,12 @@ Los totales suman todo a su tope a la vez.
 
 **Por decidir (no se cambió la lógica)**
 - `bin-picking`: el paro llega al robot por la misma entrada que la cortina. Quien certifique dirá si necesita su propio par a `EI0` y `EI1`.
-- `motor-vibra`: si se corta el hilo de `MotorAndando`, el PLC cree que el motor está parado y deja de vigilar.
-- `lamina-acero`: si el PLC se queda sin corriente, `-K1` suelta y la línea ve «todo bien»; el programa tampoco tiene la salida de la luz verde, y a `disparo.cpp` le falta la parte que mueve los pines.
+- `lamina-acero`: a `disparo.cpp` le falta la parte que mueve los pines.
+
+**Corregido después (2026-12-25): un hilo cortado o un PLC apagado ya se notan**
+- `lamina-acero`: la salida es un permiso, `SoltarRollo`, y `-K1` usa el contacto que se cierra. Sin PLC o sin cable, la línea retiene. La región `cables` cuida `Avanza`, `RolloNuevo` y el pulso del metro entre ellos. Ya trae `LamparaVerde`.
+- `motor-vibra`: el contactor manda dos contactos opuestos, `MotorAndando` y `MotorParado`. Si no cuadran, ámbar, y se sigue vigilando.
+- Los dos programas compilan con STruC++ 1.0.0 y traen pruebas que cortan cada hilo (`kit/plc/prueba/` y `kit/prueba_plc/`). Cómo se corren está arriba de cada `prueba.st`. En un PLC físico no se han corrido.
+- `laser-soldadura`: el contactor, los relevadores, los fusibles y los bornes ya son piezas propias de la escena; antes eran parte del gabinete y no se podían elegir.
 
 **La escena no dibuja** todo lo de la tabla: hilos del gabinete, tierras, corriente de las pantallas y, en lámina, tres de los cinco controles de luz y tres de las cuatro fuentes. Cada cable que falta dice por qué.

@@ -1,0 +1,13 @@
+STruC++ Test Runner v1.0
+
+prueba.st
+  [PASS] todo conectado: verde y con permiso
+  [PASS] se corta el hilo de MotorAndando: avisa y sigue cuidando
+  [PASS] se corta el hilo de MotorParado: avisa en cuanto el motor para
+  [PASS] se corta el cable completo: avisa y sigue cuidando
+  [PASS] disparado y con un hilo cortado: no deja rearmar
+  [PASS] sin transmisor: el motor sigue, y a los diez minutos se detiene
+  [PASS] sin transmisor y sin MotorAndando: se detiene ya
+
+-----------------------------------------
+7 tests, 7 passed, 0 failed

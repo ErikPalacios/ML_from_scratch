@@ -191,7 +191,7 @@
     "id": "gabinete",
     "nombre": "Gabinete eléctrico",
     "corto": "Gabinete",
-    "para": "Guarda lo eléctrico del polvo y de las manos. Trae el interruptor general, que se puede bloquear con candado, los fusibles y los *contactores*, los interruptores grandes que le dan corriente al motor de la banda. En la puerta van los botones «reponer» y «avance»."
+    "para": "Guarda lo eléctrico del polvo y de las manos. En el costado trae el interruptor general, que se puede bloquear con candado, y en la puerta van los botones «reponer» y «avance»."
    },
    {
     "id": "fuente",
@@ -201,10 +201,34 @@
     "ficha": "{volts}, {fuente_w}."
    },
    {
+    "id": "fusibles",
+    "nombre": "Fusibles e interruptores",
+    "corto": "Fusibles",
+    "para": "Cortan la corriente si un cable se pone en corto, y solo se apaga ese camino. La escena dibuja tres; [el diagrama eléctrico](/proyectos/laser-soldadura/cableado/) los trae todos, con su tamaño."
+   },
+   {
+    "id": "bornes",
+    "nombre": "Bornes del riel",
+    "corto": "Bornes",
+    "para": "La fila de conexiones donde llega cada cable de afuera. Si hay que cambiar un sensor, se suelta aquí y no se toca lo demás."
+   },
+   {
     "id": "rele",
     "nombre": "Relé de seguridad",
     "corto": "Relé seguridad",
     "para": "Vigila el paro y la puerta con dos canales, y corta el láser, la banda y el aire. No pasa por la computadora ni por el programa del PLC. Un selector con llave lo pone en modo de *ajuste*, para alinear el láser con la puerta abierta y la banda muerta."
+   },
+   {
+    "id": "contactor",
+    "nombre": "Contactor de la banda",
+    "corto": "Contactor",
+    "para": "Un interruptor grande que se mueve con una señal chica. Le da corriente al motor de la banda, y si el relé de seguridad suelta, se abre y el motor se detiene."
+   },
+   {
+    "id": "relevadores",
+    "nombre": "Relevadores de la banda y del empujador",
+    "corto": "Relevadores",
+    "para": "Dos interruptores chicos que mueve el PLC: uno pide la marcha de la banda y el otro, el golpe del empujador. Su corriente ya pasó por el relé de seguridad: si él corta, el PLC no puede mover nada."
    },
    {
     "id": "plc",
@@ -433,13 +457,18 @@
      "fuente",
      "computo",
      "plc",
+     "contactor",
      "rele"
     ],
     "pon": [
      "gabinete",
      "fuente",
+     "fusibles",
      "computo",
      "plc",
+     "bornes",
+     "contactor",
+     "relevadores",
      "rele"
     ]
    }

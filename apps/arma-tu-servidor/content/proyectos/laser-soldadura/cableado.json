@@ -73,7 +73,7 @@
         "Fuses and terminals"
       ],
       "tag": "-X1",
-      "pieza": "gabinete"
+      "pieza": "fusibles"
     },
     "rele": {
       "n": [
@@ -93,7 +93,7 @@
         "Conveyor contactor"
       ],
       "tag": "-K1",
-      "pieza": "gabinete"
+      "pieza": "contactor"
     },
     "k2": {
       "n": [
@@ -105,7 +105,7 @@
         "Conveyor relay"
       ],
       "tag": "-K2",
-      "pieza": "gabinete"
+      "pieza": "relevadores"
     },
     "k3": {
       "n": [
@@ -117,7 +117,7 @@
         "Pusher relay"
       ],
       "tag": "-K3",
-      "pieza": "gabinete"
+      "pieza": "relevadores"
     },
     "m1": {
       "n": [

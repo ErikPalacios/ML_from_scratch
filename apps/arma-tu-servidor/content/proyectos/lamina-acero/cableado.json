@@ -186,12 +186,12 @@
     },
     "k1": {
       "n": [
-        "Relé «retener el rollo»",
-        "“Hold the coil” relay"
+        "Relé «soltar el rollo»",
+        "“Release the coil” relay"
       ],
       "c": [
-        "Relé de retener",
-        "Hold relay"
+        "Relé de soltar",
+        "Release relay"
       ],
       "tag": "-K1",
       "pieza": "gabinete"
@@ -2364,8 +2364,8 @@
         }
       ],
       "nota": [
-        "Un *contacto seco* es un interruptor sin voltaje propio: así no se mezclan la corriente de la línea y la de este gabinete.",
-        "A *dry contact* is a switch with no voltage of its own: it keeps the line’s power and this cabinet’s power apart."
+        "Un *contacto seco* es un interruptor sin voltaje propio: así no se mezclan la corriente de la línea y la de este gabinete. Si este cable se corta, el PLC lo nota: el metro sigue corriendo con la línea «parada».",
+        "A *dry contact* is a switch with no voltage of its own: it keeps the line’s power and this cabinet’s power apart. If this cable breaks, the PLC notices: the meter keeps running with the line “stopped.”"
       ]
     },
     {
@@ -2426,6 +2426,10 @@
             "Signal"
           ]
         }
+      ],
+      "nota": [
+        "Si este cable se corta, el PLC ya no sabe que cambió el rollo. Lo nota cuando la cuenta pasa del rollo más largo de la línea, y desde ahí retiene.",
+        "If this cable breaks, the PLC no longer knows the coil changed. It notices when the count exceeds the longest coil on the line, and holds from then on."
       ]
     },
     {
@@ -2438,8 +2442,8 @@
       "de": {
         "e": "plc",
         "b": [
-          "salida `RetenerRollo`",
-          "output `RetenerRollo`"
+          "salida `SoltarRollo`",
+          "output `SoltarRollo`"
         ]
       },
       "a": {
@@ -2450,8 +2454,8 @@
         ]
       },
       "lleva": [
-        "El PLC pide retener el rollo",
-        "The PLC asks to hold the coil"
+        "El PLC da permiso de soltar el rollo",
+        "The PLC gives permission to release the coil"
       ],
       "cable": [
         "Hilo suelto de cobre, en canaleta",
@@ -2462,8 +2466,8 @@
         {
           "c": "azul",
           "de": [
-            "salida RetenerRollo",
-            "output RetenerRollo"
+            "salida SoltarRollo",
+            "output SoltarRollo"
           ],
           "a": "A1",
           "lleva": [
@@ -2558,8 +2562,8 @@
         ]
       },
       "lleva": [
-        "Contacto abierto: retener el rollo",
-        "Open contact: hold the coil"
+        "Contacto cerrado: el rollo puede salir",
+        "Closed contact: the coil may leave"
       ],
       "cable": [
         "Cable de varios hilos, para máquina",
@@ -2567,8 +2571,8 @@
       ],
       "calibre": "awg18",
       "nota": [
-        "Usa el contacto que se **abre** al activarse. Si este cable se corta, la línea entiende «retener». Si el PLC se queda sin corriente, no: ese caso está en la lista del final.",
-        "Use the contact that **opens** when energized. If this cable breaks, the line reads “hold.” If the PLC loses power, it does not: that case is in the list at the end."
+        "Usa el contacto que se **cierra** al activarse. La línea suelta el rollo solo si le llega voltaje. Si el PLC se apaga, si su salida falla o si este cable se corta, no le llega y lo retiene.",
+        "Use the contact that **closes** when energized. The line releases the coil only while it sees voltage. If the PLC loses power, its output fails or this cable breaks, it sees none and holds the coil."
       ],
       "hilos": [
         {
@@ -2585,7 +2589,7 @@
         },
         {
           "c": "naranja",
-          "de": "12",
+          "de": "14",
           "a": [
             "entrada de la línea",
             "line input"
@@ -2628,8 +2632,8 @@
       ],
       "calibre": "awg18",
       "nota": [
-        "El voltaje lo pone la línea. El naranja avisa que ese hilo sigue vivo aunque este gabinete esté apagado.",
-        "The line supplies the voltage. Orange warns that this wire stays live even with this cabinet switched off."
+        "El voltaje lo pone la línea. El naranja avisa que ese hilo sigue vivo aunque este gabinete esté apagado. Si este cable se corta, el aviso se pierde, pero el rollo queda retenido por `-K1`.",
+        "The line supplies the voltage. Orange warns that this wire stays live even with this cabinet switched off. If this cable breaks, the warning is lost, but `-K1` still holds the coil."
       ],
       "hilos": [
         {
@@ -2665,8 +2669,8 @@
       "de": {
         "e": "plc",
         "b": [
-          "salidas de `LamparaAmbar`, `LamparaRoja` y la verde",
-          "outputs for `LamparaAmbar`, `LamparaRoja` and the green one"
+          "salidas `LamparaVerde`, `LamparaAmbar` y `LamparaRoja`",
+          "outputs `LamparaVerde`, `LamparaAmbar` and `LamparaRoja`"
         ]
       },
       "a": {
@@ -2693,8 +2697,8 @@
         {
           "c": "verde",
           "de": [
-            "salida de la verde",
-            "green output"
+            "salida LamparaVerde",
+            "output LamparaVerde"
           ],
           "a": [
             "verde",
@@ -3705,6 +3709,14 @@
         "MetroCorte": [
           "un número fijo que se captura una vez: los metros de lámina entre la cámara y la tijera.",
           "a fixed number entered once: the meters of strip between the camera and the shear."
+        ],
+        "MetroFreno": [
+          "un número fijo: los metros que la lámina todavía avanza cuando la línea frena. Mídelo en un paro normal y súmale holgura.",
+          "a fixed number: the meters the strip still travels while the line brakes. Measure it on a normal stop and add some slack."
+        ],
+        "MetroMaximo": [
+          "un número fijo, más largo que cualquier rollo de esta línea.",
+          "a fixed number, longer than any coil on this line."
         ]
       }
     },
@@ -3771,7 +3783,7 @@
       ]
     },
     {
-      "var": "RetenerRollo",
+      "var": "SoltarRollo",
       "dir": "S",
       "borne": [
         "salida normal",
@@ -3780,8 +3792,8 @@
       "equipo": "k1",
       "cable": "W38",
       "estado": [
-        "1, no soltar este rollo",
-        "1, do not release this coil"
+        "1, el rollo puede salir; en 0, la línea lo retiene",
+        "1, the coil may leave; at 0, the line holds it"
       ]
     },
     {
@@ -3799,10 +3811,7 @@
       ]
     },
     {
-      "fuera": [
-        "El programa no la trae: agrégala",
-        "The program does not include it: add it"
-      ],
+      "var": "LamparaVerde",
       "dir": "S",
       "borne": [
         "salida normal",
@@ -3815,8 +3824,8 @@
       ],
       "cable": "W42",
       "estado": [
-        "1, inspeccionando y sin avisos: `Avanza AND NOT LamparaAmbar AND NOT LamparaRoja`",
-        "1, inspecting with nothing to report: `Avanza AND NOT LamparaAmbar AND NOT LamparaRoja`"
+        "1, inspeccionando y sin avisos",
+        "1, inspecting with nothing to report"
       ]
     },
     {
@@ -4482,12 +4491,12 @@
         "Watch the line signals and force the outputs"
       ],
       "mide": [
-        "Con el programa en línea y avisando a quien opera, mira `Avanza` y `RolloNuevo`, y luego prende una salida a la vez. Al final, desconecta el cable de `-K1`.",
-        "With the program online and the operator warned, watch `Avanza` and `RolloNuevo`, then turn on one output at a time. Last, disconnect the `-K1` cable."
+        "Con el programa en línea y avisando a quien opera, mira `Avanza` y `RolloNuevo`, y luego prende una salida a la vez. Al final, con `SoltarRollo` prendida, desconecta el cable que va de `-K1` a la línea. Conéctalo otra vez y abre `-F1`, para apagar el PLC.",
+        "With the program online and the operator warned, watch `Avanza` and `RolloNuevo`, then turn on one output at a time. Last, with `SoltarRollo` on, disconnect the cable from `-K1` to the line. Reconnect it and open `-F1` to shut the PLC down."
       ],
       "debe": [
-        "Prende la luz correcta y la línea recibe cada aviso. Con el cable de `-K1` suelto, la línea entiende «retener».",
-        "The right light turns on and the line gets each message. With the `-K1` cable off, the line reads “hold.”"
+        "Prende la luz correcta y la línea recibe cada aviso. Con el cable suelto y con el PLC apagado, la línea retiene el rollo las dos veces.",
+        "The right light turns on and the line gets each message. With the cable off, and again with the PLC off, the line holds the coil."
       ],
       "cables": [
         "W36",
@@ -4496,7 +4505,8 @@
         "W38",
         "W39",
         "W40",
-        "W41"
+        "W41",
+        "W10"
       ]
     },
     {
@@ -4529,8 +4539,8 @@
       "**The line’s safety circuit.** This station has no safety relay of its own. The guard door connects to the circuit that already stops the line, and the emergency stop is the line’s. Agree with whoever certifies it which terminals to use, what type of switch they accept and where a stop button is needed."
     ],
     [
-      "**Si el PLC se apaga.** Sin corriente, `-K1` suelta y la línea vuelve a ver «todo bien». Pide que el tablero de la línea también retenga el rollo cuando el PLC no conteste.",
-      "**If the PLC goes dark.** With no power, `-K1` releases and the line sees “all good” again. Ask for the line panel to hold the coil as well when the PLC does not answer."
+      "**Cómo lee la línea el permiso.** Su control debe entender «sin voltaje» como «retener». Si el tuyo lo espera al revés, cambia su programa, no el contacto de `-K1`: con el contacto al revés, un PLC apagado se vería igual que un rollo bueno.",
+      "**How the line reads the permission.** Its controls must take “no voltage” to mean “hold.” If yours expect the opposite, change their program, not the `-K1` contact: with the contact reversed, a dead PLC would look just like a good coil."
     ],
     [
       "**Las lámparas.** En la referencia, cada tramo de {luz_tramo} pide un canal, y cada control tiene {luz_canales}. Por eso la de campo oscuro lleva {controles_oscura} controles y la de campo claro, {controles_clara}. Con otra marca cambian los controles, las fuentes y los cables. Confirma con el fabricante cómo reparte los tramos de la de {luz_clara_largo}.",

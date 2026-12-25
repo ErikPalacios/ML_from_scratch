@@ -759,7 +759,8 @@
    "que": [
     "La visión escribe el rollo, el metro, la orilla y la gravedad, y al final sube un número de *folio*. El PLC lee cuando el folio cambia y contesta con el mismo número. Sin respuesta, el aviso se repite con el **mismo** folio, para que nadie lo cuente doble. A la tercera, la visión dice que no está lista y el PLC marca el rollo. La tijera está {tijera} adelante y un defecto tarda {tijera_t} en llegar, así que hay tiempo de sobra.",
     "Lo más importante es lo que pasa cuando la visión **se calla**. Cada medio segundo manda un latido, pero solo si de verdad está revisando lámina. Si el PLC no lo recibe en {latido}, marca el rollo como «sin inspeccionar». La línea no se detiene, pero ese rollo no sale como bueno. En esos segundos pasan {latido_m} de lámina que nadie vio.",
-    "El PLC guarda el resultado de cada rollo en memoria que sobrevive a un apagón. Así un rollo retenido no sale como bueno porque alguien reinició, y los avisos del rollo que ya va hacia la tijera no se borran cuando entra el siguiente."
+    "El PLC guarda el resultado de cada rollo en memoria que sobrevive a un apagón. Así un rollo retenido no sale como bueno porque alguien reinició, y los avisos del rollo que ya va hacia la tijera no se borran cuando entra el siguiente.",
+    "Un cable cortado se parece mucho a «todo bien»: los dos son un cero. Por eso la salida es un **permiso**. `SoltarRollo` cierra un contacto, y la línea solo suelta el rollo si lo ve cerrado: con el PLC apagado o el hilo cortado, lo retiene. Las señales que entran se cuidan entre ellas. Si el metro corre y la línea dice que está parada, o si un rollo no se acaba nunca, falta un cable y el rollo se marca."
    ],
    "codigo": [
     {
@@ -773,15 +774,24 @@
     },
     {
      "archivo": "plc/inspeccion.st",
+     "region": "cables",
+     "salida": "salida/prueba_plc.txt"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
      "region": "defecto"
     },
     {
      "archivo": "plc/inspeccion.st",
      "region": "rollo"
+    },
+    {
+     "archivo": "plc/inspeccion.st",
+     "region": "salida"
     }
    ],
    "comando": "uv run salida_plc.py --prueba",
-   "comprueba": "Desconectas la red del servidor con la línea corriendo: la torreta se pone roja, el rollo queda retenido y la línea sigue.",
+   "comprueba": "Desconectas la red del servidor con la línea corriendo: la torreta se pone roja, el rollo queda retenido y la línea sigue. Después apagas el PLC: la línea retiene el rollo.",
    "escena": {
     "vista": "gabinete",
     "accion": "saludo"
@@ -1140,7 +1150,7 @@
   }
  ],
  "honesto": [
-  "Nada de esto se corrió en una línea de acero. La cámara, las lámparas, el PLC y la caja de disparo están simulados; `camara_real.py`, el servicio y el contenedor están escritos pero no probados en hardware. El programa del PLC no se ha compilado en ninguno.",
+  "Nada de esto se corrió en una línea de acero. La cámara, las lámparas, el PLC y la caja de disparo están simulados; `camara_real.py`, el servicio y el contenedor están escritos pero no probados en hardware. El programa del PLC pasó por un compilador libre y sus pruebas le cortan los cables uno por uno, en una computadora. En un PLC físico no se ha corrido.",
   "El servicio completo se probó con una cámara simulada y un PLC de mentiras. Usa el banco sencillo de `numpy`: la red compacta con la que se calcularon las tarjetas **no viene incluida**, y sin ella una CPU no alcanza a revisar los {pixeles} a toda velocidad.",
   "Los defectos del simulador son más limpios que los reales. Encontrar los 13 de la prueba demuestra que el código funciona, no qué tan bien le irá a tu acero. Eso lo dice el modo sombra.",
   "La cuenta de la luz usa aproximaciones: cuánta luz devuelve el acero, un promedio de color para el LED blanco y un lente sin caída en las orillas. Sirve para saber si estás cerca; el brillo se mide con la placa real. Los {lux} son la curva típica de la ficha, no lo garantizado.",

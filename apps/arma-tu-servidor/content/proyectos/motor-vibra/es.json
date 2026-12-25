@@ -444,14 +444,14 @@
    "que": [
     "La cámara usa dos cables. Uno es la red, a {red}, por donde salen los eventos. El otro trae la alimentación y el pulso del tacómetro. Ese pulso entra a la cámara y sale fechado con el mismo reloj que los eventos, así que no hay que sincronizar nada.",
     "El transmisor va al PLC con cable blindado, y el blindaje se aterriza en un solo extremo, el del gabinete. La computadora habla con el PLC por una red aparte de la de la cámara.",
-    "Falta el cable que le da fuerza a la protección. El motor se prende con un *contactor*: un interruptor grande que se cierra cuando su bobina recibe corriente. El PLC mueve un relevador chico, y ese relevador va en serie con la bobina. Si el PLC quita el permiso, el contactor se abre y el motor se detiene. De regreso, un contacto auxiliar del contactor le dice al PLC si el motor anda."
+    "Falta el cable que le da fuerza a la protección. El motor se prende con un *contactor*: un interruptor grande que se cierra cuando su bobina recibe corriente. El PLC mueve un relevador chico, y ese relevador va en serie con la bobina. Si el PLC quita el permiso, el contactor se abre y el motor se detiene. De regreso, dos contactos auxiliares del contactor le dicen al PLC si el motor anda o está parado. Son dos para que un hilo cortado se note."
    ],
    "como": [
     "Lleva los cables por la charola. Donde pasa gente, cúbrelos con un pasacables; mejor aún, súbelos por arriba.",
     "Usa cable CAT6A o mejor para la cámara, y deja una curva de holgura en cada equipo que vibra.",
     "Reparte la corriente directa desde los bornes a cada equipo, con un fusible por ramal. Deja sueltos los cables del lado de la fuente.",
     "Lleva la salida de permiso del PLC a su relevador, y el contacto de ese relevador al circuito de control del arrancador, en serie, sin tocar el paro de emergencia. Ese par de hilos trae el voltaje del arrancador: no se apaga con el gabinete.",
-    "Trae del arrancador un contacto auxiliar libre a la entrada `MotorAndando` del PLC, en otro tubo.",
+    "Trae del arrancador dos contactos auxiliares libres a las entradas `MotorAndando` y `MotorParado` del PLC, en otro tubo.",
     "Etiqueta las dos puntas de cada cable con el número que trae en [el diagrama eléctrico](/proyectos/motor-vibra/cableado/)."
    ],
    "comprueba": "Al jalar suavemente cada conector no se afloja, y con el multímetro no hay corto entre positivo y negativo antes de energizar.",
@@ -754,12 +754,18 @@
    "que": [
     "Reparto claro. La cámara **diagnostica**: avisa temprano y pide una orden de trabajo. El transmisor **protege**: si pasa de {disparo} sostenidos por {sostiene}, el PLC suelta el relevador del permiso, el contactor se abre y el motor se detiene, aunque la cámara esté apagada. Y el paro de emergencia no pasa por ninguno de los dos: es un circuito de seguridad aparte, con su propio cable.",
     "Ahora lo que pasa cuando algo se rompe. Si el latido se detiene {mudo}, la cámara está muda, y muda no es sana: prende ámbar. Si la corriente del transmisor baja de {ma_roto}, hay un cable roto: ámbar, y **la máquina se quedó sin protección**. El PLC espera {roto_min} para que alguien la pare con orden. Después la para él, y no la deja arrancar hasta que el cable sirva. Si los dos medidores difieren más de {difieren} por varios minutos, alguien tiene que ir a ver.",
+    "El PLC también tiene que saber si el motor anda, porque solo entonces vigila. Un hilo cortado se lee igual que «está parado», y con una sola señal la máquina se quedaría sin protección y sin aviso. Por eso llegan dos, una al revés de la otra. Si no cuadran, el PLC prende ámbar y sigue vigilando como si el motor anduviera.",
     "Al arrancar se espera {espera}, porque el motor cruza su resonancia. El disparo se queda guardado aunque se vaya la luz, y solo se borra apretando el botón de rearme con el motor parado. Por eso la orden de arranque debe ser un pulso: si quedara sostenida, el motor arrancaría solo en cuanto regresa el permiso."
    ],
    "codigo": [
     {
      "archivo": "plc_vibracion.st",
      "region": "proteccion"
+    },
+    {
+     "archivo": "plc_vibracion.st",
+     "region": "andando",
+     "salida": "salida/prueba_plc.txt"
     },
     {
      "archivo": "plc_vibracion.st",
@@ -771,7 +777,7 @@
     }
    ],
    "seguridad": "Un disparo por vibración cuida la máquina, no a las personas. Las funciones de seguridad van por hardware certificado, con su propia evaluación de riesgos.",
-   "comprueba": "Arranca el motor y espera más de {espera}. Desconecta la red de la cámara: ámbar, y el motor sigue. Con un *simulador de lazo*, un aparato que finge la corriente del transmisor, inyecta {ma_prueba}, que equivalen a {v_prueba}, y sostén más de {sostiene}: rojo, y el motor se detiene. Rearma, arranca otra vez y baja la corriente a cero: ámbar.",
+   "comprueba": "Arranca el motor y espera más de {espera}. Desconecta la red de la cámara: ámbar, y el motor sigue. Con un *simulador de lazo*, un aparato que finge la corriente del transmisor, inyecta {ma_prueba}, que equivalen a {v_prueba}, y sostén más de {sostiene}: rojo, y el motor se detiene. Rearma, arranca otra vez y baja la corriente a cero: ámbar. Al final, suelta un hilo de los contactos del arrancador: ámbar otra vez.",
    "escena": {
     "vista": "conjunto",
     "accion": "protege",
@@ -1148,7 +1154,7 @@
   }
  ],
  "honesto": [
-  "**No lo corrimos en hardware.** Los eventos salen de un simulador que escribimos con la física del píxel. `driver_evs.py`, el programa del PLC y el servicio de Linux están escritos con la documentación. Al del PLC le revisamos la sintaxis y seguimos su lógica en Python. La conexión cifrada la probamos en una sola computadora, con un certificado de prueba.",
+  "**No lo corrimos en hardware.** Los eventos salen de un simulador que escribimos con la física del píxel. `driver_evs.py`, el programa del PLC y el servicio de Linux están escritos con la documentación. El del PLC pasó por un compilador libre y sus pruebas le cortan los hilos uno por uno, en una computadora; en un PLC físico no se ha corrido. La conexión cifrada la probamos en una sola computadora, con un certificado de prueba.",
   "La máquina simulada es una masa sobre un resorte. La masa, la frecuencia natural, el amortiguamiento y lo que empuja una desalineación son supuestos. En la tuya se miden. La parte para jugar usa una versión corta del kit: con buena luz, sin eventos perdidos y con el umbral en {umbral}, se quedó a {motor_err} o menos de lo que lee el kit.",
   "Los dos daños de rodamiento del ejemplo son avanzados. Al principio, una picadura suena en miles de hertz y mueve la tapa mucho menos de una micra: **ahí un acelerómetro ve antes que esta cámara**, y por mucho.",
   "La cámara ve dos direcciones. La vibración que va hacia el lente no la mide, y en muchas máquinas la horizontal es la más fuerte.",
