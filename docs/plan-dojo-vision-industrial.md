@@ -229,3 +229,41 @@ La fase 0 quedó en vivo el 2026-12-25: https://dojo.trueml.app/vision-industria
 - **Vercel solo construye una app si el último commit la cambia** (compara con su primer padre). Si el último commit solo trae documentos, o es una integración de `main` que solo trajo documentos, el Dojo sale como «Canceled by Ignored Build Step» y no se publica. Integra `main` antes de tu commit con los archivos del Dojo, o usa como primer padre el `main` anterior. Se revisa con `gh api repos/ErikPalacios/ML_from_scratch/commits/<sha>/status`.
 - El apartado «Piloto N: lo que quedó» va en un commit aparte, después de ver la página en vivo.
 - Al cerrar la fase 0 había 21 GB libres en la Mac.
+
+## Piloto 1: lo que quedó (2026-12-25)
+
+`base-1`, «La imagen es una tabla de números», está publicada en [dojo.trueml.app/vision-industrial/base-1/](https://dojo.trueml.app/vision-industrial/base-1/): página completa (7 pasos, 18 conceptos, 9 cuentas a mano, 6 dibujos, 6 fallas) y kit. **Todo se midió con la cámara simulada**; nada se probó con una cámara ni una línea de verdad.
+
+### Lo que se probó
+
+| Qué | Resultado |
+|---|---|
+| Kit resuelto desde cero en una copia limpia | 16 de 16 en verde. Un subagente, como alumno, escribió las 11 funciones solo con la página, las pruebas y las pistas |
+| Soluciones equivocadas | 33 errores típicos, todos reprobados con un mensaje que dice qué falta |
+| Las 6 fallas | Las seis se detectan con el check que dice el contrato, y el arreglo de la página las cierra |
+| Las salidas de la página | Todas salen de una corrida en copias limpias, ya con el kit corregido |
+| Medidor sano | se corre de −2.6 a −3.8 µm y brinca de 2.2 a 4.5 µm. Unas 3 µm de lo corrido vienen de la foto del bloque, que es una sola |
+| Reto del celular, con imágenes dibujadas | 62.28 mm contra 62.3 |
+| La página | A 375, 768 y 1440 px, sin desbordes. En vivo es idéntica a la local (BUILD `2a0dde75679d`, commit `2d58186d`), y el kit se bajó de ahí y corrió |
+
+### Lo que falló en la revisión y se arregló
+
+- Las pruebas dejaban pasar errores: `bordes` con mínimo y máximo, `cruces` fuera de orden, `promediar` sin decimales y `medir_ancho` sin quitar los `nan`. Ahora cada uno tiene su caso y su mutante.
+- «Te dio una tabla de 3 × 5 y debe dar una tabla de 3 × 5»: `taller/probar.py` ahora distingue la forma de los números y enseña el primer lugar que no coincide. Lo heredan las seis estaciones.
+- `romper.py` al azar podía repetir la misma falla dos veces seguidas. Ya no.
+- Dos historias de fallas estaban mal: con la foto quemada las placas salen grandes, no chicas; y a contraluz nunca se vio un número grabado.
+- `convierte.py` ahora deja también un .png y una tablita de números para saber dónde recortar. Con una foto parada y otra acostada, 60 mm salían 80: la página ya dice cómo tomarlas.
+
+### Lo que sirve para las que siguen
+
+- Nuevo en el molde: `figuras` por paso (`tools/schema.mjs`, `tools/dojo.mjs`, `.d-fig` en `site/dojo.css`). Está explicado en la sección 8 del contrato.
+- En las estaciones donde se escribe código, los conceptos y las cuentas del paso van **antes** del código.
+- En los prompts de Romper, «reporte de turno» ahora es «reporte de falla».
+- Conviene correr todas las salidas al final, no al principio: cambiar un mensaje del kit cambia la página.
+
+### Lo que falta
+
+1. El reto con una foto de un celular de verdad.
+2. El kit en Windows (WSL2) y en Linux: solo se corrió en esta Mac.
+3. Que una persona haga la estación y tome el tiempo.
+4. El botón «Prográmalo tú» en la escena del láser de Arma (sección 7). La página ya enlaza a la escena; la escena todavía no enlaza al Dojo.
