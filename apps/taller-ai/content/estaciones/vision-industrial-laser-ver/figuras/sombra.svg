@@ -1,0 +1,13 @@
+<svg viewBox="0 0 360 250" aria-hidden="true">
+<path class="eje" d="M16 92H118V196H292V92H346"/>
+<path d="M118 92L190.8 196H118Z" style="fill:var(--tm-warn);fill-opacity:.22"/>
+<path class="a l" d="M62.0 12L190.8 196"/>
+<text x="86" y="24" class="f">la cámara mira desde aquí</text>
+<path class="b l" d="M118 208H190.8M118 203v10M190.8 203v10"/>
+<text x="154.411" y="228" text-anchor="middle" class="n f">1.4 mm</text>
+<text x="108" y="148" text-anchor="end" class="n">2 mm</text>
+<text x="202.822" y="162" class="q">aquí ya se ve</text>
+<text x="202.822" y="179" class="q">la línea</text>
+<text x="16" y="112" class="q">ya pasó</text>
+<text x="346" y="82" text-anchor="end" class="q">falta por pasar</text>
+</svg>

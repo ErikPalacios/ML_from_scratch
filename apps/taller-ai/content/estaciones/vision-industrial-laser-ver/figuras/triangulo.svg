@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 250" aria-hidden="true">
+<path class="eje" d="M20 214H340"/>
+<path class="b l" d="M96 16V214"/>
+<text x="88" y="28" text-anchor="end" class="f">láser</text>
+<path class="guia" d="M96 214L213.6 46.1M96 152L213.6 46.1"/>
+<path class="a l" d="M96 152L125.1 172.4"/>
+<path class="eje" d="M96 152V214"/>
+<text x="86" y="180" text-anchor="end" class="n">z = 3 mm</text>
+<text x="86" y="196" text-anchor="end" class="q">lo que subió</text>
+<path class="eje" d="M96 118A96 96 0 0 1 151.1 135.4"/>
+<text x="112" y="110" class="n">35°</text>
+<circle class="pb" cx="96" cy="214" r="5"/>
+<circle class="pb" cx="96" cy="152" r="5"/>
+<circle class="pa" cx="213.6" cy="46.1" r="7"/>
+<text x="227.583" y="47.0738" class="f">el lente</text>
+<text x="227.583" y="64.0738" class="n q">a 367 mm</text>
+<path class="guia" d="M129.1 169.4L196 158"/>
+<text x="200" y="154" class="n f">z × sen 35°</text>
+<text x="200" y="171" class="q">1.72 mm: lo que ve</text>
+<text x="200" y="187" class="q">la cámara</text>
+<text x="340" y="231" text-anchor="end" class="q">cara de la placa</text>
+<text x="96" y="231" text-anchor="middle" class="n q">z = 0</text>
+</svg>

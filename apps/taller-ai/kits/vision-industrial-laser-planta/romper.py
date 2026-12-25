@@ -139,6 +139,15 @@ def _ultima(fallas):
     return next((f for f in fallas if e and huella(e["sal"], f) == e["hash"]), None)
 
 
+def _cerradas(fallas):
+    """Las que ya cerraste alguna vez, según taller/progreso.json. Así al azar salen primero las que te faltan."""
+    try:
+        rondas = json.loads((RAIZ / "taller" / "progreso.json").read_text())["rondas"]
+        return {x["id"] for r in ("romper_ayuda", "romper_solo") for x in rondas.get(r, {}).get("fallas", [])} & set(fallas)
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
 def verificar(silencio=True):
     """Los ids que fallan. Si verificar.py ni siquiera corre, también cuenta como falla."""
     r = subprocess.run(["uv", "run", "--quiet", "verificar.py"], cwd=RAIZ, capture_output=True, text=True, timeout=600)
@@ -160,7 +169,8 @@ def romper(fallas, mostrar, cual):
     malos = verificar()
     if malos:
         raise SystemExit(f"✗ antes de romper, todo tiene que pasar verificar.py (falla: {', '.join(malos)})")
-    falla = cual or secrets.choice([f for f in fallas if f != _ultima(fallas)])
+    otras, ya = [f for f in fallas if f != _ultima(fallas)], _cerradas(fallas)
+    falla = cual or secrets.choice([f for f in otras if f not in ya] or otras)
     f, sal = fallas[falla], secrets.token_hex(8)
     respaldar(f["toca"])
     ESTADO.parent.mkdir(exist_ok=True)
@@ -182,6 +192,7 @@ def cerrar(fallas, e, falla, como):
     if como != "Restaurada":
         from taller.registro import anotar_falla
         anotar_falla(falla, e["inicio"], e["mostrada"], rendido=como == "Revelada")
+        print(f"Llevas {len(_cerradas(fallas))} de {len(fallas)} fallas distintas.")
     minutos = (datetime.now(timezone.utc) - datetime.fromisoformat(e["inicio"])).total_seconds() / 60
     print(f"{como}: era «{falla}» · {f['titulo']} · {minutos:.0f} min\n  {f['explica']}")
     if como != "✓ arreglado":

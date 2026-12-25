@@ -11,7 +11,11 @@
    "sale": "deja en el objeto `sen`, `cos`, `aumento`, `distancia` (mm), `px` (mm) y `fila_mm` (mm). Ya vienen escritas `f_px` (la focal en píxeles: 7,776), `cuna` (5.96°) y `sigma` (1.18 filas)",
    "prueba": "con la configuración del proyecto, cada una por su nombre: aumento 0.0731, distancia 367 mm, `px` 47.2 µm y `fila_mm` 82.3 µm",
    "error": "pasar los grados directo a `math.sin`, que espera radianes",
-   "pistas": []
+   "pistas": [
+    "Son triángulos y proporciones. El lente es un punto: lo que está a cierta distancia de un lado se ve más chico del otro, siempre en la misma proporción. Esa proporción es el aumento.",
+    "1. Pasa los grados a radianes y saca su seno y su coseno. 2. Aumento: lo que mide el sensor a lo ancho (columnas × el tamaño de un píxel) entre el campo. 3. Distancia: la focal por (1 + 1 ÷ aumento). 4. Lo que ve un píxel a lo ancho: el campo entre las columnas. 5. Lo que ve una fila a lo alto: eso mismo entre el seno.",
+    "`a = math.radians(…)` va primero, y `a` se usa otra vez más abajo: déjale ese nombre. Los demás se guardan en el objeto, con `self.` por delante, y los números salen de `c[\"columnas\"]`, `c[\"pixel\"]`, `c[\"campo\"]` y `c[\"focal\"]`. Borra cada `raise` cuando llenes su hueco."
+   ]
   },
   {
    "id": "a_pixel",
@@ -24,7 +28,11 @@
    "sale": "(columna, fila) en píxeles, con decimales",
    "prueba": "(0, 0) cae en el centro (719.5, 79.5); subir la pieza baja el número de fila; 3 mm arriba son 36.7 filas; lo más cerca de la cámara se ve más grande",
    "error": "poner el signo al revés: en una imagen la fila 0 está arriba",
-   "pistas": []
+   "pistas": [
+    "Piensa en qué ve la cámara. De una altura z, solo ve de lado una parte: z × seno. Y al subir, el punto también se le acerca un poco: z × coseno. Lo más cercano se ve más grande.",
+    "1. Calcula qué tan lejos del lente está el punto: la distancia menos z × coseno. 2. Cuántas columnas se corre: focal en píxeles × y ÷ esa lejanía. 3. Cuántas filas: lo mismo, con z × seno. 4. Súmale las columnas al centro de la foto y réstale las filas, porque la fila 0 está arriba.",
+    "El centro es (columnas − 1) ÷ 2 y (filas − 1) ÷ 2, de `self.c`. Guarda la lejanía en una variable, porque la usas dos veces, y regresa las dos cuentas separadas por una coma. No hace falta ningún `for`: con numpy, si y es una lista, el resultado también."
+   ]
   },
   {
    "id": "sombra",
@@ -37,7 +45,11 @@
    "sale": "tabla de verdadero o falso, del tamaño de `z`; verdadero = tapado",
    "prueba": "una zanja de 2 mm de hondo tapa 1.4 mm (2 × tan 35°); a más ángulo, más sombra; una placa plana no tapa nada",
    "error": "mirar para el lado contrario: tapa lo que ya pasó, el índice menor",
-   "pistas": []
+   "pistas": [
+    "La cámara mira inclinada, desde el lado que ya pasó. Un punto queda tapado si algo de atrás se levanta más que su línea de vista. Esa línea sube un poco con cada perfil que te alejas.",
+    "1. Calcula cuánto sube la vista de un perfil al siguiente: paso ÷ tangente del ángulo. 2. Empieza con una tabla de puros falsos. 3. Para k = 1, 2, 3…, compara cada punto con el que está k perfiles antes: si ése, menos k veces la subida, sigue siendo más alto, tapa. 4. Junta los resultados con «o». 5. Párate cuando k veces la subida ya pasa de la altura más grande que hay en z.",
+    "`z[:-k]` y `z[k:]` son la tabla y ella misma corrida k perfiles: compáralas completas y guarda el resultado en `tapa[k:]` con `|=`. El último k sale de `(z.max() − z.min()) ÷ sube`; suma uno por el redondeo y otro porque `range` no incluye el final."
+   ]
   },
   {
    "id": "cuadro",
@@ -49,8 +61,12 @@
    "entra": "`z` en mm, `rho` (reflectancia) y `tapado`, uno por columna",
    "sale": "foto de 160 × 1440, `uint8`",
    "prueba": "la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %",
-   "error": "tratar `senal_ref` como niveles: es la parte del pozo que se llena, de 0 a 1",
-   "pistas": [],
+   "error": "tratar `senal_ref` como niveles: es qué parte de lo que cabe en el píxel (el pozo) se llena, de 0 a 1",
+   "pistas": [
+    "Cada columna es una campana de luz: el centro lo pone tu a_pixel, el alto lo pone cuánta luz llega y el grano la ensucia. Aquí solo dices dónde va, qué forma tiene y cuánto brilla.",
+    "1. `fila` es la segunda cosa que regresa `o.a_pixel(y, z)`; `centro`, esa fila redondeada y en enteros. 2. `campana`: exp de menos la distancia al centro entre sigma, al cuadrado, entre 2. 3. `senal`: senal_ref por lo que cambió la exposición contra 100 µs, por lo que cambió la reflectancia contra 0.3. 4. `dn`: 255 × señal × campana × grano, más lo que ya tenía la foto en esos píxeles.",
+    "`r` es una tabla de 13 × 1440 con números de fila: `(r − fila) / o.sigma` ya sale de ese tamaño. Para redondear a entero, `np.rint(…).astype(int)`. Lo que ya había está en `img`, pero r se puede salir de la foto: pide `img[r.clip(0, c[\"filas\"] − 1), cols]`."
+   ],
    "usa": [
     "optica",
     "a_pixel"
@@ -67,7 +83,11 @@
    "sale": "mm por punto",
    "prueba": "21.5 µm con la configuración; al abrir el lente (número f menor) baja",
    "error": "confundir el ángulo de la cámara con el ángulo que abre el lente: son dos senos distintos",
-   "pistas": []
+   "pistas": [
+    "La luz del láser hace un grano que no se quita con mejor cámara. Se hace más fino mientras más se abre el lente, y pesa menos en la altura mientras más inclinada mira la cámara.",
+    "1. El diámetro del lente es la focal entre el número f. 2. sen u: medio diámetro entre la distancia. 3. El piso es la longitud de onda entre (2π × sen u × sen θ). 4. Todo viene en mm, así que sale en mm.",
+    "`self.c[\"focal\"]`, `self.c[\"numero_f\"]` y `self.c[\"longitud_onda\"]` vienen de la configuración; `self.distancia` y `self.sen`, del paso 1. Hay dos senos: el que abre el lente es chico, 0.0085; el de la cámara es `self.sen`, 0.57. Cuida los paréntesis de la división."
+   ]
   },
   {
    "id": "perfiles_max",
@@ -80,7 +100,11 @@
    "sale": "perfiles por segundo",
    "prueba": "1,227 con 160 filas; con 400 filas, 569; con exposición de 2,000 µs manda la exposición: 495",
    "error": "sumar leer y exponer: esta cámara expone mientras lee",
-   "pistas": []
+   "pistas": [
+    "La cámara hace dos cosas a la vez: lee la foto anterior y junta luz para la que sigue. La más lenta de las dos pone el ritmo.",
+    "1. Leer: el tiempo fijo más lo que tarda cada fila, por cuántas filas son. 2. Exponer: la exposición más el tiempo muerto. 3. Quédate con el más grande. 4. Son microsegundos: un segundo tiene un millón.",
+    "`t = cfg[\"lectura\"]` y de ahí `t[\"fijo_us\"]`, `t[\"fila_us\"]` y `t[\"muerto_us\"]`. Para el número de filas: `filas or cfg[\"optica\"][\"filas\"]` usa el que te pasaron y, si no hay, el de la configuración."
+   ]
   },
   {
    "id": "parabola",
@@ -93,7 +117,11 @@
    "sale": "fila con decimales, una por columna",
    "prueba": "sin grano, el error baja de 24 µm a 2 µm; con grano se queda en 52 µm; una columna plana no divide entre cero",
    "error": "restar en `uint8`: el resultado da la vuelta en 256",
-   "pistas": []
+   "pistas": [
+    "Tres puntos definen una sola parábola. Si el vecino de abajo brilla más que el de arriba, la punta de verdad está un poco hacia abajo.",
+    "1. En cada columna, la fila del píxel más brillante, k. 2. Que k no sea la primera ni la última fila: le faltaría un vecino. 3. Saca los tres niveles, a, b y c, en decimales. 4. La punta está en k + (a − c) ÷ (2 × (a − 2b + c)). 5. Si lo de abajo da cero, divide entre 1.",
+    "`img.argmax(0)` da una fila por columna y `.clip(1, …)` la aleja de las orillas. Con `i = np.arange(img.shape[1])`, `img[k − 1, i]` saca el vecino de arriba de todas las columnas de una vez. Pásalo a `np.float32` antes de restar. Para el cero: `np.where(abajo == 0, 1, abajo)`."
+   ]
   },
   {
    "id": "extraer",
@@ -106,7 +134,11 @@
    "sale": "(`fila` con decimales o nan, `brillo` de 0 a 255, `dudoso` verdadero o falso), uno por columna",
    "prueba": "25 µm o menos con grano; sin línea, nan; en la primera y la última fila, nan. Con otra línea a más de `LEJOS` = 7 filas del pico, que llegue a `PARTE` = 0.25 de su brillo y pase de `UMBRAL`: dudoso y nan",
    "error": "quedarte con el pico más alto cuando hay dos: el reflejo puede brillar más que la línea",
-   "pistas": []
+   "pistas": [
+    "El centro de gravedad es un promedio de filas donde cada fila pesa según su luz. Antes de creerle, pregunta tres cosas: ¿hay línea?, ¿hay una sola?, ¿cabe completa la ventana?",
+    "Para cada columna: 1. Encuentra el píxel más brillante, k, y su nivel. 2. Toma los 7 niveles de k − 3 a k + 3, en decimales; quítales 5 de fondo y deja en 0 los negativos. 3. La fila es la suma de (peso × fila) entre la suma de pesos. 4. En una copia, borra lo que está a 7 filas o menos de k y busca qué queda más brillante: si pasa de la cuarta parte del pico y también de UMBRAL, es dudoso. 5. Pon nan si el pico no llega a UMBRAL, si es dudoso o si k está a menos de 3 filas de la orilla.",
+    "Para quitar el `for`: `k = img.argmax(0)` e `i = np.arange(img.shape[1])`. Una tabla de filas de 7 × 1440 sale de `k + np.arange(−3, 4)[:, None]`; con ella `img[tabla, i]` da los 7 niveles de todas las columnas, y sumas con `.sum(0)`. Usa `clip` para no salirte. Con eso basta para pasar `rapido`."
+   ]
   }
  ],
  "revisiones": [
@@ -118,7 +150,7 @@
   {
    "id": "rapido",
    "paso": 7,
-   "prueba": "`extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas: la banda pide 1,000 fotos por segundo",
+   "prueba": "`extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas. A 1,000 fotos por segundo hay 1 ms; el resto es margen para una compu lenta",
    "usa": [
     "extraer"
    ]

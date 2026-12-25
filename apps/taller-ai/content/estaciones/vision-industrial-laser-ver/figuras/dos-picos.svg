@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 216" aria-hidden="true">
+<path class="guia" d="M40 176.0H350"/>
+<text x="34" y="180" text-anchor="end" class="n q">0</text>
+<path class="guia" d="M40 121.1H350"/>
+<text x="34" y="125.098" text-anchor="end" class="n q">100</text>
+<path class="guia" d="M40 66.2H350"/>
+<text x="34" y="70.1961" text-anchor="end" class="n q">200</text>
+<path class="a l" d="M44.0 174.9L47.6 174.9L51.3 174.4L55.0 174.9L58.6 175.5L62.2 174.9L65.9 174.9L69.5 174.4L73.2 174.4L76.8 174.9L80.5 55.2L84.2 55.2L87.8 55.2L91.5 174.9L95.1 174.9L98.8 174.9L102.4 175.5L106.0 174.9L109.7 174.9L113.3 174.9L117.0 174.4L120.7 174.4L124.3 174.4L128.0 175.5L131.6 174.9L135.2 176.0L138.9 174.4L142.6 174.4L146.2 174.4L149.8 174.9L153.5 175.5L157.2 174.4L160.8 174.9L164.4 175.5L168.1 175.5L171.8 173.3L175.4 175.5L179.1 175.5L182.7 174.4L186.3 175.5L190.0 174.4L193.7 173.8L197.3 176.0L200.9 174.4L204.6 174.9L208.2 174.4L211.9 174.4L215.6 174.9L219.2 174.9L222.8 174.9L226.5 174.4L230.2 173.8L233.8 174.9L237.4 174.9L241.1 174.9L244.8 176.0L248.4 174.4L252.1 167.8L255.7 166.1L259.4 139.2L263.0 99.7L266.6 146.4L270.3 169.4L273.9 173.8L277.6 173.8L281.2 174.9L284.9 174.9L288.6 174.9L292.2 175.5L295.9 174.4L299.5 174.4L303.1 174.4L306.8 174.4L310.4 173.8L314.1 173.3L317.8 174.4L321.4 175.5L325.1 175.5L328.7 175.5L332.4 174.9L336.0 174.9"/>
+<rect x="55.0" y="30" width="51.1" height="146" style="fill:var(--tm-warn);fill-opacity:.14"/>
+<text x="112.05" y="48" class="q">se borra: 7 filas</text>
+<text x="112.05" y="64" class="q">a cada lado del pico</text>
+<circle class="pb" cx="80.5" cy="55.2" r="5"/>
+<circle class="pa" cx="263.0" cy="99.7" r="5"/>
+<text x="255" y="89.6863" text-anchor="middle" class="f">queda otra: 139</text>
+<text x="44" y="194" text-anchor="middle" class="n q">20</text>
+<text x="80.5" y="194" text-anchor="middle" class="n q">30</text>
+<text x="117" y="194" text-anchor="middle" class="n q">40</text>
+<text x="190" y="194" text-anchor="middle" class="n q">60</text>
+<text x="263" y="194" text-anchor="middle" class="n q">80</text>
+<text x="336" y="194" text-anchor="middle" class="n q">100</text>
+<text x="195" y="210" text-anchor="middle" class="q">fila</text>
+</svg>

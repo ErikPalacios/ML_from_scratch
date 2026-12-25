@@ -1,0 +1,16 @@
+<svg viewBox="0 0 360 216" aria-hidden="true">
+<path class="eje" d="M30 190H345"/>
+<path class="b l" stroke-dasharray="7 4" d="M53.5 176.3L58.2 169.3L62.8 162.5L67.5 156.0L72.1 149.6L76.8 143.4L81.5 137.5L86.1 131.7L90.8 126.2L95.4 120.8L100.1 115.7L104.8 110.7L109.4 106.0L114.1 101.4L118.8 97.1L123.4 92.9L128.1 89.0L132.7 85.2L137.4 81.7L142.1 78.4L146.7 75.2L151.4 72.3L156.0 69.6L160.7 67.1L165.4 64.7L170.0 62.6L174.7 60.7L179.3 59.0L184.0 57.5L188.7 56.1L193.3 55.0L198.0 54.1L202.7 53.4L207.3 52.9L212.0 52.6L216.6 52.5L221.3 52.6L226.0 52.9L230.6 53.4L235.3 54.1L239.9 55.0L244.6 56.1L249.3 57.4L253.9 59.0L258.6 60.7L263.2 62.6L267.9 64.7L272.6 67.0L277.2 69.6L281.9 72.3L286.6 75.2L291.2 78.3L295.9 81.7L300.5 85.2L305.2 88.9L309.9 92.9L314.5 97.0L319.2 101.4L323.8 105.9L328.5 110.6"/>
+<circle class="pa" cx="70" cy="152.5" r="6"/>
+<text x="82" y="168.5" class="n">a = 100</text>
+<text x="70" y="208" text-anchor="middle" class="n q">fila 3</text>
+<circle class="pa" cx="180" cy="58.8" r="6"/>
+<text x="168" y="48.75" text-anchor="end" class="n">b = 200</text>
+<text x="180" y="208" text-anchor="middle" class="n q">fila 4</text>
+<circle class="pa" cx="290" cy="77.5" r="6"/>
+<text x="302" y="67.5" class="n">c = 180</text>
+<text x="290" y="208" text-anchor="middle" class="n q">fila 5</text>
+<path class="guia" d="M216.7 52.5V190"/>
+<circle class="pb" cx="216.7" cy="52.5" r="6"/>
+<text x="224.667" y="30" class="n f">la punta: 4.33</text>
+</svg>

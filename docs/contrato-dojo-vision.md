@@ -97,7 +97,7 @@ uv run verificar.py --paso 4        # lo de un paso
 uv run pista.py bordes              # la siguiente pista (1, 2, 3)
 uv run correr.py                    # qué programas hay
 uv run correr.py manos              # qué se puede arreglar con las manos
-uv run romper.py [--mostrar]        # mete una falla
+uv run romper.py [--mostrar]        # mete una falla; al azar salen primero las que faltan
 uv run romper.py --verificar        # ¿ya quedó?     --revelar · --restaurar
 uv run mundo/reiniciar.py           # respalda lo tuyo y deja pipeline/ como venía en el kit
 ```
@@ -469,7 +469,7 @@ Revisiones del programa completo:
 | 1 | Las cuentas del lente | aumento, distancia de trabajo; cuña (Scheimpflug), que ya viene escrita |
 | 2 | Del punto real al píxel. **Primera vez en el visor:** `uv run correr.py ver` dibuja la línea donde la pone tu `a_pixel` | perspectiva |
 | 3 | Lo que la cámara no alcanza a ver | sombra (oclusión) |
-| 4 | Dibuja la foto | reflectancia, saturación, ruido de disparo, moteado |
+| 4 | Dibuja la foto | reflectancia, saturación, moteado. El ruido de disparo solo se nombra: `sensor_sim.py` no lo dibuja, porque es un 1.5 % contra el 57 % del grano |
 | 5 | Dos límites que no se arreglan programando: el grano del láser y la prisa de la cámara | piso del moteado, perfiles por segundo, por qué menos filas es más rápido |
 | 6 | El pico con una parábola | subpíxel |
 | 7 | El pico con centro de gravedad, y cuándo decir «no sé». Primero con un `for`; luego sin él, hasta que pase `rapido` | centro de gravedad, ventana, dudoso, vectorizar (`img[k, np.arange(n)]`) |
@@ -515,7 +515,7 @@ Revisiones del programa completo:
 - Entra: `z` en mm, `rho` (reflectancia) y `tapado`, uno por columna
 - Sale: foto de 160 × 1440, `uint8`
 - Prueba: la línea cae donde dice `a_pixel` a ± 0.1 filas; con el doble de exposición brilla el doble hasta llenarse; las columnas tapadas quedan en el fondo; el grano hace variar el brillo de un píxel alrededor de 57 %
-- Error típico: tratar `senal_ref` como niveles: es la parte del pozo que se llena, de 0 a 1
+- Error típico: tratar `senal_ref` como niveles: es qué parte de lo que cabe en el píxel (el pozo) se llena, de 0 a 1
 
 **`moteado`** · paso 5 · `pipeline/geometria.py`
 
@@ -562,7 +562,7 @@ Revisiones del programa completo:
 | id | paso | qué revisa |
 |---|---|---|
 | `mundo` | 0 | el kit está completo y el visor trae su página |
-| `rapido` | 7 | `extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas: la banda pide 1,000 fotos por segundo |
+| `rapido` | 7 | `extraer` tarda menos de 1.5 ms por foto, la mejor de varias vueltas. A 1,000 fotos por segundo hay 1 ms; el resto es margen para una compu lenta |
 | `luz` | 8 | una placa de prueba: brillo entre 40 y 250, menos de 5 % de columnas llenas y un fondo de menos de 8 niveles |
 | `huecos` | 8 | en esa placa se pierde menos de 2 % de las columnas |
 | `altura` | 8 | un escalón de 3 mm mide 3.0 ± 0.1 con tu geometría (la perspectiva deja 0.02; la estación que sigue la quita) |
@@ -578,14 +578,15 @@ Revisiones del programa completo:
 | `linea-llena` | config | `luz` | exposición de 600 µs: 98 % de columnas llenas. El pico aguanta (22 µm): el daño es que ya no sabes cuánta luz hay | `optica.exposicion` a 100 |
 | `reflejo` | mundo | `huecos` | `reflejo=[30, 600, 760]`: 10.3 % de huecos en un solo lugar, lejos de la línea | `manos reflejo` |
 | `salpicadura` | mundo | `huecos` | `tapadas=[620, 740]`: 8.3 % de huecos, siempre en las mismas columnas y sin luz | `manos ventana` |
-| `camara-girada` | mundo | `altura` | `angulo_extra=-5`: el escalón de 3 mm mide 2.63 | `manos camara` |
+| `camara-girada` | mundo | `altura` | `angulo_extra=-5`: el escalón de 3 mm mide 2.64 | `manos camara` |
 | `franja-ancha` | config | `ritmo` | 400 filas: la cámara da 569 perfiles por segundo y la banda pide 1,000 | `optica.filas` a 160 |
 
 Bajar el ángulo **en la configuración** no sirve como falla: el simulador usa el mismo número y todo cuadra. Tiene que ser `angulo_extra`, en el mundo. Falla de repuesto: `fondo=20` (luz de afuera) deja 62.7 % de huecos y un fondo de 22 niveles.
 
-- **Visor:** `uv run correr.py ver` después de los pasos 2, 3, 4, 6 y 7. Dibuja con lo que ya está escrito y dice qué falta: la línea limpia con `a_pixel`, los pedazos que faltan con `sombra`, la foto con grano con `cuadro`, y la línea y la nube con `parabola` o `extraer`. Al final el visor dice «Nadie contestó»: es correcto, decidir es de la estación que sigue. Con el píxel más brillante, la línea de «La lupa» brinca de fila en fila (`python3 visor/demos/demo.py pixel`); con `extraer`, no.
-- **`rapido`:** la mejor de unas 30 vueltas. Aquí tardó 0.47 ms con la Mac libre y 1.4 ms de promedio con la Mac ocupada. El mensaje: «3.1 ms por foto y la banda pide menos de 1.5: quita el `for` sobre las columnas».
-- **Reto (solo):** las 8 funciones, y elegir una exposición para una placa que refleja la mitad. Se defiende con el brillo y las columnas llenas, no con la vista.
+- **Visor:** `uv run correr.py ver` después de los pasos 2, 3, 4, 6 y 7. Dibuja con lo que ya está escrito y dice qué falta: la línea limpia con `a_pixel`, los pedazos que faltan con `sombra`, la foto con grano con `cuadro`, y la línea y la nube con `parabola` o `extraer`. Al final el visor dice «Nadie contestó»: es correcto, decidir es de la estación que sigue. `ver` va a cámara lenta cuando el visor está prendido (unos 6 s por placa) y compara recetas: `--receta pixel`, `--receta parabola`, `--receta extraer`. Con moteado, el píxel más brillante se ve como una línea **nerviosa**; la **escalera** limpia solo sale con `--sin-grano`, y se dice que un láser de verdad no se deja apagar el grano. `ver --poro` pasa solo los 5 mm del poro, muy despacio, para ver la sombra.
+- **El instrumento, `uv run correr.py placa`:** (`mundo/placa.py`, para las cuatro estaciones del láser) toma 20 fotos de una placa plana y una con un bloque de 3 mm, y dice brillo, columnas llenas, huecos (regados, o de qué columna a qué columna, con su brillo y su fila), lo que mide el bloque y el ritmo. Con eso se diagnostican las seis fallas. Con `reflejo`, 7 % de las columnas afectadas no salen `nan`: el grano apaga la línea y `extraer` le cree al reflejo, 4 mm arriba. En la franja oscura junto al cordón es peor, porque la línea no llega a `PARTE` del reflejo. Se dice en la página.
+- **`rapido`:** la mejor de unas 30 vueltas. Aquí tardó 0.47 ms con la Mac libre y 1.4 ms de promedio con la Mac ocupada. El mensaje: «3.1 ms por foto y aquí se acepta menos de 1.5 (en la línea hay 1): quita el `for` sobre las columnas».
+- **Reto (solo):** las 8 funciones, y elegir **una** exposición para una banda donde pasan placas normales y placas que regresan un tercio de la luz (0.35). Se defiende con el brillo y las columnas llenas de las dos (`uv run correr.py placa --refleja 0.35 --exposicion N`), no con la vista. Con 100 µs la opaca brilla 37 y no llega a los 40 que pide `luz`; con 130 la normal ya tiene 5.8 % de columnas llenas, y se acepta 5. La ventana es angosta: con 120 salen 44 y 3.8 %.
 - **Cuentas a mano:** 68 ÷ 1440 = 47.2 µm por píxel · 47.2 ÷ sen 35° = 82.3 µm por fila · 3 mm ≈ 36 filas (con la perspectiva, 36.7) · 100 mm/s ÷ 0.1 mm = 1,000 perfiles por segundo contra 1,227 · zanja de 2 mm: 2 × tan 35° = 1.4 mm de sombra.
 - **Números:** aumento, distancia, moteado y cuña, en `kit/salida/geometria.txt`. Errores del pico (24, 2 y 0.3 µm sin grano; 60, 52 y 23 con grano), en `kit/salida/pico.txt`. La cámara y su velocidad, en `hechos.json` con su ficha. Reflectancia, grano y piezas son **supuestos** del simulador.
 

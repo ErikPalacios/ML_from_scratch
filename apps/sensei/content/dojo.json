@@ -557,7 +557,8 @@
           "id": "laser-ver",
           "titulo": "El láser: ver",
           "etapa": "datos",
-          "url": null,
+          "lista": true,
+          "url": "https://dojo.trueml.app/vision-industrial/laser-ver/",
           "sensei": "imagenes"
         },
         {

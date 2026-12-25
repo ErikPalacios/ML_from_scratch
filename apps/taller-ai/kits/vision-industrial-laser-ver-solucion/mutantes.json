@@ -1,0 +1,274 @@
+{
+ "optica": [
+  [
+   "math.radians(c[\"angulo\"])",
+   "c[\"angulo\"]"
+  ],
+  [
+   "c[\"columnas\"] * c[\"pixel\"] / c[\"campo\"]",
+   "c[\"campo\"] / (c[\"columnas\"] * c[\"pixel\"])"
+  ],
+  [
+   "c[\"focal\"] * (1 + 1 / self.aumento)",
+   "c[\"focal\"] * (1 + self.aumento)"
+  ],
+  [
+   "c[\"focal\"] * (1 + 1 / self.aumento)",
+   "c[\"focal\"] / self.aumento"
+  ],
+  [
+   "self.px / self.sen",
+   "self.px * self.sen"
+  ],
+  [
+   "self.px / self.sen",
+   "self.px / self.cos"
+  ],
+  [
+   "c[\"campo\"] / c[\"columnas\"]",
+   "68.0 / 1440"
+  ],
+  [
+   "self.sen, self.cos = math.sin(a), math.cos(a)",
+   "self.cos, self.sen = math.sin(a), math.cos(a)"
+  ]
+ ],
+ "a_pixel": [
+  [
+   "/ 2 - self.f_px * z * self.sen / prof",
+   "/ 2 + self.f_px * z * self.sen / prof"
+  ],
+  [
+   "self.distancia - z * self.cos",
+   "self.distancia"
+  ],
+  [
+   "self.distancia - z * self.cos",
+   "self.distancia + z * self.cos"
+  ],
+  [
+   "self.f_px * z * self.sen / prof",
+   "self.f_px * z / prof"
+  ],
+  [
+   "(self.c[\"columnas\"] - 1) / 2",
+   "self.c[\"columnas\"] / 2"
+  ],
+  [
+   "(self.c[\"filas\"] - 1) / 2",
+   "79.5"
+  ]
+ ],
+ "sombra": [
+  [
+   "tapa[k:] |= z[:-k] - k * sube > z[k:]",
+   "tapa[:-k] |= z[k:] - k * sube > z[:-k]"
+  ],
+  [
+   "np.tan(np.radians(angulo))",
+   "np.tan(angulo)"
+  ],
+  [
+   "paso / np.tan(np.radians(angulo))",
+   "paso * np.tan(np.radians(angulo))"
+  ],
+  [
+   "paso / np.tan(np.radians(angulo))",
+   "0.1 / np.tan(np.radians(angulo))"
+  ],
+  [
+   "tapa[k:] |= z[:-k]",
+   "tapa[k:] = z[:-k]"
+  ],
+  [
+   "range(1, int((z.max() - z.min()) / sube) + 2)",
+   "range(1, 2)"
+  ],
+  [
+   "z[:-k] - k * sube > z[k:]",
+   "z[:-k] - k * sube > 0"
+  ],
+  [
+   "tapa[k:] |= z[:-k] - k * sube > z[k:]",
+   "tapa[k:] |= z[:-k] > z[k:]"
+  ]
+ ],
+ "cuadro": [
+  [
+   "dn = 255 * senal",
+   "dn = senal"
+  ],
+  [
+   "fila = o.a_pixel(y, z)[1]",
+   "fila = np.rint(o.a_pixel(y, z)[1])"
+  ],
+  [
+   "fila = o.a_pixel(y, z)[1]",
+   "fila = (c[\"filas\"] - 1) / 2 - z / o.fila_mm * 1.05"
+  ],
+  [
+   " * rho / 0.3 ",
+   " * rho "
+  ],
+  [
+   " * c[\"exposicion\"] / 100",
+   ""
+  ],
+  [
+   "campana * grano +",
+   "campana +"
+  ],
+  [
+   " + img[r.clip(0, c[\"filas\"] - 1), cols]",
+   ""
+  ],
+  [
+   "/ o.sigma) ** 2) / 2)",
+   "/ o.sigma) ** 2))"
+  ],
+  [
+   " * rho / 0.3 ",
+   " / rho * 0.3 "
+  ],
+  [
+   "r.clip(0, c[\"filas\"] - 1), cols]",
+   "r, cols]"
+  ],
+  [
+   "dn[ok].clip(0, 255)",
+   "dn[ok].astype(np.uint8)"
+  ]
+ ],
+ "moteado": [
+  [
+   "sen_u * self.sen",
+   "sen_u * sen_u"
+  ],
+  [
+   "/ 2 / self.distancia",
+   "/ self.distancia"
+  ],
+  [
+   "self.c[\"focal\"] / self.c[\"numero_f\"]",
+   "self.c[\"focal\"] * self.c[\"numero_f\"]"
+  ],
+  [
+   "(2 * math.pi * sen_u * self.sen)",
+   "2 * math.pi * sen_u * self.sen"
+  ],
+  [
+   "(2 * math.pi * sen_u * self.sen)",
+   "(2 * math.pi * sen_u)"
+  ]
+ ],
+ "perfiles_max": [
+  [
+   "max(lee, cfg[\"optica\"][\"exposicion\"] + t[\"muerto_us\"])",
+   "(lee + cfg[\"optica\"][\"exposicion\"] + t[\"muerto_us\"])"
+  ],
+  [
+   "(filas or cfg[\"optica\"][\"filas\"])",
+   "cfg[\"optica\"][\"filas\"]"
+  ],
+  [
+   "(filas or cfg[\"optica\"][\"filas\"])",
+   "(filas or 160)"
+  ],
+  [
+   " + t[\"muerto_us\"]",
+   ""
+  ],
+  [
+   "max(lee, cfg[\"optica\"][\"exposicion\"] + t[\"muerto_us\"])",
+   "lee"
+  ],
+  [
+   "1e6 /",
+   "1e3 /"
+  ]
+ ],
+ "parabola": [
+  [
+   "img[k + d, i].astype(np.float32)",
+   "img[k + d, i]"
+  ],
+  [
+   "(a - c) / np.where",
+   "(c - a) / np.where"
+  ],
+  [
+   "np.where(a - 2 * b + c == 0, 1, 2 * (a - 2 * b + c))",
+   "np.where(a - 2 * b + c == 0, 1, a - 2 * b + c)"
+  ],
+  [
+   "np.where(a - 2 * b + c == 0, 1, 2 * (a - 2 * b + c))",
+   "(2 * (a - 2 * b + c))"
+  ],
+  [
+   ".clip(1, img.shape[0] - 2)",
+   ""
+  ],
+  [
+   "return k + (a - c)",
+   "return k + 0 * (a - c)"
+  ]
+ ],
+ "extraer": [
+  [
+   "malo = (brillo < UMBRAL) | dudoso |",
+   "malo = (brillo < UMBRAL) |"
+  ],
+  [
+   "malo = (brillo < UMBRAL) | dudoso |",
+   "malo = dudoso |"
+  ],
+  [
+   " | (k < VENTANA) | (k > filas - 1 - VENTANA)",
+   ""
+  ],
+  [
+   "k < VENTANA",
+   "k <= VENTANA"
+  ],
+  [
+   "np.maximum(PARTE * brillo, UMBRAL)",
+   "PARTE * brillo"
+  ],
+  [
+   "np.maximum(PARTE * brillo, UMBRAL)",
+   "UMBRAL"
+  ],
+  [
+   "np.maximum(PARTE * brillo, UMBRAL)",
+   "brillo"
+  ],
+  [
+   "col = np.ascontiguousarray(img.T) ",
+   "col = img.T "
+  ],
+  [
+   ".astype(np.float32) - 5 ",
+   " - 5 "
+  ],
+  [
+   ".astype(np.float32) - 5 ",
+   ".astype(np.float32) "
+  ],
+  [
+   "np.arange(-LEJOS, LEJOS + 1)",
+   "np.arange(-VENTANA, VENTANA + 1)"
+  ],
+  [
+   "    np.maximum(w, 0, out=w)\n",
+   ""
+  ],
+  [
+   "fila = (w * kk).sum(1) / np.maximum(w.sum(1), 1)",
+   "fila = k.astype(float)"
+  ],
+  [
+   "return fila, brillo, dudoso",
+   "return fila"
+  ]
+ ]
+}

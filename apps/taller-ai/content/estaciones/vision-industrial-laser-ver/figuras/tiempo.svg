@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 210" aria-hidden="true">
+<text x="20" y="32" class="f">160 filas: alcanza</text>
+<rect x="20.0" y="44" width="124.2" height="24" rx="4" style="fill:var(--tm-acc);fill-opacity:.28;stroke:var(--tm-acc)"/>
+<text x="28" y="61" class="n">lee: 815 µs</text>
+<rect x="172.4" y="44" width="124.2" height="24" rx="4" style="fill:var(--tm-acc);fill-opacity:.28;stroke:var(--tm-acc)"/>
+<text x="180.381" y="61" class="n">lee: 815 µs</text>
+<path class="eje" d="M20.0 40V82"/>
+<path class="eje" d="M172.4 40V82"/>
+<path class="eje" d="M324.8 40V82"/>
+<text x="177.381" y="82" class="q">disparo</text>
+<text x="20" y="116" class="f">400 filas: pierde la mitad</text>
+<rect x="20.0" y="128" width="267.7" height="24" rx="4" style="fill:var(--tm-acc);fill-opacity:.28;stroke:var(--tm-acc)"/>
+<text x="28" y="145" class="n">lee: 1,757 µs</text>
+<path class="eje" d="M20.0 124V166"/>
+<path class="b l" d="M172.4 124V166"/>
+<path class="eje" d="M324.8 124V166"/>
+<text x="177.381" y="166" class="f">disparo perdido</text>
+<path class="eje" d="M20 186H340"/>
+<text x="20" y="202" class="n q">0</text>
+<text x="172.381" y="202" text-anchor="middle" class="n q">1,000</text>
+<text x="324.762" y="202" text-anchor="middle" class="n q">2,000 µs</text>
+</svg>

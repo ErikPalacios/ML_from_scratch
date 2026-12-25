@@ -1,4 +1,4 @@
-"""El sensor de mentiras: la misma física que el de verdad, y la misma interfaz que camara_real.py."""
+"""El sensor de mentiras: una versión simplificada de la física, y la misma interfaz que camara_real.py."""
 import numpy as np
 
 from geometria import Optica, perfiles_max

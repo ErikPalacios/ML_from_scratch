@@ -1,0 +1,31 @@
+<svg viewBox="0 0 360 216" aria-hidden="true">
+<path class="guia" d="M40 176.0H350"/>
+<text x="34" y="180" text-anchor="end" class="n q">0</text>
+<path class="guia" d="M40 118.7H350"/>
+<text x="34" y="122.745" text-anchor="end" class="n q">100</text>
+<path class="guia" d="M40 61.5H350"/>
+<text x="34" y="65.4902" text-anchor="end" class="n q">200</text>
+<text x="48" y="194" text-anchor="middle" class="n q">74</text>
+<text x="100" y="194" text-anchor="middle" class="n q">76</text>
+<text x="152" y="194" text-anchor="middle" class="n q">78</text>
+<text x="204" y="194" text-anchor="middle" class="n q">80</text>
+<text x="256" y="194" text-anchor="middle" class="n q">82</text>
+<text x="308" y="194" text-anchor="middle" class="n q">84</text>
+<text x="195" y="210" text-anchor="middle" class="q">fila</text>
+<path class="b l" stroke-dasharray="7 4" d="M48.0 174.3L52.8 174.3L57.7 174.3L62.5 174.3L67.4 174.3L72.2 174.3L77.1 174.2L81.9 174.2L86.8 174.1L91.6 174.0L96.5 173.8L101.3 173.6L106.2 173.2L111.0 172.6L115.9 171.8L120.7 170.6L125.6 169.1L130.4 167.1L135.3 164.7L140.1 161.6L144.9 158.1L149.8 154.0L154.6 149.6L159.5 144.9L164.3 140.2L169.2 135.7L174.0 131.6L178.9 128.3L183.7 126.0L188.6 124.8L193.4 124.8L198.3 126.0L203.1 128.3L208.0 131.6L212.8 135.7L217.7 140.2L222.5 144.9L227.4 149.6L232.2 154.0L237.1 158.1L241.9 161.6L246.7 164.7L251.6 167.1L256.4 169.1L261.3 170.6L266.1 171.8L271.0 172.6L275.8 173.2L280.7 173.6L285.5 173.8L290.4 174.0L295.2 174.1L300.1 174.2L304.9 174.2L309.8 174.3L314.6 174.3L319.5 174.3L324.3 174.3L329.2 174.3L334.0 174.3"/>
+<path class="a l" d="M48.0 174.9L74.0 174.9L100.0 174.3L126.0 171.4L152.0 145.7L178.0 118.7L204.0 150.2L230.0 109.0L256.0 169.7L282.0 175.4L308.0 175.4L334.0 174.3"/>
+<circle class="pa" cx="48.0" cy="174.9" r="4.5"/>
+<circle class="pa" cx="74.0" cy="174.9" r="4.5"/>
+<circle class="pa" cx="100.0" cy="174.3" r="4.5"/>
+<circle class="pa" cx="126.0" cy="171.4" r="4.5"/>
+<circle class="pa" cx="152.0" cy="145.7" r="4.5"/>
+<circle class="pa" cx="178.0" cy="118.7" r="4.5"/>
+<circle class="pa" cx="204.0" cy="150.2" r="4.5"/>
+<circle class="pa" cx="230.0" cy="109.0" r="4.5"/>
+<circle class="pa" cx="256.0" cy="169.7" r="4.5"/>
+<circle class="pa" cx="282.0" cy="175.4" r="4.5"/>
+<circle class="pa" cx="308.0" cy="175.4" r="4.5"/>
+<circle class="pa" cx="334.0" cy="174.3" r="4.5"/>
+<text x="52" y="24" class="q">rayas: la campana sin grano</text>
+<text x="52" y="41" class="f">puntos: columna 306, con su grano</text>
+</svg>

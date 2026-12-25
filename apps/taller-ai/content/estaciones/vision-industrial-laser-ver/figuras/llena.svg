@@ -1,0 +1,31 @@
+<svg viewBox="0 0 360 216" aria-hidden="true">
+<path class="guia" d="M40 176.0H350"/>
+<text x="34" y="180" text-anchor="end" class="n q">0</text>
+<path class="guia" d="M40 118.7H350"/>
+<text x="34" y="122.745" text-anchor="end" class="n q">100</text>
+<path class="guia" d="M40 61.5H350"/>
+<text x="48" y="194" text-anchor="middle" class="n q">74</text>
+<text x="100" y="194" text-anchor="middle" class="n q">76</text>
+<text x="152" y="194" text-anchor="middle" class="n q">78</text>
+<text x="204" y="194" text-anchor="middle" class="n q">80</text>
+<text x="256" y="194" text-anchor="middle" class="n q">82</text>
+<text x="308" y="194" text-anchor="middle" class="n q">84</text>
+<text x="195" y="210" text-anchor="middle" class="q">fila</text>
+<path class="guia" d="M40 30.0H350"/>
+<text x="34" y="34" text-anchor="end" class="n q">255</text>
+<path class="a l" d="M48.0 174.9L74.0 175.4L100.0 170.3L126.0 154.8L152.0 30.0L178.0 30.0L204.0 30.0L230.0 30.0L256.0 151.4L282.0 173.7L308.0 174.3L334.0 174.3"/>
+<circle class="pa" cx="48.0" cy="174.9" r="5"/>
+<circle class="pa" cx="74.0" cy="175.4" r="5"/>
+<circle class="pa" cx="100.0" cy="170.3" r="5"/>
+<circle class="pa" cx="126.0" cy="154.8" r="5"/>
+<circle class="pb" cx="152.0" cy="30.0" r="5"/>
+<circle class="pb" cx="178.0" cy="30.0" r="5"/>
+<circle class="pb" cx="204.0" cy="30.0" r="5"/>
+<circle class="pb" cx="230.0" cy="30.0" r="5"/>
+<circle class="pa" cx="256.0" cy="151.4" r="5"/>
+<circle class="pa" cx="282.0" cy="173.7" r="5"/>
+<circle class="pa" cx="308.0" cy="174.3" r="5"/>
+<circle class="pa" cx="334.0" cy="174.3" r="5"/>
+<text x="350" y="64" text-anchor="end" class="f">600 µs: cuatro</text>
+<text x="350" y="81" text-anchor="end" class="f">píxeles llenos</text>
+</svg>

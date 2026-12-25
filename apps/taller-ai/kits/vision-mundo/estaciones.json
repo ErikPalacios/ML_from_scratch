@@ -53,7 +53,8 @@
       ],
       "mundo": [
         "laser/mundo.py",
-        "laser/ver.py"
+        "laser/ver.py",
+        "laser/placa.py"
       ],
       "comparte": [
         "visor"
@@ -110,6 +111,12 @@
     }
   },
   "ajustes": {
+    "arma/sensor_sim.py": [
+      [
+        "la misma física que el de verdad, y la misma interfaz",
+        "una versión simplificada de la física, y la misma interfaz"
+      ]
+    ],
     "arma/config.toml": [
       [
         "host = \"192.168.10.20\"",
