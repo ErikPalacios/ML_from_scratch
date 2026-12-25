@@ -1,0 +1,6 @@
+{
+  "nota": "El paquete de three.js de «Proyectos de visión» (site/proyectos/motor.js): aparte del de los simuladores. Se rehace como dice LEEME.md, con entrada-proyectos.mjs; cada vez, archivo nuevo (proy2, proy3…).",
+  "version": "0.170.0",
+  "archivo": "three-0.170.0-proy1.min.js",
+  "sha256": "5271f1b8542828e34e1d2d0c5d1228f1b2548447a5c3dc8558d8936e9a559384"
+}

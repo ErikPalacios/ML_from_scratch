@@ -5,6 +5,7 @@
 // estática evalúa las calculadoras de IA Privada), el SVG del estado inicial del flujo (dibujado por vendor/ronda/
 // diagram.js en Node con un DOM mínimo), las cuentas, la tabla de la tanda del p95 y los datos que app.js anima.
 // Falla si un marcador no existe, si un término del glosario no existe o si un número no sale de los datos.
+import { cargarProyectos, paginaProyecto, indiceProyectos, tarjetasProyectos } from './proyectos.mjs';
 import { writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -42,8 +43,11 @@ const CASOS_GUIA_MODELO = ['tarea=modelo&modelo=ergo', 'tarea=modelo&modelo=ergo
   'tarea=modelo&modelo=llama8&tu_compu=rtx-4090&conocer=personas&personas=2&caida=no&entrada=1000&formato=int4', 'tarea=modelo&modelo=qwen32&conocer=personas&personas=2&caida=no&entrada=1000&formato=int4',
   'tarea=modelo&modelo=llama70&prefix_caching=0&contexto=65536', 'tarea=modelo&modelo=deepseek_v3&salir=si'];
 
-const OUT = join(ROOT, 'dist');
+const OUT = process.env.ARMA_DIST || join(ROOT, 'dist');   // ARMA_DIST: otra carpeta, para construir varios a la vez
 const CLAVE = 'arma';
+// «Proyectos de visión» (tools/proyectos.mjs, content/proyectos/): su propio motor 3D, sus hechos y su código
+const PROY = (await cargarProyectos(ROOT, process.env.ARMA_PROY)).lista;   // ARMA_PROY=<id>: solo ese, mientras otros siguen a medias
+const cProy = () => ({ LANG, T, esc, crearTexto, globos, pie, pagina, PRE, errores, VER });
 const { datos, despacho, casos, fichas: fichasCasos, simuladores, equipos, galeria, textos, glosario } = cargar();
 // Dos idiomas (fase 8B): el español en la raíz (ninguna URL cambia) y el inglés en /en/…, con los mismos simuladores.
 // T son los textos del idioma que se está armando; PRE, el prefijo de sus rutas. Los textos en inglés: en.json (las
@@ -168,7 +172,7 @@ ${contenido}
 ${datosPagina}
 <script src="${VER}/piezas${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>
 <script src="${VER}/tema.js" defer></script>
-${app === 'calculadora' ? `<script type="module" src="${VER}/calculadora.js"></script>` : app === 'modelo' ? `<script type="module" src="${VER}/modelo.js"></script>` : app === 'guia' ? `<script type="module" src="${VER}/guia.js"></script>` : app === 'equipo' ? `<script type="module" src="${VER}/equipo.js"></script>` : app ? `<script src="${VER}/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="${VER}/app.js"></script>` : ''}
+${app === 'calculadora' ? `<script type="module" src="${VER}/calculadora.js"></script>` : app === 'modelo' ? `<script type="module" src="${VER}/modelo.js"></script>` : app === 'guia' ? `<script type="module" src="${VER}/guia.js"></script>` : app === 'proyecto' ? `<script type="module" src="${VER}/proy/pagina.js"></script>` : app === 'equipo' ? `<script type="module" src="${VER}/equipo.js"></script>` : app ? `<script src="${VER}/diagram${LANG === 'es' ? '' : `-${LANG}`}.js" defer></script>\n<script type="module" src="${VER}/app.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -2349,6 +2353,7 @@ function portada(vSim) {
 </section>
 <a class="portada__calc" href="/calculadora/"><span class="portada__calc-il" aria-hidden="true">${ilustracion('calculadora')}</span><span class="portada__calc-txt"><span class="eyebrow">${esc(T.calculadora.portada_cta)}</span><b class="portada__calc-t">${esc(T.calculadora.titulo)}</b><span>${inline(T.calculadora.linea)}</span></span><span class="chip chip--gratis">${esc(P.gratis)}</span></a>
 <p class="portada__calc2"><a class="btn" href="/calculadora/tu-modelo/">${inline(T.calculadora.tu_modelo.portada_cta)} →</a></p>
+${PROY.length ? `<section class="portada__grupo" aria-labelledby="gal-proy"><div class="portada__grupo-cab"><h2 id="gal-proy"><a href="/proyectos/">${esc(T.proyectos.titulo)}</a></h2><p>${inline(T.proyectos.portada)}</p></div><ol class="proy-gal">${tarjetasProyectos(PROY, cProy())}</ol></section>` : ''}
 ${secciones}
 <p class="portada__como">${inline(P.como)}</p>
 <details class="pie__no"><summary>${esc(P.honesto_titulo)}</summary><p>${inline(P.honesto)}</p></details>
@@ -2672,7 +2677,7 @@ function restosEs(html) {
       else if (o && typeof o === 'object') for (const kk in o) if (!['busca', 'q', 'nota', 'flujo', 'calc'].includes(kk)) walk(o[kk], kk);
     })(JSON.parse(m[1]), '');
   }
-  const visible = html.replace(/<script[^]*?<\/script>/g, ' ').replace(/<style[^]*?<\/style>/g, ' ').replace(/<a class="idioma"[^>]*>[^<]*<\/a>/g, ' ')
+  const visible = html.replace(/<pre class="proy-cod[^]*?<\/pre>/g, ' ').replace(/<script[^]*?<\/script>/g, ' ').replace(/<style[^]*?<\/style>/g, ' ').replace(/<a class="idioma"[^>]*>[^<]*<\/a>/g, ' ')
     .replace(/<(p|li|h[1-6]|td|th|div|button|summary|label|span|small|b|figcaption|caption|text|tspan|title|option)\b/g, '\n<$1').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   revisar(visible);
@@ -2686,11 +2691,11 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
 // las rutas de la app (sin idioma): en inglés, cada enlace a una de ellas lleva /en/ delante
-const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', '/calculadora/tu-modelo/', ...simuladores.map((s) => `/simuladores/${s.id}/`)]);
+const RUTAS = new Set(['/', '/casos/', '/calculadora/', '/calculadora/guia/', '/calculadora/tu-modelo/', ...simuladores.map((s) => `/simuladores/${s.id}/`), '/proyectos/', ...PROY.map((p) => `/proyectos/${p.id}/`)]);
 // (menos el selector de idioma, que va a la otra versión: se protege con § mientras se reescribe)
 const conPrefijo = (html) => html.replace(/<a class="idioma" href="/g, '<a class="idioma" href="§')
   .replace(/(href="|href=\\"|\]\()\/(#[^"\\)]*)?(?=["\\)])/g, (m, a, h) => `${a}${PRE}/${h || ''}`)
-  .replace(/(href="|href=\\"|\]\(|"|\()\/((?:simuladores\/[a-z0-9-]+|casos|calculadora)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
+  .replace(/(href="|href=\\"|\]\(|"|\()\/((?:simuladores\/[a-z0-9-]+|proyectos\/[a-z0-9-]+|proyectos|casos|calculadora)\/)/g, (m, a, r) => (RUTAS.has(`/${r}`) ? `${a}${PRE}/${r}` : m))
   .replace(/<a class="idioma" href="§/g, '<a class="idioma" href="');
 for (const L of IDIOMAS) {
   LANG = L; T = textos[L]; PRE = L === 'es' ? '' : `/${L}`;
@@ -2705,6 +2710,7 @@ for (const L of IDIOMAS) {
   de['/calculadora/'] = paginaCalculadora();
   de['/calculadora/guia/'] = paginaGuia();
   de['/calculadora/tu-modelo/'] = paginaModelo();
+  if (PROY.length) { de['/proyectos/'] = indiceProyectos(PROY, cProy()); for (const p of PROY) de[`/proyectos/${p.id}/`] = paginaProyecto(p, PROY, cProy()); }
   // cada enlace del índice de la guía lleva a un ancla que existe en su página (#ar-t, #lista-completa)
   for (const lista of Object.values(TT.guia.armado)) for (const a of lista) if (de[`/simuladores/${a.sim}/`] && !de[`/simuladores/${a.sim}/`].includes(`id="${a.ancla}"`)) errores.push(`guia.armado.${a.id}: /simuladores/${a.sim}/ no tiene id="${a.ancla}" (${L})`);
   // (en inglés, el porcentaje va pegado: «40%», como se escribe allá; en español, «40 %»)
@@ -2718,7 +2724,7 @@ LANG = 'es'; T = textos.es; PRE = '';
   for (const r of COMPRAS) if (!simDe[r.equipo]) errores.push(`content/compras/piezas.json: ${r.equipo}/${r.id}: ${r.equipo} no es de un simulador de «Ármalo a mano»`);
   for (const [e, s] of Object.entries(simDe)) if (!COMPRAS.some((r) => r.equipo === e)) errores.push(`content/compras/piezas.json: ${s} no tiene lista de compra`);
   for (const [path, html] of Object.entries(pages)) if (path.startsWith('/en/') && /rel="sponsored|mercadolibre\.com|meli\.la/.test(html)) errores.push(`${path}: un link de compra en inglés (plan-afiliados §5)`);
-  if (!errores.length) writeFileSync(join(ROOT, 'content', 'compras', 'pendientes.md'), pendientesMd({ filas: COMPRAS, simDe, titulos: Object.fromEntries(Object.values(simDe).map((s) => [s, textos.es.simuladores[s].titulo])), H: Object.fromEntries(Object.keys(simDe).map((e) => [e, Object.fromEntries(equipos[e].hechos.map((h) => [h.id, h]))])), equipos }) + '\n');
+  if (!errores.length && !process.env.ARMA_DIST) writeFileSync(join(ROOT, 'content', 'compras', 'pendientes.md'), pendientesMd({ filas: COMPRAS, simDe, titulos: Object.fromEntries(Object.values(simDe).map((s) => [s, textos.es.simuladores[s].titulo])), H: Object.fromEntries(Object.keys(simDe).map((e) => [e, Object.fromEntries(equipos[e].hechos.map((h) => [h.id, h]))])), equipos }) + '\n');
 }
 // lo que quedó en español en las páginas en inglés (un texto armado en el código, un dato sin su inglés…)
 if (EN) for (const [path, html] of Object.entries(pages)) if (path.startsWith('/en/')) for (const r of restosEs(html)) errores.push(`${path}: parece español: «${r}»`);
@@ -2729,7 +2735,7 @@ for (const [path, html] of Object.entries(pages)) { mkdirSync(join(OUT, path), {
 // la escena de cada equipo: site/<equipo>.js (sobre motor3d.js)
 const EQUIPOS_JS = [...new Set(simuladores.filter((s) => s.tipo === 'equipo').map((s) => `${s.escena || s.equipo}.js`))];
 for (const f of EQUIPOS_JS) if (!existsSync(join(ROOT, 'site', f))) fail(`falta site/${f}, la escena del equipo`);
-const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css']].map((p) => leer(...p)).join('\n');
+const CSS = [['vendor', 'trueml', 'tokens.css'], ['vendor', 'trueml', 'piezas.css'], ['vendor', 'ronda', 'components.css'], ['site', 'arma.css'], ['site', 'proyectos', 'proyectos.css']].map((p) => leer(...p)).join('\n');
 writeFileSync(join(OUT, 'arma.css'), CSS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
 for (const f of ['app.js', 'escena.js', 'equipo.js', 'motor3d.js', 'wrx90.js', ...EQUIPOS_JS, 'armado.js', 'correr.js', 'caja.js', 'enchufar.js', 'servir.js', 'finde.js', 'taller.js', 'visita.js', 'pod.js', 'caminos.js', 'camaras.js', 'gigante.js', 'precarga.js', 'tema.js', 'manifest.webmanifest']) copyFileSync(join(ROOT, 'site', f), join(OUT, f));
@@ -2767,13 +2773,29 @@ copyFileSync(join(ROOT, 'vendor', 'ia-privada', 'evaluar.mjs'), join(OUT, 'vendo
 const tIcono = marca({ clave: 'i' }).replace(/ width="100%"/, '').replace(/ style="[^"]*"/, '').replace(/ role="img" aria-label="TrueML"/, '').replace(/^<svg/, '<svg x="124.9" y="61.4" width="262.2" height="409.6"');
 writeFileSync(join(OUT, 'icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>TrueML · Arma tu servidor</title><rect width="512" height="512" rx="112" fill="#0E1530"/>${tIcono}</svg>\n`);
 
+// los proyectos de visión: su motor 3D, su escena, su motor de números, su imagen y su kit de código
+const PROY_JS = ['pagina.js', 'motor.js', ...PROY.map((p) => `${p.id}.js`)], PROY_HASH = [];
+{
+  const T3 = json('vendor', 'three', 'version-proyectos.json'), b = readFileSync(join(ROOT, 'vendor', 'three', T3.archivo));
+  if (createHash('sha256').update(b).digest('hex') !== T3.sha256) fail(`vendor/three/${T3.archivo} no coincide con version-proyectos.json`);
+  if (!leer('site', 'proyectos', 'motor.js').includes(`../vendor/three/${T3.archivo}`)) fail(`site/proyectos/motor.js no importa ${T3.archivo}`);
+  copyFileSync(join(ROOT, 'vendor', 'three', T3.archivo), join(OUT, 'vendor', 'three', T3.archivo));
+  mkdirSync(join(OUT, 'proy'), { recursive: true }); mkdirSync(join(OUT, 'motor', 'proyectos'), { recursive: true });
+  for (const f of PROY_JS) { copyFileSync(join(ROOT, 'site', 'proyectos', f), join(OUT, 'proy', f)); PROY_HASH.push(leer('site', 'proyectos', f)); }
+  for (const p of PROY) {
+    copyFileSync(join(ROOT, 'motor', 'proyectos', `${p.id}.mjs`), join(OUT, 'motor', 'proyectos', `${p.id}.mjs`)); PROY_HASH.push(leer('motor', 'proyectos', `${p.id}.mjs`));
+    if (p.portada) copyFileSync(p.portada, join(OUT, 'proyectos', p.id, 'portada.webp'));
+    for (const [r, f] of Object.entries(p.kit)) { const d = join(OUT, 'proyectos', p.id, 'kit', r); mkdirSync(join(d, '..'), { recursive: true }); copyFileSync(f, d); }
+  }
+}
 const urls = Object.keys(pages);
-const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/gigante.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/modelo.js', '/modelo-vista.js', '/calculadora/tablas.json'];
+const core = [...urls, '/arma.css', '/app.js', '/escena.js', '/equipo.js', '/motor3d.js', '/wrx90.js', ...EQUIPOS_JS.map((f) => `/${f}`), '/armado.js', '/correr.js', '/caja.js', '/enchufar.js', '/servir.js', '/finde.js', '/taller.js', '/visita.js', '/pod.js', '/caminos.js', '/camaras.js', '/gigante.js', '/precarga.js', '/tema.js', '/piezas.js', ...(EN ? ['/piezas-en.js', '/diagram-en.js'] : []), '/diagram.js', '/icon.svg', '/manifest.webmanifest', ...MOTOR.map((f) => `/motor/${f}`), '/vendor/ia-privada/evaluar.mjs', '/calculadora.js', '/calculadora-vista.js', '/calculadora-worker.js', '/guia.js', '/guia-vista.js', '/modelo.js', '/modelo-vista.js', '/calculadora/tablas.json', ...PROY_JS.map((f) => `/proy/${f}`), ...PROY.map((p) => `/motor/proyectos/${p.id}.mjs`)];
 const hash = createHash('sha256');
 for (const p of urls.sort()) hash.update(p).update(pages[p]);
 for (const f of EQUIPOS_JS) hash.update(leer('site', f));
 hash.update(piezasEn).update(diagramaEn).update(CSS).update(leer('site', 'app.js')).update(leer('site', 'escena.js')).update(leer('site', 'equipo.js')).update(leer('site', 'motor3d.js')).update(leer('site', 'wrx90.js')).update(leer('site', 'armado.js')).update(leer('site', 'correr.js')).update(leer('site', 'caja.js')).update(leer('site', 'enchufar.js')).update(leer('site', 'servir.js')).update(leer('site', 'finde.js')).update(leer('site', 'taller.js')).update(leer('site', 'visita.js')).update(leer('site', 'pod.js')).update(leer('site', 'caminos.js')).update(leer('site', 'camaras.js')).update(leer('site', 'gigante.js')).update(leer('site', 'precarga.js')).update(leer('site', 'tema.js')).update(leer('vendor', 'ronda', 'diagram.js'));
 for (const f of MOTOR) hash.update(leer('motor', f));
+for (const x of PROY_HASH) hash.update(x);
 hash.update(TABLAS);
 for (const f of ['calculadora.js', 'calculadora-vista.js', 'calculadora-worker.js', 'guia.js', 'guia-vista.js', 'modelo.js', 'modelo-vista.js']) hash.update(leer('site', f));
 const BUILD = hash.digest('hex').slice(0, 12);

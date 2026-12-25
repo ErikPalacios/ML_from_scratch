@@ -13135,5 +13135,81 @@
       "b300_card": "El DGX B300: qué cambia",
       "b300_card_d": "Tu equipo usa GPUs B300 y los simuladores arman el B200: esta tarjeta pone los dos lado a lado, con sus fuentes."
     }
+  },
+  "proyectos": {
+    "titulo": "Proyectos de visión",
+    "desc": "Sistemas de visión industrial de verdad, pieza por pieza: el hardware en 3D, el código que lo mueve y el camino hasta producción.",
+    "portada": "Sistemas industriales completos: cada pieza en 3D, el código que la mueve y lo que falta para dejarlo en producción.",
+    "bajada": "Una cámara sola no inspecciona nada. Aquí armas el sistema completo: la luz, el disparo, el cómputo, el código y la máquina que actúa.",
+    "como_t": "Cómo se lee un proyecto",
+    "como": [
+      "La escena se queda fija y las tarjetas avanzan. Cada una pone una pieza, prende un cable o te enseña una falla.",
+      "El código se corre en tu compu con un sensor simulado, sin comprar nada. Lo que imprime en la página es lo que imprimió de verdad al correrlo.",
+      "Al final juegas con los números: subes la velocidad, cambias la luz y ves en qué momento el sistema deja de servir."
+    ],
+    "partes": {
+      "idea": {
+        "n": "Primero",
+        "t": "La idea",
+        "l": "La física que lo hace posible, desde cero."
+      },
+      "piezas": {
+        "n": "Las piezas",
+        "t": "Qué lleva",
+        "l": "Toca una pieza para encontrarla en la escena."
+      },
+      "armado": {
+        "n": "Hardware",
+        "t": "Ármalo",
+        "l": "Pieza por pieza, en el orden en que se instala."
+      },
+      "software": {
+        "n": "Software",
+        "t": "Prográmalo",
+        "l": "El código que convierte luz en una decisión."
+      },
+      "produccion": {
+        "n": "Producción",
+        "t": "Llévalo a la planta",
+        "l": "Lo que separa una demo de un sistema que trabaja todos los turnos."
+      },
+      "juega": {
+        "n": "Simulador",
+        "t": "Juega con los números",
+        "l": "Mueve un control y la escena responde."
+      },
+      "fallas": {
+        "n": "Fallas",
+        "t": "Lo que se rompe",
+        "l": "El síntoma, la causa y el arreglo."
+      }
+    },
+    "partes_aria": "Partes del proyecto",
+    "salida": "Lo que imprimió al correrlo",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "bajar": "Bajar",
+    "ver_codigo": "Ver el código ({n} líneas)",
+    "comprueba": "Está bien si:",
+    "seguridad": "Cuidado:",
+    "causa": "Por qué pasa:",
+    "arreglo": "Cómo se arregla:",
+    "baja": "Baja y mira la escena: cada tarjeta la mueve.",
+    "casos": "Casos",
+    "casos_tabla": "Todos los casos en una tabla",
+    "caso": "Caso",
+    "que_pasa": "Qué pasa",
+    "honesto": "Lo que es aproximado",
+    "kit": "El código completo",
+    "kit_l": "Los archivos tal como los corrimos. Los comentarios están en español.",
+    "fuentes": "De dónde sale cada número ({n} fuentes)",
+    "cuentas": "Lo que calculamos",
+    "supuestos": "Lo que suponemos para el ejemplo",
+    "siguiente": "El siguiente proyecto",
+    "anterior": "Tarjeta anterior",
+    "sigue": "Tarjeta siguiente",
+    "despiece": "Despiece",
+    "centrar": "Centrar",
+    "de": "de"
   }
 }

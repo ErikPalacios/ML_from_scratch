@@ -13135,5 +13135,81 @@
       "b300_card": "The DGX B300: what changes",
       "b300_card_d": "Your system uses B300 GPUs and the simulators build the B200: this card puts the two side by side, with their sources."
     }
+  },
+  "proyectos": {
+    "titulo": "Vision Projects",
+    "desc": "Real industrial vision systems, part by part: the hardware in 3D, the code that runs it and the path to production.",
+    "portada": "Complete industrial systems: every part in 3D, the code that runs it and what it takes to leave it in production.",
+    "bajada": "A camera alone inspects nothing. Here you build the whole system: the light, the trigger, the compute, the code and the machine that acts.",
+    "como_t": "How to read a project",
+    "como": [
+      "The scene stays put while the cards move along. Each one adds a part, lights up a cable or shows you a failure.",
+      "The code runs on your computer with a simulated sensor, with nothing to buy. The output on the page is what it really printed when we ran it.",
+      "At the end you play with the numbers: raise the speed, change the light and see when the system stops working."
+    ],
+    "partes": {
+      "idea": {
+        "n": "First",
+        "t": "The idea",
+        "l": "The physics that makes it possible, from zero."
+      },
+      "piezas": {
+        "n": "The parts",
+        "t": "What goes in it",
+        "l": "Tap a part to find it in the scene."
+      },
+      "armado": {
+        "n": "Hardware",
+        "t": "Build it",
+        "l": "Part by part, in installation order."
+      },
+      "software": {
+        "n": "Software",
+        "t": "Program it",
+        "l": "The code that turns light into a decision."
+      },
+      "produccion": {
+        "n": "Production",
+        "t": "Take it to the plant",
+        "l": "What separates a demo from a system that works every shift."
+      },
+      "juega": {
+        "n": "Simulator",
+        "t": "Play with the numbers",
+        "l": "Move a control and the scene responds."
+      },
+      "fallas": {
+        "n": "Failures",
+        "t": "What breaks",
+        "l": "The symptom, the cause and the fix."
+      }
+    },
+    "partes_aria": "Project parts",
+    "salida": "What it printed when we ran it",
+    "copiar": "Copy",
+    "copiado": "Copied",
+    "bajar": "Download",
+    "ver_codigo": "See the code ({n} lines)",
+    "comprueba": "It is right if:",
+    "seguridad": "Careful:",
+    "causa": "Why it happens:",
+    "arreglo": "How to fix it:",
+    "baja": "Scroll and watch the scene: every card moves it.",
+    "casos": "Cases",
+    "casos_tabla": "All the cases in a table",
+    "caso": "Case",
+    "que_pasa": "What happens",
+    "honesto": "What is approximate",
+    "kit": "The full code",
+    "kit_l": "The files exactly as we ran them. Code comments are in Spanish.",
+    "fuentes": "Where each number comes from ({n} sources)",
+    "cuentas": "What we calculated",
+    "supuestos": "What we assume for the example",
+    "siguiente": "The next project",
+    "anterior": "Previous card",
+    "sigue": "Next card",
+    "despiece": "Exploded",
+    "centrar": "Center",
+    "de": "of"
   }
 }

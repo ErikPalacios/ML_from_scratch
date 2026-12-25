@@ -1,0 +1,8 @@
+// three.js 0.170.0 para «Proyectos de visión» (site/proyectos/): lo de la app más partículas, líneas, sombreadores y el
+// resplandor (bloom). Va en su propio paquete para no tocar el de los simuladores.
+export { ACESFilmicToneMapping, AdditiveBlending, AmbientLight, BackSide, Box3, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CurvePath, CylinderGeometry, DataTexture, DirectionalLight, DoubleSide, DynamicDrawUsage, EdgesGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Fog, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, Line, LineBasicMaterial, LineCurve3, LineSegments, LinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, NeutralToneMapping, NoToneMapping, Object3D, PCFSoftShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, QuadraticBezierCurve3, Quaternion, Raycaster, RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, ShadowMaterial, Shape, SphereGeometry, SpotLight, TorusGeometry, TubeGeometry, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer } from 'three';
+export { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+export { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+export { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+export { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';

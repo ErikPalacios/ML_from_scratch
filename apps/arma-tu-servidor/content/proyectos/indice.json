@@ -1,0 +1,11 @@
+{
+  "nota": "El orden de «Proyectos de visión». Un proyecto aparece en cuanto existe content/proyectos/<id>/es.json.",
+  "orden": [
+    "laser-soldadura",
+    "botellas",
+    "bin-picking",
+    "lamina-acero",
+    "motor-vibra",
+    "patio-montacargas"
+  ]
+}

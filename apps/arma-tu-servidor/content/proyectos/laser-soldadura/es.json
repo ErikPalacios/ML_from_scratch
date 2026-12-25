@@ -1,0 +1,300 @@
+{
+ "acento": "#FF5B4D",
+ "titulo": "El láser que mide soldaduras",
+ "linea": "prueba",
+ "desc": "prueba",
+ "intro": {
+  "parrafos": [
+   "x"
+  ],
+  "datos": [
+   {
+    "que": "a",
+    "valor": "b"
+   }
+  ],
+  "escena": {
+   "vista": "celda"
+  }
+ },
+ "idea": [
+  {
+   "titulo": "La línea se dobla",
+   "parrafos": [
+    "x"
+   ],
+   "escena": {
+    "vista": "optica"
+   }
+  },
+  {
+   "titulo": "nube",
+   "parrafos": [
+    "x"
+   ],
+   "escena": {
+    "vista": "nube"
+   }
+  },
+  {
+   "titulo": "linea",
+   "parrafos": [
+    "x"
+   ],
+   "escena": {
+    "vista": "linea"
+   }
+  }
+ ],
+ "piezas": {
+  "titulo": "t",
+  "parrafos": [],
+  "escena": {
+   "vista": "celda",
+   "etiquetas": [
+    "banda",
+    "placas",
+    "arco",
+    "laser",
+    "camara",
+    "encoder",
+    "gabinete",
+    "computo",
+    "plc",
+    "pantalla",
+    "torreta"
+   ]
+  },
+  "lista": [
+   {
+    "id": "banda",
+    "nombre": "banda",
+    "para": "x"
+   },
+   {
+    "id": "placas",
+    "nombre": "placas",
+    "para": "x"
+   },
+   {
+    "id": "arco",
+    "nombre": "arco",
+    "para": "x"
+   },
+   {
+    "id": "laser",
+    "nombre": "laser",
+    "para": "x"
+   },
+   {
+    "id": "camara",
+    "nombre": "camara",
+    "para": "x"
+   },
+   {
+    "id": "encoder",
+    "nombre": "encoder",
+    "para": "x"
+   },
+   {
+    "id": "gabinete",
+    "nombre": "gabinete",
+    "para": "x"
+   },
+   {
+    "id": "computo",
+    "nombre": "computo",
+    "para": "x"
+   },
+   {
+    "id": "plc",
+    "nombre": "plc",
+    "para": "x"
+   },
+   {
+    "id": "pantalla",
+    "nombre": "pantalla",
+    "para": "x"
+   },
+   {
+    "id": "torreta",
+    "nombre": "torreta",
+    "para": "x"
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "id": "mesa",
+   "fase": "armado",
+   "titulo": "mesa",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [
+     "banda",
+     "placas"
+    ],
+    "vista": "celda",
+    "etiquetas": [
+     "banda",
+     "placas"
+    ]
+   }
+  },
+  {
+   "id": "optica",
+   "fase": "armado",
+   "titulo": "optica",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [
+     "arco",
+     "laser",
+     "camara"
+    ],
+    "vista": "optica",
+    "etiquetas": [
+     "arco",
+     "laser",
+     "camara"
+    ]
+   }
+  },
+  {
+   "id": "gab",
+   "fase": "armado",
+   "titulo": "gab",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [
+     "encoder",
+     "gabinete",
+     "computo",
+     "plc"
+    ],
+    "vista": "gabinete",
+    "etiquetas": [
+     "encoder",
+     "gabinete",
+     "computo",
+     "plc"
+    ]
+   }
+  },
+  {
+   "id": "fin",
+   "fase": "armado",
+   "titulo": "fin",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [
+     "pantalla",
+     "torreta",
+     "c_camara",
+     "c_laser",
+     "c_encoder",
+     "c_red"
+    ],
+    "vista": "celda",
+    "etiquetas": [
+     "pantalla",
+     "torreta"
+    ]
+   }
+  },
+  {
+   "id": "sw",
+   "fase": "software",
+   "titulo": "sw",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [],
+    "vista": "nube",
+    "etiquetas": []
+   },
+   "codigo": [
+    {
+     "archivo": "perfil.py",
+     "salida": "salida/perfil.txt"
+    }
+   ]
+  },
+  {
+   "id": "prod",
+   "fase": "produccion",
+   "titulo": "prod",
+   "que": [
+    "prueba"
+   ],
+   "comprueba": "x",
+   "escena": {
+    "pon": [],
+    "vista": "celda",
+    "etiquetas": []
+   }
+  }
+ ],
+ "juega": {
+  "titulo": "j",
+  "parrafos": [],
+  "escena": {
+   "vista": "optica"
+  },
+  "controles": [
+   {
+    "id": "angulo",
+    "etiqueta": "Ángulo",
+    "tipo": "rango",
+    "min": 15,
+    "max": 60,
+    "paso": 1,
+    "valor": 35,
+    "unidad": "°"
+   }
+  ],
+  "lecturas": [
+   {
+    "id": "a",
+    "etiqueta": "a"
+   }
+  ],
+  "casos": [
+   {
+    "nombre": "uno",
+    "estado": {
+     "angulo": 20
+    },
+    "que_pasa": "x"
+   }
+  ],
+  "textos": {}
+ },
+ "fallas": [
+  {
+   "sintoma": "s",
+   "causa": "c",
+   "arreglo": "a",
+   "escena": {
+    "vista": "linea"
+   }
+  }
+ ],
+ "honesto": [
+  "x"
+ ]
+}
