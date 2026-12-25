@@ -82,6 +82,7 @@ class CamaraDeHoy(CamaraSim):
 # Programas que viajan en el kit y no se corren sueltos aquí. Lo lee correr.py
 AQUI_NO = {
     "servicio": "es de la estación de base. De ahí solo se usan su ciclo() y no_te_caigas()",
+    "plc_base": "es el PLC de la estación de base. El de aquí es tu Celda: uv run correr.py gemelo",
     "planta": "abre la cámara de verdad. Con la simulada, en Linux: bash planta/prueba_linux.sh ../pipeline",
 }
 

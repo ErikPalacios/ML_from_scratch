@@ -1,0 +1,34 @@
+<svg viewBox="0 0 360 210" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">A 150 mm/s la cámara no alcanza</text>
+<path class="eje" d="M30 92H344"/>
+<rect x="30.0" y="66" width="52.2" height="22" rx="3" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<text x="56.08" y="81" text-anchor="middle" class="q">ocupada</text>
+<circle class="pa" cx="30.0" cy="92" r="5"/>
+<text x="30.0" y="112" text-anchor="middle" class="n q">0.00</text>
+<circle class="pb" cx="72.7" cy="92" r="5"/>
+<text x="72.66666666666666" y="112" text-anchor="middle" class="n q">0.67</text>
+<rect x="115.3" y="66" width="52.2" height="22" rx="3" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<text x="141.41333333333333" y="81" text-anchor="middle" class="q">ocupada</text>
+<circle class="pa" cx="115.3" cy="92" r="5"/>
+<text x="115.33333333333333" y="112" text-anchor="middle" class="n q">1.33</text>
+<circle class="pb" cx="158.0" cy="92" r="5"/>
+<text x="158.0" y="112" text-anchor="middle" class="n q">2.00</text>
+<rect x="200.7" y="66" width="52.2" height="22" rx="3" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<text x="226.74666666666667" y="81" text-anchor="middle" class="q">ocupada</text>
+<circle class="pa" cx="200.7" cy="92" r="5"/>
+<text x="200.66666666666666" y="112" text-anchor="middle" class="n q">2.67</text>
+<circle class="pb" cx="243.3" cy="92" r="5"/>
+<text x="243.33333333333334" y="112" text-anchor="middle" class="n q">3.33</text>
+<rect x="286.0" y="66" width="52.2" height="22" rx="3" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<text x="312.08" y="81" text-anchor="middle" class="q">ocupada</text>
+<circle class="pa" cx="286.0" cy="92" r="5"/>
+<text x="286.0" y="112" text-anchor="middle" class="n q">4.00</text>
+<text x="344" y="130" text-anchor="end" class="q">milisegundos</text>
+<text x="30" y="50" text-anchor="start">0.82 ms: tomar una foto y quedar libre</text>
+<circle class="pa" cx="36" cy="152" r="5"/>
+<text x="48" y="156" text-anchor="start">pulso con foto</text>
+<circle class="pb" cx="176" cy="152" r="5"/>
+<text x="188" y="156" text-anchor="start">pulso ignorado</text>
+<text x="12" y="184" text-anchor="start">El pulso que llega con la cámara ocupada no</text>
+<text x="12" y="201" text-anchor="start">espera: se pierde. Hay foto de uno sí y uno no.</text>
+</svg>

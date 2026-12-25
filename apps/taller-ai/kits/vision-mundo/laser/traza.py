@@ -51,7 +51,9 @@ def _cuento(t, i, mal, tuyo, debe):
     return (f"vuelta {i}: {mal} te quedó en {_valor(mal, tuyo)} y debe quedar en {_valor(mal, debe)}. En ese momento: Pide = {t['pedir Pide'][i]}, "
             f"se mide la pieza {pieza}, la visión dice «{esta}», {avanzo:.0f} mm de banda desde que entró"
             + (", botón Reponer oprimido" if t["reponer"][i] else "") + ("" if t["seguridad"][i] else ", puerta abierta")
-            + (f", latido {t['latido'][i]}" if mal in ("Muerta", "Vaciar") else ""))
+            + (f", latido {t['latido'][i]}" if mal in ("Muerta", "Vaciar") else "")
+            + (f". Ojo: el contador del encoder ya regresó a 0. Entró en {t['pedir Entro'][i]:,} y ahora marca {t['pulsos'][i]:,}" if t["pulsos"][i] < t["pedir Entro"][i] and t["pedir Pide"][i] else "")
+            + (". Las tres malas ya las revisa la parte de arriba de ciclo(), en la vuelta que sigue: aquí solo se cuentan" if mal == "Muerta" and tuyo and not debe and t["decidir Ng"][i] >= 3 else ""))
 
 
 def contra_celda(Celda):

@@ -8,10 +8,14 @@
    "firma": "CamaraSim.posiciones(largo, velocidad=None, reloj=False)",
    "hace": "En qué milímetro de la pieza cae cada disparo, por encoder o por reloj.",
    "entra": "`largo` en mm; `velocidad(s)`: mm/s según el lugar de la banda; `reloj`: disparar por tiempo",
-   "sale": "lista de mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía",
-   "prueba": "por encoder, 3,001 disparos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde uno de cada dos",
+   "sale": "arreglo de numpy con los mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía",
+   "prueba": "por encoder, unas 3,000 fotos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde una de cada dos",
    "error": "suponer que la cámara guarda el pulso que llegó antes de tiempo: lo ignora",
-   "pistas": []
+   "pistas": [
+    "Simula lo que pasa disparo por disparo. Hay dos cosas que avanzan juntas: el tiempo y la banda. Con reloj, entre un disparo y el siguiente pasa siempre el mismo tiempo. Con encoder, la banda avanza siempre lo mismo.",
+    "1. Empieza con s = 0 (mm) y t = 0 (segundos), y la cámara libre desde el segundo 0. 2. Mientras s sea menor que el largo, llega un disparo. 3. Si t ya alcanzó el momento en que la cámara queda libre, hay foto: guarda s, y la cámara vuelve a estar libre un rato después. 4. Si no, suma uno a self.perdidos. 5. Calcula cuánto falta para el siguiente disparo: por reloj, paso ÷ velocidad de diseño; por encoder, paso ÷ velocidad de este momento. 6. Avanza s y t con ese tiempo.",
+    "El rato que la cámara tarda en quedar libre es `1 / perfiles_max(self.cfg)`. La velocidad de diseño es `self.cfg[\"banda\"][\"velocidad\"]`, y el paso, `self.cfg[\"banda\"][\"pulso\"]`. Si te dan una `velocidad`, se llama en cada vuelta, `velocidad(s)`; si es None, usa siempre la de diseño. La banda avanza `velocidad × dt` en los dos casos. Un disparo que llega antes de tiempo no mueve el momento en que la cámara queda libre. Al final, `np.array(…)`."
+   ]
   },
   {
    "id": "largo_medido",
@@ -22,9 +26,13 @@
    "hace": "Los milímetros que tu programa CREE que mide la pieza: fotos por paso.",
    "entra": "`cfg`; `velocidad(s)` o None; `reloj`",
    "sale": "(mm, disparos perdidos)",
-   "prueba": "reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300.1 en los dos",
+   "prueba": "reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300 en los dos",
    "error": "contar también los perdidos: el programa no sabe que existieron",
-   "pistas": [],
+   "pistas": [
+    "Tu programa nunca ve la banda. Solo ve fotos, y supone que cada una está a un paso fijo de la anterior. Así que el largo que cree es cuántas fotos hay, por lo que supone que vale cada una.",
+    "1. Haz una cámara con CamaraSim(cfg). 2. Pídele las posiciones de una pieza del largo que dice cfg, con esa velocidad y ese modo. 3. Cuenta cuántas son y multiplica por el paso. 4. Regresa ese largo y los disparos que la cámara perdió.",
+    "El largo está en `cfg[\"pieza\"][\"largo\"]` y el paso en `cfg[\"banda\"][\"pulso\"]`. Se usa `len(…)`, no las posiciones: ésas son la verdad del simulador, y en una planta nadie te las da. Los perdidos se leen de la cámara **después** de llamar a posiciones."
+   ],
    "usa": [
     "posiciones"
    ]
@@ -39,8 +47,12 @@
    "entra": "`renglon`: diccionario de la pieza",
    "sale": "nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`",
    "prueba": "dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo",
-   "error": "escribir directo sobre el .prom: Prometheus lo lee a la mitad",
-   "pistas": []
+   "error": "escribir directo sobre el .prom: quien lo recoge lo lee a la mitad",
+   "pistas": [
+    "Son dos archivos con dos modos de escribir. Uno es un diario: se le agrega un renglón y lo anterior no se toca. El otro es un letrero: se cambia completo, y quien pase a leerlo nunca debe ver medio letrero.",
+    "1. Agrega a self.jsonl un renglón JSON con la hora y lo que trae `renglon`. 2. Recorre self.v en orden. La primera vez que sale un nombre, escribe su HELP y su TYPE. 3. Luego su renglón: nombre, etiquetas entre llaves si tiene, un espacio y el valor. 4. Escribe todo en un archivo temporal de la misma carpeta. 5. Ponle el nombre bueno de un golpe.",
+    "Cada llave de `self.v` es `(nombre, ((etiqueta, valor), …))`: con `for (nombre, et), valor in sorted(self.v.items())` la separas. Todos los nombres llevan `soldadura_` adelante, y `AYUDA[nombre]` trae (tipo, explicación). El temporal: `self.prom.with_suffix(\".tmp\")`, y al final `tmp.replace(self.prom)`. El diario se abre con `open(\"a\")`."
+   ]
   },
   {
    "id": "latiendo",
@@ -53,7 +65,11 @@
    "sale": "lo que regrese `trabajo()`. Truena con `TimeoutError` si pasa de `tope`",
    "prueba": "una cuenta de 0.8 s: nunca pasan más de 0.3 s sin latir; si la cuenta truena, su error llega completo; si pasa del tope, avisa en ese momento y el programa puede terminar aunque la cuenta siga trabada",
    "error": "usar `with ThreadPoolExecutor()`: al salir del `with` espera a la cuenta trabada. Y sin el `with`, el aviso sí llega, pero Python no se cierra hasta que ella acabe",
-   "pistas": []
+   "pistas": [
+    "Mandas a alguien a hacer la cuenta y tú te quedas en el teléfono diciendo «aquí sigo». Cada rato volteas a ver si ya acabó. Y si se tarda demasiado, avisas y te vas sin esperarlo.",
+    "1. Escribe una función chica que corra trabajo() y deje en una cola lo que dio, o el error si tronó. 2. Córrela en un hilo daemon. 3. Mientras la cola esté vacía: si ya pasó el tope, TimeoutError; si no, late y duerme 0.05 s. 4. Saca lo que haya en la cola: si es un error, lánzalo; si no, regrésalo.",
+    "`sale = queue.SimpleQueue()` y adentro del hilo `sale.put((resultado, None))` o `sale.put((None, error))`: siempre dos cosas, para no confundir un None que es respuesta con un None que es «no hubo error». El hilo: `threading.Thread(target=…, daemon=True).start()`. Un error que pasa en otro hilo no llega solo: se atrapa allá con `except BaseException as e` y se lanza acá con `raise`."
+   ]
   },
   {
    "id": "una",
@@ -66,7 +82,11 @@
    "sale": "(resultado, causas, Medida), entregado y guardado",
    "prueba": "pieza buena, con defecto, cámara que truena y cuenta que truena: las cuatro se entregan y dejan su renglón, y las dos que tronaron llevan `Medida()` vacía, no la mitad de una; si la red se cae al entregar, el renglón queda con `\"entregada\": false`; late al menos cada 0.5 s",
    "error": "contar los perdidos desde que arrancó el programa: una falla de ayer aparta todas las de hoy",
-   "pistas": [],
+   "pistas": [
+    "Es la misma pieza de la base, con otra cámara: recorrer las fotos, medir, decidir. Lo nuevo es que hay miles de fotos y que la cuenta es pesada, así que en los dos ratos tienes que seguir latiendo.",
+    "Hueco 1: empieza `filas` como lista vacía y el último latido en 0. Por cada foto, con su número: extrae, guarda la fila, cada 200 guarda la mediana del brillo, y late si ya pasaron 0.2 s. Hueco 2: llama a latiendo() con una función que mida todo. Hueco 3: decide con la Medida, la configuración y los perdidos de esta pieza.",
+    "`pico.extraer(img)` regresa tres cosas: fila, brillo y dudoso. Con `enumerate(cuadros)` tienes el número. `latiendo` recibe una función sin llamar: `lambda: medir(np.array(filas), self.h, self.paso)`, y `self.plc.latir` va sin paréntesis. Lo que regresa son dos cosas; quédate con la primera. `decidir(m, self.cfg, perdidos() - antes)` da resultado y causas. No escribas ningún try: ya está."
+   ],
    "usa": [
     "posiciones",
     "guardar",
@@ -84,7 +104,11 @@
    "sale": "nada; deja `Pide`, `Pieza`, `Enterado`, `Empuja` y `MarchaBanda`",
    "prueba": "los ocho casos de la celda, y 12,000 vueltas grabadas con la solución (`mundo/traza.py`): si algo no es igual, dice en qué vuelta, qué variable y qué estaba pasando",
    "error": "aceptar una respuesta sin mirar su número: una pieza mala hereda el OK de la anterior",
-   "pistas": []
+   "pistas": [
+    "El PLC es desconfiado: toda pieza entra a la lista como mala, y solo un OK que traiga su número la salva. Si nadie contesta a tiempo, cierra el trato y la pieza se queda como estaba: mala.",
+    "Hueco 1: si Pide sigue en 1, la visión no ha acabado con la anterior: Muerta. Si no, anota en Turno el lugar de esta pieza (Mete), súmale uno a Pieza, baja Enterado y sube Pide. Hueco 2: si estado es 3 y res_pieza es s.Pieza, anota si pasa, pon la cuenta de malas en 0 o súmale uno, y cierra el trato. Si no, mira si ya se acabó el plazo.",
+    "Cerrar el trato son dos cosas: `s.Pide, s.Enterado = 0, 1`. Pasa solo si `resultado == 1`: un 2 y un 3 son malas las dos. El plazo se mide en pulsos, no en segundos: `(pulsos - s.Entro) % TOPE > PLAZO * PULSOS_MM`. El `% TOPE` es para cuando el contador da la vuelta. Y es `elif`: si llegó la respuesta, ya no importa el plazo."
+   ]
   },
   {
    "id": "st-latido",
@@ -97,7 +121,11 @@
    "sale": "`Muerta`, `Vaciar`, `NgSeguidas`",
    "prueba": "tu región sola contra las mismas 12,000 vueltas: lo que hacen las demás regiones se toma de la grabación, así que puede pasar aunque `decidir` siga vacía",
    "error": "escribir `=` para asignar: en ST se asigna con `:=` y se compara con `=`",
-   "pistas": []
+   "pistas": [
+    "Es la parte de arriba de Celda.ciclo(), la que ya venía escrita: desde `s.quieto` hasta antes de la fotocelda. Tenla a la vista y tradúcela renglón por renglón. Lo que en Python llevas con `s.quieto` y `s.boton`, aquí lo hacen dos bloques que ya están declarados.",
+    "1. Llama al temporizador SinLatido con IN = el latido es igual al de antes, y PT = un segundo. 2. Si el latido cambió, guárdalo en LatidoAntes. 3. Si SinLatido.Q, o Estado es 0, o van 3 malas: Muerta. 4. Si no hay seguridad, o mueven la banda con la celda muerta: Muerta y Vaciar. 5. Llama a Boton con Reponer. 6. Si el botón se acaba de oprimir y todo está en orden, revive; y si había que vaciar, tira la lista.",
+    "Los bloques se llaman así: `Temporizador(IN := condición, PT := T#1S);` y `Flanco(CLK := señal);`, y su respuesta se lee después en `.Q`. «Diferente» se escribe `<>`. Todo `IF … THEN` lleva su `END_IF;`. Tirar la lista es `Saca := Mete; Pide := 0; Enterado := 1;`. «Todo en orden» son cuatro cosas: hay latido, Estado no es 0, SeguridadOk, y NOT (Vaciar AND Fotocelda). Al revivir, los tres quedan en cero: Muerta, Vaciar y NgSeguidas."
+   ]
   },
   {
    "id": "st-decidir",
@@ -108,9 +136,13 @@
    "hace": "El hueco 2 de tu Celda, en texto estructurado.",
    "entra": "`Pide`, `Estado`, `ResPieza`, `Resultado`, `PulsosBanda`, `Entro`",
    "sale": "`Buena[Turno]`, `NgSeguidas`, `Pide`, `Enterado`",
-   "prueba": "igual, tu región sola; en la grabación el contador del encoder da la vuelta con una pieza a medias",
+   "prueba": "tu región sola contra la grabación; ahí el contador del encoder da la vuelta con una pieza a medias",
    "error": "comparar `PulsosBanda > Entro + plazo`: falla cuando el contador regresa a 0; la resta sí aguanta",
-   "pistas": []
+   "pistas": [
+    "Es el hueco 2 de tu Celda, que ya funciona. No lo pienses de nuevo: tradúcelo. Cambian los nombres (Ng es NgSeguidas) y la forma de escribir, no la lógica.",
+    "1. Si Pide = 1. 2. Adentro: si Estado = 3 y ResPieza = Pieza, guarda en Buena[Turno] si Resultado es 1, lleva la cuenta de malas, y cierra el trato. 3. Con ELSIF: si la banda ya avanzó más que el plazo desde Entro, súmale una mala y cierra el trato. 4. Dos END_IF, y uno más si usaste otro IF para la cuenta.",
+    "`Buena[Turno] := (Resultado = 1);` mezcla los dos signos: `:=` guarda y `=` compara. El plazo: `PulsosBanda - Entro > MM_PLAZO * PULSOS_MM`. Aquí no hace falta el `% TOPE`: los dos son UDINT, y en el PLC la resta de 32 bits da la vuelta sola. En Texto Estructurado no existe `+=`: se escribe `NgSeguidas := NgSeguidas + 1;`."
+   ]
   }
  ],
  "revisiones": [

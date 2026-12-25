@@ -92,7 +92,12 @@
         "base/servicio.py",
         "base/imagen.py",
         "laser/traza.py",
-        "laser/traza_celda.json"
+        "laser/traza_celda.json",
+        "laser/casos.py",
+        "laser/banda.py",
+        "laser/gemelo.py",
+        "laser/silencio.py",
+        "laser/linea.py"
       ],
       "comparte": [
         "planta"

@@ -768,21 +768,21 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 
 ### 5.5 `laser-conectar` · El láser: conectar
 
-- **Ruta:** `/vision-industrial/laser-conectar/` · etapa API.
+- **Ruta:** `/vision-industrial/laser-conectar/` · etapa API. **Ya está:** página y kit completos.
 - **Meta:** que la foto se tome por avance y no por reloj, que el PLC reciba cada resultado a tiempo, y escribir dos partes del PLC.
 - **Necesita:** `base-2` y `laser-decidir`. **Llega resuelto:** `enlace_plc.py` completo, `calibra.py`, `mide.py`, `norma.py`; el `ciclo` y `no_te_caigas` de la base (`mundo/servicio.py`). `CamaraSim.posiciones`, que en las dos anteriores venía hecha, **aquí se vacía**.
 
 | Paso | Qué hace la persona | Conceptos que se explican ahí |
 |---|---|---|
-| 0 | Corre la celda simulada y ve ocho casos | celda, fotocelda, empujador |
+| 0 | Ve dos grabaciones (`demo.py disparo` y `silencio`) y los ocho casos: `correr.py casos`, con la columna «tu Celda» en «todavía no» | celda, fotocelda, encoder |
 | 1 | Dispara por encoder o por reloj | encoder, pulso, disparo perdido |
-| 2 | Ve cuánto mide la pieza con cada uno | — |
+| 2 | Ve cuánto mide la pieza con cada uno: `correr.py disparo` y `banda` | — |
 | 3 | Deja números y bitácora | métrica, renglón JSON, escribir y luego renombrar |
-| 4 | Late mientras calcula | hilo, tope |
+| 4 | Late mientras calcula: `correr.py silencio` | hilo, hilo daemon |
 | 5 | Junta todo en una pieza | — |
-| 6 | Escribe la lógica de la celda en Python | ciclo de scan, flanco, fila de piezas |
-| 7 | Escribe el latido y la decisión en el lenguaje del PLC | texto estructurado (IEC 61131-3), temporizador, contador que da la vuelta |
-| 8 | Lo corre junto; opcional, en el PLC de software | — |
+| 6 | Escribe la lógica de la celda en Python: `correr.py casos --cuenta 5` | vuelta del PLC, flanco, fila de piezas, nace mala, contador que da la vuelta |
+| 7 | Escribe el latido y la decisión en el lenguaje del PLC | texto estructurado (IEC 61131-3), temporizador |
+| 8 | Lo corre junto y en tiempo real: `gemelo` en una terminal y `linea` en otra; opcional, la misma `linea` contra el PLC de software | tiempo real |
 
 <!-- funciones:laser-conectar -->
 
@@ -792,8 +792,8 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 
 - Hace: En qué milímetro de la pieza cae cada disparo, por encoder o por reloj.
 - Entra: `largo` en mm; `velocidad(s)`: mm/s según el lugar de la banda; `reloj`: disparar por tiempo
-- Sale: lista de mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía
-- Prueba: por encoder, 3,001 disparos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde uno de cada dos
+- Sale: arreglo de numpy con los mm. Suma en `self.perdidos` los pulsos que llegaron cuando la cámara aún leía
+- Prueba: por encoder, unas 3,000 fotos aunque la banda frene; por reloj a 120 mm/s, 2,500; por encoder a 150 mm/s se pierde una de cada dos
 - Error típico: suponer que la cámara guarda el pulso que llegó antes de tiempo: lo ignora
 
 **`largo_medido`** · paso 2 · `pipeline/disparo.py`
@@ -803,7 +803,7 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 - Hace: Los milímetros que tu programa CREE que mide la pieza: fotos por paso.
 - Entra: `cfg`; `velocidad(s)` o None; `reloj`
 - Sale: (mm, disparos perdidos)
-- Prueba: reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300.1 en los dos
+- Prueba: reloj a 120 mm/s: 250.0; reloj con la banda que frena: 433.3; encoder: 300 en los dos
 - Error típico: contar también los perdidos: el programa no sabe que existieron
 
 **`guardar`** · paso 3 · `pipeline/metricas.py`
@@ -863,7 +863,7 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 - Hace: El hueco 2 de tu Celda, en texto estructurado.
 - Entra: `Pide`, `Estado`, `ResPieza`, `Resultado`, `PulsosBanda`, `Entro`
 - Sale: `Buena[Turno]`, `NgSeguidas`, `Pide`, `Enterado`
-- Prueba: igual, tu región sola; en la grabación el contador del encoder da la vuelta con una pieza a medias
+- Prueba: tu región sola contra la grabación; ahí el contador del encoder da la vuelta con una pieza a medias
 - Error típico: comparar `PulsosBanda > Entro + plazo`: falla cuando el contador regresa a 0; la resta sí aguanta
 
 Revisiones del programa completo:
@@ -895,17 +895,29 @@ Cada función se prueba aparte: `st-latido` puede pasar con `decidir` vacía. Se
 | `por-reloj` | mundo | `disparo` | `reloj=True` y banda a 120 mm/s: mide 250.0 y no se perdió nada | `manos disparo` |
 | `banda-rapida` | mundo | `disparo` | `velocidad=150`: mide 150.1 y faltan 1,500 | `manos banda` |
 | `rueda-gastada` | mundo | `disparo` | `rueda=0.985`: mide 304.6 y no se perdió nada | `manos rueda` |
-| `cable-de-red` | mundo | `disparo` | `se_pierden=0.02`: mide 294.3 y faltan 60, salteados | `manos cable` |
+| `cable-de-red` | mundo | `disparo` | `se_pierden=0.02`: mide 294.5 y faltan 56, salteados | `manos cable` |
 | `puerto-ajeno` | config | `conexion` | `plc.puerto=5503`: «no contesta el PLC» | `plc.puerto` a 5502 |
 | `plazo-corto` | mundo | `turno` | `plazo=0.3`: las cuatro se apartan con «no hubo respuesta», aunque dos eran buenas | `manos plazo` |
 
 Las cuatro primeras dan el mismo check a propósito: se distinguen por el largo **y** por los disparos perdidos. Eso es lo que se practica.
 
-**El `turno` usa piezas de 60 mm con las fotos ya dibujadas** (`fotos = list(cam.pasar(p))` antes de pedir la pieza). Dibujarlas tarda más que medirlas: con la Mac ocupada, cuatro piezas de 60 mm sin dibujar antes tardaron hasta 2.8 s cada una, y las de 300 mm se pasaron del plazo de 5.5 s.
+**El `turno` usa piezas de 60 mm con las fotos ya dibujadas** (`fotos = list(cam.pasar(p))` antes de pedir la pieza), y las entrega al paso de la banda: 0.6 s por pieza. Así un plazo de 0.3 s siempre queda corto, en cualquier compu. Dibujarlas tarda más que medirlas: con la Mac ocupada, cuatro piezas de 60 mm sin dibujar antes tardaron hasta 2.8 s cada una, y las de 300 mm se pasaron del plazo de 5.5 s.
+
+**Programas nuevos de la estación** (en `vision-mundo/laser/`; `laser-planta` los hereda):
+
+| Programa | Qué hace |
+|---|---|
+| `banda [--velocidad V] [--reloj] [--ver]` | Lo que verías con cinta métrica y tacómetro, y qué patrón siguen los disparos perdidos. Es la herramienta de Romper |
+| `casos [--cuenta N] [--piezas "100 pasa, 700 callada"] [--reponer 0.1,20]` | Los ocho casos contra lo que debe pasar, uno contado paso a paso, o uno inventado |
+| `silencio [--tarda S]` | Cuánto se calla el programa durante una cuenta, con y sin `latiendo` |
+| `gemelo [--segundos N]` | La `Celda` de la persona, cada 20 ms, por Modbus TCP en el 5502. Mismos registros que el PLC de Docker |
+| `linea [--piezas 0,1] [--tarda S] [--callada]` | `planta/maquina.py` más el programa de visión, en tiempo real, contra el PLC que esté prendido. Las fotos siguen al encoder del PLC. Cada dibujo se repite 10 veces: por eso ahí el poro sale de 2.00 y el socavado de 0.76 |
+
+**El lector de texto estructurado (`laser/leest.py`)** se comparó con el compilador de la planta (STruC++). Los dos rechazan `%`, `+=` y `IF Pide THEN` con `Pide` de tipo UINT; los dos aceptan `T#1.0s`, `TIME#1s` y los comentarios con `//`. Hay una diferencia a propósito: `NOT Estado = 0` compila y pasa las cuatro pruebas de la planta, pero en la norma `NOT` va antes que la comparación, así que otro compilador puede leer `(NOT Estado) = 0`. El lector lo marca y pide `Estado <> 0`.
 
 - **Visor:** todo, con `v.pieza` y `v.veredicto`. Con disparos perdidos, la nube mide 150 y la pieza real 300. Si no mandas veredicto, el visor dice «Nadie contestó» y la aparta.
 - **Docker (opcional):** `bash planta/arranca.sh`, `bash planta/prueba_st.sh` (4 de 4, medido aquí); las dos usan `pipeline/plc/celda.st`, dicen en pantalla cuál cargaron y se niegan si todavía tiene un `Falta;`, y `cd planta && uv run prueba_plc.py`. Imagen: 959 MB. Al final, `bash planta/limpia.sh`. El check `plc` da `SinEquipo` si no hay contenedor.
-- **Reto (solo):** las 8 funciones, y un caso nuevo para la celda: dos piezas con 100 mm de hueco. Antes de correrlo, escribe qué debe pasar.
+- **Reto (solo):** las 8 funciones, y un caso que no está en los ocho: tres malas seguidas y una cuarta buena, con Reponer al principio y en el segundo 20. Antes de correrlo se escribe qué debe pasar. (Decía «dos piezas con 100 mm de hueco», que es el caso 5.) La vuelta: si oprimen Reponer en el segundo 15, la cuenta de malas se borra y la banda nunca se detiene.
 - **Cuentas a mano:** 300 ÷ 0.1 = 3,000 fotos · por reloj a 120 mm/s: cada foto vale 0.12 mm, salen 2,500 y el programa cree 250 mm · si la banda baja a 60 a los 100 mm: 100 + 200 ÷ 0.6 = 433.3 · plazo: 550 mm ÷ 100 mm/s = 5.5 s · contador de 32 bits: por qué se resta y no se compara.
 - **Números:** `kit/salida/disparo.txt`, `celda_sim.txt` y `prueba_celda.txt`. Calcular una pieza de 300 mm tomó entre 0.3 y 0.7 s aquí: depende de la compu, y se dice.
 

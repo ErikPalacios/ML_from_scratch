@@ -1,0 +1,50 @@
+<svg viewBox="0 0 360 234" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">La misma pieza; la banda frena en el mm 100</text>
+<text x="12" y="44" text-anchor="start" class="f">Por reloj: una foto cada tanto tiempo</text>
+<rect x="30" y="58" width="300" height="16" rx="2" style="fill:var(--tm-acc);fill-opacity:.18"/>
+<path d="M30.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M50.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M70.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M90.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M110.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M130.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M142.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M154.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M166.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M178.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M190.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M202.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M214.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M226.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M238.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M250.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M262.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M274.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M286.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M298.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M310.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<path d="M322.0 58V74" style="stroke:var(--tm-warn);stroke-width:2"/>
+<text x="30" y="92" text-anchor="start" class="q">22 fotos: donde la banda va lenta, salen más juntas</text>
+<text x="12" y="114" text-anchor="start" class="f">Por encoder: una foto cada tanto avance</text>
+<rect x="30" y="128" width="300" height="16" rx="2" style="fill:var(--tm-acc);fill-opacity:.18"/>
+<path d="M30.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M50.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M70.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M90.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M110.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M130.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M150.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M170.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M190.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M210.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M230.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M250.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M270.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M290.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<path d="M310.0 128V144" style="stroke:var(--tm-acc);stroke-width:2"/>
+<text x="30" y="162" text-anchor="start" class="q">15 fotos, todas a la misma distancia</text>
+<path class="guia" d="M130 48V146"/>
+<text x="12" y="190" text-anchor="start">Tu programa supone que están a un paso fijo.</text>
+<text x="12" y="207" text-anchor="start">Con el reloj, 300 mm le parecen 433.3.</text>
+<text x="12" y="226" text-anchor="start" class="q">Cada raya de aquí son 200 fotos en la celda.</text>
+</svg>

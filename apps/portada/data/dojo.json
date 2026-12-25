@@ -575,7 +575,8 @@
           "id": "laser-conectar",
           "titulo": "El láser: conectar",
           "etapa": "api",
-          "url": null,
+          "lista": true,
+          "url": "https://dojo.trueml.app/vision-industrial/laser-conectar/",
           "sensei": "red"
         },
         {

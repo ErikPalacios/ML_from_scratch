@@ -1,0 +1,43 @@
+<svg viewBox="0 0 360 224" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">Una cuenta de 1.2 segundos</text>
+<text x="12" y="48" text-anchor="start">Calcular y ya</text>
+<rect x="53" y="63" width="276" height="18" rx="3" style="fill:var(--tm-acc);fill-opacity:.2"/>
+<text x="191.0" y="76" text-anchor="middle" class="q">calculando</text>
+<path d="M30.0 85V95" style="stroke:var(--tm-warn);stroke-width:2.5"/>
+<path d="M41.5 85V95" style="stroke:var(--tm-warn);stroke-width:2.5"/>
+<path d="M53.0 85V95" style="stroke:var(--tm-warn);stroke-width:2.5"/>
+<path d="M329.0 85V95" style="stroke:var(--tm-warn);stroke-width:2.5"/>
+<path class="b l" d="M53 104H283M53 99V109M283 99V109"/>
+<text x="168.0" y="121" text-anchor="middle">1 s sin latido: el PLC detiene la banda</text>
+<text x="12" y="148" text-anchor="start">Con la cuenta en otro hilo</text>
+<rect x="53" y="163" width="276" height="18" rx="3" style="fill:var(--tm-acc);fill-opacity:.2"/>
+<text x="191.0" y="176" text-anchor="middle" class="q">calculando</text>
+<path d="M30.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M41.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M53.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M64.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M76.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M87.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M99.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M110.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M122.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M133.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M145.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M156.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M168.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M179.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M191.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M202.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M214.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M225.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M237.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M248.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M260.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M271.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M283.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M294.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M306.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M317.5 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M329.0 185V195" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<text x="179.5" y="214" text-anchor="middle">un latido cada 0.05 s: la banda sigue</text>
+</svg>

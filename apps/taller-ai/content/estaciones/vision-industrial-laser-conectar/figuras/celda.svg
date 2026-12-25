@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 232" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">La celda, vista de lado</text>
+<path class="eje" d="M20 120H345"/>
+<circle class="eje" cx="28" cy="132" r="11" style="fill:none"/>
+<circle class="eje" cx="337" cy="132" r="11" style="fill:none"/>
+<rect class="b l" x="16" y="106" width="120" height="13" rx="2" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<path class="guia" d="M92 58V118"/>
+<text x="96.0" y="50" text-anchor="end">fotocelda</text>
+<path d="M120 58V119" style="stroke:var(--tm-dojo);stroke-width:2.5"/>
+<text x="118.0" y="50" text-anchor="start">láser y cámara</text>
+<rect class="a l" x="284" y="78" width="24" height="26" rx="4" style="fill:var(--tm-warn);fill-opacity:.35"/>
+<text x="304.0" y="70" text-anchor="middle">empujador</text>
+<text x="50" y="100" text-anchor="middle" class="q">pieza</text>
+<circle class="a l" cx="150" cy="134" r="9" style="fill:none"/>
+<path class="a l" d="M150 134L156 128"/>
+<text x="150" y="162" text-anchor="middle">encoder</text>
+<text x="150" y="178" text-anchor="middle" class="q">un pulso cada 0.1 mm de banda</text>
+<path class="b l" d="M282 140H330M323 135L330 140L323 145"/>
+<text x="306" y="160" text-anchor="middle" class="q">avanza</text>
+<text x="12" y="206" text-anchor="start">El PLC lee fotocelda y encoder, y mueve la</text>
+<text x="12" y="223" text-anchor="start">banda y el empujador. Tú mides y contestas.</text>
+</svg>

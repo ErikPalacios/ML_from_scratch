@@ -1,0 +1,386 @@
+{
+ "posiciones": [
+  [
+   "listo = t + espera - 1e-9\n            else:\n                self.perdidos += 1 ",
+   "listo = t + espera - 1e-9\n            else:\n                listo += espera\n                self.perdidos += 1 "
+  ],
+  [
+   "            if t >= listo:",
+   "            if True:"
+  ],
+  [
+   "self.perdidos += 1 ",
+   "pass "
+  ],
+  [
+   "dt = paso / v0 if reloj else paso / v(s)",
+   "dt = paso / v(s)"
+  ],
+  [
+   "dt = paso / v0 if reloj else paso / v(s)",
+   "dt = paso / v0"
+  ],
+  [
+   "s, t = s + v(s) * dt, t + dt",
+   "s, t = s + paso, t + dt"
+  ],
+  [
+   "dt = paso / v0 if reloj else paso / v(s)",
+   "dt = paso / v0 if reloj else paso / v(0)"
+  ],
+  [
+   "while s < largo:",
+   "self.perdidos = 0\n        while s < largo:"
+  ],
+  [
+   "return np.array(salen)",
+   "return salen"
+  ],
+  [
+   "v0, paso = b[\"velocidad\"], b[\"pulso\"]\n        v = velocidad",
+   "v0, paso = b[\"velocidad\"], 0.1\n        v = velocidad"
+  ],
+  [
+   "        return np.array(salen)",
+   "        np.array(salen)"
+  ],
+  [
+   "listo, salen = 1 / perfiles_max(self.cfg), 0.0, 0.0, 0.0, []",
+   "listo, salen = 1 / perfiles_max(self.cfg), b[\"pulso\"], 0.0, 0.0, []"
+  ],
+  [
+   "1 / perfiles_max(self.cfg)",
+   "0.00082"
+  ],
+  [
+   "dt = paso / v0 if reloj",
+   "dt = 0.001 if reloj"
+  ]
+ ],
+ "largo_medido": [
+  [
+   "return len(cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj)) * cfg[\"banda\"][\"pulso\"], cam.perdidos",
+   "n = len(cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj))\n    return (n + cam.perdidos) * cfg[\"banda\"][\"pulso\"], cam.perdidos"
+  ],
+  [
+   "return len(cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj)) * cfg[\"banda\"][\"pulso\"], cam.perdidos",
+   "return cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj)[-1], cam.perdidos"
+  ],
+  [
+   "cfg[\"pieza\"][\"largo\"], velocidad, reloj)) *",
+   "300.0, velocidad, reloj)) *"
+  ],
+  [
+   "reloj)) * cfg[\"banda\"][\"pulso\"], cam",
+   "reloj)) * 0.1, cam"
+  ],
+  [
+   "return len(cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj)) * cfg[\"banda\"][\"pulso\"], cam.perdidos",
+   "p = cam.perdidos\n    return len(cam.posiciones(cfg[\"pieza\"][\"largo\"], velocidad, reloj)) * cfg[\"banda\"][\"pulso\"], p"
+  ],
+  [
+   "cfg[\"banda\"][\"pulso\"], cam.perdidos\n",
+   "cfg[\"banda\"][\"pulso\"]\n"
+  ],
+  [
+   "reloj)) * cfg[\"banda\"][\"pulso\"], cam",
+   "reloj)) * cfg[\"banda\"][\"velocidad\"] / 1000, cam"
+  ]
+ ],
+ "guardar": [
+  [
+   "        tmp = self.prom.with_suffix(\".tmp\")\n        tmp.write_text(\"\\n\".join(lineas) + \"\\n\")\n        tmp.replace(self.prom)",
+   "        self.prom.write_text(\"\\n\".join(lineas) + \"\\n\")"
+  ],
+  [
+   "with_suffix(\".tmp\")",
+   "with_name(\"nuevo.prom\")"
+  ],
+  [
+   "self.jsonl.open(\"a\")",
+   "self.jsonl.open(\"w\")"
+  ],
+  [
+   "            if nombre not in vistos:\n",
+   "            if True:\n"
+  ],
+  [
+   "sorted(self.v.items())",
+   "self.v.items()"
+  ],
+  [
+   "ensure_ascii=False) + \"\\n\")",
+   "ensure_ascii=False))"
+  ],
+  [
+   "json.dumps({\"hora\": round(time.time(), 3), **renglon}, ensure_ascii=False)",
+   "str({\"hora\": round(time.time(), 3), **renglon})"
+  ],
+  [
+   "{\"hora\": round(time.time(), 3), **renglon}",
+   "renglon"
+  ],
+  [
+   "round(time.time(), 3)",
+   "time.strftime(\"%H:%M\")"
+  ],
+  [
+   "tmp.write_text(\"\\n\".join(lineas) + \"\\n\")",
+   "tmp.write_text(\"\\n\".join(lineas))"
+  ],
+  [
+   "f\"# TYPE soldadura_{nombre} {AYUDA[nombre][0]}\"",
+   "f\"# TYPE soldadura_{nombre} gauge\""
+  ],
+  [
+   "lineas.append(f\"soldadura_{nombre}{marcas} {valor:g}\")",
+   "lineas.append(f\"soldadura_{nombre} {valor:g}\")"
+  ],
+  [
+   "tmp.replace(self.prom)",
+   "self.prom.write_text(tmp.read_text())"
+  ],
+  [
+   "        tmp = self.prom.with_suffix(\".tmp\")\n        tmp.write_text(\"\\n\".join(lineas) + \"\\n\")\n        tmp.replace(self.prom)",
+   "        self.prom.unlink(missing_ok=True)\n        self.prom.write_text(\"\\n\".join(lineas) + \"\\n\")"
+  ]
+ ],
+ "latiendo": [
+  [
+   "    threading.Thread(target=corre, daemon=True).start()",
+   "    threading.Thread(target=corre).start()"
+  ],
+  [
+   "    threading.Thread(target=corre, daemon=True).start()",
+   "    corre()"
+  ],
+  [
+   "        if time.monotonic() - inicio > tope:",
+   "        if False:"
+  ],
+  [
+   "    if error:\n        raise error\n",
+   "    \n"
+  ],
+  [
+   "        except BaseException as e:\n            sale.put((None, e))",
+   "        except ZeroDivisionError as e:\n            pass"
+  ],
+  [
+   "        time.sleep(0.05)\n    listo",
+   "        time.sleep(0.5)\n    listo"
+  ],
+  [
+   "        time.sleep(0.05)\n    listo",
+   "    listo"
+  ],
+  [
+   "    return listo\n",
+   "    return True\n"
+  ],
+  [
+   "        latir()\n        time.sleep(0.05)",
+   "        time.sleep(0.05)"
+  ],
+  [
+   "    threading.Thread(target=corre, daemon=True).start()     # daemon: si se traba, no impide que el programa termine\n    while sale.empty():\n        if time.monotonic() - inicio > tope:\n            raise TimeoutError(f\"la cuenta pasó de {tope:.1f} s\")\n        latir()\n        time.sleep(0.05)\n",
+   "    from concurrent.futures import ThreadPoolExecutor\n    with ThreadPoolExecutor() as ex:\n        ex.submit(corre)\n        while sale.empty():\n            if time.monotonic() - inicio > tope:\n                raise TimeoutError(\"tope\")\n            latir()\n            time.sleep(0.05)\n"
+  ],
+  [
+   "        latir()\n        time.sleep(0.05)",
+   "        try:\n            latir()\n        except Exception:\n            pass\n        time.sleep(0.05)"
+  ],
+  [
+   "    while sale.empty():\n        if time.monotonic() - inicio > tope:\n            raise TimeoutError(f\"la cuenta pasó de {tope:.1f} s\")\n        latir()\n        time.sleep(0.05)\n",
+   "    for _ in range(int(tope / 0.05)):\n        if not sale.empty():\n            break\n        latir()\n        time.sleep(0.05)\n    else:\n        raise TimeoutError(\"tope\")\n"
+  ],
+  [
+   "    while sale.empty():\n        if time.monotonic() - inicio > tope:\n            raise TimeoutError(f\"la cuenta pasó de {tope:.1f} s\")\n        latir()\n        time.sleep(0.05)\n",
+   "    mal, alto = [], threading.Event()\n    def pulso():\n        try:\n            while not alto.is_set():\n                latir()\n                time.sleep(0.05)\n        except Exception as e:\n            mal.append(e)\n    threading.Thread(target=pulso, daemon=True).start()\n    while sale.empty():\n        if mal:\n            raise mal[0]\n        if time.monotonic() - inicio > tope:\n            alto.set()\n            raise TimeoutError(\"tope\")\n        time.sleep(0.01)\n    alto.set()\n    if mal:\n        raise mal[0]\n"
+  ]
+ ],
+ "una": [
+  [
+   "decidir(m, self.cfg, perdidos() - antes)",
+   "decidir(m, self.cfg, perdidos())"
+  ],
+  [
+   "decidir(m, self.cfg, perdidos() - antes)",
+   "decidir(m, self.cfg, 0)"
+  ],
+  [
+   "m, _ = latiendo(lambda: medir(np.array(filas), self.h, self.paso), self.plc.latir, self.tope)",
+   "m, _ = medir(np.array(filas), self.h, self.paso)"
+  ],
+  [
+   "self.plc.latir, self.tope)",
+   "self.plc.latir, 60)"
+  ],
+  [
+   "if time.monotonic() - latido > 0.2:",
+   "if False:"
+  ],
+  [
+   "if time.monotonic() - latido > 0.2:",
+   "if True:"
+  ],
+  [
+   "                filas.append(fila)\n",
+   "                if i % 2 == 0:\n                    filas.append(fila)\n"
+  ],
+  [
+   "brillos.append(np.median(brillo))",
+   "brillos.append(np.median(fila))"
+  ],
+  [
+   "                if i % 200 == 0:\n                    brillos.append(np.median(brillo))\n",
+   ""
+  ],
+  [
+   "resultado, causas = decidir(",
+   "resultado, _ = decidir("
+  ],
+  [
+   "for i, img in enumerate(cuadros):",
+   "for i, img in enumerate(list(cuadros)[:-300]):"
+  ],
+  [
+   "if time.monotonic() - latido > 0.2:",
+   "if i % 200 == 0:"
+  ]
+ ],
+ "celda": [
+  [
+   "if estado == 3 and res_pieza == s.Pieza:",
+   "if estado == 3:"
+  ],
+  [
+   "if s.Pide == 1:\n                s.Muerta = True\n            else:\n",
+   "if True:\n"
+  ],
+  [
+   "(pulsos - s.Entro) % TOPE > PLAZO * PULSOS_MM",
+   "pulsos > s.Entro + PLAZO * PULSOS_MM"
+  ],
+  [
+   "s.Buena[s.Turno] = resultado == 1",
+   "s.Buena[s.Turno] = resultado != 2"
+  ],
+  [
+   "s.Buena[s.Turno] = resultado == 1",
+   "s.Buena[s.Mete] = resultado == 1"
+  ],
+  [
+   "s.Ng = 0 if resultado == 1 else s.Ng + 1",
+   "s.Ng += resultado != 1"
+  ],
+  [
+   "s.Ng, s.Pide, s.Enterado = s.Ng + 1, 0, 1",
+   "s.Pide, s.Enterado = 0, 1"
+  ],
+  [
+   "s.Mete, s.Pieza + 1, 0, 1",
+   "s.Mete, s.Pieza + 1, s.Enterado, 1"
+  ],
+  [
+   "                s.Pide, s.Enterado = 0, 1\n            elif",
+   "                s.Enterado = 1\n            elif"
+  ],
+  [
+   "PLAZO * PULSOS_MM:",
+   "PLAZO:"
+  ]
+ ],
+ "st-latido": [
+  [
+   "THEN Muerta := TRUE; END_IF;   (* tres",
+   "THEN Muerta = TRUE; END_IF;   (* tres"
+  ],
+  [
+   "PT := T#1S",
+   "PT := T#100MS"
+  ],
+  [
+   "IF Latido <> LatidoAntes THEN LatidoAntes := Latido; END_IF;",
+   ""
+  ],
+  [
+   "OR NgSeguidas >= 3 THEN",
+   "OR NgSeguidas > 3 THEN"
+  ],
+  [
+   "IF Boton.Q AND",
+   "IF Reponer AND"
+  ],
+  [
+   "AND NOT (Vaciar AND Fotocelda) THEN",
+   "THEN"
+  ],
+  [
+   "Muerta := FALSE; Vaciar := FALSE; NgSeguidas := 0;",
+   "Muerta := FALSE; Vaciar := FALSE;"
+  ],
+  [
+   "IF Vaciar THEN Saca := Mete; Pide := 0; Enterado := 1; END_IF;",
+   ""
+  ],
+  [
+   "(Avance AND Muerta)",
+   "Avance"
+  ],
+  [
+   "IN := (Latido = LatidoAntes)",
+   "IN := (Latido <> LatidoAntes)"
+  ],
+  [
+   "Boton.Q AND NOT SinLatido.Q AND",
+   "Boton.Q AND"
+  ],
+  [
+   "AND Estado <> 0 AND",
+   "AND NOT Estado = 0 AND"
+  ]
+ ],
+ "st-decidir": [
+  [
+   "ELSIF PulsosBanda - Entro > MM_PLAZO * PULSOS_MM",
+   "ELSIF PulsosBanda > Entro + MM_PLAZO * PULSOS_MM"
+  ],
+  [
+   "IF Estado = 3 AND ResPieza = Pieza THEN",
+   "IF Estado = 3 THEN"
+  ],
+  [
+   "Buena[Turno] := (Resultado = 1);",
+   "Buena[Turno] := Resultado;"
+  ],
+  [
+   "Buena[Turno] := (Resultado = 1);",
+   "Buena[Turno] := (Resultado <> 2);"
+  ],
+  [
+   "ELSE NgSeguidas := NgSeguidas + 1; END_IF;",
+   "ELSE NgSeguidas += 1; END_IF;"
+  ],
+  [
+   "        NgSeguidas := NgSeguidas + 1;                (* no",
+   "        (* no"
+  ],
+  [
+   "IF Resultado = 1 THEN NgSeguidas := 0; ELSE",
+   "IF Resultado <> 1 THEN"
+  ],
+  [
+   "IF Estado = 3 AND ResPieza = Pieza THEN",
+   "IF Estado == 3 AND ResPieza == Pieza THEN"
+  ],
+  [
+   "PulsosBanda - Entro > MM_PLAZO",
+   "(PulsosBanda - Entro) % 4294967296 > MM_PLAZO"
+  ],
+  [
+   "IF Pide = 1 THEN\n    IF Estado = 3",
+   "IF Pide THEN\n    IF Estado = 3"
+  ]
+ ]
+}

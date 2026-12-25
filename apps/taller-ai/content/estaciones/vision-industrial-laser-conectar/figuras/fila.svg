@@ -1,0 +1,30 @@
+<svg viewBox="0 0 360 186" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">La fila de piezas: ocho lugares, y vuelve a empezar</text>
+<rect class="b l" x="18" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="36.5" y="116" text-anchor="middle" class="n q">0</text>
+<rect class="b l" x="59" y="66" width="37" height="34" rx="4" style="fill:var(--tm-acc);fill-opacity:.28;stroke-width:1.5"/>
+<text x="77.5" y="116" text-anchor="middle" class="n q">1</text>
+<rect class="b l" x="100" y="66" width="37" height="34" rx="4" style="fill:var(--tm-warn);fill-opacity:.28;stroke-width:1.5"/>
+<text x="118.5" y="116" text-anchor="middle" class="n q">2</text>
+<rect class="b l" x="141" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="159.5" y="116" text-anchor="middle" class="n q">3</text>
+<rect class="b l" x="182" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="200.5" y="116" text-anchor="middle" class="n q">4</text>
+<rect class="b l" x="223" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="241.5" y="116" text-anchor="middle" class="n q">5</text>
+<rect class="b l" x="264" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="282.5" y="116" text-anchor="middle" class="n q">6</text>
+<rect class="b l" x="305" y="66" width="37" height="34" rx="4" style="fill:none;fill-opacity:.28;stroke-width:1.5"/>
+<text x="323.5" y="116" text-anchor="middle" class="n q">7</text>
+<text x="77.5" y="87" text-anchor="middle" class="n">OK</text>
+<text x="118.5" y="87" text-anchor="middle" class="q">mala</text>
+<path class="b l" d="M77 40V60M72 55L77 62L82 55"/>
+<text x="77" y="36" text-anchor="middle">Saca</text>
+<path class="a l" d="M118 40V60M113 55L118 62L123 55"/>
+<text x="124" y="36" text-anchor="start">Turno</text>
+<path class="b l" d="M160 48V60M155 55L160 62L165 55"/>
+<text x="170" y="52" text-anchor="start">Mete</text>
+<text x="12" y="142" text-anchor="start">Saca: la que sigue en llegar al empujador.</text>
+<text x="12" y="159" text-anchor="start">Turno: la que se está midiendo. Entró como mala.</text>
+<text x="12" y="176" text-anchor="start">Mete: el lugar que le toca a la próxima.</text>
+</svg>

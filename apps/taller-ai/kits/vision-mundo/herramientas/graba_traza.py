@@ -35,6 +35,7 @@ def grabar():
     azar = lambda p: r.random() < p
     filas, pulsos, latido, callada, res, vistas = [], TOPE - 4000, 0, 0, (1, 0, 0), 0
     tapa, hueco, toca, plan, reponer, puerta, avance = 0, 300, 0, None, 0, 0, 0
+    otro, distraido = random.Random(8), 0                # aparte, para no mover lo demás de la grabación
     for i in range(VUELTAS):
         marcha = v["MarchaBanda"]
         paso = 40 if marcha else 0
@@ -78,8 +79,9 @@ def grabar():
         reponer = max(reponer - 1, 0)
         puerta = max(puerta - 1, 0) or (r.randint(20, 80) if azar(0.0008) else 0)
         avance = max(avance - 1, 0) or (r.randint(5, 40) if v["Muerta"] and azar(0.004) else 0)
+        distraido = max(distraido - 1, 0) or (3 if otro.random() < 0.003 else 0)      # Avance con la banda andando: no debe pasar nada
         e = dict(Fotocelda=tapa > 0, PulsosBanda=Vuelta(pulsos), Latido=latido, Estado=0 if azar(0.0005) else res[0], ResPieza=res[1],
-                 Resultado=res[2], Reponer=reponer > 0, SeguridadOk=puerta == 0, Avance=avance > 0)
+                 Resultado=res[2], Reponer=reponer > 0, SeguridadOk=puerta == 0, Avance=avance > 0 or (distraido > 0 and not v["Muerta"]))
         fila = [int(x) for x in e.values()]
         fila = [fila[0], fila[1], *fila[2:]]
         for p, nombre in zip(partes, REGIONES):

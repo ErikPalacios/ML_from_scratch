@@ -69,6 +69,12 @@ def _guarda(x, tipo, nombre, r):
     return x
 
 
+def _cond(x, r):
+    if not isinstance(x, bool):
+        raise Error(f"celda.st, renglón {r}: entre IF y THEN va algo que sea verdadero o falso, y ahí quedó un número. Compáralo: Pide = 1")
+    return x
+
+
 PALABRAS = r"\b(IF|THEN|ELSIF|ELSE|END_IF|AND|OR|NOT|MOD|TRUE|FALSE)\b"
 
 
@@ -82,6 +88,7 @@ class Programa:
         if re.search(r"^Falta;", texto, re.M):
             raise NotImplementedError("todavía está vacía: en celda.st sigue el «Falta;» donde va lo tuyo")
         renglones = re.sub(r"\(\*.*?\*\)", lambda m: "\n" * m[0].count("\n"), texto, flags=re.S)       # sin comentarios, con sus renglones
+        renglones = re.sub(r"//[^\n]*", "", renglones)
         self.v, self.tipo = {}, {}
         for bloque in re.finditer(r"\bVAR(?:_INPUT|_OUTPUT)?(?:\s+CONSTANT)?\b(.*?)\bEND_VAR", renglones, re.S):
             for nombres, tipo, valor in re.findall(r"([\w\s,]+?)\s*:\s*(ARRAY\[\d+\.\.\d+\] OF \w+|\w+)\s*(?::=\s*([^;]+))?;", bloque[1]):
@@ -101,7 +108,15 @@ class Programa:
         e = re.sub(r"(?<![.\w#])[A-Za-z_]\w*", lambda m: self.igual.get(m[0].lower(), m[0]), e)
         e = re.sub(r"\.(q|in)\b", lambda m: m[0].upper(), e, flags=re.I)
         e = re.sub(r"16#([0-9A-Fa-f]+)", lambda m: str(int(m[1], 16)), e)
-        e = re.sub(r"T#(\d+)(MS|S)\b", lambda m: str(int(m[1]) / (1000 if m[2].upper() == "MS" else 1)), e, flags=re.I)
+        e = re.sub(r"\bT(?:IME)?#(\d+(?:\.\d+)?)(MS|S)\b", lambda m: str(float(m[1]) / (1000 if m[2].upper() == "MS" else 1)), e, flags=re.I)
+        if "%" in e:
+            raise Error(f"celda.st, renglón {r}: aquí no existe %: el residuo se escribe MOD. Y para el contador no hace falta, porque la resta ya da la vuelta")
+        if m := re.search(r"\bNOT\s+([\w.]+(?:\[[^\]]+\])?)\s*(<>|<=|>=|=|<|>)", e):
+            raise Error(f"celda.st, renglón {r}: NOT va antes que la comparación: «NOT {m[1]} {m[2]} …» se lee como «(NOT {m[1]}) {m[2]} …». Usa <> o pon paréntesis: NOT ({m[1]} {m[2]} …)")
+        if (m := re.search(r"\bNOT\s+(\w+)\b(?!\s*[\[.])", e)) and self.tipo.get(m[1]) in ("UINT", "UDINT"):
+            raise Error(f"celda.st, renglón {r}: {m[1]} es {self.tipo[m[1]]}, un número, y NOT es para BOOL. Compáralo: {m[1]} = 0")
+        if re.search(r"==|!=", e):
+            raise Error(f"celda.st, renglón {r}: aquí se compara con un solo =, y «diferente» es <>")
         e = e.replace("<>", " != ")
         e = re.sub(r"(?<![<>:!=])=(?!=)", "==", e)
         for a, b in (("AND", "and"), ("OR", "or"), ("NOT", "not"), ("MOD", "%"), ("TRUE", "True"), ("FALSE", "False")):
@@ -131,7 +146,7 @@ class Programa:
                     nivel -= 1
                 else:
                     abiertos.append(r)
-                pon(f"{'if' if m[1] == 'IF' else 'elif'} {self._expr(m[2], r)}:")
+                pon(f"{'if' if m[1] == 'IF' else 'elif'} cond({self._expr(m[2], r)}, {r}):")
                 nivel += 1
                 pon("pass")
             elif m := re.match(r"ELSE\b", resto):
@@ -153,14 +168,18 @@ class Programa:
             elif m := re.match(r";", resto):
                 pass
             else:
-                raise Error(f"celda.st, renglón {r}: no entiendo «{resto.splitlines()[0].strip()[:60]}». ¿Falta un punto y coma?")
+                suyo = resto.splitlines()[0].strip()[:60]
+                raise Error(f"celda.st, renglón {r}: no entiendo «{suyo}». " + (
+                    "Se escribe ELSIF, sin la segunda E" if re.match(r"ELSE ?IF\b", suyo, re.I) else
+                    "Aquí no existe +=: se escribe completo, x := x + 1;" if re.match(r"\w+\s*[+-]=", suyo) else
+                    "Para guardar se usa :=. El = solo compara" if re.match(r"\w+(\[[^\]]+\])?\s*=", suyo) else "¿Falta un punto y coma?"))
             i += m.end()
         if abiertos:
-            raise Error(f"celda.st: el IF del renglón {abiertos[-1]} no tiene su END_IF")
+            raise Error(f"celda.st: el IF del renglón {abiertos[-1]} no tiene su END_IF. Si escribiste ELSE IF, va junto: ELSIF")
         return "\n".join(sale) or "pass"
 
     def ciclo(self, dt=0.01, **entradas):
         for k, x in entradas.items():
             self.v[k] = Vuelta(x % TOPE) if isinstance(self.v[k], Vuelta) else x
-        exec(self.codigo, {"v": self.v, "dt": dt, "guarda": _guarda})
+        exec(self.codigo, {"v": self.v, "dt": dt, "guarda": _guarda, "cond": _cond})
         return SimpleNamespace(**{k: x for k, x in self.v.items() if not isinstance(x, (list, R_TRIG, TON))})

@@ -1,0 +1,18 @@
+<svg viewBox="0 0 360 284" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">El contador del encoder da la vuelta</text>
+<circle class="eje" cx="100" cy="118" r="66" style="fill:none"/>
+<path d="M41.7 87.0A66 66 0 0 1 67.0 60.8" style="fill:none;stroke:var(--tm-acc);stroke-width:6"/>
+<circle class="pb" cx="41.7" cy="87.0" r="6"/>
+<circle class="pa" cx="67.0" cy="60.8" r="6"/>
+<path class="eje" d="M100 45V59"/>
+<text x="100" y="40" text-anchor="middle" class="n">0</text>
+<text x="100" y="122" text-anchor="middle" class="q">32 bits</text>
+<circle class="pb" cx="198" cy="66" r="5"/>
+<text x="210" y="70" text-anchor="start">entró: 4,294,966,296</text>
+<circle class="pa" cx="198" cy="90" r="5"/>
+<text x="210" y="94" text-anchor="start">a los 10 mm: …,396</text>
+<text x="12" y="214" text-anchor="start" class="f">Sumar: entró + 5,500 da la vuelta: 4,500.</text>
+<text x="12" y="231" text-anchor="start">El plazo parece vencido desde el principio.</text>
+<text x="12" y="256" text-anchor="start" class="f">Restar: ahora − entró = 100 pulsos, 10 mm. Bien.</text>
+<text x="12" y="273" text-anchor="start">Sirve también si ya regresó a 0.</text>
+</svg>
