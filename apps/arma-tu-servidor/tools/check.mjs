@@ -2507,6 +2507,7 @@ const RESTOS = `(() => {
   const ok = /\\b(Querétaro|México|Español|español|IA Privada|NOM-001-SEDE-2012|tinaco|licitación pública|Unidad de Transparencia)\\b/g;
   const pal = /(?<![\\p{L}\\d_-])(de|del|la|las|el|los|con|por|para|una|que|cada|más|sin|desde|hasta|según|pero|también|y|o)(?![\\p{L}\\d_-])/giu;
   const malos = [];
+  document.querySelectorAll('pre.proy-cod').forEach((x) => x.remove());   // el código de los kits va en español (lang="es") y la página lo avisa
   for (const t of document.body.innerText.split(/\\n|(?<=[.!?:;])\\s+/)) { const x = t.replace(ok, ''); if (/[áéíóúñ¿¡]/i.test(x) || (x.match(pal) || []).length >= 2) malos.push(t.trim().slice(0, 100)); }
   return JSON.stringify({ ok: malos.length === 0 && document.documentElement.lang === 'en', lang: document.documentElement.lang, malos: malos.slice(0, 6) });
 })()`;
@@ -2533,7 +2534,8 @@ if (quiero('ingles')) {
       if (!html.includes(`<a class="idioma" href="${base}" hreflang="es"`)) faltan.push('el enlace al español');
       const sinIdioma = html.replace(/<a class="idioma"[^>]*>/g, '');   // (el selector va al español a propósito)
       if (/href="\/(simuladores|casos)\//.test(sinIdioma) || /href="\/"/.test(sinIdioma)) faltan.push('un enlace interno sin /en/');
-      if (/\{[a-z0-9_]+\}/.test(sinScripts)) faltan.push('marcadores sueltos: ' + sinScripts.match(/\{[a-z0-9_]+\}/g).slice(0, 3).join(' '));
+      const sinCodigo = sinScripts.replace(/<pre class="proy-cod[^]*?<\/pre>/g, '');   // las llaves de Python no son marcadores
+      if (/\{[a-z0-9_]+\}/.test(sinCodigo)) faltan.push('marcadores sueltos: ' + sinCodigo.match(/\{[a-z0-9_]+\}/g).slice(0, 3).join(' '));
       if (!/piezas-en\.js/.test(html)) faltan.push('piezas-en.js');
       console.log(`${marca(!faltan.length)} ${p.padEnd(31)} sin JS      lang="en", hreflang, enlace al español, enlaces con /en/, sin marcadores sueltos${faltan.length ? ' · falta: ' + faltan.join(', ') : ''}`);
       // y la página en español enlaza a esta

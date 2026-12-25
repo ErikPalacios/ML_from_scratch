@@ -135,13 +135,15 @@ async function correrEnPagina() {
   try {
     enPagina = enPagina || (await import('./motor/dimensionar.mjs'));
     await tablas;
+    if (!ultimo) return;                                  // mientras cargaba cambió la respuesta: viene otro pedido
     const { id, r } = ultimo;
     recibir({ id, x: enPagina.dimensionar(T, r) });
-  } catch (err) { recibir({ id: ultimo.id, error: String((err && err.message) || err) }); }
+  } catch (err) { if (ultimo) recibir({ id: ultimo.id, error: String((err && err.message) || err) }); }
 }
 
 function pedir(ms = 350) {
   clearTimeout(timer);
+  ultimo = null;                                          // lo que venga en camino ya es viejo: no se pinta ni apaga el «calculando»
   visibles();
   estado.textContent = tx.calculando;
   res.setAttribute('aria-busy', 'true');
@@ -158,12 +160,13 @@ function pedir(ms = 350) {
 
 async function recibir({ id, x, error }) {
   if (!ultimo || id !== ultimo.id) return;                // llegó una respuesta vieja: ya se pidió otra
-  res.removeAttribute('aria-busy');
-  if (error) { estado.textContent = llenar(tx.error, { e: error }); return; }
+  if (error) { res.removeAttribute('aria-busy'); estado.textContent = llenar(tx.error, { e: error }); return; }
   await tablas;
+  if (!ultimo || id !== ultimo.id) return;                           // mientras cargaban las tablas se pidió otra
   const hoy = hoyLocal();
   const v = vista(x, T, tx, { pre: D.pre, build: D.build, enlace: location.href, hoy, tuyas: ultimo.tuyas });
   res.innerHTML = v.html;
+  res.removeAttribute('aria-busy');                       // «listo» hasta que se ve el resultado nuevo
   tituloDoc = v.titulo;
   estado.textContent = tx.listo;
 }
