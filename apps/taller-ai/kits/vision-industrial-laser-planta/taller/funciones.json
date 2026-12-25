@@ -8,10 +8,14 @@
    "firma": "rr(x)",
    "hace": "Separa cuánto cambia la medida por el medidor y cuánto por la pieza.",
    "entra": "`x` (piezas, montajes, pasadas) en mm",
-   "sale": "(repetibilidad, reproducibilidad, pieza), desviaciones en mm",
-   "prueba": "una tabla de 3 × 2 × 2 hecha a mano; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo",
+   "sale": "(repetibilidad, reproducibilidad, pieza), desviaciones en mm. La reproducibilidad ya incluye la interacción",
+   "prueba": "una tabla de 3 × 2 × 2 hecha a mano; dos piezas a las que el montaje les hace lo contrario; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo",
    "error": "sacar la desviación de todo junto: ahí la pieza se come al medidor",
-   "pistas": []
+   "pistas": [
+    "Hay cuatro cosas que mueven un número: la pieza, el montaje, que cierta pieza se lleve mal con cierto montaje, y la pasada. Saca primero los promedios de cada grupo. Lo que un promedio se aleja del promedio general es lo que ese grupo aporta.",
+    "1. p, o, n = x.shape y el promedio general g. 2. Cuatro cuadrados medios: suma de (promedio del grupo − g)², por cuántas medidas entran en cada promedio, entre sus grados de libertad. Para la pieza: por o·n, entre p − 1. Para el montaje: por p·n, entre o − 1. 3. Interacción: con el promedio de cada celda, celda − su pieza − su montaje + g, al cuadrado; por n, entre (p − 1)(o − 1). 4. Pasada: x − su celda, al cuadrado, entre p·o·(n − 1). 5. De ahí salen las variaciones restando, y al final las raíces.",
+    "`x.mean((1, 2))` da un promedio por pieza, `x.mean((0, 2))` uno por montaje y `x.mean(2)` uno por celda. Para restar cada uno en su eje: `celda - pieza[:, None] - montaje[None] + g`. Con los cuadrados medios mp, mo, mi y me: la interacción es `max((mi - me) / n, 0)`; la repetibilidad, la raíz de `me`; la reproducibilidad, la raíz de `max((mo - mi) / (p * n), 0)` más la interacción; la pieza, la raíz de `max((mp - mi) / (o * n), 0)`."
+   ]
   },
   {
    "id": "revisar",
@@ -21,10 +25,14 @@
    "firma": "revisar(h, bloque, m)",
    "hace": "Compara el bloque de 3 mm y la pieza maestra con lo que deben medir.",
    "entra": "`h`; `bloque`: la línea sobre el bloque, en píxeles; `m`: la Medida de la maestra",
-   "sale": "lista de fallas en español; vacía si todo está bien",
-   "prueba": "ayer calibrada: vacía; con la banda 0.5 mm más arriba, también vacía: el bloque sigue midiendo 3.000; cámara movida 0.5°: el bloque mide 3.037; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena; una medida en nan es falla",
+   "sale": "lista de fallas en español, con lo que midió; vacía si todo está bien",
+   "prueba": "ayer calibrada: vacía; con la banda 0.5 mm más arriba, también vacía: el bloque sigue midiendo 3.000; cámara movida 0.5°: el bloque mide 3.037; bloque ladeado: falla, aunque en promedio mida 3.000; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena; una medida en nan es falla",
    "error": "medir el bloque sin restarle su base: con la banda 0.5 mm arriba, el bloque «mide» 3.500",
-   "pistas": []
+   "pistas": [
+    "Son dos preguntas aparte: ¿el bloque de 3 mm mide 3 mm?, y ¿la maestra mide lo que dice su certificado? Para la primera no sirve la altura del bloque a secas: sirve cuánto sobresale de la base en la que está puesto.",
+    "1. Pasa toda la línea a milímetros con a_mm. 2. Separa los puntos de la base, a los dos lados, y los de arriba del bloque; en los dos, solo los que sí se vieron. 3. Si hay pocos de alguno, regresa de una vez una lista con esa falla. 4. Ajusta una recta a la base y réstasela a los puntos de arriba. 5. El promedio de lo que queda es el escalón, y su inclinación dice si está ladeado. 6. Compara la maestra con MAESTRA y DERIVA, número por número. Cada falla dice cuánto midió y cuánto debía.",
+    "Los píxeles van con `np.arange(len(bloque))`. Base: 14 < |y| < 30. Arriba: |y| < 8. Pocos: menos de 300 y de 150. La recta: `np.polyfit(y[base], z[base], 1)` y `np.polyval`. El escalón puede fallar por 0.03 mm, y lo que sube de un extremo al otro de esos 16 mm, también por 0.03 mm. Para leer una medida por su nombre: `getattr(m, \"alto\")`. Escribe la comparación al revés, `if not abs(vio - bien) <= tolera`: con un nan, `<=` da falso y la falla aparece; con `>` se te escaparía."
+   ]
   },
   {
    "id": "pendiente",
@@ -37,7 +45,11 @@
    "sale": "texto con el motivo, o `None`",
    "prueba": "sin archivo, con el archivo a medias, con fallas y con 27 horas: dice el motivo; recién hecha: `None`",
    "error": "tronar cuando no hay archivo: el primer día siempre falta",
-   "pistas": []
+   "pistas": [
+    "Es un portero: contesta por qué no se puede pasar, o None si se puede. Piensa en todo lo que le puede pasar al archivo de la revisión: que no esté, que esté a medias, que diga que algo salió mal o que sea viejo.",
+    "1. Intenta leer datos/arranque.json. 2. Si no está o no se entiende, el motivo es que falta la revisión. 3. Si trae fallas, el motivo las incluye. 4. Si tiene más horas de las que vale, el motivo es que ya caducó. 5. Si nada de eso, None.",
+    "`json.loads((datos / \"arranque.json\").read_text())` dentro de un try. Si falta el archivo sale un OSError, y si está a medias, un ValueError: `except (OSError, ValueError)`. El archivo trae `hora`, en segundos como los de `time.time()`, y `fallas`, una lista. Las horas que vale son `vale_horas * 3600` segundos."
+   ]
   },
   {
    "id": "ciclo",
@@ -50,7 +62,11 @@
    "sale": "nada",
    "prueba": "todo lo de la base; sin revisión, `ESTADO` queda en 0 y no mide aunque le pidan; al hacer la revisión, queda lista sola en menos de 1 s; no reescribe `ESTADO` si nada cambió",
    "error": "revisar solo al arrancar: la revisión caduca con el servicio prendido",
-   "pistas": [],
+   "pistas": [
+    "Empieza con el ciclo de la base: latir, preguntar si hay orden, medir, anotar y esperar el enterado. Lo nuevo es una pregunta más, que se hace cada vez que lates: ¿hay algo pendiente? La respuesta de antes se guarda, para darte cuenta de cuándo cambió.",
+    "1. Antes del while, guarda cuándo latiste por última vez y qué faltaba (nada). 2. En cada vuelta, si pasaron 0.2 s: late y vuelve a preguntar pendiente(). 3. Si la respuesta cambió, escribe ESTADO: 0 si falta algo, LISTA si ya no; y anótalo. 4. Si falta algo, haz de cuenta que no hay orden. 5. Sin orden, duerme 5 ms y sigue. 6. Con orden, todo es como en la base.",
+    "Lo pendiente no cambia nada de lo demás: `pieza = None if falta else plc.orden()`. Para estar no lista, `plc.escribir(ESTADO, 0)` y `logging.warning` con el motivo; para volver, `plc.escribir(ESTADO, LISTA)` y `logging.info`. Después de medir: `while not plc.enterado() and plc.orden() in (None, pieza)`, con un latido y un sueño de 5 ms adentro. A ins.una() le tocan `pieza`, `cuadros()` con paréntesis y `perdidos` sin ellos."
+   ],
    "usa": [
     "pendiente"
    ]
@@ -66,7 +82,11 @@
    "sale": "nunca regresa: sale con el código 143",
    "prueba": "un programa que espera, con tu `detener`: al recibir SIGTERM pasa por el `finally` y sale con 143; un segundo aviso no lo corta a la mitad",
    "error": "no hacer nada especial: con SIGTERM Python muere sin pasar por el `finally`",
-   "pistas": []
+   "pistas": [
+    "Linux avisa antes de matar un programa: le manda una señal, SIGTERM. Si no la atiendes, Python muere ahí mismo y no pasa por el `finally`, que es donde se le avisa al PLC. Tu función es quien la atiende. Tiene que salir de un modo que sí pase por ahí.",
+    "1. Que los siguientes avisos ya no hagan nada: llegan dos, y el segundo cortaría el cierre a la mitad. 2. Lanza la excepción con la que Python termina un programa, con el código 143.",
+    "`signal.signal(signal.SIGTERM, signal.SIG_IGN)` hace que se ignore. Después, `raise SystemExit(143)`. No uses os._exit: ése sí se salta el finally."
+   ]
   },
   {
    "id": "servicio",
@@ -79,7 +99,11 @@
    "sale": "un archivo de systemd",
    "prueba": "usuario, programa, reinicio, salida limpia, espera, disco de solo lectura y la carpeta de datos; que no corra como root ni pida internet",
    "error": "`Restart=on-failure`: si el programa sale «bien», nadie lo levanta",
-   "pistas": []
+   "pistas": [
+    "Cada hueco dice qué se busca. Son renglones de la forma Nombre=valor, sin comillas y sin comentarios al final. Todos los nombres están en la tabla del paso 6.",
+    "Hueco 1: quién lo corre. Hueco 2: la ruta completa de uv y luego las mismas palabras con las que tú lo correrías, más las dos que le prohíben buscar en internet y cambiar versiones. Hueco 3: cuándo vuelve. Hueco 4: dos renglones, uno para el código limpio y otro para la espera. Hueco 5: dos renglones, uno cierra todo el disco y otro abre una sola carpeta.",
+    "Los nombres, en orden: `User`, `ExecStart`, `Restart`, `SuccessExitStatus` y `RestartSec`, `ProtectSystem` y `ReadWritePaths`. El arranque es `uv run` con `--offline`, `--frozen` y `planta.py` al final (`--script`, antes de él, es opcional). De las opciones de Restart, la que no pone condiciones. De las de ProtectSystem, la más estricta. La carpeta de los datos es la misma de la configuración: /var/lib/vision-soldadura."
+   ]
   }
  ],
  "revisiones": [

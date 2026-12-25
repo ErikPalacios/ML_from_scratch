@@ -1,0 +1,246 @@
+{
+ "rr": [
+  [
+   "    return np.sqrt(me), np.sqrt(max((mo - mi) / (p * n), 0) + inter), np.sqrt(max((mp - mi) / (o * n), 0))",
+   "    return x.std(), x.std(), x.std()"
+  ],
+  [
+   "np.sqrt(max((mo - mi) / (p * n), 0) + inter)",
+   "np.sqrt((mo - mi) / (p * n) + inter)"
+  ],
+  [
+   "max((mo - mi) / (p * n), 0) + inter",
+   "max((mo - mi) / (p * n), 0)"
+  ],
+  [
+   "return np.sqrt(me), np",
+   "return me, np"
+  ],
+  [
+   "/ (p * o * (n - 1))",
+   "/ (p * o * n)"
+  ],
+  [
+   "max((mp - mi) / (o * n), 0)",
+   "max((mp - me) / (o * n), 0) + inter"
+  ],
+  [
+   "mp = o * n *",
+   "mp = n *"
+  ],
+  [
+   "p, o, n = x.shape\n",
+   "p, o, n = 3, 2, 2\n"
+  ]
+ ],
+ "revisar": [
+  [
+   "sobre = z[arriba] - np.polyval(np.polyfit(y[base], z[base], 1), y[arriba])",
+   "sobre = z[arriba]"
+  ],
+  [
+   "np.polyval(np.polyfit(y[base], z[base], 1), y[arriba])",
+   "z[base].mean()"
+  ],
+  [
+   "        return [\"no se ve completo el bloque de 3 mm\"]",
+   "        pass"
+  ],
+  [
+   "if base.sum() < 300 or arriba.sum() < 150",
+   "if arriba.sum() < 150"
+  ],
+  [
+   "        if not abs(getattr(m, k) - bien) <= DERIVA[k]:",
+   "        if abs(getattr(m, k) - bien) > DERIVA[k]:"
+  ],
+  [
+   "        if not abs(getattr(m, k) - bien) <= DERIVA[k]:",
+   "        if not getattr(m, k) - bien <= DERIVA[k]:"
+  ],
+  [
+   " and abs(ladeo) <= 0.03",
+   ""
+  ],
+  [
+   "for k, bien in MAESTRA.items():",
+   "for k, bien in [(\"alto\", 1.80), (\"ancho\", 10.0)]:"
+  ],
+  [
+   "    return fallas\n# endregion",
+   "    return bool(fallas)\n# endregion"
+  ]
+ ],
+ "pendiente": [
+  [
+   "    except (OSError, ValueError):",
+   "    except ZeroDivisionError:"
+  ],
+  [
+   "    except (OSError, ValueError):",
+   "    except OSError:"
+  ],
+  [
+   "    if r[\"fallas\"]:\n        return \"la revisión de arranque salió mal: \" + \"; \".join(r[\"fallas\"])\n",
+   ""
+  ],
+  [
+   "> vale_horas * 3600",
+   "> 24 * 3600"
+  ],
+  [
+   "> vale_horas * 3600",
+   "> 26 * 3600"
+  ],
+  [
+   "        return \"falta la revisión de arranque\"",
+   "        return \"\""
+  ],
+  [
+   "\"la revisión de arranque ya caducó\" if time.time()",
+   "True if time.time()"
+  ],
+  [
+   "\"; \".join(r[\"fallas\"])",
+   "\"\""
+  ],
+  [
+   "return \"la revisión de arranque ya caducó\" if",
+   "return f\"la revisión caducó: tiene {(time.time() - r['hora']) / 3600:.1f} horas\" if"
+  ]
+ ],
+ "ciclo": [
+  [
+   "        while not plc.enterado() and plc.orden() in (None, pieza):     # otra orden también vale como enterado\n            plc.latir()\n            time.sleep(0.005)",
+   "        plc.enterado()"
+  ],
+  [
+   "while not plc.enterado() and plc.orden() in (None, pieza):",
+   "while not plc.enterado():"
+  ],
+  [
+   "            plc.latir()\n            time.sleep(0.005)\n# endregion\n\n\n# region revision",
+   "            time.sleep(0.005)\n# endregion\n\n\n# region revision"
+  ],
+  [
+   "        if time.monotonic() - ultimo > 0.2:",
+   "        if False:"
+  ],
+  [
+   "        if time.monotonic() - ultimo > 0.2:",
+   "        if time.monotonic() - ultimo > 0.9:"
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros, perdidos)"
+  ],
+  [
+   "    while seguir():\n        if time",
+   "    while True:\n        if time"
+  ],
+  [
+   "plc.orden() in (None, pieza):",
+   "plc.orden() == pieza:"
+  ],
+  [
+   "        logging.info(\"pieza %s: %s %s\", pieza, resultado, \"; \".join(causas))\n",
+   ""
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros(), perdidos())"
+  ],
+  [
+   "ins.una(pieza, cuadros(), perdidos)",
+   "ins.una(pieza, cuadros())"
+  ],
+  [
+   "ultimo, antes, falta = time.monotonic(), falta, pendiente()",
+   "ultimo, antes, falta = time.monotonic(), falta, falta if ultimo else pendiente()"
+  ],
+  [
+   "            if falta != antes:",
+   "            if True:"
+  ],
+  [
+   "plc.escribir(ESTADO, 0 if falta else LISTA)",
+   "plc.escribir(ESTADO, 0)"
+  ],
+  [
+   "plc.escribir(ESTADO, 0 if falta else LISTA)",
+   "pass"
+  ],
+  [
+   "pieza = None if falta else plc.orden()",
+   "pieza = plc.orden()"
+  ],
+  [
+   "            plc.latir()\n            ultimo, antes, falta = time.monotonic(), falta, pendiente()",
+   "            ultimo, antes, falta = time.monotonic(), falta, pendiente()\n            falta or plc.latir()"
+  ],
+  [
+   "logging.warning(\"no lista: %s\", falta) if falta else logging.info(\"lista\")",
+   "pass"
+  ]
+ ],
+ "detener": [
+  [
+   "    raise SystemExit(143)",
+   "    pass"
+  ],
+  [
+   "    raise SystemExit(143)",
+   "    raise SystemExit(0)"
+  ],
+  [
+   "    raise SystemExit(143)",
+   "    os._exit(143)"
+  ],
+  [
+   "    signal.signal(signal.SIGTERM, signal.SIG_IGN)                      # el aviso llega dos veces: de systemd y de uv\n",
+   ""
+  ]
+ ],
+ "servicio": [
+  [
+   "Restart=always",
+   "Restart=on-failure"
+  ],
+  [
+   "User=vision",
+   "User=root"
+  ],
+  [
+   "--offline ",
+   ""
+  ],
+  [
+   "--frozen ",
+   ""
+  ],
+  [
+   "ExecStart=/usr/local/bin/uv",
+   "ExecStart=uv"
+  ],
+  [
+   "SuccessExitStatus=143\n",
+   ""
+  ],
+  [
+   "RestartSec=2",
+   "RestartSec=2 # segundos"
+  ],
+  [
+   "ProtectSystem=strict",
+   "ProtectSystem=true"
+  ],
+  [
+   "ReadWritePaths=/var/lib/vision-soldadura",
+   "ReadWritePaths=/var/lib/vision-soldadura /opt/vision-soldadura"
+  ],
+  [
+   "ReadWritePaths=/var/lib/vision-soldadura\n\n[Install]\nWantedBy",
+   "\n[Install]\nReadWritePaths=/var/lib/vision-soldadura\nWantedBy"
+  ]
+ ]
+}

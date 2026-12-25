@@ -26,25 +26,37 @@ DATOS = AQUI / "datos"
 CAMARA = '''"""La cámara de mentiras de esta instalación: misma cara que la de verdad. Dibuja uno de cada diez perfiles y lo repite."""
 import numpy as np
 
+import sensor_sim
 from pieza import Pieza, sombra
-from sensor_sim import CamaraSim
 
 
 class CamaraReal:
     def __init__(self, cfg, cti):
-        self.cam, self.perdidos, paso = CamaraSim(cfg, semilla=11), 0, cfg["banda"]["pulso"]
+        self.cam, self.paso = sensor_sim.CamaraSim(cfg, semilla=11), cfg["banda"]["pulso"]
+        self.hoy, paso = getattr(self.cam, "e", {}), self.paso          # hoy: lo que le pasó a la celda; solo lo trae «dia»
         p, y = Pieza("buena", largo=cfg["pieza"]["largo"]), self.cam.y
         s = np.arange(0, p.largo, paso)
         z, rho = p.superficie(s, y).astype(np.float32), p.reflectancia(s, y).astype(np.float32)
         tapado, n = sombra(z, paso, cfg["optica"]["angulo"]), len(y)
         self.dibujos = [self.cam.cuadro(z[i], rho[i], tapado[i]) for i in range(5, len(s), 10)]
         self.vacio = self.cam.cuadro(np.full(n, -cfg["pieza"]["espesor"], np.float32), np.full(n, 0.05, np.float32), np.zeros(n, bool))
-        self.antes = round(70 / paso)                    # la fotocelda está 70 mm antes de la línea
+        self.largo = p.largo
+
+    @property
+    def perdidos(self):
+        return self.cam.perdidos
 
     def pasar(self, perfiles, silencio=0.5):
-        for k in range(perfiles):
-            i = (k - self.antes) // 10
-            yield (self.dibujos[i] if 0 <= i < len(self.dibujos) else self.vacio).copy()
+        """La fotocelda está 70 mm antes de la línea: primero pasa banda vacía, luego la pieza y otra vez banda."""
+        van, azar = 0, np.random.default_rng(self.cam.perdidos)
+        for s in [*np.arange(-70, 0, self.paso), *self.cam.posiciones(self.largo), *([self.largo] * perfiles)]:
+            if van == perfiles:
+                return
+            if azar.random() < self.hoy.get("se_pierden", 0):
+                self.cam.perdidos += 1
+                continue
+            van += 1
+            yield (self.dibujos[min(int(s / self.paso / 10), len(self.dibujos) - 1)] if 0 <= s < self.largo else self.vacio).copy()
 
     def cerrar(self):
         pass
@@ -83,6 +95,28 @@ def instalar():
     usa("v2")
 
 
+def directivas(texto):
+    """Lo que dice un archivo de systemd: [(sección, nombre, valor), …], sin comentarios. Se permiten espacios junto al «=»."""
+    salen, seccion = [], ""
+    for x in map(str.strip, texto.splitlines()):
+        if x[:1] == "[" and x[-1:] == "]":
+            seccion = x[1:-1]
+        elif "=" in x and x[0] not in "#;":
+            nombre, _, valor = x.partition("=")
+            salen.append((seccion, nombre.strip(), valor.strip()))
+    return salen
+
+
+def datos_de_prueba(t, puerto, carpeta):
+    """Una carpeta de datos aparte: la configuración de esa versión con el PLC de mentiras, y la calibración de hoy."""
+    lineas = [f"puerto = {puerto}" if x.startswith("puerto") else 'host = "127.0.0.1"' if x.startswith("host") else x for x in (carpeta / "config.toml").read_text().splitlines()]
+    (t / "config.toml").write_text("\n".join(lineas) + "\n")
+    calibrada = RAIZ / "pipeline" / "datos_generados" / "calibracion.json"
+    if not calibrada.exists():
+        raise SystemExit("Falta calibrar: uv run correr.py calibra")
+    shutil.copy2(calibrada, t)
+
+
 def prueba_version(espera=30.0):
     """Arranca la versión instalada contra un PLC de mentiras, como lo haría Linux. Regresa lo que esté mal, con palabras."""
     from plc_sim import PlcSim
@@ -91,16 +125,13 @@ def prueba_version(espera=30.0):
     if v is None:
         return ["no hay nada instalado: uv run correr.py instala"]
     carpeta = AQUI / v
-    unidad = (carpeta / "despliegue" / "vision-soldadura.service").read_text().splitlines()
-    revive = [x.split("=", 1)[1].strip() for x in unidad if x.startswith("Restart=")]
+    revive = [v for s, n, v in directivas((carpeta / "despliegue" / "vision-soldadura.service").read_text()) if (s, n) == ("Service", "Restart")]
     if revive != ["always"]:
         mal.append(f"en {v}, el archivo del servicio dice Restart={revive[-1] if revive else '(nada)'}: si el programa muere, nadie lo levanta")
     plc = PlcSim(espera_max=espera)
     with tempfile.TemporaryDirectory() as t:                      # config, calibración y revisión de esta prueba: la de hoy no se toca
         t = Path(t)
-        lineas = [f"puerto = {plc.puerto}" if x.startswith("puerto") else 'host = "127.0.0.1"' if x.startswith("host") else x for x in (carpeta / "config.toml").read_text().splitlines()]
-        (t / "config.toml").write_text("\n".join(lineas) + "\n")
-        shutil.copy2(RAIZ / "pipeline" / "datos_generados" / "calibracion.json", t)
+        datos_de_prueba(t, plc.puerto, carpeta)
         (t / "arranque.json").write_text(json.dumps({"hora": time.time(), "fallas": []}))
         bitacora = (t / "bitacora.txt").open("w+")
         p = subprocess.Popen([sys.executable, "-B", "planta.py"], cwd=carpeta, env=os.environ | {"DATOS": str(t)}, stdout=bitacora, stderr=bitacora)

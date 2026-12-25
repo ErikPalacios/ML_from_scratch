@@ -1,0 +1,21 @@
+<svg viewBox="0 0 360 222" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">Linux pide que termines</text>
+<text x="12" y="48" text-anchor="start">Sin atender la señal</text>
+<rect x="20" y="58" width="90" height="18" rx="3" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<text x="65" y="71" text-anchor="middle" class="q">trabaja</text>
+<path d="M110 52V84" style="stroke:var(--tm-warn);stroke-width:3"/>
+<text x="114" y="98" text-anchor="start">SIGTERM: muere ahí mismo</text>
+<path class="b l" d="M110 67H290M290 62V72"/>
+<text x="200" y="60" text-anchor="middle" class="q">1 s de silencio</text>
+<text x="346" y="120" text-anchor="end">el PLC se entera aquí</text>
+<path class="guia" d="M290 74V108"/>
+<text x="12" y="152" text-anchor="start">Con tu detener()</text>
+<rect x="20" y="162" width="90" height="18" rx="3" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<text x="65" y="175" text-anchor="middle" class="q">trabaja</text>
+<path d="M110 156V188" style="stroke:var(--tm-warn);stroke-width:3"/>
+<rect x="112" y="162" width="96" height="18" rx="3" style="fill:var(--tm-dojo);fill-opacity:.3"/>
+<text x="160" y="175" text-anchor="middle">finally</text>
+<path d="M146 184V196" style="stroke:var(--tm-warn);stroke-width:2;stroke-dasharray:3 3"/>
+<text x="146" y="210" text-anchor="middle" class="q">segundo aviso: se ignora</text>
+<text x="216" y="175" text-anchor="start">ESTADO 0, sale 143</text>
+</svg>

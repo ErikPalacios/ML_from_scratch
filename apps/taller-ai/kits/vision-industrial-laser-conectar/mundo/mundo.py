@@ -19,7 +19,8 @@ AQUI = Path(__file__).resolve().parent
 SANO = {
     "angulo_extra": 0.0,        # grados que se giró la cámara desde que la calibraron
     "ladeo": 0.0,               # grados que quedó de lado: la línea de una placa plana sale inclinada en la foto
-    "luz": 1.0,                 # parte de la luz que llega al sensor (ventana sucia, láser viejo)
+    "luz": 1.0,                 # parte de la luz que da el láser, contra la del primer día
+    "vidrio": 1.0,              # parte de esa luz que deja pasar la ventana de la cámara (humo, polvo)
     "fondo": 0,                 # niveles de luz de la nave que se cuelan
     "reflejo": None,            # [fila, columna, columna]: un brillo más fuerte que la línea
     "tapadas": None,            # [columna, columna]: algo cuelga frente a la cámara
@@ -43,7 +44,7 @@ class CamaraDeHoy(CamaraSim):
     def __init__(self, cfg, semilla=0, giro=0.0):
         self.e, real = estado(), copy.deepcopy(cfg)
         real["optica"]["angulo"] += self.e["angulo_extra"] + giro
-        real["optica"]["senal_ref"] *= self.e["luz"]
+        real["optica"]["senal_ref"] *= self.e["luz"] * self.e["vidrio"]
         real["banda"]["pulso"] *= self.e["rueda"]                      # rueda chica: cada pulso es menos banda
         super().__init__(real, semilla)
         self.azar = np.random.default_rng(semilla + 1)

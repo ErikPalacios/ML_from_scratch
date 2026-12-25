@@ -12,7 +12,7 @@ WorkingDirectory=/opt/vision-soldadura/actual
 # Python y las librerias viven junto a los datos, que es lo unico que el servicio puede escribir
 Environment=UV_CACHE_DIR=/var/lib/vision-soldadura/uv UV_PYTHON_INSTALL_DIR=/var/lib/vision-soldadura/python
 # HUECO 2: el programa que arranca. uv vive en /usr/local/bin/uv; sin internet y con las versiones del .lock
-# Si el programa muere, vuelve solo. Mientras, el PLC ya vio el latido quieto y paro la banda.
+# Si el programa muere, vuelve solo. Mientras, el PLC ya vio el latido quieto y detuvo la banda.
 # HUECO 3: que vuelva siempre, sin importar cómo terminó
 # Detenerlo a proposito sale con 143 (SIGTERM): eso no es una falla
 # HUECO 4: dile a systemd que 143 es una salida limpia, y que espere 2 segundos entre un intento y otro

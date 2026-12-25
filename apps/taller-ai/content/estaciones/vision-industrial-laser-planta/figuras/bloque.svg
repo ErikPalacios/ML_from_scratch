@@ -1,0 +1,18 @@
+<svg viewBox="0 0 360 230" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">El bloque, sobre su base</text>
+<rect class="b l" x="14" y="150" width="156" height="12" rx="2" style="fill:var(--tm-acc);fill-opacity:.15"/>
+<rect class="b l" x="62" y="90" width="60" height="60" rx="1" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<path d="M16 148H60M64 88H120M124 148H168" style="stroke:var(--tm-dojo);stroke-width:2.5"/>
+<path class="a l" d="M138 90V146M133 90H143M133 146H143"/>
+<text x="92" y="124" text-anchor="middle">3.000</text>
+<text x="92" y="198" text-anchor="middle">banda en su lugar</text>
+<rect class="b l" x="190" y="132" width="156" height="12" rx="2" style="fill:var(--tm-acc);fill-opacity:.15"/>
+<rect class="b l" x="238" y="72" width="60" height="60" rx="1" style="fill:var(--tm-acc);fill-opacity:.3"/>
+<path d="M192 130H236M240 70H296M300 130H344" style="stroke:var(--tm-dojo);stroke-width:2.5"/>
+<path class="a l" d="M314 72V128M309 72H319M309 128H319"/>
+<text x="268" y="106" text-anchor="middle">3.000</text>
+<text x="268" y="198" text-anchor="middle">banda 0.5 mm arriba</text>
+<path class="eje" d="M10 166H350"/>
+<text x="12" y="184" text-anchor="start" class="q">altura de siempre</text>
+<text x="12" y="220" text-anchor="start" class="q">La línea clara es la luz del láser.</text>
+</svg>

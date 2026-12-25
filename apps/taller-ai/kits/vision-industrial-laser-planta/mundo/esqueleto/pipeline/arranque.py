@@ -32,7 +32,7 @@ def guardar(datos, fallas):
 
 
 def pendiente(datos, vale_horas=26):
-    """Por qué no se puede medir todavía, o None. planta.py lo pregunta antes de cada pieza, no solo al arrancar."""
+    """Por qué no se puede medir todavía, o None. planta.py lo pregunta en cada latido, no solo al arrancar."""
     raise NotImplementedError("pendiente() todavía está vacía")
 
 

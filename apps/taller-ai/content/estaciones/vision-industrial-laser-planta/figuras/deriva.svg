@@ -1,0 +1,13 @@
+<svg viewBox="0 0 360 228" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">El brillo, semana por semana</text>
+<path class="eje" d="M40 36V180H345"/>
+<rect x="40" y="139.5" width="305" height="40.5" style="fill:var(--tm-warn);fill-opacity:.2"/>
+<text x="48" y="168" text-anchor="start" class="q">aquí ya no se puede medir</text>
+<path class="guia" d="M40 70.6H345"/>
+<text x="345" y="64.64999999999999" text-anchor="end">aviso: 81</text>
+<text x="34" y="46.29999999999998" text-anchor="end">102</text>
+<path class="b l" d="M40 42.3L55 43.6L70 45.0L85 47.7L100 49.0L115 51.8L130 55.8L145 58.5L160 62.5L175 65.2L190 69.3L205 73.3L220 77.4L235 82.8L250 88.2L265 93.6L280 100.3L295 107.1L310 115.2L325 123.3"/>
+<circle cx="196" cy="70.6" r="5" style="fill:var(--tm-dojo)"/>
+<text x="192" y="196" text-anchor="middle" class="q">semanas</text>
+<text x="12" y="218" text-anchor="start">Entre el aviso y la falla hay tiempo de arreglarlo.</text>
+</svg>

@@ -814,7 +814,7 @@ No uses una pieza «alta» de 2.55 mm: el cordón tan alto se confunde con un po
 - Entra: `renglon`: diccionario de la pieza
 - Sale: nada. Agrega a `piezas.jsonl` y reemplaza `soldadura.prom`
 - Prueba: dos piezas dan dos renglones JSON con su hora; el .prom trae HELP y TYPE una vez por métrica; mientras se escribe, quien lo lee ve el anterior completo
-- Error típico: escribir directo sobre el .prom: Prometheus lo lee a la mitad
+- Error típico: escribir directo sobre el .prom: quien lo recoge lo lee a la mitad
 
 **`latiendo`** · paso 4 · `pipeline/inspecciona.py`
 
@@ -927,19 +927,19 @@ Las cuatro primeras dan el mismo check a propósito: se distinguen por el largo 
 
 - **Ruta:** `/vision-industrial/laser-planta/` · etapa Monitoreo.
 - **Meta:** que el sistema sepa si hoy puede medir, qué tan repetible es, y que viva como servicio.
-- **`prepara.json`:** `[["correr.py", "calibra"], ["correr.py", "instala"], ["correr.py", "revision", "--entrega"]]`. La página los enseña en el paso 0.
+- **`prepara.json`:** `[["correr.py", "calibra"], ["correr.py", "instala"], ["correr.py", "revision", "--entrega"]]`. La página los enseña en el paso 7, no en el 0 (corregido al construirla): `revision` pide `revisar`, e instalar un `pipeline/` vacío no enseña nada. En el paso 0 se corre la línea con `gemelo` y `linea`.
 - **Necesita:** `laser-conectar`. **Llega resuelto:** todo lo anterior y, de esta estación, la pieza maestra, los programas principales y `camara_real.py` (el hueco donde va la cámara de verdad).
 
 | Paso | Qué hace la persona | Conceptos que se explican ahí |
 |---|---|---|
-| 0 | Corre el turno y lo ve en el visor | puesta en marcha |
+| 0 | Corre la línea y la ve en el visor | puesta en marcha |
 | 1 | Mide al medidor | repetibilidad y reproducibilidad (R&R), análisis de varianza |
 | 2 | Escribe la revisión diaria | pieza maestra, certificado |
 | 3 | La vuelve obligatoria | caducidad, archivo a medias |
 | 4 | Sin revisión no hay medida | estado «no lista» |
 | 5 | Se detiene bien | señal, `SIGTERM`, salida 143 |
 | 6 | Llena el archivo del servicio | servicio, systemd, usuario sin permisos, reinicio |
-| 7 | Cambia de versión y regresa; opcional, en Linux | versión, enlace, regreso (rollback) |
+| 7 | Instala, hace la revisión, corre un `dia`, lee la bitácora y regresa de versión; opcional, en Linux | versión, enlace, regreso (rollback), deriva |
 
 <!-- funciones:laser-planta -->
 
@@ -949,8 +949,8 @@ Las cuatro primeras dan el mismo check a propósito: se distinguen por el largo 
 
 - Hace: Separa cuánto cambia la medida por el medidor y cuánto por la pieza.
 - Entra: `x` (piezas, montajes, pasadas) en mm
-- Sale: (repetibilidad, reproducibilidad, pieza), desviaciones en mm
-- Prueba: una tabla de 3 × 2 × 2 hecha a mano; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo
+- Sale: (repetibilidad, reproducibilidad, pieza), desviaciones en mm. La reproducibilidad ya incluye la interacción
+- Prueba: una tabla de 3 × 2 × 2 hecha a mano; dos piezas a las que el montaje les hace lo contrario; datos simulados con desviaciones conocidas; nunca una raíz de un número negativo
 - Error típico: sacar la desviación de todo junto: ahí la pieza se come al medidor
 
 **`revisar`** · paso 2 · `pipeline/arranque.py`
@@ -959,8 +959,8 @@ Las cuatro primeras dan el mismo check a propósito: se distinguen por el largo 
 
 - Hace: Compara el bloque de 3 mm y la pieza maestra con lo que deben medir.
 - Entra: `h`; `bloque`: la línea sobre el bloque, en píxeles; `m`: la Medida de la maestra
-- Sale: lista de fallas en español; vacía si todo está bien
-- Prueba: ayer calibrada: vacía; con la banda 0.5 mm más arriba, también vacía: el bloque sigue midiendo 3.000; cámara movida 0.5°: el bloque mide 3.037; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena; una medida en nan es falla
+- Sale: lista de fallas en español, con lo que midió; vacía si todo está bien
+- Prueba: ayer calibrada: vacía; con la banda 0.5 mm más arriba, también vacía: el bloque sigue midiendo 3.000; cámara movida 0.5°: el bloque mide 3.037; bloque ladeado: falla, aunque en promedio mida 3.000; ventana con 10 % de luz: el socavado da 0.27 en vez de 0.40; bloque a medio ver: lo dice y no truena; una medida en nan es falla
 - Error típico: medir el bloque sin restarle su base: con la banda 0.5 mm arriba, el bloque «mide» 3.500
 
 **`pendiente`** · paso 3 · `pipeline/arranque.py`
@@ -1020,7 +1020,7 @@ Revisiones del programa completo:
 
 | Id | Tipo | Check | Qué se ve | Se arregla |
 |---|---|---|---|---|
-| `ventana-sucia` | mundo | `revision` | `luz=0.1`: brillo 12 y el socavado de la maestra da 0.27 en vez de 0.40 (medido aquí) | `manos ventana` |
+| `ventana-sucia` | mundo | `revision` | `vidrio=0.1`: brillo 12 y el socavado de la maestra da 0.27 en vez de 0.40 (medido aquí) | `manos ventana` |
 | `camara-movida` | mundo | `revision` | `angulo_extra=0.5`: el bloque mide 3.037 (medido aquí) | `manos camara` y volver a calibrar |
 | `laser-viejo` | mundo | `deriva` | `luz=0.75`: el brillo baja de 102 a 77, un 25 %. La revisión **pasa**: solo lo ve la tendencia (medido aquí) | `manos laser` |
 | `revision-vencida` | infra | `lista` | `arranque.json` de hace 27 horas: `ESTADO` en 0, el PLC no manda piezas. Se mete con `t.dato(…, "hora", …)` (medido aquí: «la revisión de arranque ya caducó») | `uv run correr.py revision` |
@@ -1029,10 +1029,27 @@ Revisiones del programa completo:
 
 `instalacion/` la crea `uv run correr.py instala` (`mundo/instala.py`); no viaja en el kit. Trae `v1/`, `v2/`, el enlace `actual` y `datos/`, que no cambia con la versión: ahí viven `arranque.json` (la revisión de hoy) y `entrega.json` (el brillo del día de la entrega). Es una **copia** de lo que escribió la persona, así que romperla no toca su código. Para la revisión `version`, `instala.prueba_version()` arranca la versión instalada contra un PLC de mentiras y regresa lo que esté mal, con palabras: con la solución tarda de 4 a 8 s (`tope=40`). Para `revision` y `deriva`: `revision.hacer()` y `revision.brillo_de_hoy()`, con la cámara de hoy. Las pruebas de función usan carpetas temporales, nunca `instalacion/`.
 
-- **Examen de planta:** al final del reto, `uv run romper.py` sin ayuda, dos veces. Solo se usan la bitácora, el `.prom` y `verificar.py`. Se entrega un reporte de turno de cinco renglones.
-- **Visor:** igual que en conectar, con el turno completo.
-- **Docker (opcional):** `bash planta/prueba_linux.sh ../pipeline`: instala, reinicia la computadora, mata el programa, mete una versión mala y regresa sin internet. Pasaron las cinco en 44 s; volvió 6.8 s después de encender (medido aquí). `systemctl stop` salió limpio, con 143 y `ESTADO` en 0.
-- **Cuentas a mano:** % de tolerancia = 6 × R&R ÷ tolerancia: 6 × 2.1 µm ÷ 0.5 mm = 2.5 % · brillo: 77 ÷ 102 = 0.75 · revisión cada 26 horas y no 24: ¿qué pasa si hoy se hace media hora más tarde?
+**`grr.py` no es igual al de Arma.** Allá cada pieza cae en tres lugares propios, y eso no es un R&R cruzado, que es lo que calcula `rr`. Aquí los tres montajes se sortean una vez y son los mismos para las diez piezas (`ajustes` en `estaciones.json`). Medido: socavado 2.0 y 0.9 µm, R&R 2.2 µm, 2.6 %; ancho 15.8 y 25.3 µm, R&R 29.8 µm, 4.5 %. El ancho baila porque `orillas` busca en una malla de 0.05 mm. Con otros tres juegos de lugares, el R&R del ancho dio 16, 25 y 28 µm.
+
+**El motivo de `pendiente` no lleva un número que se mueva.** Con «tiene 27.4 horas», `ciclo` lo vería cambiar y llenaría la bitácora. Su prueba lo atrapa. En `servicio`, `--script` es opcional: uv lee solo las librerías que pide un `.py`. Y `dia` toma la muerte por SIGTERM como limpia, igual que systemd.
+
+**Dos claves para la luz.** `luz` es la parte de luz que da el láser y `vidrio` la que deja pasar la ventana de la cámara (`mundo.SANO`, 1.0 las dos). A la cámara le llega el producto. Antes las dos fallas usaban `luz` y en el mundo eran la misma: ahora las separa `uv run correr.py potencia`, que mide a la salida del láser. Las estaciones anteriores no usan `vidrio`.
+
+**Programas nuevos de la estación** (en `vision-mundo/laser/`):
+
+| Programa | Qué hace |
+|---|---|
+| `dia` | Hace de Linux y de máquina. Arranca la versión instalada con la cámara de hoy, obedece `Restart` y `RestartSec`, pide dos piezas buenas, mata el programa, espera y pide otras dos. Deja `bitacora.txt` (con renglones como los de systemd), `piezas.jsonl` y `soldadura.prom` en `instalacion/datos/`. Tarda 13 s |
+| `potencia` | Qué parte de su luz da el láser |
+| `revision --entrega` | Además guarda el brillo de referencia. Se niega a bajarlo más de 10 %: sería tapar la deriva |
+| `examen` | El examen de planta |
+
+- **Examen de planta:** `uv run correr.py examen`, dos veces, después de las seis fallas. No usa `romper.py`: ese enseña al cerrar qué era, y su `--verificar` diría en qué check está. Revisa que todo esté sano, guarda las métricas como `ayer.prom`, mete una de diez sorpresas (`SORPRESAS` en `mundo/fallas.py`) de ocho causas (`CAUSAS`) y corre otro `dia`. Se contesta con `--respuesta <causa>` **antes** de arreglar; luego `--entregar` corre otro día, lo compara con el de ayer (brillo ± 10 %, largo ± 0.5 %) y pide `verificar.py` en verde. `--rendirse` la dice y restaura. No repite causa hasta que ya salieron seis. Mientras está abierto, `romper.py` no deja meter otra falla. Se entrega un **reporte de falla** de cinco renglones. Las diez se probaron completas: respuesta equivocada, entregar sin contestar, entregar sin arreglar, arreglar y entregar.
+- Lo que delata a cada causa: **ventana**, brillo bajo y `potencia` en 100 % · **láser**, brillo bajo y `potencia` baja · **cámara**, ninguna métrica: solo el bloque de la revisión · **banda**, largo de 150 y 1,500 disparos perdidos por pieza · **cable**, largo de 293 y unos 80 perdidos · **revisión**, «no lista» en la bitácora · **versión**, muere y vuelve sin parar · **servicio**, después de morir no hay «Scheduled restart job». La rueda del encoder gastada no puede salir: `planta.py` pide un número fijo de fotos, el largo se corta en 300 y la pieza pasa.
+- **Visor:** igual que en conectar.
+- **Docker (opcional):** `bash planta/prueba_linux.sh ../pipeline`: instala, reinicia la computadora, mata el programa, mete una versión mala y regresa sin internet. Pasaron las cinco en 44 s; volvió 6.8 s después de encender (medido aquí). `systemctl stop` salió limpio, con 143 y `ESTADO` en 0. Al construir la estación se repitió con el kit resuelto: 33 s, volvió a latir a los 4.8 s de matarlo y a los 2.7 s de regresar de versión.
+- **`ProtectSystem` en Docker (medido el 2026-12-25):** el mismo servicio de prueba, con `ProtectSystem=strict`, escribió en `/var/tmp` cuando el contenedor no tenía `SYS_ADMIN`, y recibió «Read-only file system» cuando sí. En los dos casos `systemctl start` regresó 0 y la bitácora no dijo nada.
+- **Cuentas a mano:** % de tolerancia = 6 × R&R ÷ tolerancia: 6 × 2.2 µm ÷ 0.5 mm = 2.6 % · brillo: 77 ÷ 102 = 0.75 · revisión cada 26 horas y no 24: ¿qué pasa si hoy se hace media hora más tarde?
 - **Números:** `kit/salida/grr.txt` y `arranque.txt`. El R&R es del **simulador**: en una planta se repite con piezas y manos de verdad.
 
 ## 6. El visor 3D

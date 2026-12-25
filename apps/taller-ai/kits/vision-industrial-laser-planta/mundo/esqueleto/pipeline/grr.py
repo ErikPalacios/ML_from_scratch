@@ -32,11 +32,11 @@ if __name__ == "__main__":
     h = calibrar(cam)[0]
     rng = np.random.default_rng(5)
     x = {k: np.zeros((PIEZAS, MONTAJES, PASADAS)) for k in ("alto", "ancho", "socavado")}
+    montajes = [dict(altura=rng.uniform(-0.8, 0.8), descentrada=rng.uniform(-1.5, 1.5)) for _ in range(MONTAJES)]     # los mismos tres para todas
     for i in range(PIEZAS):
         defecto = [("socavado", 5, 25, 0.10 + 0.06 * i, 1)]
         alto, alabeo = rng.uniform(1.0, 2.3), rng.uniform(0.1, 0.6)
-        for j in range(MONTAJES):
-            pose = dict(altura=rng.uniform(-0.8, 0.8), descentrada=rng.uniform(-1.5, 1.5))
+        for j, pose in enumerate(montajes):
             for k in range(PASADAS):
                 p = Pieza("", defecto, alabeo, alto, largo=LARGO, semilla=100 * i + 10 * j + k, **pose)
                 m = medir(np.array([pico.extraer(c)[0] for c in cam.pasar(p)]), h, 0.1)[0]

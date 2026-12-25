@@ -1,0 +1,53 @@
+<svg viewBox="0 0 360 226" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">Vivo todo el tiempo; listo, no siempre</text>
+<text x="12" y="50" text-anchor="start">latido</text>
+<path d="M20 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M29 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M38 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M47 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M56 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M65 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M74 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M83 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M92 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M101 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M110 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M119 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M128 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M137 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M146 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M155 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M164 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M173 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M182 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M191 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M200 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M209 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M218 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M227 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M236 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M245 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M254 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M263 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M272 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M281 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M290 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M299 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M308 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M317 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M326 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M335 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<path d="M344 58V70" style="stroke:var(--tm-acc);stroke-width:2.5"/>
+<text x="12" y="98" text-anchor="start">ESTADO</text>
+<rect x="20" y="106" width="128" height="24" rx="4" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<text x="84" y="122" text-anchor="middle">1 · lista</text>
+<rect x="148" y="106" width="104" height="24" rx="4" style="fill:var(--tm-warn);fill-opacity:.35"/>
+<text x="200" y="122" text-anchor="middle">0 · no lista</text>
+<rect x="252" y="106" width="94" height="24" rx="4" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<text x="299" y="122" text-anchor="middle">1 · lista</text>
+<path class="guia" d="M148 100V156M252 100V176"/>
+<text x="148" y="170" text-anchor="middle">la revisión</text>
+<text x="148" y="185" text-anchor="middle">cumple 26 h</text>
+<text x="252" y="190" text-anchor="middle">alguien la hace</text>
+<text x="12" y="216" text-anchor="start" class="q">Mientras está en 0, el PLC no manda piezas.</text>
+</svg>

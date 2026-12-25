@@ -1,0 +1,18 @@
+<svg viewBox="0 0 360 226" aria-hidden="true">
+<text x="12" y="20" text-anchor="start" class="f">La versión que corre es un letrero</text>
+<rect class="a l" x="14" y="76" width="96" height="34" rx="6" style="fill:var(--tm-warn);fill-opacity:.2"/>
+<text x="62" y="97" text-anchor="middle">servicio</text>
+<rect class="b l" x="142" y="76" width="76" height="34" rx="6" style="fill:var(--tm-dojo);fill-opacity:.25"/>
+<text x="180" y="97" text-anchor="middle">actual</text>
+<path class="b l" d="M110 93H138M131 88L138 93L131 98"/>
+<rect class="b l" x="262" y="42" width="84" height="34" rx="6" style="fill:var(--tm-acc);fill-opacity:.25"/>
+<text x="304" y="63" text-anchor="middle">v2</text>
+<rect class="b l" x="262" y="112" width="84" height="34" rx="6" style="fill:none"/>
+<text x="304" y="133" text-anchor="middle">v1</text>
+<path class="b l" d="M218 88L256 64M247 65L256 64L252 72"/>
+<path class="guia" d="M218 100L256 124"/>
+<text x="196" y="140" text-anchor="middle" class="q">regreso</text>
+<rect class="b l" x="14" y="164" width="332" height="30" rx="6" style="fill:var(--tm-acc);fill-opacity:.1"/>
+<text x="180" y="183" text-anchor="middle">datos: revisión, bitácora y métricas</text>
+<text x="12" y="216" text-anchor="start" class="q">Los datos no cambian con la versión.</text>
+</svg>

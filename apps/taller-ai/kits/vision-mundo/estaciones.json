@@ -116,7 +116,10 @@
       ],
       "mundo": [
         "laser/instala.py",
-        "laser/revision.py"
+        "laser/revision.py",
+        "laser/potencia.py",
+        "laser/dia.py",
+        "laser/examen.py"
       ]
     }
   },
@@ -135,6 +138,28 @@
       [
         "puerto = 502\n",
         "puerto = 5502\n"
+      ]
+    ],
+    "arma/grr.py": [
+      [
+        "    for i in range(PIEZAS):\n",
+        "    montajes = [dict(altura=rng.uniform(-0.8, 0.8), descentrada=rng.uniform(-1.5, 1.5)) for _ in range(MONTAJES)]     # los mismos tres para todas\n    for i in range(PIEZAS):\n"
+      ],
+      [
+        "        for j in range(MONTAJES):\n            pose = dict(altura=rng.uniform(-0.8, 0.8), descentrada=rng.uniform(-1.5, 1.5))\n",
+        "        for j, pose in enumerate(montajes):\n"
+      ]
+    ],
+    "arma/arranque.py": [
+      [
+        "planta.py lo pregunta antes de cada pieza, no solo al arrancar.",
+        "planta.py lo pregunta en cada latido, no solo al arrancar."
+      ]
+    ],
+    "arma/despliegue/vision-soldadura.service": [
+      [
+        "paro la banda",
+        "detuvo la banda"
       ]
     ]
   }

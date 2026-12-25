@@ -584,7 +584,8 @@
           "id": "laser-planta",
           "titulo": "El láser: a la planta",
           "etapa": "monitoreo",
-          "url": null,
+          "lista": true,
+          "url": "https://dojo.trueml.app/vision-industrial/laser-planta/",
           "sensei": "e12-monitoreo"
         }
       ]
