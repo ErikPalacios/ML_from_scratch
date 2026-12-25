@@ -70,6 +70,7 @@ export function paginaProyecto(P, todos, c) {
   const lista = (l, cl = '') => (l && l.length ? `<ul class="proy-lista ${cl}">${l.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>` : '');
   const codigo = (k) => {
     if (!P.kit[k.archivo]) { mal(`kit/${k.archivo} no existe`); return ''; }
+    if (!/\.[a-z0-9]+$/i.test(k.archivo)) mal(`kit/${k.archivo}: ponle una extensión; en vivo, una ruta sin punto recibe una diagonal y no baja`);
     let txt = readFileSync(P.kit[k.archivo], 'utf8');
     if (k.region) { const m = txt.match(new RegExp(String.raw`^[^\n]*region ${k.region}\b[^\n]*\n([\s\S]*?)^[^\n]*endregion`, 'm')); if (!m) { mal(`kit/${k.archivo}: no tiene la región «${k.region}»`); return ''; } txt = m[1]; const s = Math.min(...txt.split('\n').filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length)); txt = txt.split('\n').map((l) => l.slice(s)).join('\n'); }
     txt = txt.split('\n').filter((l) => !/^\s*(#|\/\/|\(\*) ?(end)?region\b/.test(l)).join('\n').trim(); const ext = k.archivo.split('.').pop(), n = txt.split('\n').length;

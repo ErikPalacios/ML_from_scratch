@@ -823,7 +823,7 @@
      "archivo": "version.env"
     },
     {
-     "archivo": "Containerfile"
+     "archivo": "lamina.Containerfile"
     }
    ],
    "comando": "uv run prueba.py && uv run servicio.py --prueba",

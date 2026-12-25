@@ -1,4 +1,4 @@
-# podman build -t localhost/lamina:v7 .    (la etiqueta es la versión de la receta: nunca «latest»)
+# podman build -f lamina.Containerfile -t localhost/lamina:v7 .  (la etiqueta es la versión de la receta: nunca «latest»)
 FROM docker.io/library/python:3.12-slim
 WORKDIR /app
 RUN pip install --no-cache-dir numpy==2.5.5 pyyaml==6.0.5 asyncua==3.0.1 harvesters==1.4.3
