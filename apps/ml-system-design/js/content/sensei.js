@@ -893,7 +893,7 @@
         "nombre": "RAG",
         "url": "https://dojo.trueml.app/rag/",
         "total": 12,
-        "listas": 11
+        "listas": 12
       },
       "c12": {
         "id": "agentes",

@@ -131,7 +131,7 @@ e["mapa"] = {
         "<code>pipeline/candidato.py</code>: el índice nuevo, al lado, al día y detrás de su propio alias",
         "<code>pipeline/vivo.py</code>: la API cambia de índice sin reiniciar",
         "<code>pipeline/sombra.py</code>: la comparación con preguntas reales, sin que nadie espere por ella",
-        "<code>pipeline/publicar.py</code>: cuatro requisitos, el cambio de alias, la prueba de humo, el regreso y el retiro; lo que la estación 12 va a vigilar en producción",
+        "<code>pipeline/publicar.py</code>: cuatro requisitos, el cambio de alias, la prueba de humo, el regreso y el retiro; lo que la <a href=\"/rag/monitoreo/\">estación 12</a> va a vigilar en producción",
     ],
     "escala": [
         {"que": "El índice", "ref": "≈ 7.5 M de chunks: de ≈ 11.5 a ≈ 23 GB de vectores", "taller": "152 chunks: de 233 a 467 KB de vectores"},
@@ -265,7 +265,7 @@ G.append(dict(n=3, id="vivo", titulo="Cambiar sin reiniciar", objetivo="<code>vi
         cmd(f"{V} vivo", L("p3 verificar")),
     ],
     verifica="<code>verificar.py vivo</code> en verde: calienta antes de cambiar, no suelta el que sirve mientras abre otro ni cuando el nuevo falla, regresa al anterior sin volver a abrirlo, y la cache separa por índice.",
-    ojo="Que el índice nuevo no abra y la API siga con el viejo es lo correcto, y también es peligroso: nadie se queja. Por eso <code>estado()</code> guarda el error y <code>/listo</code> lo enseña; la estación 12 le pone una alerta. Lo que no conviene es contestar 503: Kubernetes dejaría de mandarle preguntas a una API que contesta bien, y si el índice nuevo no abre en ninguna réplica, se quedaría sin ninguna.",
+    ojo="Que el índice nuevo no abra y la API siga con el viejo es lo correcto, y también es peligroso: nadie se queja. Por eso <code>estado()</code> guarda el error y <code>/listo</code> lo enseña; la <a href=\"/rag/monitoreo/\">estación 12</a> le pone una alerta. Lo que no conviene es contestar 503: Kubernetes dejaría de mandarle preguntas a una API que contesta bien, y si el índice nuevo no abre en ninguna réplica, se quedaría sin ninguna.",
     en_pagina={"conceptos": ["en-caliente", "una-por-peticion", "mismo-modelo"], "precalculos": []}))
 
 G.append(dict(n=4, id="sombra", titulo="Preguntas reales, en sombra", objetivo="<code>sombra.py</code>: la verde recibe una copia de cada pregunta y se compara con la azul, sin que ninguna persona espere ni vea nada.",

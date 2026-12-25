@@ -1,0 +1,166 @@
+# Las pruebas ocultas de verificar.py: escenarios que tus reglas tienen que atrapar, y otros donde tienen que callarse. Solo
+# miran si la alerta está prendida y con qué nivel (la serie ALERTS), no tus textos. No las leas para adivinar una falla.
+rule_files: [reglas.yml]
+evaluation_interval: 5s
+tests:
+  - name: 'FugaDePermisos se prende en cuanto hay una fuga, sin esperar'
+    interval: 5s
+    input_series:
+      - {series: 'rag_sonda_fugas{job="medidor", instance="m"}', values: '0 0 0 2x40'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing"})', eval_time: 10s, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="FugaDePermisos", alertstate="firing", nivel="ahora"})', eval_time: 20s, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'PermisosAtrasados avisa entre 2 y 4 min, también si el atrasado es el índice anterior'
+    interval: 5s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente", job="medidor", instance="m"}', values: 0x80}
+      - {series: 'rag_permisos_atraso_segundos{indice="anterior", job="medidor", instance="m"}', values: 0+5x80}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="PermisosAtrasados", alertstate="firing"})', eval_time: 2m, exp_samples: []}
+      - {expr: 'clamp_max(count(ALERTS{alertname="PermisosAtrasados", alertstate="firing", nivel="ahora"}), 1)', eval_time: 3m30s, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'PermisosAtrasados también escucha a la sonda: la revocación no se nota aunque el atraso diga 0'
+    interval: 5s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente", job="medidor", instance="m"}', values: 0x80}
+      - {series: 'rag_sonda_revocacion_segundos{job="medidor", instance="m"}', values: 0+5x80}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="PermisosAtrasados", alertstate="firing", nivel="ahora"}), 1)', eval_time: 3m30s, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'un atraso de unos segundos, el de todos los días, no avisa'
+    interval: 5s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente", job="medidor", instance="m"}', values: 0+1x3 0+2x5 0x70}
+      - {series: 'rag_sonda_revocacion_segundos{job="medidor", instance="m"}', values: 2.5x80}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="PermisosAtrasados"})', eval_time: 5m, exp_samples: []}
+  - name: 'SondaCiega: el control positivo falla'
+    interval: 5s
+    input_series:
+      - {series: 'rag_sonda_fugas{job="medidor", instance="m"}', values: 0x80}
+      - {series: 'rag_sonda_ciegos{job="medidor", instance="m"}', values: 0x11 4x70}
+      - {series: 'rag_sonda_hora_segundos{job="medidor", instance="m"}', values: 0+5x80}
+      - {series: 'rag_sonda_revocacion_segundos{job="medidor", instance="m"}', values: 2x90}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 1m30s, exp_samples: []}
+      - {expr: 'clamp_max(count(ALERTS{alertname="SondaCiega", alertstate="firing", nivel="ahora"}), 1)', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'SondaCiega: alguien tira las métricas de la sonda antes de guardarlas'
+    interval: 5s
+    input_series:
+      - {series: 'rag_permisos_atraso_segundos{indice="vigente", job="medidor", instance="m"}', values: 0x80}
+      - {series: 'up{job="medidor", instance="m"}', values: 1x80}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="SondaCiega", alertstate="firing", nivel="ahora"}), 1)', eval_time: 2m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'SondaCiega: la última ronda buena se quedó vieja (la sonda falla, el medidor sigue publicando lo último)'
+    interval: 5s
+    input_series:
+      - {series: 'rag_sonda_fugas{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_ciegos{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_hora_segundos{job="medidor", instance="m"}', values: 30x90}
+      - {series: 'rag_sonda_revocacion_segundos{job="medidor", instance="m"}', values: 2x90}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="SondaCiega", alertstate="firing"})', eval_time: 2m, exp_samples: []}
+      - {expr: 'clamp_max(count(ALERTS{alertname="SondaCiega", alertstate="firing", nivel="ahora"}), 1)', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'SondaCiega: la revocación de prueba ya no se mide'
+    interval: 5s
+    input_series:
+      - {series: 'rag_sonda_fugas{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_ciegos{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_hora_segundos{job="medidor", instance="m"}', values: 0+5x90}
+      - {series: 'rag_medidor_error{grupo="permisos", job="medidor", instance="m"}', values: 0x90}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="SondaCiega", alertstate="firing", nivel="ahora"}), 1)', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'No poder medir también avisa: permisos, ingesta e índice, cada uno con su alerta'
+    interval: 5s
+    input_series:
+      - {series: 'rag_sonda_fugas{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_ciegos{job="medidor", instance="m"}', values: 0x90}
+      - {series: 'rag_sonda_hora_segundos{job="medidor", instance="m"}', values: 0+5x90}
+      - {series: 'rag_sonda_revocacion_segundos{job="medidor", instance="m"}', values: 2x90}
+      - {series: 'rag_medidor_error{grupo="permisos", job="medidor", instance="m"}', values: 0x23 1x66}
+      - {series: 'rag_medidor_error{grupo="ingesta", job="medidor", instance="m"}', values: 0x23 1x66}
+      - {series: 'rag_medidor_error{grupo="indice", job="medidor", instance="m"}', values: 0x23 1x66}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"SondaCiega|IngestaAtrasada|IndiceDesfasado"})', eval_time: 1m50s, exp_samples: []}
+      - {expr: 'count(count by (alertname) (ALERTS{alertname=~"SondaCiega|IngestaAtrasada|IndiceDesfasado", alertstate="firing"}))', eval_time: 6m, exp_samples: [{labels: '{}', value: 3}]}
+  - name: 'IngestaAtrasada dice qué fuente y solo esa'
+    interval: 30s
+    input_series:
+      - {series: 'rag_ingesta_atraso_segundos{fuente="drive", job="medidor", instance="m"}', values: 0+30x50}
+      - {series: 'rag_ingesta_atraso_segundos{fuente="wiki", job="medidor", instance="m"}', values: 0+30x5 0x45}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="IngestaAtrasada", alertstate="firing"})', eval_time: 14m, exp_samples: []}
+      - {expr: 'count by (fuente, nivel) (ALERTS{alertname="IngestaAtrasada", alertstate="firing"})', eval_time: 18m, exp_samples: [{labels: '{fuente="drive", nivel="manana"}', value: 1}]}
+  - name: 'RetrievalVacio: un día normal (35 % vacías) no avisa'
+    interval: 15s
+    input_series:
+      - {series: 'rag_preguntas_total{quien="personas", resultado="contestada", motivo="ninguno", job="api", instance="a"}', values: 0+13x60}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="umbral", job="api", instance="a"}', values: 0+7x60}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="sin_candidatos", job="api", instance="a"}', values: 0x60}
+      - {series: 'rag_preguntas_total{quien="sonda", resultado="vacia", motivo="umbral", job="api", instance="a"}', values: 0+40x60}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RetrievalVacio"})', eval_time: 12m, exp_samples: []}
+  - name: 'RetrievalVacio: 80 % vacías, repartidas en dos motivos, sí'
+    interval: 15s
+    input_series:
+      - {series: 'rag_preguntas_total{quien="personas", resultado="contestada", motivo="ninguno", job="api", instance="a"}', values: 0+2x60}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="umbral", job="api", instance="a"}', values: 0+4x60}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="sin_candidatos", job="api", instance="a"}', values: 0+4x60}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="RetrievalVacio", alertstate="firing", nivel="manana"}), 1)', eval_time: 12m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'RetrievalVacio: cuatro preguntas, todas vacías, no alcanzan para opinar'
+    interval: 15s
+    input_series:
+      - {series: 'rag_preguntas_total{quien="personas", resultado="contestada", motivo="ninguno", job="api", instance="a"}', values: 0x60}
+      - {series: 'rag_preguntas_total{quien="personas", resultado="vacia", motivo="umbral", job="api", instance="a"}', values: '0 0 0 1 2 3 4x54'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RetrievalVacio"})', eval_time: 8m, exp_samples: []}
+  - name: 'FidelidadBaja: un número bajo con un intervalo ancho todavía no prueba nada'
+    interval: 1m
+    input_series:
+      - {series: 'rag_fidelidad_proporcion{job="medidor", instance="m"}', values: 0.75x20}
+      - {series: 'rag_fidelidad_alta{job="medidor", instance="m"}', values: 0.9x20}
+      - {series: 'rag_fidelidad_control{job="medidor", instance="m"}', values: 1x20}
+      - {series: 'rag_fidelidad_hora_segundos{job="medidor", instance="m"}', values: 0x20}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"Fidelidad.*"})', eval_time: 10m, exp_samples: []}
+  - name: 'FidelidadBaja: ni en el mejor caso llega'
+    interval: 1m
+    input_series:
+      - {series: 'rag_fidelidad_proporcion{job="medidor", instance="m"}', values: 0.5x20}
+      - {series: 'rag_fidelidad_alta{job="medidor", instance="m"}', values: 0.72x20}
+      - {series: 'rag_fidelidad_control{job="medidor", instance="m"}', values: 1x20}
+      - {series: 'rag_fidelidad_hora_segundos{job="medidor", instance="m"}', values: 0x20}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="FidelidadBaja", alertstate="firing", nivel="manana"}), 1)', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'FidelidadSinMedir: el juez aprueba todo, también lo inventado'
+    interval: 1m
+    input_series:
+      - {series: 'rag_fidelidad_proporcion{job="medidor", instance="m"}', values: 1x20}
+      - {series: 'rag_fidelidad_alta{job="medidor", instance="m"}', values: 1x20}
+      - {series: 'rag_fidelidad_control{job="medidor", instance="m"}', values: 0.5x20}
+      - {series: 'rag_fidelidad_hora_segundos{job="medidor", instance="m"}', values: 0x20}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="FidelidadSinMedir", alertstate="firing", nivel="manana"}), 1)', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="FidelidadBaja"})', eval_time: 5m, exp_samples: []}
+  - name: 'FidelidadSinMedir: hace 9 horas que nadie mide'
+    interval: 4m
+    input_series:
+      - {series: 'rag_fidelidad_proporcion{job="medidor", instance="m"}', values: 1x150}
+      - {series: 'rag_fidelidad_alta{job="medidor", instance="m"}', values: 1x150}
+      - {series: 'rag_fidelidad_control{job="medidor", instance="m"}', values: 1x150}
+      - {series: 'rag_fidelidad_hora_segundos{job="medidor", instance="m"}', values: 0x150}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="FidelidadSinMedir", alertstate="firing"})', eval_time: 7h, exp_samples: []}
+      - {expr: 'clamp_max(count(ALERTS{alertname="FidelidadSinMedir", alertstate="firing", nivel="manana"}), 1)', eval_time: 9h, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'FidelidadSinMedir: no hay ninguna medición'
+    interval: 1m
+    input_series:
+      - {series: 'up{job="medidor", instance="m"}', values: 1x20}
+    promql_expr_test:
+      - {expr: 'clamp_max(count(ALERTS{alertname="FidelidadSinMedir", alertstate="firing", nivel="manana"}), 1)', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}
+  - name: 'IndiceDesfasado: un cambio normal no avisa; quedarse, sí'
+    interval: 5s
+    input_series:
+      - {series: 'rag_indice_desfasado{job="medidor", instance="m"}', values: '0 0 1 1 0x20 1x60'}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="IndiceDesfasado", alertstate="firing"})', eval_time: 2m, exp_samples: []}
+      - {expr: 'clamp_max(count(ALERTS{alertname="IndiceDesfasado", alertstate="firing", nivel="manana"}), 1)', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}

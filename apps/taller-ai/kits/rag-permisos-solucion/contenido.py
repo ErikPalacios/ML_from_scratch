@@ -131,7 +131,7 @@ e["precalculos"] = {
          "formula": "personas × ACL distintas (no personas × documentos: dos documentos con la misma ACL se prueban igual)",
          "ref": {"cuenta": "≈ 5,000 personas (supuesto) × 1.5 M documentos", "valor": "7.5 mil millones: no se prueban todas; se prueba una muestra con cuentas de prueba"},
          "taller": {"cuenta": "14 personas × 26 ACL distintas", "valor": "364 combinaciones: se prueban todas, en segundos"},
-         "decide": "En el dojo la prueba es exhaustiva y la corre verificar.py. En C11 se agrupa por ACL distinta y se prueba con cuentas de prueba, una por grupo importante; la estación 12 la vuelve un monitoreo que corre solo.",
+         "decide": "En el dojo la prueba es exhaustiva y la corre verificar.py. En C11 se agrupa por ACL distinta y se prueba con cuentas de prueba, una por grupo importante; la <a href=\"/rag/monitoreo/\">estación 12</a> la vuelve un monitoreo que corre solo.",
          "conceptos": ["prueba-permisos"],
          "comprueba": cmd(P("pc prueba"), L("pc prueba"))},
     ],

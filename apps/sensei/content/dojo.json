@@ -203,7 +203,8 @@
           "id": "monitoreo",
           "titulo": "Monitoreo y probe de permisos",
           "etapa": "monitoreo",
-          "url": null
+          "lista": true,
+          "url": "https://dojo.trueml.app/rag/monitoreo/"
         }
       ]
     },

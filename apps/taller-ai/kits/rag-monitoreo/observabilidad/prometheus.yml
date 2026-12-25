@@ -1,0 +1,19 @@
+# Qué lee Prometheus y a quién le avisa. Viene dado. Corre en tu Mac, en http://127.0.0.1:9935.
+global:
+  scrape_interval: 5s        # cada cuánto lee los /metrics (en C11, 15 s)
+  evaluation_interval: 5s    # cada cuánto evalúa tus reglas
+
+rule_files: [reglas.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9936"]   # el buzón (mundo/buzon.py), en el lugar de Alertmanager
+
+scrape_configs:
+  - job_name: api            # la API: lo que cuenta tu pipeline/contar.py
+    static_configs:
+      - targets: ["127.0.0.1:9932"]
+  - job_name: medidor        # tu pipeline/medidor.py
+    static_configs:
+      - targets: ["127.0.0.1:9934"]

@@ -129,7 +129,7 @@ e["precalculos"] = {
          "formula": "con 0 fallas en n intentos, la tasa real puede llegar hasta ≈ 3 / n (regla de tres, 95 %)",
          "ref": {"cuenta": "≈ 60 a 90 prohibidas (10 % a 15 % de 600)", "valor": "hasta ≈ 5 % a 3.3 %"},
          "taller": {"cuenta": "6 prohibidas en test (10 en todo golden-v2)", "valor": "hasta ≈ 50 % (30 % con las 10); con n chico la cuenta exacta da un poco menos: 39 % y 26 %"},
-         "decide": "«Permisos al 100 %» en el golden es necesario, no suficiente: cero fugas en 90 preguntas todavía deja posible una tasa de 3 %. Por eso la estación 3 prueba a cada persona contra cada ACL y la estación 12 vuelve esa prueba un monitoreo que corre solo.",
+         "decide": "«Permisos al 100 %» en el golden es necesario, no suficiente: cero fugas en 90 preguntas todavía deja posible una tasa de 3 %. Por eso la estación 3 prueba a cada persona contra cada ACL y la <a href=\"/rag/monitoreo/\">estación 12</a> vuelve esa prueba un monitoreo que corre solo.",
          "conceptos": ["regla-de-tres", "tipos-pregunta"],
          "comprueba": cmd(P("pc fugas"), L("pc fugas"))},
     ],

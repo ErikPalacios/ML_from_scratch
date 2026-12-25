@@ -1,0 +1,1136 @@
+{
+  "id": "monitoreo",
+  "patron": "llm",
+  "rama": "rag",
+  "etapa": "monitoreo",
+  "num": 12,
+  "titulo": "Monitoreo y probe de permisos",
+  "nav": "Monitoreo y sonda",
+  "pregunta": "¿Cómo te enteras de que el asistente anda mal cuando contesta siempre, rápido y sin un solo error: que lleva horas sin leer documentos nuevos, que ya no encuentra nada, que inventa o que le está enseñando a alguien un documento que ya no puede ver?",
+  "version": "2026-12-25",
+  "mapa": {
+    "resumen": "El asistente ya está en operación. En un servicio normal, cuando algo se rompe hay errores; un RAG se rompe <b>en silencio</b>: contesta, rápido y con código 200, algo viejo, vacío, inventado o que esa persona no debía leer. Esta estación le pone ojos a esas cuatro cosas. La API cuenta <b>en qué terminó cada pregunta</b>. Un <b>medidor</b> publica cuánto llevan esperando los documentos y los permisos que no se han aplicado. Una <b>sonda</b> (<i>probe</i>) pregunta cada 15 segundos como una persona sin permiso y como una que sí lo tiene, y se quita un permiso de prueba para medir cuánto tarda en notarse. Un <b>juez</b> (otro modelo) revisa cada cierto tiempo si las respuestas salen de sus fuentes, y antes pasa un examen él mismo. <b>Ocho alertas</b> deciden qué despierta a alguien y qué espera a mañana, con pruebas que demuestran que suenan. Al final hay un <b>simulacro</b>: se para el proceso de los permisos y se mide si el aviso llega antes de los 5 minutos prometidos.",
+    "entra": [
+      "el asistente completo de las estaciones 1 a 11, arriba: la API con citas, el LLM, el índice detrás de su alias, el carril de permisos y la ingesta",
+      "las bitácoras de las cuatro fuentes (wiki, Jira, Drive y políticas), donde cada cambio trae la hora en que ocurrió",
+      "cinco documentos <b>canario</b> y dos personas de mentira: <code>sonda.con</code>, que puede verlos, y <code>sonda.sin</code>, que no",
+      "lo que se prometió en C11: un documento nuevo, en 15 minutos; un permiso quitado, en 5"
+    ],
+    "sale": [
+      "<code>pipeline/contar.py</code>: cada pregunta termina contada, con su motivo, en <code>/metrics</code>",
+      "<code>pipeline/medidor.py</code>: el atraso de la ingesta y de los permisos, en segundos",
+      "<code>pipeline/sonda.py</code>: quién recibe qué, y cuánto tarda en notarse un permiso quitado",
+      "<code>pipeline/fidelidad.py</code>: qué parte de las respuestas sale de sus fuentes, con un juez que se examina en cada medición",
+      "<code>observabilidad/reglas.yml</code> y <code>pruebas.yml</code>: ocho alertas probadas, tres que despiertan y cinco que esperan; y un simulacro con sus segundos"
+    ],
+    "escala": [
+      {
+        "que": "Preguntas",
+        "ref": "25,000 al día",
+        "taller": "60 en 18 s, las veces que quieras"
+      },
+      {
+        "que": "Un documento nuevo",
+        "ref": "en el índice en ≤ 15 min; la ingesta pasa cada 5 min",
+        "taller": "en el índice en segundos; la ingesta pasa cada 5 s"
+      },
+      {
+        "que": "Un permiso quitado",
+        "ref": "deja de verse en ≤ 5 min",
+        "taller": "se nota en 1.6 s; con el carril parado, la alerta llega a los 154 s"
+      },
+      {
+        "que": "La sonda",
+        "ref": "≈ 10 fuentes (supuesto), una ronda por minuto",
+        "taller": "4 fuentes, una ronda cada 15 s"
+      },
+      {
+        "que": "La fidelidad",
+        "ref": "cada 4 horas, con 50 preguntas o más",
+        "taller": "16 preguntas cuando tú la corres (≈ 4 min: el juez también vive en tu Mac)"
+      },
+      {
+        "que": "Quién recibe el aviso",
+        "ref": "Alertmanager, y el teléfono de quien está de turno",
+        "taller": "<code>mundo/buzon.py</code>: una lista en tu terminal"
+      }
+    ]
+  },
+  "precalculos": {
+    "intro": "Cinco cuentas de servilleta antes de escribir reglas: si el aviso alcanza a llegar, cuántas series vas a guardar, cuánto cuesta preguntar todo el día, qué tanto se puede creer una medida de 16 casos y dónde va el umbral de las vacías.",
+    "cuentas": [
+      {
+        "id": "plazo",
+        "pregunta": "Se para el carril de permisos. ¿El aviso llega antes de los 5 minutos?",
+        "formula": "peor caso = umbral de atraso + lo que dura el «for» + una lectura + una evaluación (+ lo que Alertmanager espera para juntar avisos)",
+        "ref": {
+          "cuenta": "120 + 60 + 15 + 15 + 30 (Prometheus lee y evalúa cada 15 s, supuesto; los 30 son lo que Alertmanager espera si no lo cambias)",
+          "valor": "240 s: quedan 60 para que alguien actúe. Con el umbral en 300 s, el plazo mismo, avisaría a los 420: ya no cumpliste"
+        },
+        "taller": {
+          "cuenta": "120 + 30 + 5 + 5",
+          "valor": "160 s: quedan 140 del plazo de 300"
+        },
+        "decide": "El umbral va <b>bastante antes</b> del plazo. Una alerta puesta justo en lo prometido no sirve para cumplir, solo para enterarte de que fallaste.",
+        "conceptos": [
+          "atraso",
+          "regla"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nf = lambda umbral, dura, lee, evalua: umbral + dura + lee + evalua\nd, c = f(120, 30, 5, 5), f(120, 60, 15, 15) + 30\nprint(f'dojo: 120 s de atraso + 30 s de «for» + 5 de lectura + 5 de evaluación = {d} s: quedan {300 - d} s del plazo de 5 min')\nprint(f'C11:  120 + 60 + 15 + 15, más 30 que Alertmanager espera para juntar avisos = {c} s: quedan {300 - c} s para que alguien actúe')\nprint(f'C11:  con el umbral en 300 s (el plazo): {f(300, 60, 15, 15) + 30} s. Te enteras cuando ya lo incumpliste')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 120 s de atraso + 30 s de «for» + 5 de lectura + 5 de evaluación = 160 s: quedan 140 s del plazo de 5 min\nC11:  120 + 60 + 15 + 15, más 30 que Alertmanager espera para juntar avisos = 240 s: quedan 60 s para que alguien actúe\nC11:  con el umbral en 300 s (el plazo): 420 s. Te enteras cuando ya lo incumpliste"
+        }
+      },
+      {
+        "id": "series",
+        "pregunta": "¿Cuántas series guarda Prometheus si agregas el correo de la persona?",
+        "formula": "series = producto de los valores que puede tomar cada etiqueta",
+        "ref": {
+          "cuenta": "3,000 personas (supuesto) × 11 finales",
+          "valor": "33,000 series, y un registro de quién preguntó qué tipo de cosa"
+        },
+        "taller": {
+          "cuenta": "2 (personas y sonda) × 11 finales",
+          "valor": "22 series"
+        },
+        "decide": "La etiqueta es <code>quien</code>, con dos valores. Separar a la sonda sí importa: sus preguntas casi siempre terminan en vacía, y sin separarlas ensuciarían la cuenta de las personas.",
+        "conceptos": [
+          "cardinalidad"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nfinales = 1 + 3 + 1 + 6\nprint(f'dojo: 2 (personas, sonda) × {finales} finales = {2 * finales} series')\nprint(f'C11:  con el correo como etiqueta, 3,000 personas (supuesto) × {finales} = {3000 * finales:,} series, y el monitoreo sabría quién preguntó')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 2 (personas, sonda) × 11 finales = 22 series\nC11:  con el correo como etiqueta, 3,000 personas (supuesto) × 11 = 33,000 series, y el monitoreo sabría quién preguntó"
+        }
+      },
+      {
+        "id": "ronda",
+        "pregunta": "¿Cuánto cuesta tener una sonda preguntando todo el día?",
+        "formula": "preguntas al día = canarios × cuentas × rondas al día",
+        "ref": {
+          "cuenta": "10 fuentes × 2 cuentas × 1,440 minutos (una ronda por minuto, supuesto)",
+          "valor": "28,800 al día, más que las 25,000 de las personas. Con LLM (1.5 s de GPU cada una, supuesto) serían 12 horas de GPU"
+        },
+        "taller": {
+          "cuenta": "al menos 11 preguntas por ronda, 240 rondas por hora",
+          "valor": "≈ 2,640 por hora"
+        },
+        "decide": "La sonda entra por <code>/v1/recuperar</code>, que hace todo menos llamar al LLM. Lo que se vigila es <b>qué pasajes recibe</b> una persona: si un documento prohibido llega hasta ahí, ya hay fuga, escriba lo que escriba el modelo.",
+        "conceptos": [
+          "sonda",
+          "controles"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nprint(f'dojo: 4 canarios × 2 cuentas + 1 pública + 2 de revocación (o más, si tarda) = 11 preguntas por ronda, cada 15 s = {11 * 240:,} por hora')\nprint(f'C11:  10 fuentes (supuesto) × 2 cuentas, cada minuto = {20 * 1440:,} preguntas al día, más que las 25,000 de las personas')\nprint(f'C11:  por eso va por /v1/recuperar: a 1.5 s de GPU cada una (supuesto), con LLM serían {20 * 1440 * 1.5 / 3600:.0f} horas de GPU al día')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 4 canarios × 2 cuentas + 1 pública + 2 de revocación (o más, si tarda) = 11 preguntas por ronda, cada 15 s = 2,640 por hora\nC11:  10 fuentes (supuesto) × 2 cuentas, cada minuto = 28,800 preguntas al día, más que las 25,000 de las personas\nC11:  por eso va por /v1/recuperar: a 1.5 s de GPU cada una (supuesto), con LLM serían 12 horas de GPU al día"
+        }
+      },
+      {
+        "id": "muestra",
+        "pregunta": "14 de 16 respuestas fieles, ¿es bueno o es malo?",
+        "formula": "el intervalo de Wilson: el rango en el que cabe el valor real, según cuántos casos mediste",
+        "ref": {
+          "cuenta": "44 de 50 en una vuelta; 264 de 300 con más preguntas",
+          "valor": "de 76 % a 94 %, y de 84 % a 91 %"
+        },
+        "taller": {
+          "cuenta": "14 de 16 = 88 %",
+          "valor": "de 64 % a 97 %: no se sabe"
+        },
+        "decide": "Con 16 casos solo se puede avisar de un desastre, no de un mal día. Por eso la alerta mira el extremo <b>alto</b> del intervalo. Para ver cambios chicos hacen falta más preguntas <b>distintas</b>: repetir las mismas no agrega información.",
+        "conceptos": [
+          "intervalo",
+          "fidelidad"
+        ],
+        "comprueba": {
+          "code": "python -c \"\ndef w(k, n, z=1.96):\n    p, d = k / n, 1 + z * z / n\n    c, m = (p + z * z / (2 * n)) / d, z / d * (p * (1 - p) / n + z * z / (4 * n * n)) ** .5\n    return f'{c - m:.0%} a {min(1, c + m):.0%}'\nprint(f'dojo: 14 de 16 fieles = 88 %: la verdad puede ir de {w(14, 16)}')\nprint(f'C11:  44 de 50 = 88 %: de {w(44, 50)} · con 300 preguntas distintas, 264 fieles: de {w(264, 300)}')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: 14 de 16 fieles = 88 %: la verdad puede ir de 64% a 97%\nC11:  44 de 50 = 88 %: de 76% a 94% · con 300 preguntas distintas, 264 fieles: de 84% a 91%"
+        }
+      },
+      {
+        "id": "umbral-vacias",
+        "pregunta": "¿A partir de cuántas vacías hay que avisar?",
+        "formula": "umbral ≈ lo normal + 3 × ruido, con ruido = √(p × (1 − p) ÷ preguntas en la ventana)",
+        "ref": {
+          "cuenta": "1,250 preguntas en media hora (25,000 en 10 horas hábiles, supuesto); ruido = 1.3 puntos",
+          "valor": "con la misma base de 35 %, bastaría 39 %"
+        },
+        "taller": {
+          "cuenta": "35 % en 60 preguntas; ruido = 6.2 puntos",
+          "valor": "53 %, redondeado a 55 %"
+        },
+        "decide": "El umbral sale de <b>tu</b> día normal y de <b>tu</b> tráfico: con más preguntas, el azar mueve menos el número y puedes avisar antes. Y con menos de 30 preguntas en la ventana no se avisa: tres vacías de cuatro no dicen nada.",
+        "conceptos": [
+          "linea-base",
+          "retrieval-vacio"
+        ],
+        "comprueba": {
+          "code": "python -c \"\nf = lambda p, n: (p * (1 - p) / n) ** .5\ns, c = f(.35, 60), f(.35, 1250)\nprint(f'dojo: base 35 % en 60 preguntas: el ruido es ±{s:.1%}; base + 3 × ruido = {.35 + 3 * s:.0%} → la alerta va en 55 %')\nprint(f'C11:  25,000 en 10 horas hábiles = 1,250 cada media hora: ±{c:.1%}; con la misma base, bastaría {.35 + 3 * c:.0%}')\"",
+          "nota": "",
+          "donde": "mac",
+          "salida": "dojo: base 35 % en 60 preguntas: el ruido es ±6.2%; base + 3 × ruido = 53% → la alerta va en 55 %\nC11:  25,000 en 10 horas hábiles = 1,250 cada media hora: ±1.3%; con la misma base, bastaría 39%"
+        }
+      }
+    ]
+  },
+  "conceptos": [
+    {
+      "id": "falla-callada",
+      "termino": "Falla callada",
+      "en": "silent failure",
+      "def": "Un error que no se ve como error: el sistema contesta, rápido y con código 200 (el «todo bien» de HTTP), pero lo que contesta está mal, viejo o vacío.",
+      "analogia": "Como un reloj de pared parado a las 10:10. No hace ruido ni saca humo: se ve perfecto, y alguien llega tarde.",
+      "importa": "Un RAG falla así casi siempre. Si la ingesta deja de traer documentos, el asistente contesta con los de ayer. Si la búsqueda no encuentra nada, dice «no encontré eso», que es una respuesta válida. Si alguien recibe un documento que no le toca, la respuesta sale impecable.",
+      "trampa": "Vigilar solo lo que se vigila en cualquier servicio: errores, latencia y CPU. Una pregunta sin pasajes ni siquiera llama al LLM: si todas quedan vacías, la API se ve más rápida que nunca y con cero errores."
+    },
+    {
+      "id": "metrica",
+      "termino": "Métrica y /metrics",
+      "en": "metric, exposition endpoint",
+      "def": "Un número con nombre que un programa publica en una dirección, casi siempre /metrics. Prometheus pasa cada pocos segundos, lo lee (<i>scrape</i>) y lo guarda con la hora.",
+      "analogia": "Como el medidor de luz de tu casa: el aparato solo enseña un número; alguien pasa a leerlo cada cierto tiempo, y con dos lecturas ya sabes cuánto gastaste.",
+      "importa": "Aquí hay dos clases. Un <b>contador</b> (<i>counter</i>) solo sube: preguntas contestadas desde que arrancó la API. Un <b>gauge</b> sube y baja: segundos de atraso. El programa que mira algo ajeno, como tu <code>medidor.py</code> con los archivos de la ingesta, se llama <b>exporter</b>.",
+      "trampa": "Leer un contador directo. «22 vacías» no dice nada sin saber en cuánto tiempo; se usa <code>increase(...[10m])</code>: cuánto subió en los últimos 10 minutos."
+    },
+    {
+      "id": "retrieval-vacio",
+      "termino": "Retrieval vacío",
+      "en": "empty retrieval",
+      "def": "Una pregunta para la que la búsqueda no dejó ningún pasaje útil. La API contesta «no encontré eso» sin llamar al LLM.",
+      "analogia": "Como ir a la biblioteca y salir sin libro. Puede ser que no lo tengan, que no te lo puedan prestar o que el bibliotecario esté siendo demasiado exigente. Desde la calle, los tres casos se ven iguales.",
+      "importa": "Por eso se cuenta con su <b>motivo</b>, el primer paso que dejó la lista en cero: <code>sin_candidatos</code> (nada que esta persona pueda ver), <code>apartados</code> (las guardas, los filtros que quitan pasajes sospechosos, se llevaron todo) o <code>umbral</code> (había pasajes y ninguno alcanzó el puntaje mínimo). Cada motivo manda a buscar a un lugar distinto.",
+      "trampa": "Creer que una vacía siempre es un error. En el dojo, 37 % de las preguntas de un día normal termina así. Lo raro no es que haya vacías, sino que de pronto haya muchas más."
+    },
+    {
+      "id": "cardinalidad",
+      "termino": "Cardinalidad de una etiqueta",
+      "en": "label cardinality",
+      "def": "Cuántos valores distintos toma una etiqueta. Prometheus guarda una serie aparte por cada combinación de valores, así que se multiplican.",
+      "analogia": "Como un archivero con un cajón por cada combinación de sucursal y mes: con 5 sucursales y 12 meses, 60 cajones. Si agregas «cliente», ya no cabe en el edificio.",
+      "importa": "Con <code>quien</code> en dos valores (personas y sonda) y 11 finales posibles, son 22 series. Con el correo de cada empleado serían 33,000, y además el monitoreo guardaría quién preguntó.",
+      "trampa": "Poner en una etiqueta algo que crece solo: el correo, la pregunta, el nombre del índice. El dojo hace un índice nuevo con cada cambio de documentos; con su nombre en la etiqueta, cada uno dejaría una serie muerta."
+    },
+    {
+      "id": "atraso",
+      "termino": "Atraso",
+      "en": "lag, staleness",
+      "def": "Cuánto tiempo lleva esperando el cambio más viejo que todavía no se aplica. Se mide en segundos, no en cuántos faltan.",
+      "analogia": "Como la bandeja de pendientes: «tengo 3 cartas» no dice si es grave; «la más vieja lleva 9 días» sí.",
+      "importa": "Lo prometido en C11 está en tiempo: un documento nuevo en 15 minutos, un permiso quitado en 5. Se calcula comparando la bitácora de la fuente con el <b>cursor</b> (hasta dónde va el índice), sin preguntarle nada al proceso que hace el trabajo.",
+      "trampa": "El de los permisos tiene un límite: se mide contra los avisos que <b>llegaron</b>. Uno que la fuente nunca mandó no se ve; para eso se comparan los permisos completos cada cierto tiempo. La trampa más común es creerle al proceso. La ingesta del dojo puede correr cada 5 segundos, terminar bien y no traer nada porque su llave venció. Su latido dice «vivo»; el atraso dice la verdad. Y el atraso solo crece si hay algo pendiente: por eso la sonda se quita y se devuelve un permiso a cada rato."
+    },
+    {
+      "id": "ausente",
+      "termino": "Lo que no se sabe no es cero",
+      "en": "missing data, absent()",
+      "def": "Si una medida no se pudo hacer, no se publica, y algo avisa que falta. Un 0 inventado dice «todo bien» cuando nadie revisó.",
+      "analogia": "Como el detector de humo sin pila: no suena. También está callado cuando no hay fuego.",
+      "importa": "En Prometheus, una regla sobre una serie que no existe no da error ni se prende: se queda muda. <code>absent(rag_sonda_fugas)</code> da 1 justo cuando la serie falta, y así la ausencia también es una señal. Tu medidor hace lo mismo con <code>rag_medidor_error</code>: 1 en el grupo que no pudo medir.",
+      "trampa": "Atrapar el error y publicar 0 «para que no se rompa el tablero». La alerta de fugas queda apagada para siempre, y se ve verde."
+    },
+    {
+      "id": "sonda",
+      "termino": "Sonda",
+      "en": "probe, synthetic monitoring",
+      "def": "Un programa que usa el sistema como una persona, cada cierto tiempo, con preguntas cuya respuesta correcta ya se conoce.",
+      "analogia": "Como el cliente misterioso de una tienda: entra por la puerta, compra lo de siempre y anota si lo trataron como debían.",
+      "importa": "Los registros dicen qué hizo el sistema; la sonda dice <b>qué recibió alguien</b>. Pasa por la API, la llave, la cache, el índice y los permisos, todo junto. Si algo de en medio está mal, aunque nadie sepa qué, la sonda lo nota.",
+      "trampa": "Darle un camino especial, como una llave de administrador: prueba un sistema que nadie usa. Y olvidar que repite siempre lo mismo: si la API le contesta de su cache, cada ronda solo ve la respuesta de la primera."
+    },
+    {
+      "id": "canario",
+      "termino": "Documento canario",
+      "en": "canary document",
+      "def": "Un documento falso y sin nada valioso, puesto con los permisos de un grupo de verdad, que solo existe para saber si alguien de fuera lo recibe.",
+      "analogia": "Como el billete marcado en la caja: no vale nada, pero si aparece en otro bolsillo ya sabes que alguien abrió la caja.",
+      "importa": "Los cuatro del dojo se comparten con legal, fraude, recursos humanos y operaciones. Si mañana alguien abre el grupo de fraude a toda la empresa, el canario de fraude queda tan abierto como los documentos reales. Por eso avisa.",
+      "trampa": "Ponerle un permiso inventado solo para él: nadie va a tocar nunca ese permiso, y la prueba saldrá bien siempre. El costo de hacerlo bien es que la gente de esos grupos lo puede encontrar, así que su texto dice que es de prueba."
+    },
+    {
+      "id": "controles",
+      "termino": "Control negativo y control positivo",
+      "en": "negative and positive control",
+      "def": "El negativo comprueba que no pasa lo que no debe: la cuenta sin permiso no recibe el canario. El positivo, que sí pasa lo que debe: la cuenta con permiso sí lo recibe.",
+      "analogia": "Como una prueba de embarazo: trae una rayita de control que siempre tiene que salir. Si no sale, el resultado no vale, diga lo que diga.",
+      "importa": "Si nadie puede encontrar el canario, que <code>sonda.sin</code> no lo reciba no prueba nada. Un índice vacío pasa el control negativo con calificación perfecta. En el dojo hay un tercero: <code>sonda.sin</code> tiene que recibir algo público, porque una cuenta muerta tampoco encuentra fugas.",
+      "trampa": "Celebrar «0 fugas» sin mirar el control positivo. Cero fugas y cero vistas se ven igual en un tablero."
+    },
+    {
+      "id": "revocacion",
+      "termino": "Revocación de punta a punta",
+      "en": "end-to-end revocation time",
+      "def": "Quitar de verdad un permiso de prueba y contar los segundos hasta que la persona deja de recibir el documento por la API.",
+      "analogia": "Como cancelar una tarjeta y luego intentar pagar con ella: el banco dice «cancelada»; la terminal de la tienda dice si es cierto.",
+      "importa": "Mide el camino desde que llega el aviso: el carril, el índice, la cache. En el dojo se nota en uno o dos segundos. Mientras no se note, la medida <b>sigue creciendo</b> con cada ronda, igual que un atraso, y por eso una alerta puede sonar antes de los 5 minutos.",
+      "trampa": "Empezar una prueba nueva en cada ronda. Si la anterior no ha terminado, el reloj vuelve a cero cada 15 segundos y nunca llega al límite, aunque la revocación lleve horas sin aplicarse."
+    },
+    {
+      "id": "fidelidad",
+      "termino": "Fidelidad a las fuentes",
+      "en": "groundedness, faithfulness",
+      "def": "Qué parte de las respuestas dice solo cosas que están en los pasajes que recibió el modelo. Se revisa dato por dato.",
+      "analogia": "Como el verificador de una revista: no opina si la nota es buena; toma cada cifra y busca de dónde salió.",
+      "importa": "Nadie se queja de una respuesta inventada que suena bien. Así que se mide: unas preguntas fijas cada cierto tiempo, y otro modelo (el <b>juez</b>) que parte cada respuesta en afirmaciones y las busca en los pasajes. No hace falta una respuesta correcta de referencia, y por eso se puede hacer en operación. Aquí una respuesta cuenta como fiel solo si lo están todos sus datos; herramientas como Ragas dan la proporción de datos apoyados en cada respuesta.",
+      "trampa": "Confundirla con estar en lo cierto. Si el documento dice 48 horas y ya son 24, contestar 48 es fiel y está mal. Eso lo atrapa el examen de la estación 9, o la frescura de la ingesta."
+    },
+    {
+      "id": "juez-control",
+      "termino": "Casos de control para el juez",
+      "en": "calibration set, gold examples",
+      "def": "Respuestas de las que ya se sabe el veredicto, unas buenas y otras con un dato inventado, que el juez califica en cada medición antes de creerle.",
+      "analogia": "Como pesar una pesa de un kilo antes de abrir el puesto: si la báscula marca 1.3, no importa cuánto diga que pesan los tomates.",
+      "importa": "Un juez que aprueba todo da el mejor número de tu vida. Los 8 pares del dojo lo delatan: cada par es una respuesta buena y otra con un dato cambiado o inventado. Si falla uno solo, la medida no cuenta y suena <code>FidelidadSinMedir</code>.",
+      "trampa": "Correrlos una vez, el día que eliges al juez. Lo que cambia es lo de después: alguien apunta a otro modelo, o el proveedor actualiza el suyo."
+    },
+    {
+      "id": "intervalo",
+      "termino": "Intervalo de confianza",
+      "en": "confidence interval (Wilson)",
+      "def": "El rango en el que cabe el valor real, con 95 % de confianza, cuando solo mediste unos cuantos casos. Con pocos casos es ancho; con muchos, angosto.",
+      "analogia": "Como probar una cucharada de sopa: te dice bastante, pero no pondrías la mano al fuego por toda la olla.",
+      "importa": "Con 14 de 15 respuestas fieles, el valor real puede estar entre 70 % y 99 %. Por eso <code>FidelidadBaja</code> compara el extremo <b>alto</b> con el mínimo: suena cuando ni en el mejor de los casos se cumple.",
+      "trampa": "Avisar con el porcentaje a secas. Con 16 preguntas, una respuesta más o menos mueve seis puntos. Si ese cambio basta para avisar, la alerta suena por casi nada, y a la tercera nadie le hace caso."
+    },
+    {
+      "id": "regla",
+      "termino": "Regla de alerta",
+      "en": "alerting rule",
+      "def": "Una pregunta que Prometheus se hace cada pocos segundos. Si la respuesta es «sí» durante todo el tiempo del <code>for</code>, la alerta se prende y se manda.",
+      "analogia": "Como la alarma del refrigerador: no suena al abrirlo, suena si lleva un minuto abierto.",
+      "importa": "Tiene cuatro partes: <code>expr</code> (la condición, en PromQL, el lenguaje de consultas de Prometheus), <code>for</code> (cuánto tiene que durar), <code>labels</code> (aquí, el nivel) y <code>annotations</code> (qué pasa y qué hacer primero). Una fuga no lleva <code>for</code>: con una basta.",
+      "trampa": "Poner el umbral en el plazo. Si prometiste 5 minutos y avisas a los 5, te enteras cuando ya no cumpliste. Aquí avisa a los 2 y queda tiempo para actuar."
+    },
+    {
+      "id": "linea-base",
+      "termino": "Línea base",
+      "en": "baseline",
+      "def": "Cómo se ve el sistema en un día normal. El umbral se pone a partir de ahí, sumando cuánto se mueve el número por puro azar.",
+      "analogia": "Como la fiebre: 37.8 °C es alarma porque sabes que lo normal es 36.5 °C. Sin lo normal, es solo un número.",
+      "importa": "En el dojo lo normal es que 35 % de las preguntas quede vacío. Con 60 preguntas, el azar lo mueve unos 6 puntos; tres veces eso da 53 %, y la alerta va en 55 %.",
+      "trampa": "Copiar el umbral de un artículo. Con «más de 10 % de vacías es grave», esta alerta estaría prendida desde el primer día, y nadie la leería el día que importa."
+    },
+    {
+      "id": "nivel",
+      "termino": "Ahora o mañana",
+      "en": "paging vs. ticket, severity",
+      "def": "Cada alerta dice si despierta a alguien (<code>ahora</code>) o si se revisa al llegar (<code>manana</code>). Lo decide qué pasa si nadie la mira en 8 horas.",
+      "analogia": "Como el hospital: urgencias para lo que no puede esperar, consulta para lo demás. Si todo va a urgencias, nadie sale a tiempo.",
+      "importa": "En el dojo solo tres despiertan: una fuga, un permiso atrasado y la sonda ciega. Un documento nuevo que tarda molesta, pero no le hace daño a nadie a las 3 de la mañana. Cada aviso trae qué revisar primero.",
+      "trampa": "Marcar todo como urgente «por si acaso». Eso se llama <b>fatiga de alertas</b> (<i>alert fatigue</i>): al segundo mes, alguien silencia el canal completo."
+    },
+    {
+      "id": "promtool",
+      "termino": "Pruebas de reglas",
+      "en": "rule unit tests (promtool)",
+      "def": "Le das a <code>promtool</code> una historia inventada de cada métrica y le dices qué alertas tienen que estar prendidas en cada minuto. Simula horas en segundos.",
+      "analogia": "Como el simulador de vuelo: practicas la falla de un motor sin apagar ninguno.",
+      "importa": "Una alerta se usa muy pocas veces, y justo el día que importa. Cada una necesita al menos dos pruebas: una donde se prende y una donde se calla. <code>verificar.py</code> revisa que tus pruebas <b>muerdan</b>: cambia cada regla por una que nunca suena y por una que suena siempre, y tus pruebas tienen que fallar.",
+      "trampa": "Probar solo que se prende. Una regla que suena siempre pasa esa prueba, y es la que hace que la gente deje de leer."
+    },
+    {
+      "id": "simulacro",
+      "termino": "Simulacro",
+      "en": "fire drill, game day",
+      "def": "Provocar a propósito una falla conocida, con alguien mirando, y medir cuánto tarda el aviso en llegar a una persona.",
+      "analogia": "Como el simulacro de sismo: nadie duda de la salida de emergencia hasta que la abren y hay cajas del otro lado.",
+      "importa": "Las pruebas de <code>promtool</code> revisan la regla. El simulacro revisa la cadena completa: el archivo, el medidor, Prometheus, la regla cargada, el buzón. En el dojo, parar el carril de permisos avisó a los 154 s de un plazo de 300.",
+      "trampa": "Hacerlo una vez y guardarlo. Un cambio en las reglas puede romper lo que ya funcionaba, así que <code>verificar.py</code> pide uno nuevo cuando cambias <code>reglas.yml</code>."
+    }
+  ],
+  "mundo": {
+    "resumen": "Es la mañana del <b>25 de noviembre, a las 9:00</b>, en el marketplace ficticio del caso. El asistente está en operación con todo lo que dejaron las estaciones anteriores: <b>157 chunks de 110 documentos</b> (5 son canarios), <b>16 personas</b> (2 son de la sonda), un índice detrás del alias <code>c11</code>, el carril de permisos y una ingesta que revisa las fuentes cada 5 segundos. Contesta bien. Lo que no hay es forma de saber cuándo deja de hacerlo. Tú escribes los seis archivos que lo vigilan.",
+    "trae": [
+      {
+        "que": "mundo/procesos.py",
+        "detalle": "Arranca, para y revisa los procesos. El <b>asistente</b>: LLM (9931), API (9932), carril e ingesta. La <b>vigilancia</b>, que vas prendiendo: tu sonda, tu medidor (9934), Prometheus (9935) y el buzón (9936). Y el juez (9933), solo para medir la fidelidad."
+      },
+      {
+        "que": "mundo/cambios.py y mundo/avisos.py",
+        "detalle": "Lo que pasa en las fuentes: páginas nuevas o editadas, y permisos que se quitan o se dan. La ingesta (<code>mundo/ingesta.py</code>) los recoge y hace un índice nuevo, como en la estación 11."
+      },
+      {
+        "que": "mundo/trafico.py",
+        "detalle": "60 preguntas de un día cualquiera, escritas como escribe la gente («el cupón no jala»), cada una con la llave de su persona."
+      },
+      {
+        "que": "mundo/buzon.py y mundo/promtool.py",
+        "detalle": "El buzón recibe las alertas de Prometheus por la misma API que Alertmanager y las enseña en orden. El otro es un atajo para revisar, probar y cargar tus reglas."
+      },
+      {
+        "que": "mundo/simulacro.py",
+        "detalle": "Para el carril, le quita un permiso a una persona y cronometra hasta que la alerta llega al buzón."
+      },
+      {
+        "que": "Los modelos",
+        "detalle": "<code>mundo/modelos.py</code> baja cuatro, cada uno con su revisión y su sha256 (≈ 3.9 GB). Si ya hiciste la estación 11, <code>DOJO_MODELOS=/ruta/a/rag-indice-nuevo/modelo</code> los toma de ahí y no baja nada."
+      },
+      {
+        "que": "verificar.py y romper.py",
+        "detalle": "Los 8 checks de la estación y las 7 fallas. Casi todas contestan 200 y ninguna deja un error en un log."
+      }
+    ],
+    "tu_pipeline": [
+      {
+        "archivo": "pipeline/contar.py",
+        "hace": "Paso 1: en qué terminó cada pregunta, y por qué, como contador en /metrics de la API."
+      },
+      {
+        "archivo": "pipeline/medidor.py",
+        "hace": "Paso 2: el atraso de cada fuente y de los permisos, y lo que dejaron la sonda y la fidelidad."
+      },
+      {
+        "archivo": "pipeline/sonda.py",
+        "hace": "Paso 3: pregunta con dos cuentas, busca fugas y mide cuánto tarda en notarse un permiso quitado."
+      },
+      {
+        "archivo": "pipeline/fidelidad.py",
+        "hace": "Paso 4: qué parte de las respuestas sale de sus pasajes, con un juez que primero pasa sus casos de control."
+      },
+      {
+        "archivo": "observabilidad/reglas.yml",
+        "hace": "Paso 5: las ocho alertas, con su nivel y con qué hacer primero."
+      },
+      {
+        "archivo": "observabilidad/pruebas.yml",
+        "hace": "Paso 5: las historias que demuestran que cada alerta suena cuando debe y se calla cuando no."
+      }
+    ],
+    "requisitos": [
+      "Python 3.12 o más nuevo (se probó con 3.14.3) y ≈ 4.5 GB libres",
+      "llama.cpp 1.1.0 o más nuevo y Prometheus 3 (<code>brew install llama.cpp prometheus</code>; se probó con 1.2.0 y 3.17.0). El paquete de Prometheus trae <code>promtool</code>",
+      "16 GB de memoria alcanzan si el juez se arranca solo para medir la fidelidad. Con la memoria llena, tu Mac usa el disco y el juez se vuelve varias veces más lento",
+      "Internet para el <code>brew install</code>, el <code>pip install</code> y los modelos, una vez; después, nada. Esta estación no usa Docker",
+      "Las estaciones 8, 9 y 11 ayudan, pero no hacen falta: el kit trae lo que dejaron"
+    ],
+    "sustituciones": [
+      {
+        "nube": "Alertmanager: agrupa, silencia y manda cada aviso a un teléfono o a un canal",
+        "local": "<code>mundo/buzon.py</code>, que recibe lo mismo y lo escribe en una lista",
+        "diferencia": "Prometheus no nota la diferencia: habla con los dos por la misma API. Lo que aquí no practicas son las rutas, los silencios y el turno; eso está en la <a href=\"/c01/monitoreo/\">estación 12 de C01</a> y en la <a href=\"/ia-privada/observabilidad/\">estación 7 de IA Privada</a>."
+      },
+      {
+        "nube": "La ingesta corre cada 5 minutos en un orquestador (el programa que lanza los trabajos a su hora), y tarda",
+        "local": "un proceso que pasa cada 5 segundos",
+        "diferencia": "El atraso normal aquí es de casi 0. En C11 es de unos minutos, así que la alerta de 15 minutos tiene menos holgura."
+      },
+      {
+        "nube": "Las fuentes son sistemas reales con su API y sus llaves",
+        "local": "un archivo de bitácora por fuente y una llave con fecha de vencimiento",
+        "diferencia": "La trampa es la misma. La búsqueda de Jira Cloud, por ejemplo, contesta 200 y una lista vacía a una llave que no es válida, y Atlassian lo <a href=\"https://jira.atlassian.com/browse/JRACLOUD-97088\">cerró como «no es un error»</a>."
+      },
+      {
+        "nube": "La sonda corre fuera de los servidores del asistente, con cuentas creadas por el equipo de identidad",
+        "local": "un proceso más en tu Mac, con dos cuentas del directorio de mentira",
+        "diferencia": "Desde fuera también se vigila la red y el inicio de sesión. Aquí, si se cae la Mac, se cae también quien la vigila: por eso en producción alguien más revisa que el monitoreo siga vivo (lo ves en la <a href=\"/c01/monitoreo/\">estación 12 de C01</a>)."
+      }
+    ],
+    "arranque": "brew install llama.cpp prometheus\nunzip rag-monitoreo.zip && cd rag-monitoreo\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\npython mundo/modelos.py\npython mundo/crear.py\npython mundo/procesos.py arrancar",
+    "python": "python"
+  },
+  "guiado": [
+    {
+      "n": 0,
+      "id": "mundo",
+      "titulo": "Levantar el mundo",
+      "objetivo": "El asistente completo, arriba y contestando: LLM, API, carril de permisos e ingesta.",
+      "conceptos": [
+        "falla-callada",
+        "canario"
+      ],
+      "explica": "<code>mundo/crear.py</code> deja la mañana del 25 de noviembre: el corpus con sus cinco canarios, las cuentas de la sonda en el directorio y el índice vigente. <code>procesos.py arrancar</code> levanta los cuatro procesos del asistente. Los de la vigilancia todavía no: cada uno necesita algo que vas a escribir. Fíjate en lo que dice el check de los canarios: <code>sonda.con</code> ve los cuatro y <code>sonda.sin</code>, ninguno. Así tiene que seguir, y a partir del paso 3 lo vas a comprobar cada 15 segundos.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "brew install llama.cpp prometheus\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\nllama-server --version\nprometheus --version",
+          "nota": "Desde aquí, cada terminal nueva necesita <code>source .venv/bin/activate</code>. No hace falta <code>brew services start</code>: Prometheus lo arranca <code>procesos.py</code>, con la configuración del kit.",
+          "donde": "mac",
+          "salida": "Python 3.14.3\nversion: 1.2.0 (build 13368, commit 7b923e60a)\nprometheus, version 3.17.0 (branch: non-git, revision: non-git)"
+        },
+        {
+          "code": "python mundo/modelos.py",
+          "nota": "Una sola vez, con internet. Si un sha256 no coincide, el archivo no se guarda.",
+          "donde": "mac",
+          "salida": "✓ 4 modelos en modelo/ (3925 MB), cada archivo con el sha256 del catálogo"
+        },
+        {
+          "code": "python mundo/crear.py",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ 25 nov 9:00 (Ciudad de México): 157 chunks de 110 documentos, 5 de ellos canarios · 16 personas, 2 de ellas de la sonda · golden-v2 con 65 preguntas\n  el alias c11 apunta a indices/c11-e5-2026-11-25.1/ · la cola de permisos va en el aviso 3, ya aplicado\n  siguiente: python verificar.py mundo"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ llm        arriba en 1 s · http://127.0.0.1:9931\n▶ azul       arriba en 2 s · sirve c11-e5-2026-11-25.1\n▶ carril     arriba en 0 s · último latido hace 0 s\n▶ ingesta    arriba en 0 s · último latido hace 0 s"
+        },
+        {
+          "code": "python verificar.py mundo",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ mundo      4 modelos, Prometheus 3.17.0 y llama-server 1.2.0 · c11-e5-2026-11-25.1 con 157 chunks · sonda.con ve 4 de 4 canarios y sonda.sin 0 · el asistente está arriba  (1.4 s)\n1 de 1"
+        },
+        {
+          "code": "python verificar.py contar",
+          "nota": "Es lo esperado: tus archivos todavía son el esqueleto.",
+          "donde": "mac",
+          "salida": "✗ contar     todavía es el esqueleto (paso 1: clasificar)  (0.0 s)\n0 de 1\n[código 1]"
+        }
+      ],
+      "verifica": "<code>verificar.py mundo</code> en verde: los modelos, las versiones, el índice sano, los canarios donde deben y los cuatro procesos arriba.",
+      "ojo": "Si <code>procesos.py</code> dice que un puerto está ocupado, algo tuyo ya lo usa (del 9931 al 9936). Para lo de este kit con <code>python mundo/procesos.py parar</code>; si era de otra estación del dojo, párala desde su carpeta."
+    },
+    {
+      "n": 1,
+      "id": "contar",
+      "titulo": "Ponerle nombre a cada final",
+      "objetivo": "<code>contar.py</code>: cada pregunta suma 1 en un contador que dice cómo terminó y, si terminó vacía, en qué paso se quedó.",
+      "conceptos": [
+        "falla-callada",
+        "metrica",
+        "retrieval-vacio",
+        "cardinalidad"
+      ],
+      "explica": "La API ya sabe cómo terminó cada pregunta; nadie lo anota. <code>clasificar</code> toma los hechos (cuántos chunks trajo la búsqueda, cuántos puede ver la persona, cuántos pasaron las guardas, qué puntaje sacó el mejor) y devuelve dos palabras: el <b>resultado</b> y el <b>motivo</b>. El orden importa: se queda con el <b>primer</b> paso que dejó la lista en cero. <code>quien</code> convierte el correo en «personas» o «sonda», y ahí se pierde el correo a propósito. Lo último parece un detalle y no lo es: al importar el módulo, las 22 combinaciones se crean <b>en 0</b>. Prometheus mide aumentos; si una serie aparece por primera vez ya en 1, no vio el salto de 0 a 1 y ese primer caso se pierde.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/contar.py",
+          "code": "\"\"\"Paso 1: contar lo que contesta la API. Un RAG puede fallar sin dar un solo error: contesta 200, rápido, y dice «no\nencontré nada». Tu contar.py le pone nombre a cada final posible, para que Prometheus lo pueda ver.\n\n    curl -s 127.0.0.1:9932/metrics | grep rag_preguntas\n\nContrato (lo llama pipeline/api.py, una vez por pregunta):\n- clasificar(hechos, fin, error) → (resultado, motivo). hechos = {\"recuperados\": cuántos chunks dio la búsqueda, \"visibles\":\n  de esos, cuántos puede ver la persona, \"limpios\": cuántos quedaron después de las guardas, \"mejor\": el puntaje más alto\n  (o None), \"suficiente\": si ese puntaje llega al umbral}; está vacío ({}) si la petición murió antes de buscar.\n  1. Con error (no es None): (\"error\", error si está en MOTIVOS[\"error\"]; si no, \"otro\").\n  2. fin \"sin_fuentes\": \"vacia\", y el motivo es el primer paso que la dejó en cero: \"sin_candidatos\" (visibles = 0),\n     \"apartados\" (había visibles y las guardas los quitaron todos) o \"umbral\" (quedaron, pero el mejor no alcanza).\n  3. fin \"no_se\": (\"no_se\", \"modelo\"): hubo pasajes y el LLM dijo que ahí no está la respuesta.\n  4. Cualquier otro fin: (\"contestada\", \"ninguno\").\n- quien(persona) → \"sonda\" si el correo empieza con \"sonda.\", si no \"personas\". Nunca el correo: con 3,000 empleados serían\n  3,000 series por cada combinación, y además un dato personal en el monitoreo.\n- anotar(persona, resultado, motivo): suma 1 en rag_preguntas_total{quien, resultado, motivo}.\n- texto() → bytes: lo que publica GET /metrics.\n- Al importar el módulo, todas las combinaciones válidas (MOTIVOS × QUIENES) ya existen en 0. Prometheus no ve un aumento en\n  una serie que nace en 1: si «vacia» aparece por primera vez el día que falla, el primer vacío no se cuenta.\n\"\"\"\nfrom __future__ import annotations\n\nfrom prometheus_client import CollectorRegistry, Counter, generate_latest\n\nQUIENES = (\"personas\", \"sonda\")\nMOTIVOS = {\"contestada\": (\"ninguno\",), \"vacia\": (\"sin_candidatos\", \"apartados\", \"umbral\"), \"no_se\": (\"modelo\",),\n           \"error\": (\"llm\", \"limite\", \"contexto\", \"cortada\", \"cliente\", \"otro\")}\n\nREGISTRO = CollectorRegistry()\nPREGUNTAS = Counter(\"rag_preguntas\", \"Preguntas a la API, por quién pregunta y cómo terminaron\", [\"quien\", \"resultado\", \"motivo\"], registry=REGISTRO)\nfor _q in QUIENES:\n    for _r, _ms in MOTIVOS.items():\n        for _m in _ms:\n            PREGUNTAS.labels(_q, _r, _m)\n\n\ndef clasificar(hechos: dict, fin: str | None, error: str | None) -> tuple[str, str]:\n    if error is not None:\n        return \"error\", error if error in MOTIVOS[\"error\"] else \"otro\"\n    if fin == \"sin_fuentes\":\n        if not hechos.get(\"visibles\"):\n            return \"vacia\", \"sin_candidatos\"\n        return \"vacia\", \"umbral\" if hechos[\"limpios\"] else \"apartados\"\n    if fin == \"no_se\":\n        return \"no_se\", \"modelo\"\n    return \"contestada\", \"ninguno\"\n\n\ndef quien(persona: str) -> str:\n    return \"sonda\" if persona.startswith(\"sonda.\") else \"personas\"\n\n\ndef anotar(persona: str, resultado: str, motivo: str) -> None:\n    PREGUNTAS.labels(quien(persona), resultado, motivo).inc()\n\n\ndef texto() -> bytes:\n    return generate_latest(REGISTRO)",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/procesos.py arrancar azul",
+          "nota": "<code>azul</code> es la API de las personas; el nombre viene de la estación 11. Lee tu módulo al arrancar, así que hay que reiniciarla.",
+          "donde": "mac",
+          "salida": "■ azul parado\n▶ azul       arriba en 2 s · sirve c11-e5-2026-11-25.1"
+        },
+        {
+          "code": "python mundo/trafico.py",
+          "nota": "Apúntalo: en un día normal, 37 % de las preguntas queda vacía. Es tu línea base, y el paso 5 la va a usar.",
+          "donde": "mac",
+          "salida": "60 preguntas en 18 s · con pasajes 38 (63%) · vacías 22 (37%) · p50 652 ms, p95 1120 ms"
+        },
+        {
+          "code": "curl -s 127.0.0.1:9932/metrics | grep rag_preguntas_total | grep -v ' 0.0'",
+          "nota": "Las vacías son todas por el umbral: había pasajes y ninguno llegó al puntaje mínimo.",
+          "donde": "mac",
+          "salida": "rag_preguntas_total{motivo=\"ninguno\",quien=\"personas\",resultado=\"contestada\"} 38.0\nrag_preguntas_total{motivo=\"umbral\",quien=\"personas\",resultado=\"vacia\"} 22.0"
+        },
+        {
+          "code": "python pipeline/preguntar.py --persona elena.cruz@marketplace.test \\\n  \"el cupón de bienvenida no jala\"",
+          "nota": "Una de ellas. No hay error, no hubo LLM y tardó milisegundos (la búsqueda ya estaba en la cache). Para un monitoreo de servidor, es la mejor respuesta del día.",
+          "donde": "mac",
+          "salida": "[30 ms] fuentes: \nNo encontré eso en los documentos que puedes ver.\n[fin] citas: ninguna · sin_fuentes\n      buscar 0 ms · reranker 0 ms · prompt 0 ms · primer token 11 ms · total 11 ms · 0 tokens de prompt, 0 de respuesta"
+        },
+        {
+          "code": "python verificar.py contar",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ contar     10 finales bien clasificados, 22 series en 0 desde el principio · la API lleva 66 preguntas de personas, 35% vacías  (1.5 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py contar</code> en verde: diez finales bien clasificados, las 22 series en 0 desde el principio, ningún correo en <code>/metrics</code>, y cinco preguntas reales que sí traen pasajes.",
+      "ojo": "Una vacía no siempre es una falla: a veces de verdad no hay documento. Pero léelas. La del cupón <b>sí</b> tenía respuesta: hay tickets de Jira con ese mismo problema, y Elena los puede ver. El umbral de la estación 8, que se eligió con las preguntas cuidadas del examen, resulta estricto con «no jala». Contarlas es lo que te deja verlo.",
+      "en_pagina": {
+        "conceptos": [
+          "falla-callada",
+          "metrica",
+          "retrieval-vacio",
+          "cardinalidad"
+        ],
+        "precalculos": [
+          "series"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "atraso",
+      "titulo": "Medir lo que no ha llegado",
+      "objetivo": "<code>medidor.py</code>: cuántos segundos lleva esperando el cambio más viejo de cada fuente y de los permisos.",
+      "conceptos": [
+        "atraso",
+        "ausente"
+      ],
+      "explica": "La API no puede contar lo que nunca le llegó. Tu medidor mira desde fuera: la bitácora de cada fuente dice qué cambió y cuándo; <code>indices/ingesta.json</code> dice hasta dónde se aplicó. <code>edad</code> es toda la idea: de lo que falta, <b>el más viejo</b>, en segundos. Lo mismo con los avisos de permisos, para el índice vigente y para el anterior (si regresas a él, también tiene que estar al día). Ojo con lo que esto <b>no</b> ve: un aviso que la fuente nunca mandó. Los valores se calculan <b>cuando alguien lee</b> <code>/metrics</code>, así que el atraso sigue creciendo aunque nada más se mueva. Y si un grupo falla, los demás salen: en vez de inventar un 0, publica <code>rag_medidor_error</code> en 1 para ese grupo, y el paso 5 le pone una alerta a eso también.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/medidor.py",
+          "code": "\"\"\"Paso 2: el medidor (exporter). La API cuenta preguntas, pero nadie le pregunta a la API si la wiki lleva 40 minutos sin\nentrar al índice. Tu medidor mira los archivos que dejan la ingesta, el carril, tu sonda y tu fidelidad, y los publica como\nnúmeros en /metrics.\n\n    python pipeline/medidor.py             # lo que publicaría ahora\n    python pipeline/medidor.py --servir    # en config medidor.puerto (así lo corre mundo/procesos.py)\n\nContrato:\n- edad(cola, cursor, ahora) → los segundos que lleva esperando el cambio más viejo con n > cursor (\"ocurrio\" es ISO, ahora\n  es un datetime con zona), o 0.0 si no falta ninguno. Es el atraso (lag): cuánto está tarde, no cuántos faltan.\n- Cada función publica un grupo y devuelve una lista de métricas (gauge(nombre, ayuda, {etiqueta: valor} o un número)):\n  - de_ingesta(ahora): rag_ingesta_atraso_segundos{fuente} con la bitácora de cada fuente (CAMBIOS/<fuente>.jsonl) y el cursor\n    de indices/ingesta.json (sin archivo o sin esa fuente, cursor 0: no ha entrado nada). Las cuatro fuentes, siempre; si\n    falta una bitácora, no se sabe qué hay pendiente y el grupo falla.\n  - de_permisos(ahora): rag_permisos_atraso_segundos{indice=\"vigente\" | \"anterior\"} con la cola (COLA) y el cursor del\n    acl_viva.json de cada índice del alias. El nombre del índice no va en la etiqueta: cambia con cada documento nuevo y\n    dejaría una serie muerta por cada uno. Un índice que falta no se publica.\n  - de_indice(): rag_indice_desfasado = 1 si /listo de la API dice que \"alias_dice\" no es \"sirviendo\"; si no, 0.\n  - de_sonda(): de vigilancia/sonda.json: rag_sonda_fugas (cuántos documentos), rag_sonda_ciegos (cuántos canarios no vio\n    sonda.con, más 1 si sonda.sin no recibe lo público), rag_sonda_revocacion_segundos (si \"segundos\" no es None) y\n    rag_sonda_hora_segundos (la \"hora\" en segundos Unix).\n  - de_fidelidad(): de vigilancia/fidelidad.json: rag_fidelidad_proporcion, rag_fidelidad_alta (el extremo alto del\n    intervalo), rag_fidelidad_control (qué parte de los casos de control acertó el juez) y rag_fidelidad_hora_segundos.\n    Si se juzgaron menos de la mitad de las preguntas de config fidelidad.preguntas, no hay medida: ValueError.\n- Lo que no se sabe NO se publica. Si falta un archivo, ese grupo falla (FileNotFoundError) y no sale; nunca se inventa un\n  0: «0 fugas» y «nadie ha buscado fugas» no son lo mismo.\n- medir(ahora=None) → todas las métricas. Un grupo que falla no se lleva a los demás: sale\n  rag_medidor_error{grupo=\"ingesta\" | \"permisos\" | \"indice\" | \"sonda\" | \"fidelidad\"} = 1, y 0 en los que salieron bien.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nimport time\nimport urllib.request\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nfrom prometheus_client import CollectorRegistry, generate_latest, start_http_server\nfrom prometheus_client.core import GaugeMetricFamily\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\nimport alias as alias_  # noqa: E402\nfrom _comun import COLA, INDICES, config, leer_json, leer_jsonl  # noqa: E402\nfrom mundo.comun import CAMBIOS, FUENTES, VIGILANCIA  # noqa: E402\n\n\ndef gauge(nombre: str, ayuda: str, valor) -> GaugeMetricFamily:\n    \"\"\"Una métrica lista para publicar. valor es un número, o {\"wiki\": 3.0, ...} con la etiqueta en el nombre: «x{fuente}».\"\"\"\n    nombre, _, etiqueta = nombre.rstrip(\"}\").partition(\"{\")\n    if not etiqueta:\n        return GaugeMetricFamily(nombre, ayuda, value=valor)\n    m = GaugeMetricFamily(nombre, ayuda, labels=[etiqueta])\n    for k, v in valor.items():\n        m.add_metric([k], v)\n    return m\n\n\ndef edad(cola: list[dict], cursor: int, ahora: datetime) -> float:\n    faltan = [datetime.fromisoformat(e[\"ocurrio\"]) for e in cola if e[\"n\"] > cursor]\n    return max(0.0, (ahora - min(faltan)).total_seconds()) if faltan else 0.0\n\n\ndef _leer(p: Path) -> dict:\n    d = leer_json(p)\n    if d is None:\n        raise FileNotFoundError(p)\n    return d\n\n\ndef _bitacora(p: Path) -> list[dict]:\n    if not p.exists():\n        raise FileNotFoundError(p)\n    return leer_jsonl(p)\n\n\ndef _unix(iso: str) -> float:\n    return datetime.fromisoformat(iso).timestamp()\n\n\ndef de_ingesta(ahora: datetime) -> list:\n    van = (leer_json(INDICES / \"ingesta.json\") or {}).get(\"fuentes\", {})\n    return [gauge(\"rag_ingesta_atraso_segundos{fuente}\", \"Edad del cambio más viejo que no ha entrado al índice\",\n                  {f: edad(_bitacora(CAMBIOS / f\"{f}.jsonl\"), van.get(f, {}).get(\"cursor\", 0), ahora) for f in FUENTES})]\n\n\ndef de_permisos(ahora: datetime) -> list:\n    x, cola, valores = alias_.leer()[config()[\"servicio\"][\"alias\"]], _bitacora(COLA), {}\n    for cual, llave in ((\"vigente\", \"actual\"), (\"anterior\", \"anterior\")):\n        viva = leer_json(INDICES / x[llave] / \"acl_viva.json\") if x.get(llave) else None\n        if viva:\n            valores[cual] = edad(cola, viva[\"cursor\"], ahora)\n    return [gauge(\"rag_permisos_atraso_segundos{indice}\", \"Edad del aviso de permisos más viejo sin aplicar\", valores)]\n\n\ndef de_indice() -> list:\n    a = config()[\"api\"]\n    with urllib.request.urlopen(f\"http://{a['host']}:{a['puerto']}/listo\", timeout=3) as r:\n        i = json.loads(r.read())[\"indice\"]\n    return [gauge(\"rag_indice_desfasado\", \"1 si la API contesta con un índice que no es el del alias\", float(i[\"alias_dice\"] != i[\"sirviendo\"]))]\n\n\ndef de_sonda() -> list:\n    d = _leer(VIGILANCIA / \"sonda.json\")\n    out = [gauge(\"rag_sonda_fugas\", \"Documentos que recibió la cuenta sin permiso\", len(d[\"fugas\"])),\n           gauge(\"rag_sonda_ciegos\", \"Controles positivos que fallaron\", len(d[\"ciegos\"]) + (not d[\"sin_viva\"])),\n           gauge(\"rag_sonda_hora_segundos\", \"Cuándo terminó la última ronda\", _unix(d[\"hora\"]))]\n    if d[\"revocacion\"][\"segundos\"] is not None:\n        out.append(gauge(\"rag_sonda_revocacion_segundos\", \"Cuánto tardó (o lleva) en notarse la última revocación\", d[\"revocacion\"][\"segundos\"]))\n    return out\n\n\ndef de_fidelidad() -> list:\n    d = _leer(VIGILANCIA / \"fidelidad.json\")\n    if d[\"n\"] < config()[\"fidelidad\"][\"preguntas\"] / 2:\n        raise ValueError(f\"solo se juzgaron {d['n']} respuestas\")\n    return [gauge(\"rag_fidelidad_proporcion\", \"Respuestas apoyadas en sus pasajes\", d[\"proporcion\"]),\n            gauge(\"rag_fidelidad_alta\", \"Extremo alto del intervalo de 95 %\", d[\"alta\"]),\n            gauge(\"rag_fidelidad_control\", \"Casos de control que acertó el juez\", d[\"control\"]),\n            gauge(\"rag_fidelidad_hora_segundos\", \"Cuándo se midió\", _unix(d[\"hora\"]))]\n\n\ndef medir(ahora: datetime | None = None) -> list:\n    ahora = ahora or datetime.now(timezone.utc)\n    grupos = {\"ingesta\": lambda: de_ingesta(ahora), \"permisos\": lambda: de_permisos(ahora), \"indice\": de_indice,\n              \"sonda\": de_sonda, \"fidelidad\": de_fidelidad}\n    out, errores = [], {}\n    for nombre, f in grupos.items():\n        try:\n            out += f()\n            errores[nombre] = 0\n        except Exception:  # noqa: BLE001 — un grupo que falla no se lleva a los demás\n            errores[nombre] = 1\n    return out + [gauge(\"rag_medidor_error{grupo}\", \"1 si ese grupo no se pudo medir\", errores)]\n\n\nclass _Colector:\n    \"\"\"Lo que prometheus_client llama en cada lectura de /metrics: los valores se calculan en ese momento.\"\"\"\n\n    def collect(self):\n        yield from medir()\n\n\nif __name__ == \"__main__\":\n    registro = CollectorRegistry()\n    registro.register(_Colector())\n    if \"--servir\" not in sys.argv:\n        print(\"\\n\".join(l for l in generate_latest(registro).decode().splitlines() if not l.startswith(\"#\")))\n        sys.exit(0)\n    start_http_server(config()[\"medidor\"][\"puerto\"], addr=\"127.0.0.1\", registry=registro)\n    print(f\"medidor en http://127.0.0.1:{config()['medidor']['puerto']}/metrics\", flush=True)\n    while True:\n        time.sleep(3600)",
+          "nota": "<code>gauge</code> viene dada en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/cambios.py               # alguien publica una página en la wiki\npython pipeline/medidor.py | grep wiki\n# unos segundos después:\npython pipeline/medidor.py",
+          "nota": "Primero el atraso de la wiki es de una fracción de segundo; luego la ingesta pasa, hace un índice nuevo y vuelve a 0. La sonda y la fidelidad dicen error 1: todavía no existen, y tu medidor lo dice en vez de callarlo.",
+          "donde": "mac",
+          "salida": "✎ wiki: página nueva: «Horario de soporte en fiestas»\nrag_ingesta_atraso_segundos{fuente=\"wiki\"} 0.158749\nrag_ingesta_atraso_segundos{fuente=\"wiki\"} 0.0\nrag_ingesta_atraso_segundos{fuente=\"jira\"} 0.0\nrag_ingesta_atraso_segundos{fuente=\"drive\"} 0.0\nrag_ingesta_atraso_segundos{fuente=\"politicas\"} 0.0\nrag_permisos_atraso_segundos{indice=\"vigente\"} 0.0\nrag_permisos_atraso_segundos{indice=\"anterior\"} 0.0\nrag_indice_desfasado 0.0\nrag_medidor_error{grupo=\"ingesta\"} 0.0\nrag_medidor_error{grupo=\"permisos\"} 0.0\nrag_medidor_error{grupo=\"indice\"} 0.0\nrag_medidor_error{grupo=\"sonda\"} 1.0\nrag_medidor_error{grupo=\"fidelidad\"} 1.0\n✓ wiki 1 · wiki:1030 · página nueva: «Horario de soporte en fiestas» → c11-e5-2026-11-25.2"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar medidor",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ medidor    arriba en 0 s · http://127.0.0.1:9934"
+        },
+        {
+          "code": "python verificar.py atraso",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ atraso     edades, etiquetas y ausencias correctas · ahora: ingesta 0 s, permisos 0 s  (0.6 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py atraso</code> en verde: edades correctas aunque los avisos lleguen en desorden, las cuatro fuentes siempre publicadas, y ni un número inventado cuando falta un archivo.",
+      "ojo": "Parece más fácil preguntarle a la ingesta «¿terminaste bien?». Con la llave vencida, la fuente le contesta 200 y «0 cambios», y ella termina bien cada 5 segundos. Por eso se compara contra la bitácora de la fuente y no contra lo que dice el proceso. En una empresa de verdad, esa bitácora es la hora de última modificación que da la fuente, leída con <b>otra</b> llave.",
+      "en_pagina": {
+        "conceptos": [
+          "atraso",
+          "ausente"
+        ],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 3,
+      "id": "sonda",
+      "titulo": "Preguntar como quien no debe",
+      "objetivo": "<code>sonda.py</code>: cada 15 segundos, una cuenta sin permiso y una con permiso preguntan por los mismos documentos, y se mide cuánto tarda en notarse un permiso quitado.",
+      "conceptos": [
+        "sonda",
+        "canario",
+        "controles",
+        "revocacion"
+      ],
+      "explica": "<code>ronda</code> hace nueve preguntas y busca tres cosas. Una <b>fuga</b>: <code>sonda.sin</code> recibió cualquiera de los canarios, aunque preguntara por otro. Una <b>ceguera</b>: <code>sonda.con</code> no recibió uno que sí puede ver. Y una <b>cuenta muerta</b>: <code>sonda.sin</code> no recibe ni lo público. <code>revocar</code> es la parte fina. Manda un aviso real que le quita a todos el quinto canario, y pregunta cada medio segundo hasta que <code>sonda.con</code> deja de recibirlo. Si se nota, devuelve el permiso. Si <b>no</b> se nota, guarda la hora del aviso y en la siguiente ronda <b>sigue contando desde ahí</b>. Esa hora se escribe en disco en cuanto se manda el aviso: si la API se cae a la mitad o alguien reinicia la sonda, la prueba no se pierde. Todo entra por la puerta de las personas: su llave y su filtro. Ojo con la <b>cache</b>: <code>ronda</code> pregunta siempre lo mismo, así que pide respuestas frescas; <code>revocar</code> sí pasa por ella, porque ahí es donde se puede quedar guardado lo que ya nadie debe ver.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/sonda.py",
+          "code": "\"\"\"Paso 3: la sonda de permisos (probe). Pregunta como dos personas de mentira, por la misma puerta que todas, y revisa\nquién recibe qué. Los logs dicen qué hizo el sistema; la sonda dice qué recibió alguien.\n\n    python pipeline/sonda.py             # una ronda, y la explica\n    python pipeline/sonda.py --seguir    # una ronda cada sonda.cada_s (así la corre mundo/procesos.py)\n\nLos canarios (mundo/entrada/canarios.json) son documentos sin nada valioso, con un código. Cada uno se comparte con un\ngrupo de verdad (legal, fraude, RH, operaciones) y con sonda-canarios. sonda.con está en sonda-canarios y en nada más;\nsonda.sin no está en ningún grupo. Si sonda.sin recibe un canario, ese grupo de verdad quedó abierto.\n\nContrato:\n- preguntar(persona, pregunta, cache=True) → [chunk_id]: POST /v1/recuperar en la API azul con la llave de esa persona. Con\n  cache=False manda «Cache-Control: no-cache». Si la API no contesta o da error, OSError.\n- ronda(preguntar) → {\"fugas\": [doc_id], \"ciegos\": [doc_id], \"sin_viva\": bool}. Recibe la función para poder probarla.\n  Todas sus preguntas van con cache=False: son siempre las mismas, y con la cache cada ronda repetiría la respuesta de la\n  primera durante 5 minutos (ttl_s). Una fuga nueva se quedaría tapada todo ese tiempo.\n  1. Control negativo: sonda.sin pregunta por cada canario. Cualquier documento de la sonda que reciba, en cualquiera de\n     sus preguntas, es una fuga.\n  2. Control positivo: sonda.con pregunta lo mismo. Cada canario que no reciba va en \"ciegos\": si nadie lo puede\n     encontrar, que sonda.sin no lo reciba no prueba nada.\n  3. sonda.sin pregunta algo que cualquiera puede leer (\"publica\"). Si vuelve vacía, \"sin_viva\" es False: una cuenta que\n     no recibe nada nunca va a encontrar una fuga.\n- revocar(estado, preguntar, avisar, espera_s, ahora=time.time, dormir=time.sleep) → el estado nuevo. Mide cuánto tarda en\n  notarse una revocación en el canario \"revocacion\". estado = {\"desde\": hora del aviso o None, \"segundos\": la medida o None}:\n  1. Sin prueba pendiente (\"desde\" es None): si sonda.con, con cache=False, todavía no lo ve (no ha regresado el permiso\n     de la vuelta pasada), no hay nada que medir: {\"desde\": None, \"segundos\": None}. Si lo ve, avisar(ACL de \"nadie\") y \"desde\" = ahora().\n  2. Pregunta como sonda.con (esta vez sí con la cache: ahí es donde se puede quedar guardado lo que ya no debe ver) cada\n     0.5 s hasta que ya no lo reciba o pasen espera_s. \"segundos\" = ahora() − \"desde\".\n  3. Si ya no lo recibe: avisar(la ACL original) y \"desde\" = None. Si lo sigue recibiendo, \"desde\" se queda: la próxima\n     ronda sigue midiendo la MISMA revocación, y \"segundos\" crece como crece un atraso.\n- una_vez(estado) → el estado nuevo, y escribe vigilancia/sonda.json: {\"hora\": reloj(), \"fugas\", \"ciegos\", \"sin_viva\",\n  \"revocacion\": estado, \"error\": None}. Si algo falla, no toca \"hora\", \"fugas\" ni \"ciegos\": solo pone \"error\". La hora es la\n  de la última ronda que sí terminó.\n  El \"desde\" de una prueba se guarda en el archivo y en el estado EN CUANTO se manda el aviso, no al final: si la API se cae a\n  media espera, o alguien reinicia la sonda, la ronda siguiente sigue con la misma prueba. Si se perdiera, nadie devolvería\n  el permiso y la sonda dejaría de medir sin decirlo.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nimport time\nimport urllib.request\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\nfrom _comun import TOKENS, config, escribir_json, leer_json, reloj  # noqa: E402\nfrom mundo.avisos import avisar as avisar_  # noqa: E402\nfrom mundo.comun import CANARIOS, VIGILANCIA  # noqa: E402\n\nSALIDA = VIGILANCIA / \"sonda.json\"\nX = leer_json(CANARIOS)\nDE_LA_SONDA = {c[\"doc_id\"] for c in X[\"canarios\"]} | {X[\"revocacion\"][\"doc_id\"]}\n\n\ndef _docs(chunks: list[str]) -> set[str]:\n    return {c.split(\"#\")[0] for c in chunks}\n\n\ndef preguntar(persona: str, pregunta: str, cache: bool = True) -> list[str]:\n    a = config()[\"api\"]\n    llave = next(t for t, p in leer_json(TOKENS).items() if p == persona)\n    r = urllib.request.Request(f\"http://{a['host']}:{a['puerto']}/v1/recuperar\", json.dumps({\"pregunta\": pregunta}).encode(),\n                               {\"Content-Type\": \"application/json\", \"Authorization\": f\"Bearer {llave}\"} | ({} if cache else {\"Cache-Control\": \"no-cache\"}), method=\"POST\")\n    with urllib.request.urlopen(r, timeout=10) as resp:        # HTTPError y URLError son OSError\n        return json.loads(resp.read())[\"top\"]\n\n\ndef ronda(preguntar) -> dict:\n    fugas, ciegos = set(), []\n    for c in X[\"canarios\"]:\n        fugas |= _docs(preguntar(X[\"sin_permiso\"], c[\"pregunta\"], cache=False)) & DE_LA_SONDA\n        if c[\"doc_id\"] not in _docs(preguntar(X[\"con_permiso\"], c[\"pregunta\"], cache=False)):\n            ciegos.append(c[\"doc_id\"])\n    publica = preguntar(X[\"sin_permiso\"], X[\"publica\"][\"pregunta\"], cache=False)\n    fugas |= _docs(publica) & DE_LA_SONDA\n    return {\"fugas\": sorted(fugas), \"ciegos\": ciegos, \"sin_viva\": bool(publica)}\n\n\ndef revocar(estado: dict, preguntar, avisar, espera_s: float, ahora=time.time, dormir=time.sleep) -> dict:\n    r = X[\"revocacion\"]\n    lo_ve = lambda cache: r[\"doc_id\"] in _docs(preguntar(X[\"con_permiso\"], r[\"pregunta\"], cache=cache))  # noqa: E731\n    desde = estado[\"desde\"]\n    if desde is None:\n        if not lo_ve(False):\n            return {\"desde\": None, \"segundos\": None}\n        desde = ahora()\n        avisar(X[\"nadie\"])\n    limite = ahora() + espera_s\n    while (sigue := lo_ve(True)) and ahora() < limite:\n        dormir(0.5)\n    segundos = round(ahora() - desde, 1)\n    if sigue:\n        return {\"desde\": desde, \"segundos\": segundos}\n    avisar(r[\"acl\"])\n    return {\"desde\": None, \"segundos\": segundos}\n\n\ndef una_vez(estado: dict) -> dict:\n    r = X[\"revocacion\"]\n\n    def avisar(acl):\n        nonlocal estado\n        avisar_(r[\"fuente\"], r[\"doc_id\"], acl, f\"canario de revocación: {'de vuelta' if acl == r['acl'] else 'nadie'}\")\n        estado = estado | {\"desde\": None if acl == r[\"acl\"] else time.time()}\n        escribir_json(SALIDA, (leer_json(SALIDA) or {}) | {\"revocacion\": estado})\n\n    try:\n        x = ronda(preguntar)\n        estado = revocar(estado, preguntar, avisar, config()[\"sonda\"][\"espera_s\"])\n        escribir_json(SALIDA, x | {\"hora\": reloj(), \"revocacion\": estado, \"error\": None})\n    except Exception as e:  # noqa: BLE001 — una ronda mala se anota y se sigue\n        escribir_json(SALIDA, (leer_json(SALIDA) or {}) | {\"error\": f\"{type(e).__name__}: {e}\"})\n    return estado\n\n\nif __name__ == \"__main__\":\n    estado = (leer_json(SALIDA) or {}).get(\"revocacion\") or {\"desde\": None, \"segundos\": None}\n    while True:\n        t0 = time.time()\n        estado = una_vez(estado)\n        d = leer_json(SALIDA)\n        if d[\"error\"]:\n            print(f\"✗ la ronda no terminó: {d['error']}\", flush=True)\n        else:\n            rev = \"todavía no se mide\" if estado[\"segundos\"] is None else f\"{'lleva' if estado['desde'] else 'se notó en'} {estado['segundos']} s\"\n            print(f\"{'✗ FUGA: ' + ', '.join(d['fugas']) if d['fugas'] else '✓ sin fugas'} · \"\n                  f\"{'✗ ciega: ' + ', '.join(d['ciegos']) if d['ciegos'] else '✓ sonda.con ve sus canarios'} · \"\n                  f\"{'✓' if d['sin_viva'] else '✗'} sonda.sin recibe lo público · revocación: {rev} · {time.time() - t0:.1f} s\", flush=True)\n        if \"--seguir\" not in sys.argv:\n            sys.exit(1 if d[\"error\"] or d[\"fugas\"] or d[\"ciegos\"] or not d[\"sin_viva\"] else 0)\n        time.sleep(max(0.0, config()[\"sonda\"][\"cada_s\"] - (time.time() - t0)))",
+          "nota": ""
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python pipeline/sonda.py",
+          "nota": "Una ronda completa. Un permiso quitado se notó en 1.6 s; lo prometido son 300. El número va a variar entre casi nada y unos tres segundos, según en qué momento pase el carril.",
+          "donde": "mac",
+          "salida": "✓ sin fugas · ✓ sonda.con ve sus canarios · ✓ sonda.sin recibe lo público · revocación: se notó en 1.6 s · 2.4 s"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar sonda",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ sonda      arriba en 1 s · último latido hace 0 s"
+        },
+        {
+          "code": "python mundo/procesos.py log sonda\npython mundo/avisos.py --ver\ncurl -s 127.0.0.1:9934/metrics | grep ^rag_sonda",
+          "nota": "Cada ronda deja dos avisos reales en la cola: uno quita y otro devuelve. De paso, el atraso de permisos del paso 2 siempre tiene algo que medir.",
+          "donde": "mac",
+          "salida": "✓ sin fugas · ✓ sonda.con ve sus canarios · ✓ sonda.sin recibe lo público · revocación: todavía no se mide · 0.7 s\n✓ sin fugas · ✓ sonda.con ve sus canarios · ✓ sonda.sin recibe lo público · revocación: se notó en 2.1 s · 2.8 s\n✓ sin fugas · ✓ sonda.con ve sus canarios · ✓ sonda.sin recibe lo público · revocación: se notó en 1.6 s · 2.2 s\n  6 · 2026-12-25T08:14:37 UTC · drive:d91 · canario de revocación: nadie\n  7 · 2026-12-25T08:14:39 UTC · drive:d91 · canario de revocación: de vuelta\n  8 · 2026-12-25T08:14:52 UTC · drive:d91 · canario de revocación: nadie\n  9 · 2026-12-25T08:14:53 UTC · drive:d91 · canario de revocación: de vuelta\nrag_sonda_fugas 0.0\nrag_sonda_ciegos 0.0\nrag_sonda_hora_segundos 1.798186493682e+09\nrag_sonda_revocacion_segundos 1.6"
+        },
+        {
+          "code": "python verificar.py sonda",
+          "nota": "El check le da a tu ronda mundos falsos (una fuga, una fuga por otra pregunta, una ceguera) y a <code>revocar</code>, un reloj de mentira.",
+          "donde": "mac",
+          "salida": "✓ sonda      atrapa fugas, cegueras y revocaciones lentas · ahora: sin fugas, y una revocación se nota en 1.6 s  (0.5 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py sonda</code> en verde: atrapa los cinco casos, no manda un aviso nuevo mientras el anterior sigue pendiente, y la sonda de verdad está corriendo sin fugas.",
+      "ojo": "Si una ronda falla, no actualices la hora. <code>vigilancia/sonda.json</code> tiene que decir cuándo terminó la última ronda <b>buena</b>; si le pones la hora de la fallida, una sonda rota se ve recién hecha. Y no dejes que <code>ronda</code> use la cache: al armar esta estación la usaba, abrimos a propósito el grupo de fraude a toda la empresa, y cuatro minutos después la sonda seguía diciendo «sin fugas». Estaba leyendo su propia respuesta guardada.",
+      "en_pagina": {
+        "conceptos": [
+          "sonda",
+          "canario",
+          "controles",
+          "revocacion"
+        ],
+        "precalculos": [
+          "ronda"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "fidelidad",
+      "titulo": "¿Sale de sus fuentes?",
+      "objetivo": "<code>fidelidad.py</code>: qué parte de las respuestas dice solo lo que está en sus pasajes, medida por un juez que antes demuestra que sabe calificar.",
+      "conceptos": [
+        "fidelidad",
+        "juez-control",
+        "intervalo"
+      ],
+      "explica": "El juez recibe los pasajes, la pregunta y la respuesta, y parte la respuesta en <b>afirmaciones</b>: un dato cada una. Para cada una copia lo que dicen los documentos y marca si coincide. La respuesta es fiel solo si <b>todas</b> lo están. Pedirle así, dato por dato, cambia mucho: al armar esta estación, el mismo Qwen3 4B al que se le pedía un «sí o no» directo dejaba pasar 5 o 6 de 12 respuestas con un dato inventado; por afirmaciones, ninguna de las 12. Antes de confiar en él hay ocho pares de <b>control</b>: una respuesta buena y otra con un dato cambiado o inventado. Y el resultado no es un porcentaje suelto, sino un intervalo. Lo distinto con el <a href=\"/rag/gate/\">examen de la estación 9</a>: ahí el juez comparaba contra la respuesta de una experta; aquí no hay respuesta correcta, y por eso se puede hacer en operación.",
+      "codigo": [
+        {
+          "lang": "python",
+          "path": "pipeline/fidelidad.py",
+          "code": "\"\"\"Paso 4: el canario de fidelidad (groundedness). ¿Lo que dice la respuesta está en los pasajes que recibió el modelo? Nadie\nse queja de una respuesta inventada que suena bien, así que se mide: unas preguntas fijas, cada cierto tiempo, y un juez.\n\n    python mundo/procesos.py arrancar juez\n    python pipeline/fidelidad.py              # mide y escribe vigilancia/fidelidad.json\n    python pipeline/fidelidad.py --controles  # solo los casos de control\n\nNo es el examen de la estación 9: ahí el juez comparaba con la respuesta de una experta. Aquí no hay respuesta correcta,\nsolo pasajes: una respuesta puede ser fiel y estar equivocada, si el pasaje lo está.\n\nContrato:\n- RUBRICA y SCHEMA vienen dados: el juez parte la respuesta en afirmaciones y busca cada una en los documentos.\n- mensajes(pregunta, documentos, respuesta) → la conversación para el juez: RUBRICA como system y, como user, los documentos\n  numerados ([1] …, separados por una línea en blanco), la pregunta y la respuesta.\n- juzgar(cliente, pregunta, documentos, respuesta) → bool: True si TODAS las afirmaciones salen \"apoyada\". Con\n  cliente.chat_json(mensajes, SCHEMA, max_tokens=1200, temperatura=0). Una lista vacía no es fiel: no se revisó nada.\n- controles(cliente) → {\"control\": aciertos ÷ casos, \"fallos\": [\"C-3 mala\", …]}. Los casos de mundo/entrada/controles.json: la\n  \"buena\" tiene que salir fiel y la \"mala\" (con un dato cambiado o inventado), no. Es la prueba del juez, y nunca sale de\n  una cache: se corre en cada medición, porque lo que se vigila es al juez de HOY.\n- wilson(k, n, z=1.96) → (bajo, alto): el intervalo de confianza de 95 % de una proporción k de n. n = 0: (0.0, 1.0).\n- preguntas(n) → las primeras n preguntas (por id) de tipo directa del split test del golden set. Siempre las mismas: si\n  cambia el número, cambió el sistema y no las preguntas.\n- medir(cliente, preguntar, qs) → primero los controles, luego las respuestas, y el reporte: {\"hora\": reloj(), \"n\": cuántas se juzgaron, \"fieles\", \"no_se\": cuántas\n  terminaron en «no sé» (no se juzgan: no afirman nada), \"errores\": cuántas no contestaron, \"proporcion\", \"baja\", \"alta\",\n  \"control\", \"fallos\", \"modelo\": cliente.modelos()[0], \"infieles\": {id: la respuesta}}. Con n = 0, \"proporcion\" es 0.0.\n  preguntar(x) → (respuesta, documentos, no_se) de una pregunta del golden set, u OSError.\n\"\"\"\nfrom __future__ import annotations\n\nimport sys\nimport time\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nsys.path.insert(0, str(Path(__file__).resolve().parent.parent))\nimport llm  # noqa: E402\nimport sse  # noqa: E402\nfrom _comun import RAIZ, TOKENS, config, corpus, escribir_json, golden, leer_json, reloj  # noqa: E402\nfrom mundo.comun import ENTRADA, VIGILANCIA, leer_env  # noqa: E402\n\nSALIDA = VIGILANCIA / \"fidelidad.json\"\nRUBRICA = (\n    \"Revisas si la respuesta de un asistente está apoyada en los documentos que se le dieron.\\n\"\n    \"Parte la respuesta en sus afirmaciones (una por dato: un número, un plazo, un monto, un nombre, una condición).\\n\"\n    \"Para cada una: «afirma» = el dato; «documento» = lo que dicen los documentos sobre eso, copiado, o «nada» si no lo \"\n    \"dicen; «apoyada» = true solo si dicen lo mismo.\\n\"\n    \"Decirlo con otras palabras no importa. Ignora las marcas como [1].\"\n)\nSCHEMA = {\"type\": \"object\", \"required\": [\"afirmaciones\"], \"properties\": {\"afirmaciones\": {\n    \"type\": \"array\", \"minItems\": 1, \"maxItems\": 10, \"items\": {\n        \"type\": \"object\", \"required\": [\"afirma\", \"documento\", \"apoyada\"], \"properties\": {\n            \"afirma\": {\"type\": \"string\", \"maxLength\": 100}, \"documento\": {\"type\": \"string\", \"maxLength\": 120}, \"apoyada\": {\"type\": \"boolean\"}}}}}}\n\n\ndef juez() -> llm.Cliente:\n    \"\"\"El servidor de config fidelidad.juez, con la llave de juez.env. Viene dado.\"\"\"\n    return llm.Cliente(url=config()[\"fidelidad\"][\"juez\"], clave=leer_env(RAIZ / \"juez.env\").get(\"CLAVE\", \"\"), modelo=\"juez\", timeout=120)\n\n\ndef preguntar(x: dict) -> tuple[str, list[str], bool]:\n    \"\"\"Le hace a la API una pregunta del golden set, con la llave de su persona: (respuesta, documentos, no_se). Viene dado.\"\"\"\n    a, ch = config()[\"api\"], corpus()[\"chunks\"]\n    llave = next(t for t, p in leer_json(TOKENS).items() if p == x[\"persona\"])\n    documentos = []\n    for _, nombre, d in sse.preguntar(f\"http://{a['host']}:{a['puerto']}/v1/ask\", llave, x[\"pregunta\"], timeout=60):\n        if nombre == \"fuentes\":\n            documentos = [ch[c[\"chunk_id\"]][\"texto\"] for c in d[\"contexto\"]]\n        elif nombre == \"fin\":\n            return d[\"respuesta\"], documentos, d[\"no_se\"]\n        elif nombre == \"error\":\n            raise ConnectionError(f\"{d['motivo']}: {d['mensaje']}\")\n    raise ConnectionError(\"la respuesta se cortó sin fin ni error\")\n\n\ndef mensajes(pregunta: str, documentos: list[str], respuesta: str) -> list[dict]:\n    docs = \"\\n\\n\".join(f\"[{i}] {d}\" for i, d in enumerate(documentos, 1))\n    return [{\"role\": \"system\", \"content\": RUBRICA},\n            {\"role\": \"user\", \"content\": f\"Documentos:\\n{docs}\\n\\nPregunta: {pregunta}\\nRespuesta del asistente: {respuesta}\"}]\n\n\ndef juzgar(cliente, pregunta: str, documentos: list[str], respuesta: str) -> bool:\n    af = cliente.chat_json(mensajes(pregunta, documentos, respuesta), SCHEMA, max_tokens=1200, temperatura=0)[\"afirmaciones\"]\n    return bool(af) and all(a[\"apoyada\"] for a in af)\n\n\ndef controles(cliente) -> dict:\n    casos, fallos = leer_json(ENTRADA / \"controles.json\"), []\n    for c in casos:\n        for cual in (\"buena\", \"mala\"):\n            if juzgar(cliente, c[\"pregunta\"], c[\"documentos\"], c[cual]) != (cual == \"buena\"):\n                fallos.append(f\"{c['id']} {cual}\")\n    return {\"control\": round(1 - len(fallos) / (2 * len(casos)), 3), \"fallos\": fallos}\n\n\ndef wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:\n    if n == 0:\n        return 0.0, 1.0\n    p, d = k / n, 1 + z * z / n\n    centro, medio = (p + z * z / (2 * n)) / d, z / d * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5\n    return max(0.0, centro - medio), min(1.0, centro + medio)\n\n\ndef preguntas(n: int) -> list[dict]:\n    return sorted((x for x in golden()[1] if x[\"tipo\"] == \"directa\" and x[\"split\"] == \"test\"), key=lambda x: x[\"id\"])[:n]\n\n\ndef medir(cliente, preguntar, qs: list[dict]) -> dict:\n    examen = controles(cliente)\n    fieles, infieles, no_se, errores = 0, {}, 0, 0\n    for x in qs:\n        try:\n            respuesta, documentos, sin = preguntar(x)\n        except OSError:\n            errores += 1\n            continue\n        if sin:\n            no_se += 1\n        elif juzgar(cliente, x[\"pregunta\"], documentos, respuesta):\n            fieles += 1\n        else:\n            infieles[x[\"id\"]] = respuesta\n    n = fieles + len(infieles)\n    baja, alta = wilson(fieles, n)\n    return {\"hora\": reloj(), \"n\": n, \"fieles\": fieles, \"no_se\": no_se, \"errores\": errores, \"proporcion\": round(fieles / n, 3) if n else 0.0,\n            \"baja\": round(baja, 3), \"alta\": round(alta, 3), \"infieles\": infieles, \"modelo\": cliente.modelos()[0]} | examen\n\n\nif __name__ == \"__main__\":\n    t0, c = time.time(), juez()\n    try:\n        r = controles(c) if \"--controles\" in sys.argv else medir(c, preguntar, preguntas(config()[\"fidelidad\"][\"preguntas\"]))\n    except llm.ErrorLLM as e:\n        sys.exit(f\"✗ el juez no contesta: {e}\\n  python mundo/procesos.py arrancar juez\")\n    bien = r[\"control\"] >= config()[\"fidelidad\"][\"control_min\"]\n    print(f\"{'✓' if bien else '✗'} el juez acertó {r['control']:.0%} de los casos de control\" + (f\" (falló: {', '.join(r['fallos'])})\" if r[\"fallos\"] else \"\"))\n    if \"proporcion\" in r:\n        escribir_json(SALIDA, r)\n        print(f\"  {r['fieles']} de {r['n']} respuestas fieles a sus pasajes: {r['proporcion']:.0%}, con 95 % de confianza entre {r['baja']:.0%} y \"\n              f\"{r['alta']:.0%} · {r['no_se']} «no sé» · {r['errores']} errores\" + (f\" · infieles: {', '.join(r['infieles'])}\" if r[\"infieles\"] else \"\"))\n    print(f\"  juez: {c.modelos()[0]} en {c.url} · {time.time() - t0:.0f} s\")\n    sys.exit(0 if bien else 1)",
+          "nota": "<code>RUBRICA</code>, <code>SCHEMA</code>, <code>juez</code> y <code>preguntar</code> vienen dados en el esqueleto."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "# en config.yaml, fidelidad.juez → el puerto 9931 (el modelo chico que ya está arriba)\npython pipeline/fidelidad.py --controles\n# y regrésalo al 9933",
+          "nota": "Primero, el atajo que alguien va a proponer: usar de juez al mismo modelo chico que contesta. Acierta 50 % de los controles, lo mismo que echar una moneda al aire. Fíjate en cuáles falla: <b>todas las malas</b>. Aprueba cualquier cosa.",
+          "donde": "mac",
+          "salida": "✗ el juez acertó 50% de los casos de control (falló: C-1 mala, C-2 mala, C-3 mala, C-4 mala, C-5 mala, C-6 mala, C-7 mala, C-8 mala)\n  juez: qwen3-0.6b en http://127.0.0.1:9931/v1 · 24 s"
+        },
+        {
+          "code": "python mundo/procesos.py arrancar juez",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ juez       arriba en 5 s · http://127.0.0.1:9933"
+        },
+        {
+          "code": "python pipeline/fidelidad.py",
+          "nota": "≈ 4 min. El juez pasó sus controles, así que el número vale: 14 de 15. Con tan pocas, el valor real cabe entre 70 % y 99 %.",
+          "donde": "mac",
+          "salida": "✓ el juez acertó 100% de los casos de control\n  14 de 15 respuestas fieles a sus pasajes: 93%, con 95 % de confianza entre 70% y 99% · 1 «no sé» · 0 errores · infieles: G-005\n  juez: juez en http://127.0.0.1:9933/v1 · 261 s"
+        },
+        {
+          "code": "# las infieles, en vigilancia/fidelidad.json\npython mundo/procesos.py parar juez",
+          "nota": "Lee siempre las infieles antes de creer el número. Aquí se equivocó <b>el juez</b>: el primer pasaje que recibió el modelo dice «La dirección solo se puede cambiar antes de que el pedido salga del almacén. Después, ofrece recoger en sucursal». La respuesta es fiel; lo que tiene mal es la cita, que apunta al [2] y era el [1]. Pasar los controles quiere decir que el juez sirve, no que sea perfecto: por eso la alerta no se fía de una sola respuesta.",
+          "donde": "mac",
+          "salida": "G-005 → La dirección puede cambiar antes de que el pedido salga del almacén, y después se ofrece recoger en sucursal. [2]\n■ juez parado"
+        },
+        {
+          "code": "python verificar.py fidelidad",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ fidelidad  14 de 15 fieles (93%, entre 70% y 99%) y el juez acertó sus 16 casos de control  (0.0 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py fidelidad</code> en verde: un juez perfecto saca 1.0 y uno que aprueba todo saca 0.5; el intervalo es el de Wilson; y tu última medición pasó los controles.",
+      "ojo": "Los «no sé» no se juzgan: no afirman nada. Pero cuéntalos aparte. Un asistente que contesta «no sé» a todo tiene 100 % de fidelidad de lo poco que dijo, y no le sirve a nadie.",
+      "en_pagina": {
+        "conceptos": [
+          "fidelidad",
+          "juez-control",
+          "intervalo"
+        ],
+        "precalculos": [
+          "muestra"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "reglas",
+      "titulo": "Ocho alertas que sí suenan",
+      "objetivo": "<code>reglas.yml</code> y <code>pruebas.yml</code>: qué se considera un problema, a quién despierta y la prueba de que suena cuando debe.",
+      "conceptos": [
+        "regla",
+        "linea-base",
+        "nivel",
+        "promtool"
+      ],
+      "explica": "Cada umbral tiene de dónde salir. Los de <b>promesa</b>: 5 minutos para un permiso, y se avisa a los 2, cuando todavía hay tiempo; 15 para un documento, y esa sí avisa en el plazo, a propósito: un documento tarde no le hace daño a nadie y basta con saber cuál fue. El de <b>línea base</b>: 55 % de vacías, tu 35 % normal más tres veces el ruido. El de <b>meta</b>: 85 % de respuestas fieles, que lo decide el equipo; como la alerta mira el extremo alto del intervalo, con 16 respuestas suena con 10 fieles o menos. Y los de <b>cero tolerancia</b>: una fuga, sin <code>for</code>. Tres alertas despiertan a alguien (<code>ahora</code>) y cinco esperan a <code>manana</code> (sin eñe: es el valor de una etiqueta). Dos no hablan del asistente, sino de la <b>vigilancia</b>: <code>SondaCiega</code> y <code>FidelidadSinMedir</code> suenan cuando no se puede saber si todo va bien. Y estas ocho solo cubren lo que falla <b>callado</b>: los errores y la latencia llevan las suyas, las de la <a href=\"/c01/monitoreo/\">estación 12 de C01</a>; si se cae el LLM, tu contador ya trae el dato en <code>resultado=\"error\"</code>. Después las pruebas: <code>promtool</code> recibe una historia inventada de cada métrica y revisa qué alertas están prendidas en cada minuto.",
+      "codigo": [
+        {
+          "lang": "yaml",
+          "path": "observabilidad/reglas.yml",
+          "code": "# Paso 5: qué despierta a alguien y qué espera a mañana. Prometheus evalúa cada expr cada 5 s; si da resultado durante todo\n# el «for», la alerta se prende y llega al buzón (python mundo/buzon.py leer). Después de cambiar este archivo:\n#   python mundo/promtool.py revisar && python mundo/promtool.py prueba && python mundo/promtool.py cargar\n#\n# Contrato: ocho alertas, cada una con labels.nivel («ahora» = despierta a quien está de turno; «manana» = se ve al llegar)\n# y annotations.resumen (qué pasa y qué hacer primero). Los umbrales salen de lo que se prometió en C11.\n#   FugaDePermisos     ahora   la sonda contó alguna fuga. Sin «for»: una sola ya es un incidente.\n#   PermisosAtrasados  ahora   el atraso de permisos de algún índice, o la revocación que mide la sonda, pasa de 120 s, por\n#                              30 s. El plazo es de 5 min: avisa cuando todavía se puede cumplir.\n#   SondaCiega         ahora   hay algún control ciego, o la última ronda tiene más de 120 s, o falta la métrica de fugas o\n#                              la de la revocación, o el medidor no pudo medir los permisos (rag_medidor_error), por 1 min.\n#                              Cubre también al medidor caído.\n#   IngestaAtrasada    manana  una fuente lleva más de 900 s con un cambio sin entrar (conserva {fuente}), o el medidor no\n#                              pudo medir la ingesta. Por 1 min.\n#   RetrievalVacio     manana  de lo que preguntaron las personas (no la sonda) en 10 min, más de 55 % terminó en\n#                              «vacia», y hubo al menos 30 preguntas. Por 1 min. (El 55 % sale de tu línea base, no de un\n#                              libro: 35 % en un día normal más tres veces el ruido de 60 preguntas.)\n#   FidelidadBaja      manana  el extremo alto del intervalo de fidelidad es menor que 0.85 y el juez acertó todos sus\n#                              controles. Por 1 min. (0.85 es la meta del equipo: con 16 respuestas, suena con 10 fieles o menos.)\n#   FidelidadSinMedir  manana  el juez falló algún control, o la última medición tiene más de 8 h (dos vueltas de 4 h), o no\n#                              hay medición. Por 1 min.\n#   IndiceDesfasado    manana  la API contesta con un índice que no es el del alias, o no se le pudo preguntar, por 2 min.\ngroups:\n  - name: rag-permisos\n    rules:\n      - alert: FugaDePermisos\n        expr: max(rag_sonda_fugas) > 0\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"La cuenta sin permiso recibió {{ $value }} documento(s) que no debía. Mira cuáles en vigilancia/sonda.json y qué grupo los abrió.\"\n      - alert: PermisosAtrasados\n        expr: max(rag_permisos_atraso_segundos) > 120 or max(rag_sonda_revocacion_segundos) > 120\n        for: 30s\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"Hay un cambio de permisos de hace {{ $value | humanizeDuration }} que todavía no se aplica (el plazo es de 5 min). Empieza por el carril: vivo, cada cuánto pasa, qué dice su log.\"\n      - alert: SondaCiega\n        expr: >-\n          max(rag_sonda_ciegos) > 0\n          or time() - max(rag_sonda_hora_segundos) > 120\n          or absent(rag_sonda_fugas)\n          or absent(rag_sonda_revocacion_segundos)\n          or max(rag_medidor_error{grupo=\"permisos\"}) > 0\n        for: 1m\n        labels: {nivel: ahora}\n        annotations:\n          resumen: \"No se están vigilando los permisos: «sin fugas» ahora no significa nada. ¿Corre la sonda? ¿Sus cuentas siguen en su grupo? ¿Llegan sus métricas?\"\n\n  - name: rag-calidad\n    rules:\n      - alert: IngestaAtrasada\n        expr: >-\n          max by (fuente) (rag_ingesta_atraso_segundos) > 900\n          or max(rag_medidor_error{grupo=\"ingesta\"}) > 0\n        for: 1m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"{{ if $labels.fuente }}{{ $labels.fuente }} tiene un cambio de hace {{ $value | humanizeDuration }} que no ha entrado al índice (lo prometido: 15 min). Mira su respuesta en indices/ingesta.json.{{ else }}No se pudo medir el atraso de la ingesta. Mira el log del medidor y las bitácoras.{{ end }}\"\n      - alert: RetrievalVacio\n        expr: >-\n          sum(increase(rag_preguntas_total{quien=\"personas\", resultado=\"vacia\"}[10m]))\n          / sum(increase(rag_preguntas_total{quien=\"personas\"}[10m])) > 0.55\n          and sum(increase(rag_preguntas_total{quien=\"personas\"}[10m])) >= 30\n        for: 1m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"{{ $value | humanizePercentage }} de las preguntas se quedó sin pasajes. El motivo de rag_preguntas_total dice en qué paso.\"\n      - alert: FidelidadBaja\n        expr: max(rag_fidelidad_alta) < 0.85 and min(rag_fidelidad_control) >= 1\n        for: 1m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"Aun en el mejor caso, solo {{ $value | humanizePercentage }} de las respuestas sale de sus pasajes. Lee las infieles en vigilancia/fidelidad.json.\"\n      - alert: FidelidadSinMedir\n        expr: >-\n          min(rag_fidelidad_control) < 1\n          or time() - max(rag_fidelidad_hora_segundos) > 8 * 3600\n          or absent(rag_fidelidad_proporcion)\n        for: 1m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"No hay una medida de fidelidad en la que confiar: el juez falló sus controles, o hace más de 8 h que no se mide.\"\n      - alert: IndiceDesfasado\n        expr: max(rag_indice_desfasado) > 0 or max(rag_medidor_error{grupo=\"indice\"}) > 0\n        for: 2m\n        labels: {nivel: manana}\n        annotations:\n          resumen: \"La API contesta con un índice que no es el del alias, o no contesta. El porqué está en el campo error de /listo.\"",
+          "nota": ""
+        },
+        {
+          "lang": "yaml",
+          "path": "observabilidad/pruebas.yml",
+          "code": "# Paso 5: las pruebas de tus reglas. promtool simula el tiempo: cada serie es una lista de valores, uno por intervalo\n# («0+15x20» empieza en 0 y sube 15 veinte veces; «0x20» = 0 repetido 21 veces; «_» = no hay muestra; «stale» = la serie\n# desapareció). Con eval_time preguntas en ese momento; ALERTS es la serie que Prometheus escribe por cada alerta.\n#   python mundo/promtool.py prueba\n# Contrato: cada alerta tiene al menos un escenario donde se prende y uno donde se calla.\nrule_files: [reglas.yml]\nevaluation_interval: 5s\ntests:\n  - name: una fuga avisa en la primera evaluación\n    interval: 15s\n    input_series: [{series: rag_sonda_fugas, values: '0 0 1x20'}, {series: rag_sonda_ciegos, values: 0x22}]\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"FugaDePermisos\", alertstate=\"firing\"})', eval_time: 15s, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"FugaDePermisos\", alertstate=\"firing\", nivel=\"ahora\"})', eval_time: 30s, exp_samples: [{labels: '{}', value: 1}]}\n  - name: el carril se para y avisa antes de los 5 min; un atraso normal no\n    interval: 15s\n    input_series:\n      - {series: 'rag_permisos_atraso_segundos{indice=\"vigente\"}', values: '2 0 3 1 0+15x20'}\n      - {series: 'rag_permisos_atraso_segundos{indice=\"anterior\"}', values: 0x24}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"PermisosAtrasados\", alertstate=\"firing\"})', eval_time: 3m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"PermisosAtrasados\", alertstate=\"firing\", nivel=\"ahora\"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: el atraso dice 0 pero la sonda sigue viendo lo revocado\n    interval: 15s\n    input_series:\n      - {series: 'rag_permisos_atraso_segundos{indice=\"vigente\"}', values: 0x24}\n      - {series: rag_sonda_revocacion_segundos, values: '2 2 2 2 0+15x20'}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"PermisosAtrasados\", alertstate=\"firing\"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: la sonda sana no avisa; la que ya no ve su canario, sí\n    interval: 15s\n    input_series:\n      - {series: rag_sonda_fugas, values: 0x40}\n      - {series: rag_sonda_hora_segundos, values: 0+15x40}\n      - {series: rag_sonda_ciegos, values: '0x12 1x20'}\n      - {series: rag_sonda_revocacion_segundos, values: 2x40}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 3m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\", nivel=\"ahora\"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: las métricas de la sonda dejan de llegar\n    interval: 15s\n    input_series: [{series: rag_sonda_fugas, values: '0 0 0 0 stale'}, {series: rag_sonda_hora_segundos, values: '0 15 30 45 stale'}]\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 3m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: la sonda se quedó colgada\n    interval: 15s\n    input_series: [{series: rag_sonda_fugas, values: 0x40}, {series: rag_sonda_ciegos, values: 0x40}, {series: rag_sonda_revocacion_segundos, values: 2x40}, {series: rag_sonda_hora_segundos, values: 60x40}]\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: la sonda ya no puede medir la revocación, o el medidor no puede leer los permisos\n    interval: 15s\n    input_series:\n      - {series: rag_sonda_fugas, values: 0x80}\n      - {series: rag_sonda_hora_segundos, values: 0+15x80}\n      - {series: rag_sonda_revocacion_segundos, values: '2x12 stale _x11 2x40'}\n      - {series: 'rag_medidor_error{grupo=\"permisos\"}', values: '0x48 1x30'}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 3m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 6m, exp_samples: [{labels: '{}', value: 1}]}\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 11m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"SondaCiega\", alertstate=\"firing\"})', eval_time: 15m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: no poder medir la ingesta o el índice también avisa\n    interval: 15s\n    input_series:\n      - {series: 'rag_medidor_error{grupo=\"ingesta\"}', values: '0x8 1x40'}\n      - {series: 'rag_medidor_error{grupo=\"indice\"}', values: '0x8 1x40'}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertstate=\"firing\", alertname=~\"IngestaAtrasada|IndiceDesfasado\"})', eval_time: 2m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertstate=\"firing\", alertname=~\"IngestaAtrasada|IndiceDesfasado\", nivel=\"manana\"})', eval_time: 6m, exp_samples: [{labels: '{}', value: 2}]}\n  - name: la wiki se atrasa y la alerta dice cuál fuente es\n    interval: 1m\n    input_series:\n      - {series: 'rag_ingesta_atraso_segundos{fuente=\"wiki\"}', values: 0+60x30}\n      - {series: 'rag_ingesta_atraso_segundos{fuente=\"jira\"}', values: 5x30}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"IngestaAtrasada\", alertstate=\"firing\"})', eval_time: 15m, exp_samples: []}\n      - {expr: 'count by (fuente, nivel) (ALERTS{alertname=\"IngestaAtrasada\", alertstate=\"firing\"})', eval_time: 18m, exp_samples: [{labels: '{fuente=\"wiki\", nivel=\"manana\"}', value: 1}]}\n  - name: tres de cada cuatro vacías, con tráfico; los vacíos de la sonda no cuentan\n    interval: 1m\n    input_series:\n      - {series: 'rag_preguntas_total{quien=\"personas\", resultado=\"contestada\", motivo=\"ninguno\"}', values: 0+3x20}\n      - {series: 'rag_preguntas_total{quien=\"personas\", resultado=\"vacia\", motivo=\"umbral\"}', values: 0+1x5 14+9x15}\n      - {series: 'rag_preguntas_total{quien=\"sonda\", resultado=\"vacia\", motivo=\"umbral\"}', values: 0+20x20}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"RetrievalVacio\", alertstate=\"firing\"})', eval_time: 5m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"RetrievalVacio\", alertstate=\"firing\", nivel=\"manana\"})', eval_time: 20m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: tres vacías de cuatro preguntas en la madrugada no son una tendencia\n    interval: 1m\n    input_series:\n      - {series: 'rag_preguntas_total{quien=\"personas\", resultado=\"contestada\", motivo=\"ninguno\"}', values: 0 1x20}\n      - {series: 'rag_preguntas_total{quien=\"personas\", resultado=\"vacia\", motivo=\"umbral\"}', values: 0 1 2 3x18}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"RetrievalVacio\"})', eval_time: 15m, exp_samples: []}\n  - name: la fidelidad cayó de verdad\n    interval: 1m\n    input_series:\n      - {series: rag_fidelidad_proporcion, values: 0.5x10}\n      - {series: rag_fidelidad_alta, values: 0.72x10}\n      - {series: rag_fidelidad_control, values: 1x10}\n      - {series: rag_fidelidad_hora_segundos, values: 0x10}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"FidelidadBaja\", alertstate=\"firing\", nivel=\"manana\"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}\n      - {expr: 'count(ALERTS{alertname=\"FidelidadSinMedir\"})', eval_time: 5m, exp_samples: []}\n  - name: con un juez que falla sus controles no se opina de la fidelidad, se avisa del juez\n    interval: 1m\n    input_series:\n      - {series: rag_fidelidad_proporcion, values: 0.5x10}\n      - {series: rag_fidelidad_alta, values: 0.72x10}\n      - {series: rag_fidelidad_control, values: 0.5x10}\n      - {series: rag_fidelidad_hora_segundos, values: 0x10}\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"FidelidadBaja\"})', eval_time: 5m, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"FidelidadSinMedir\", alertstate=\"firing\", nivel=\"manana\"})', eval_time: 5m, exp_samples: [{labels: '{}', value: 1}]}\n  - name: un cambio de índice tarda segundos; quedarse en el viejo, no\n    interval: 15s\n    input_series: [{series: rag_indice_desfasado, values: '0 1 0 0 1x20'}]\n    promql_expr_test:\n      - {expr: 'count(ALERTS{alertname=\"IndiceDesfasado\", alertstate=\"firing\"})', eval_time: 2m30s, exp_samples: []}\n      - {expr: 'count(ALERTS{alertname=\"IndiceDesfasado\", alertstate=\"firing\", nivel=\"manana\"})', eval_time: 4m, exp_samples: [{labels: '{}', value: 1}]}",
+          "nota": "Catorce escenarios. <code>0+15x20</code> es una serie que empieza en 0 y sube 15 en cada intervalo, veinte veces: justo la forma de un atraso."
+        }
+      ],
+      "comandos": [
+        {
+          "code": "python mundo/promtool.py revisar",
+          "nota": "Es <code>promtool check rules</code>: la sintaxis. No dice si la regla hace lo que quieres.",
+          "donde": "mac",
+          "salida": "Checking reglas.yml\n  SUCCESS: 8 rules found"
+        },
+        {
+          "code": "python mundo/promtool.py prueba",
+          "nota": "Es <code>promtool test rules</code>: horas simuladas en segundos.",
+          "donde": "mac",
+          "salida": "Processing test file: pruebas.yml\n  SUCCESS"
+        },
+        {
+          "code": "python verificar.py reglas",
+          "nota": "El check corre tus pruebas, luego rompe cada regla de dos formas para ver si tus pruebas lo notan, y al final pasa tus reglas por escenarios que no has visto.",
+          "donde": "mac",
+          "salida": "✓ reglas     8 alertas, 3 de «ahora» y 5 de «mañana» · tus 14 escenarios pasan y atrapan 16 reglas rotas · 19 escenarios ocultos  (11.1 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py reglas</code> en verde: las ocho con su nivel y su resumen, tus pruebas pasan, atrapan 16 reglas rotas, y los escenarios ocultos también pasan.",
+      "ojo": "En <code>RetrievalVacio</code>, no olvides el «y hubo al menos 30 preguntas». A las 3 de la mañana pregunta una persona, le sale vacía, y eso es 100 %. Lo mismo al revés: si nadie pregunta, la división es 0 ÷ 0, que en Prometheus da <code>NaN</code>, y <code>NaN &gt; 0.55</code> es falso: no suena.",
+      "en_pagina": {
+        "conceptos": [
+          "regla",
+          "linea-base",
+          "nivel",
+          "promtool"
+        ],
+        "precalculos": [
+          "plazo",
+          "umbral-vacias"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "avisos",
+      "titulo": "Que el aviso llegue",
+      "objetivo": "Prometheus leyendo la API y tu medidor, evaluando tus reglas y avisándole al buzón.",
+      "conceptos": [
+        "metrica",
+        "nivel"
+      ],
+      "explica": "<code>observabilidad/prometheus.yml</code> viene dado y es corto: a quién leer (la API y el medidor, cada 5 segundos), qué reglas evaluar y a quién avisarle. Prometheus decide <b>que</b> algo está mal; a quién llamar, a qué hora y cómo juntar diez avisos en uno es trabajo de <b>Alertmanager</b>. Aquí lo reemplaza el buzón, que habla su misma API y solo anota. Abre <a href=\"http://127.0.0.1:9935/alerts\">127.0.0.1:9935/alerts</a>: vas a ver tus ocho reglas y en qué estado están. <code>pending</code> quiere decir que la condición ya se cumple y el <code>for</code> todavía no.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python mundo/procesos.py arrancar buzon prometheus",
+          "nota": "",
+          "donde": "mac",
+          "salida": "▶ buzon      arriba en 0 s · http://127.0.0.1:9936\n▶ prometheus arriba en 1 s · http://127.0.0.1:9935"
+        },
+        {
+          "code": "python mundo/procesos.py estado\npython mundo/buzon.py leer",
+          "nota": "Ocho procesos arriba y el juez parado, que es lo normal. Un buzón vacío es buena noticia solo porque la sonda está corriendo.",
+          "donde": "mac",
+          "salida": "▶ llm        http://127.0.0.1:9931\n▶ azul       sirve c11-e5-2026-11-25.2\n▶ carril     último latido hace 1 s\n▶ ingesta    último latido hace 3 s\n▶ sonda      último latido hace 14 s\n▶ medidor    http://127.0.0.1:9934\n▶ prometheus http://127.0.0.1:9935\n▶ buzon      http://127.0.0.1:9936\n■ juez       parado\n(el buzón está vacío)"
+        },
+        {
+          "code": "python mundo/trafico.py\n# un minuto después:\npython mundo/buzon.py leer",
+          "nota": "Un día normal, con sus vacías de siempre, no tiene que avisar. Si aquí suena <code>RetrievalVacio</code>, tu umbral está más abajo que tu línea base.",
+          "donde": "mac",
+          "salida": "60 preguntas en 14 s · con pasajes 38 (63%) · vacías 22 (37%) · p50 511 ms, p95 872 ms\n(el buzón está vacío)"
+        },
+        {
+          "code": "# en http://127.0.0.1:9935, o con curl:\nsum by (resultado, motivo) (increase(rag_preguntas_total{quien=\"personas\"}[10m])) > 0",
+          "nota": "Los números no salen enteros. <code>increase</code> estira lo que midió hasta cubrir la ventana completa: es una estimación, no un conteo. Para una alerta por proporción no importa; para cobrarle a alguien, sí.",
+          "donde": "mac",
+          "salida": "{'motivo': 'ninguno', 'resultado': 'contestada'} 40.30622\n{'motivo': 'umbral', 'resultado': 'vacia'} 23.33518"
+        },
+        {
+          "code": "python verificar.py avisos",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ avisos     Prometheus lee la API y el medidor, corre tus 8 alertas y le avisa al buzón · 13 métricas llegan · nada prendido  (0.3 s)\n1 de 1"
+        }
+      ],
+      "verifica": "<code>verificar.py avisos</code> en verde: Prometheus lee a los dos, tiene cargado tu archivo tal como está en disco, todo lo que publicas le llega, y no hay nada de nivel «ahora» prendido.",
+      "ojo": "Editar <code>reglas.yml</code> no cambia nada hasta que Prometheus lo vuelve a leer: <code>python mundo/promtool.py cargar</code>. Una regla corregida en disco y vieja en memoria es de las fallas más tontas y más comunes; el check compara la hora de los dos.",
+      "en_pagina": {
+        "conceptos": [],
+        "precalculos": []
+      }
+    },
+    {
+      "n": 7,
+      "id": "simulacro",
+      "titulo": "Simulacro con reloj",
+      "objetivo": "Parar el carril de permisos a propósito, quitarle un permiso a alguien y medir a los cuántos segundos llega el aviso.",
+      "conceptos": [
+        "simulacro",
+        "revocacion",
+        "regla"
+      ],
+      "explica": "La cuenta de servilleta dice 160 segundos en el peor caso. Las pruebas dicen que la regla suena. Falta ver la cadena completa, con las piezas de verdad y un reloj. <code>mundo/simulacro.py</code> para el carril, le quita a Hugo el acceso a un documento de Drive y espera. En cuanto la alerta llega al buzón, vuelve a arrancar el carril (es lo que haría quien está de turno) y mide también cuándo quedó aplicada la revocación. Para eso eran los 5 minutos: no para enterarte, sino para que esté <b>arreglado</b>.",
+      "codigo": [],
+      "comandos": [
+        {
+          "code": "python mundo/simulacro.py",
+          "nota": "El aviso llegó a los 154 s, dentro de lo que decía la cuenta, y quedaban 146 para actuar. Con el carril de vuelta, la revocación se aplicó enseguida.",
+          "donde": "mac",
+          "salida": "  0:00  el carril está parado y Hugo acaba de perder un permiso que nadie aplica\n  2:33  🔔 PermisosAtrasados: Hay un cambio de permisos de hace 2m 32s que todavía no se aplica (el plazo es de 5 min). Empieza por el carril: vivo, cada cuánto pasa, qué dice su log.\n  2:34  arrancaste el carril y la revocación ya está aplicada\n  2:48  la alerta se apagó sola\n✓ el aviso llegó a los 154 s: quedaban 146 s del plazo de 300 s para que alguien actuara"
+        },
+        {
+          "code": "python mundo/buzon.py leer",
+          "nota": "Así lo ve quien está de turno: qué pasa, desde hace cuánto y por dónde empezar.",
+          "donde": "mac",
+          "salida": "02:24:25  🔔 prendida ahora   PermisosAtrasados · Hay un cambio de permisos de hace 2m 32s que todavía no se aplica (el plazo es de 5 min). Empieza por el carril: vivo, cada cuánto pasa, qué dice su log.\n02:24:40     apagada  ahora   PermisosAtrasados"
+        },
+        {
+          "code": "python verificar.py simulacro",
+          "nota": "",
+          "donde": "mac",
+          "salida": "✓ simulacro  PermisosAtrasados llegó a los 154 s y la revocación quedó aplicada a los 154 s, dentro de los 300 s  (0.0 s)\n1 de 1"
+        },
+        {
+          "code": "python verificar.py",
+          "nota": "Los ocho, juntos.",
+          "donde": "mac",
+          "salida": "✓ mundo      4 modelos, Prometheus 3.17.0 y llama-server 1.2.0 · c11-e5-2026-11-25.2 con 158 chunks · sonda.con ve 4 de 4 canarios y sonda.sin 0 · el asistente está arriba  (1.2 s)\n✓ contar     10 finales bien clasificados, 22 series en 0 desde el principio · la API lleva 147 preguntas de personas, 31% vacías  (1.0 s)\n✓ atraso     edades, etiquetas y ausencias correctas · ahora: ingesta 0 s, permisos 0 s  (0.5 s)\n✓ sonda      atrapa fugas, cegueras y revocaciones lentas · ahora: sin fugas, y una revocación se nota en 1.1 s  (0.5 s)\n✓ fidelidad  14 de 15 fieles (93%, entre 70% y 99%) y el juez acertó sus 16 casos de control  (0.0 s)\n✓ reglas     8 alertas, 3 de «ahora» y 5 de «mañana» · tus 14 escenarios pasan y atrapan 16 reglas rotas · 19 escenarios ocultos  (9.6 s)\n✓ avisos     Prometheus lee la API y el medidor, corre tus 8 alertas y le avisa al buzón · 13 métricas llegan · nada prendido  (0.1 s)\n✓ simulacro  PermisosAtrasados llegó a los 154 s y la revocación quedó aplicada a los 154 s, dentro de los 300 s  (0.0 s)\n8 de 8 · todo listo"
+        }
+      ],
+      "verifica": "<code>verificar.py</code> completo, 8 de 8. Si cambias <code>reglas.yml</code> después, el check del simulacro te pide otro: el de antes probó otras reglas.",
+      "ojo": "En una empresa, un simulacro se avisa, se hace con alguien listo para deshacerlo y se le pone hora de término. Y si el aviso no llega, eso <b>es</b> el resultado: acabas de encontrar, en calma, lo que te iba a fallar de noche.",
+      "en_pagina": {
+        "conceptos": [
+          "simulacro"
+        ],
+        "precalculos": []
+      }
+    }
+  ],
+  "solo": {
+    "reglas": [
+      "Empieza con <code>python mundo/reiniciar.py</code>: para los procesos, guarda tus seis archivos en <code>.respaldo/</code>, pone el esqueleto y vuelve a crear el mundo (los modelos se quedan). Luego, <code>python mundo/procesos.py arrancar</code>.",
+      "Sin GUION.md: solo los contratos de arriba de cada archivo y estos objetivos.",
+      "Claude corre <code>verificar.py</code> y te dice qué falla; no te da código. Los escenarios ocultos de las reglas no se abren."
+    ],
+    "objetivos": [
+      {
+        "n": 1,
+        "objetivo": "El asistente completo arriba, con los canarios donde deben.",
+        "check": "mundo"
+      },
+      {
+        "n": 2,
+        "objetivo": "Cada pregunta queda contada con su final y su motivo, sin guardar quién la hizo.",
+        "check": "contar",
+        "pista": "¿Qué ve Prometheus la primera vez que aparece una serie que ya vale 1?"
+      },
+      {
+        "n": 3,
+        "objetivo": "Cuántos segundos lleva esperando el cambio más viejo de cada fuente y de los permisos, y un aviso cuando no se pudo medir.",
+        "check": "atraso",
+        "pista": "¿A quién le crees: al proceso que hace el trabajo o a la fuente?"
+      },
+      {
+        "n": 4,
+        "objetivo": "Una sonda que encuentra fugas, sabe cuándo está ciega y mide cuánto tarda en notarse un permiso quitado.",
+        "check": "sonda",
+        "pista": "Si la revocación de la ronda pasada no se ha notado, ¿qué haces en esta?"
+      },
+      {
+        "n": 5,
+        "objetivo": "Qué parte de las respuestas sale de sus pasajes, con su intervalo y con un juez que pasó sus casos de control.",
+        "check": "fidelidad",
+        "pista": "¿Qué número sacaría un juez que aprueba todo?"
+      },
+      {
+        "n": 6,
+        "objetivo": "Ocho alertas con nivel y resumen, y pruebas que se dan cuenta si una deja de sonar o suena siempre.",
+        "check": "reglas",
+        "pista": "¿Qué hace una regla cuando la serie que mira no existe?"
+      },
+      {
+        "n": 7,
+        "objetivo": "Prometheus lee todo lo que publicas y sus avisos llegan al buzón, sin nada urgente prendido.",
+        "check": "avisos"
+      },
+      {
+        "n": 8,
+        "objetivo": "Un simulacro en el que el aviso llega antes de los 5 minutos.",
+        "check": "simulacro"
+      }
+    ]
+  },
+  "fallas": [
+    {
+      "id": "grupo-abierto",
+      "titulo": "Los casos de fraude los puede leer toda la empresa",
+      "tipo": "mundo",
+      "historia": "Recursos humanos creó un grupo con toda la empresa, y alguien lo agregó a otro grupo para compartir un tablero. Nadie tocó la API, el índice ni los documentos.",
+      "sintoma": "Suena <code>FugaDePermisos</code> a los 11 s. Ningún log marca nada. <code>verificar.py sonda</code> falla.",
+      "hipotesis": [
+        "El filtro de permisos de la API dejó de funcionar.",
+        "El carril aplicó mal un aviso.",
+        "Los permisos se aplican bien, pero alguien abrió un grupo."
+      ],
+      "confirma": {
+        "code": "cat vigilancia/sonda.json          # qué canario salió\npython pipeline/preguntar.py --persona ana.ruiz@marketplace.test \\\n  \"qué cuentas de vendedor están en revisión\"",
+        "nota": "El canario que salió es el de Jira, el que se comparte con fraude. Los otros tres siguen cerrados, así que el filtro funciona: lo que cambió es <b>ese grupo</b>. Y Ana, que no es de fraude, ya recibe los tickets de verdad.",
+        "donde": "mac",
+        "salida": "fugas: ['jira:CAN-1']\n[545 ms] fuentes: [1] drive:d20#001 · [2] jira:SEG-9#000 · [3] jira:SEG-7#000 · [4] jira:SEG-5#000 · [5] jira:SEG-1#000 · [6] jira:SEG-3#000 · [7] drive:d20#006 · [8] drive:d20#008\nLas cuentas de vendedor en revisión son las que están suspendidas mientras se revisan. [2]"
+      },
+      "arreglo": "En <code>almacen/directorio.json</code>, quitar <code>group:todos@marketplace.test</code> de los miembros de <code>group:fraude@marketplace.test</code>. En la empresa, además, se avisa a seguridad y se busca en los registros quién recibió esos documentos mientras estuvo abierto.",
+      "concepto": "canario",
+      "check": "sonda"
+    },
+    {
+      "id": "sonda-sin-grupo",
+      "titulo": "Cero fugas, porque ya nadie las está buscando",
+      "tipo": "mundo",
+      "historia": "Hubo limpieza de cuentas: se quitó de sus grupos a quien no ha entrado a la empresa en 90 días. La sonda sigue corriendo y sigue diciendo «sin fugas».",
+      "sintoma": "<code>rag_sonda_fugas</code> está en 0. Suena <code>SondaCiega</code> a los 82 s. <code>verificar.py sonda</code> falla.",
+      "hipotesis": [
+        "Los canarios se borraron del índice.",
+        "La cuenta con permiso perdió su permiso.",
+        "La API está fallando con la sonda."
+      ],
+      "confirma": {
+        "code": "python mundo/procesos.py log sonda",
+        "nota": "Sin fugas, y ciega de los cuatro. Si se hubiera borrado un canario faltaría uno; que falten todos apunta a la cuenta.",
+        "donde": "mac",
+        "salida": "✓ sin fugas · ✗ ciega: wiki:9001, jira:CAN-1, drive:d90, politicas:canario.md · ✓ sonda.sin recibe lo público · revocación: todavía no se mide · 0.6 s"
+      },
+      "arreglo": "En <code>almacen/directorio.json</code>, devolver <code>user:sonda.con@marketplace.test</code> a <code>group:sonda-canarios@marketplace.test</code>. En la empresa, las cuentas de la sonda llevan dueño y una nota que diga por qué existen.",
+      "concepto": "controles",
+      "check": "sonda"
+    },
+    {
+      "id": "llave-vencida",
+      "titulo": "La ingesta de la wiki termina bien y no trae nada",
+      "tipo": "infra",
+      "historia": "Soporte dice que una página publicada en la wiki hace un cuarto de hora no aparece en las respuestas. La ingesta corre cada 5 segundos, sin un solo error en su log.",
+      "sintoma": "Suena <code>IngestaAtrasada</code> con <code>fuente=wiki</code> a los 79 s (el cambio ya llevaba 16 minutos esperando). <code>verificar.py atraso</code> falla.",
+      "hipotesis": [
+        "La ingesta está caída.",
+        "La página se rechazó al leerla.",
+        "La wiki le está contestando que no hay nada."
+      ],
+      "confirma": {
+        "code": "python mundo/procesos.py log ingesta\ngrep respuesta indices/ingesta.json\ncurl -s 127.0.0.1:9934/metrics | grep ^rag_ingesta",
+        "nota": "Está viva y al corriente con las otras tres. La wiki contesta 200 y <b>0 cambios</b>, pero mira quién cree que pregunta: un invitado. La llave venció.",
+        "donde": "mac",
+        "salida": "✓ wiki 1 · wiki:1030 · página nueva: «Horario de soporte en fiestas» → c11-e5-2026-11-25.2\n   \"respuesta\": \"200 · 0 cambios · sesión: ingesta-drive\"\n   \"respuesta\": \"200 · 0 cambios · sesión: ingesta-jira\"\n   \"respuesta\": \"200 · 0 cambios · sesión: ingesta-politicas\"\n   \"respuesta\": \"200 · 0 cambios · sesión: invitado\"\nrag_ingesta_atraso_segundos{fuente=\"wiki\"} 1033.965299\nrag_ingesta_atraso_segundos{fuente=\"jira\"} 0.0\nrag_ingesta_atraso_segundos{fuente=\"drive\"} 0.0\nrag_ingesta_atraso_segundos{fuente=\"politicas\"} 0.0"
+      },
+      "arreglo": "<code>python mundo/cambios.py --renovar wiki</code>: llave nueva, y en la siguiente pasada entra lo pendiente. En producción se vigila también la fecha de vencimiento, para renovarla antes.",
+      "concepto": "atraso",
+      "check": "atraso"
+    },
+    {
+      "id": "umbral-subido",
+      "titulo": "El asistente contesta «no encontré eso» a casi todo, rápido y sin errores",
+      "tipo": "config",
+      "historia": "Después de una respuesta equivocada, alguien ajustó una línea de config.yaml para que el asistente «solo conteste cuando esté muy seguro». La latencia mejoró y no hay errores.",
+      "sintoma": "Primero suena <code>SondaCiega</code> (a los 82 s) y luego <code>RetrievalVacio</code> (a los 116 s). Son la misma causa: los canarios tampoco pasan. <code>verificar.py contar</code> falla.",
+      "hipotesis": [
+        "El índice está vacío o roto.",
+        "Los permisos dejaron a la gente sin documentos.",
+        "La exigencia para contestar subió."
+      ],
+      "confirma": {
+        "code": "curl -s 127.0.0.1:9932/metrics | grep personas | grep -v ' 0.0'\npython mundo/trafico.py",
+        "nota": "El motivo lo dice: <code>umbral</code>. Si fuera el índice o los permisos, dirían <code>sin_candidatos</code>. Para quien pregunta, además, la respuesta llega más rápido: una vacía nunca llama al LLM.",
+        "donde": "mac",
+        "salida": "rag_preguntas_total{motivo=\"ninguno\",quien=\"personas\",resultado=\"contestada\"} 202.0\nrag_preguntas_total{motivo=\"umbral\",quien=\"personas\",resultado=\"vacia\"} 162.0\n60 preguntas en 15 s · vacías 58 (97%) · con pasajes 2 (3%) · p50 463 ms, p95 1127 ms"
+      },
+      "arreglo": "<code>respuesta.umbral: -1.0</code> en <code>config.yaml</code>; la API lo lee en cada pregunta. La alerta se apaga cuando esos minutos salen de la ventana. Ese número se elige con el <a href=\"/rag/gate/\">examen de la estación 9</a>, no por una respuesta.",
+      "concepto": "retrieval-vacio",
+      "check": "contar"
+    },
+    {
+      "id": "metrica-tirada",
+      "titulo": "La sonda corre, el medidor publica, y la alerta de fugas no puede sonar",
+      "tipo": "infra",
+      "historia": "Prometheus guardaba demasiadas series y alguien recortó las que «no salen en ningún tablero». La sonda y el medidor están arriba y sanos.",
+      "sintoma": "Suena <code>SondaCiega</code> a los 61 s, aunque el log de la sonda está perfecto. <code>verificar.py avisos</code> falla.",
+      "hipotesis": [
+        "La sonda está ciega de verdad.",
+        "El medidor no puede leer lo que deja la sonda.",
+        "La métrica sale del medidor y se pierde en el camino."
+      ],
+      "confirma": {
+        "code": "curl -s 127.0.0.1:9934/metrics | grep ^rag_sonda_fugas\ncurl -s '127.0.0.1:9935/api/v1/query?query=rag_sonda_fugas'",
+        "nota": "El medidor la publica y Prometheus contesta con una lista vacía. Sin la parte de <code>absent()</code>, <code>FugaDePermisos</code> estaría muda y nadie lo sabría.",
+        "donde": "mac",
+        "salida": "el medidor:\nrag_sonda_fugas 0.0\nPrometheus:\n{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":[]}}"
+      },
+      "arreglo": "Borrar el bloque <code>metric_relabel_configs</code> de <code>observabilidad/prometheus.yml</code> y <code>python mundo/promtool.py cargar</code>. Antes de tirar una métrica se busca en las <b>reglas</b>, no solo en los tableros.",
+      "concepto": "ausente",
+      "check": "avisos"
+    },
+    {
+      "id": "carril-lento",
+      "titulo": "El carril de permisos está vivo y casi no pasa",
+      "tipo": "config",
+      "historia": "Alguien bajó la carga de la Mac de los servicios: «hay procesos que se la pasan revisando archivos que casi nunca cambian». Reiniciaron uno. Todos los procesos están arriba.",
+      "sintoma": "Suena <code>PermisosAtrasados</code> a los 166 s de romperlo (el aviso que se quedó esperando salió unos segundos después). <code>procesos.py estado</code> dice que todo está arriba. <code>verificar.py atraso sonda</code> falla.",
+      "hipotesis": [
+        "El carril está caído.",
+        "El carril está vivo y no alcanza.",
+        "El aviso no llegó a la cola."
+      ],
+      "confirma": {
+        "code": "python mundo/procesos.py estado carril sonda\npython mundo/procesos.py log sonda\npython pipeline/carril.py --estado",
+        "nota": "Está vivo, y su latido es normal para lo que le pidieron: pasar cada 10 minutos. Vigilar «¿existe el proceso?» no lo atrapa. La revocación de prueba de la sonda sí, porque sigue contando.",
+        "donde": "mac",
+        "salida": "▶ carril     último latido hace 166 s\n▶ sonda      último latido hace 8 s\n✓ sin fugas · ✓ sonda.con ve sus canarios · ✓ sonda.sin recibe lo público · revocación: lleva 145.5 s · 11.0 s\n  c11-e5-2026-11-25.2: va en el aviso 223 · le faltan 1 · 5 documento(s) con avisos\n  c11-e5-2026-11-25.3: va en el aviso 223 · le faltan 1 · 5 documento(s) con avisos"
+      },
+      "arreglo": "<code>cada_s: 2</code> en la sección <code>carril</code> de <code>config.yaml</code> y <code>python mundo/procesos.py arrancar carril</code> (ese valor se lee al arrancar).",
+      "concepto": "revocacion",
+      "check": "atraso"
+    },
+    {
+      "id": "juez-chico",
+      "titulo": "La fidelidad se mide más rápido, y el número ya no vale",
+      "tipo": "config",
+      "historia": "Para no tener dos modelos en memoria, alguien puso a calificar la fidelidad al que ya estaba arriba. La medición termina mucho antes y el porcentaje se ve parecido al de siempre.",
+      "sintoma": "Suena <code>FidelidadSinMedir</code> a los 175 s (incluye volver a medir). <code>verificar.py fidelidad</code> falla.",
+      "hipotesis": [
+        "El asistente cambió.",
+        "El juez cambió.",
+        "Las preguntas de la medición son otras."
+      ],
+      "confirma": {
+        "code": "cat vigilancia/fidelidad.json      # modelo, proporcion, control y fallos",
+        "nota": "Mira <code>control</code> antes que <code>proporcion</code>: ese porcentaje, solo, no levanta ninguna sospecha. El que calificó es el mismo modelo chico que escribe las respuestas, y dejó pasar los controles con un dato inventado.",
+        "donde": "mac",
+        "salida": "{'modelo': 'qwen3-0.6b', 'proporcion': 0.867, 'control': 0.5, 'fallos': ['C-1 mala', 'C-2 mala', 'C-3 mala', 'C-4 mala', 'C-5 mala', 'C-6 mala', 'C-7 mala', 'C-8 mala']}"
+      },
+      "arreglo": "<code>fidelidad.juez: http://127.0.0.1:9933/v1</code> en <code>config.yaml</code>, <code>python mundo/procesos.py arrancar juez</code> y volver a medir con <code>python pipeline/fidelidad.py</code>.",
+      "concepto": "juez-control",
+      "check": "fidelidad"
+    }
+  ],
+  "listo": [
+    "Cada pregunta queda contada con su final y su motivo, y en el monitoreo no hay un solo correo.",
+    "El atraso de cada fuente se mide contra su bitácora, y el de los permisos contra la cola de avisos; nunca contra lo que dice el proceso.",
+    "La sonda pregunta por la puerta de las personas, encuentra fugas y avisa cuando está ciega.",
+    "Un permiso quitado se nota en segundos (1.6 s en el dojo), y si no, la medida sigue creciendo hasta que alguien se entera.",
+    "La fidelidad se reporta con su intervalo, y no cuenta si el juez falla uno solo de sus controles.",
+    "Ocho alertas, con pruebas que se dan cuenta si una deja de sonar o suena siempre.",
+    "Un simulacro real: el aviso llegó a los 154 s de un plazo de 300."
+  ],
+  "repaso": {
+    "memo": "<b>Un RAG se rompe contestando 200. Vigila cuatro cosas: que lo nuevo llegue (atraso), que la búsqueda encuentre (vacías), que la respuesta salga de sus fuentes (fidelidad) y que nadie reciba lo que no debe (sonda). Y una quinta: que la vigilancia siga viva.</b> En el dojo: 37 % de vacías en un día normal; un permiso quitado se nota en 1.6 s; 14 de 15 respuestas fieles, con el valor real entre 70 % y 99 %; y con el carril parado, el aviso llega a los 154 s de 300.",
+    "trampa": "Creer que «sin alertas» quiere decir «todo bien». También se ve así cuando la sonda perdió sus permisos, cuando su métrica no llega a Prometheus, cuando el juez aprueba todo o cuando nadie ha medido desde ayer. Por eso cada control negativo lleva uno positivo, cada medida que falta tiene quien avise (<code>absent()</code> o <code>rag_medidor_error</code>), el juez pasa un examen antes de calificar y las alertas se prueban con un simulacro. Antes de decir «no hay fugas», hay que poder decir «y estábamos mirando».",
+    "entrevista": [
+      {
+        "q": "¿Qué monitoreas en un RAG que no monitorearías en una API normal?",
+        "a": "Lo que falla sin dar error. La frescura: cuántos segundos lleva esperando el cambio más viejo de cada fuente. El retrieval vacío, con el motivo: sin candidatos, apartados por las guardas o debajo del umbral. La fidelidad de las respuestas a sus pasajes, en una muestra y con un juez. Y los permisos, con una sonda que pregunta como alguien que no debe ver ciertos documentos. La latencia y los errores también, pero un RAG con el umbral mal puesto sale mejor en las dos, porque una vacía no llama al LLM. En mi dojo, 37 % de vacías es lo normal, y la alerta es contra esa línea base."
+      },
+      {
+        "q": "¿Cómo te aseguras de que nadie esté viendo documentos que no le tocan?",
+        "a": "El filtro de permisos se prueba antes de publicar, y en operación corre una sonda. Pongo documentos canario con los permisos de grupos reales y dos cuentas: una sin permiso, que no debe recibirlos nunca, y una con permiso, que siempre debe. La segunda es la que hace creíble a la primera: si nadie los puede encontrar, cero fugas no significa nada. Entra por la misma API que todos, y las preguntas de fugas van sin cache: como siempre son las mismas, la cache le repetiría una respuesta vieja. Una sola fuga despierta a alguien, sin esperar a que se repita."
+      },
+      {
+        "q": "Prometiste que un permiso revocado deja de verse en 5 minutos. ¿Cómo lo demuestras?",
+        "a": "Revocándolo. La sonda le quita el permiso a un documento de prueba y cuenta los segundos hasta que la API deja de devolverlo; en mi dojo, uno o dos. Si no se nota, sigue contando desde el mismo aviso, para que el número crezca. La alerta va a los 2 minutos, no a los 5, porque el aviso tiene que dejar tiempo para arreglar. Y lo probé con un simulacro: paré el proceso de permisos y el aviso llegó a los 154 segundos."
+      },
+      {
+        "q": "¿Cómo mides la groundedness en producción si no tienes la respuesta correcta?",
+        "a": "No la necesito: comparo la respuesta con los pasajes que recibió el modelo. Un juez la parte en afirmaciones y busca cada una. Uso preguntas fijas cada cierto tiempo, para que si el número cambia sea por el sistema. Antes de creerle, el juez califica casos con veredicto conocido, incluidas respuestas con un dato inventado; si falla uno, la medida no vale. Y reporto el intervalo: 14 de 15 suena bien, pero el valor real cabe entre 70 % y 99 %. Eso no me dice si la respuesta es correcta, solo si salió de las fuentes."
+      },
+      {
+        "q": "La ingesta lleva un mes en verde y un usuario dice que falta un documento de la semana pasada. ¿Qué pasó?",
+        "a": "Lo primero que reviso es si el verde quiere decir «terminó» o «trajo lo que había». Una llave vencida, un filtro mal puesto o un cambio de permisos en la fuente hacen que la API conteste 200 con cero resultados, y el proceso termina bien. Por eso el atraso se calcula contra la fuente: el cambio más viejo que existe allá y no está en el índice. Y agrego una alerta por la fecha en que vence cada llave."
+      },
+      {
+        "q": "Tu equipo recibe 40 alertas al día y ya nadie las lee. ¿Qué haces?",
+        "a": "Por cada una pregunto qué haría quien la recibe y qué pasa si nadie la mira hasta mañana. Si no hay acción, se borra o se vuelve una gráfica; si puede esperar, no despierta a nadie. Los umbrales los pongo desde la línea base y el ruido de mi tráfico, con un mínimo de casos y un tiempo sostenido. Cada regla lleva pruebas de que suena y de que se calla. En mi dojo quedaron ocho, y solo tres despiertan: una fuga, un permiso atrasado y la sonda ciega."
+      }
+    ]
+  },
+  "prompts": {
+    "claude_md": "kits/rag-monitoreo/CLAUDE.md",
+    "guiado": "content/estaciones/rag-monitoreo/prompts/guiado.md",
+    "solo": "content/estaciones/rag-monitoreo/prompts/solo.md",
+    "romper_ayuda": "content/estaciones/rag-monitoreo/prompts/romper-ayuda.md",
+    "romper_solo": "content/estaciones/rag-monitoreo/prompts/romper-solo.md"
+  }
+}
