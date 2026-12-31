@@ -1,93 +1,51 @@
 [
   {
-    "id": "estimaciones",
-    "title": "Formulario de estimaciones",
-    "topic": "ML System Design",
-    "etapas": "todas",
-    "tono": "datos",
-    "summary": "Todas las cuentas de las estimaciones del C01 en notación matemática: tráfico, presupuesto de latencia, GPUs (y sin GPU), VRAM, CPU de preprocesamiento, red, almacenamiento, costo mensual y backfill, con ejemplos resueltos y gráficas.",
-    "sample": "<i>W</i> = <i>S</i> / (1 − <i>ρ</i>)",
-    "sample_kind": "math",
-    "facts": [
-      "11 secciones",
-      "Ejemplos resueltos del C01",
-      "Calculadora"
-    ],
-    "page": "formulario-estimaciones.html",
-    "pdf": "formulario-estimaciones.pdf",
-    "updated": "2026-10-25",
-    "seo": "Todas las cuentas de ML System Design en un formulario: tráfico, latencia, GPUs, VRAM, red, almacenamiento y costo mensual, con ejemplos resueltos."
-  },
-  {
     "id": "docker",
-    "title": "Cheat sheet de Docker",
+    "title": "Docker: run, Dockerfile, Compose y diagnóstico",
     "topic": "Contenedores",
     "etapas": [
       "contenedor"
     ],
     "tono": "contenedor",
-    "summary": "Para escribir un Dockerfile desde cero con la documentación abierta y diagnosticar una falla en minutos: sintaxis con variables, ejemplos reales del C01, figuras, trampas típicas y laboratorios opcionales.",
-    "sample": "docker run --rm -p <var>puerto</var>:8000 <var>imagen</var>:<var>tag</var>",
+    "summary": "Hoja rápida de Docker, en el orden en que se usa: correr y mirar contenedores, escribir el Dockerfile, capas y caché, apagado ordenado, redes, volúmenes, Compose, registries, arquitecturas y GPU, y leer por qué se murió. Con la salida real de cada comando.",
+    "sample": "docker run -d --name <var>servicio</var> -p <var>puerto</var>:8000 <var>imagen</var>:<var>tag</var>",
     "sample_kind": "code",
     "facts": [
-      "15 secciones",
-      "Laboratorio Iris completo",
-      "Generador de Dockerfile",
-      "Diagnosticador de síntomas",
-      "Revisor de Dockerfile",
-      "Quiz de errores"
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales con Docker 29",
+      "7 trampas que no truenan",
+      "PDF A3 horizontal"
     ],
-    "page": "cheatsheet-docker.html",
-    "pdf": "cheatsheet-docker.pdf",
-    "updated": "2026-10-29",
-    "seo": "Cheat sheet de Docker para escribir un Dockerfile y diagnosticar una falla en minutos, con laboratorio completo, generador y revisor de Dockerfile."
+    "page": "docker.html",
+    "pdf": "docker.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de Docker para ML: Dockerfile, caché, redes, volúmenes, Compose y diagnóstico, con la salida real de cada comando."
   },
   {
     "id": "kubernetes",
-    "title": "Cheat sheet de Kubernetes",
+    "title": "Kubernetes: manifests, kubectl y pods rotos",
     "topic": "Orquestación",
     "etapas": [
       "orquestacion"
     ],
     "tono": "orquestacion",
-    "summary": "Para escribir y leer manifests con la documentación abierta, operar con kubectl y diagnosticar un pod roto rápido: sintaxis con variables, ejemplos reales del C01, figuras de cada proceso (el lazo de control, el rollout, las probes, el scheduling), trampas típicas y laboratorios opcionales.",
-    "sample": "kubectl apply -f <var>manifest</var>.yaml -n <var>namespace</var>",
+    "summary": "Hoja rápida para trabajar con un clúster: mirar con kubectl, escribir un manifest, conectar servicios, probes, recursos y GPU, sacar una versión y volver atrás, escalar y encontrar por qué un pod no arranca. Cada salida es real, de un clúster de prueba.",
+    "sample": "kubectl rollout status deploy/<var>nombre</var> -n <var>namespace</var>",
     "sample_kind": "code",
     "facts": [
-      "15 secciones",
-      "Diagnosticador de 14 síntomas",
-      "Revisor de YAML con 18 reglas",
-      "Quiz de 26 errores"
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales de un clúster kind",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
     ],
-    "page": "cheatsheet-kubernetes.html",
-    "pdf": "cheatsheet-kubernetes.pdf",
-    "updated": "2026-10-25",
-    "seo": "Cheat sheet de Kubernetes: manifests, kubectl y diagnóstico de pods rotos, con revisor de YAML que corre en tu navegador y quiz de errores."
-  },
-  {
-    "id": "recorrido",
-    "title": "Del dato a producción",
-    "topic": "MLOps de punta a punta",
-    "etapas": "todas",
-    "tono": "datos",
-    "summary": "El C01 de punta a punta como un mapa de metro: del dato etiquetado al monitoreo que pide el siguiente modelo, con el artefacto que viaja entre estaciones, las 4 velocidades y, para cada herramienta, qué es y si se programa, se configura o se opera.",
-    "sample": "snapshot → checkpoint → engine → imagen → request → logs",
-    "sample_kind": "code",
-    "facts": [
-      "12 estaciones",
-      "4 velocidades",
-      "23 fichas de herramientas",
-      "14 mini-mapas",
-      "Quiz de 24 síntomas"
-    ],
-    "page": "recorrido.html",
-    "pdf": "recorrido.pdf",
-    "updated": "2026-10-25",
-    "seo": "Del dato a producción como un mapa de metro: cada estación de un servicio de ML, sus herramientas, patrones y un quiz de síntomas."
+    "page": "kubernetes.html",
+    "pdf": "kubernetes.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de Kubernetes: kubectl, manifests, probes, recursos, rollouts y pods rotos, con la salida real de cada comando y las trampas que no truenan."
   },
   {
     "id": "git",
-    "title": "Cheat sheet de Git y GitHub Actions",
+    "title": "Git y GitHub Actions: del commit al CI en verde",
     "topic": "CI/CD",
     "etapas": [
       "api",
@@ -95,20 +53,41 @@
       "orquestacion"
     ],
     "tono": "tinta",
-    "summary": "Para trabajar en el repo del equipo sin miedo, escribir un workflow de GitHub Actions con la documentación abierta y diagnosticar un CI en rojo rápido: sintaxis con variables, ejemplos reales del C01, grafos de commits antes y después (merge, rebase, squash, reset, revert y el rescate con el reflog), trampas típicas y laboratorios opcionales.",
+    "summary": "Lo que tecleas en el repo del equipo: guardar un cambio, ramas y conflictos, bajar y subir, deshacer sin perder trabajo, buscar qué commit rompió algo y abrir un PR. Después, un workflow de GitHub Actions que prueba y publica la imagen, y un CI en rojo.",
     "sample": "git switch -c <var>rama</var> &amp;&amp; git push -u origin <var>rama</var>",
     "sample_kind": "code",
     "facts": [
-      "15 secciones",
-      "12 grafos antes y después",
-      "Diagnosticador de 14 síntomas",
-      "Revisor de workflows con 18 reglas",
-      "Quiz de 26 errores"
+      "10 pestañas, 56 tarjetas",
+      "Salidas reales de git y actionlint",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
     ],
-    "page": "cheatsheet-git.html",
-    "pdf": "cheatsheet-git.pdf",
-    "updated": "2026-11-15",
-    "seo": "Cheat sheet de Git y GitHub Actions: ramas, merge, rebase, deshacer cambios, workflows de CI/CD y diagnóstico de un CI en rojo."
+    "page": "git.html",
+    "pdf": "git.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de Git y GitHub Actions: ramas, conflictos, deshacer, bisect, PRs, workflows, OIDC y un CI en rojo, con la salida real de cada comando."
+  },
+  {
+    "id": "gateway",
+    "title": "FastAPI en producción: el gateway frente al modelo",
+    "topic": "APIs de serving",
+    "etapas": [
+      "api"
+    ],
+    "tono": "api",
+    "summary": "La API que va entre los clientes y el modelo: rutas, contrato, async contra hilos, timeouts y reintentos, límites de carga, apagado, métricas, tests y despliegue. Cada tarjeta trae el código corto y lo que contestó un servidor de verdad.",
+    "sample": "uvicorn <var>app:app</var> --host 0.0.0.0 --port <var>8000</var>",
+    "sample_kind": "code",
+    "facts": [
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales con uvicorn y curl",
+      "9 trampas que no truenan",
+      "PDF A3 horizontal"
+    ],
+    "page": "gateway.html",
+    "pdf": "gateway.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de FastAPI en producción: contrato, async, timeouts, reintentos, límites de carga, apagado, métricas y tests, con salidas reales."
   },
   {
     "id": "triton",
@@ -119,66 +98,19 @@
       "api"
     ],
     "tono": "modelo",
-    "summary": "Para llevar un modelo de PyTorch a un servicio rápido y medido con la documentación abierta, y diagnosticar por qué va lento, predice distinto o no carga: export a ONNX, paridad, engine de TensorRT, model repository y config.pbtxt, dynamic batching, clientes y perf_analyzer, con ejemplos reales del C01, figuras a escala, trampas típicas y laboratorios opcionales sin GPU.",
-    "sample": "trtexec --onnx=<var>modelo</var>.onnx --saveEngine=<var>modelo</var>.plan",
+    "summary": "Del modelo entrenado al servidor, en orden: dejarlo listo en PyTorch, exportar a ONNX, comprobar la paridad, compilar con TensorRT, escribir config.pbtxt, juntar peticiones, llamarlo, medir y arreglar lo que falla. Al final, las trampas que no truenan.",
+    "sample": "torch.onnx.export(<var>modelo</var>, (<var>ejemplo</var>,), \"<var>archivo</var>.onnx\", dynamic_shapes=<var>ejes</var>)",
     "sample_kind": "code",
     "facts": [
-      "15 secciones",
-      "13 laboratorios sin GPU",
-      "Diagnosticador de 14 síntomas",
-      "Revisor de config.pbtxt con 18 reglas",
-      "Quiz de 26 errores"
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales en CPU; lo de GPU, marcado",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
     ],
-    "page": "cheatsheet-triton.html",
-    "pdf": "cheatsheet-triton.pdf",
-    "updated": "2026-10-22",
-    "seo": "De PyTorch a Triton: ONNX, TensorRT, model repository, batching y perf_analyzer, con revisor de config.pbtxt y diagnóstico de lentitud."
-  },
-  {
-    "id": "gateway",
-    "title": "El gateway: FastAPI en producción",
-    "topic": "APIs de serving",
-    "etapas": [
-      "api"
-    ],
-    "tono": "api",
-    "summary": "Para escribir con la documentación abierta la API en FastAPI que está entre los clientes y Triton, y diagnosticar por qué va lenta, devuelve 503 o se traba: async contra hilos, validación y contrato, timeouts y reintentos, control de admisión, degradación, salud y apagado ordenado, observabilidad, tests y rendimiento, con el código real del C01, figuras de cada proceso, trampas típicas y laboratorios opcionales.",
-    "sample": "uvicorn app.main:app --host 0.0.0.0 --port 8080",
-    "sample_kind": "code",
-    "facts": [
-      "15 secciones",
-      "15 laboratorios (10 probados)",
-      "Diagnosticador de 14 síntomas",
-      "Revisor de código con 18 reglas",
-      "Quiz de 26 errores"
-    ],
-    "page": "cheatsheet-gateway.html",
-    "pdf": "cheatsheet-gateway.pdf",
-    "updated": "2026-10-22",
-    "seo": "El gateway de FastAPI en producción: async, contrato, timeouts, reintentos, salud, observabilidad y pruebas, con revisor de código."
-  },
-  {
-    "id": "prometheus",
-    "title": "Prometheus y Grafana",
-    "topic": "Monitoreo",
-    "etapas": [
-      "monitoreo"
-    ],
-    "tono": "monitoreo",
-    "summary": "Para instrumentar un servicio, escribir con la documentación abierta las consultas de un dashboard y de una alerta, y diagnosticar «no data», «target down» o «la alerta nunca sonó»: tipos de métrica, scrape, PromQL, histogramas y percentiles, reglas de grabación y de alerta, Alertmanager, Grafana, SLOs con burn rate y Prometheus en Kubernetes, con los archivos reales del C01, figuras a escala de cada proceso, trampas típicas y laboratorios opcionales.",
-    "sample": "histogram_quantile(0.99, sum by (le) (rate(<var>metrica</var>_bucket[5m])))",
-    "sample_kind": "code",
-    "facts": [
-      "15 secciones",
-      "15 laboratorios (6 probados)",
-      "Diagnosticador de 14 síntomas",
-      "Revisor de reglas con 18 reglas",
-      "Quiz de 26 errores"
-    ],
-    "page": "cheatsheet-prometheus.html",
-    "pdf": "cheatsheet-prometheus.pdf",
-    "updated": "2026-10-23",
-    "seo": "Prometheus y Grafana: métricas, PromQL, alertas, SLOs con burn rate y diagnóstico de «no data» o «la alerta nunca sonó»."
+    "page": "triton.html",
+    "pdf": "triton.pdf",
+    "updated": "2026-12-31",
+    "seo": "De PyTorch a Triton: exportar a ONNX, paridad, TensorRT, config.pbtxt, dynamic batching y perf_analyzer, con salidas reales y trampas que no truenan."
   },
   {
     "id": "vllm",
@@ -189,20 +121,81 @@
       "api"
     ],
     "tono": "api",
-    "summary": "Para levantar un LLM con vLLM con la documentación abierta, saber cuántas conversaciones caben en tu GPU y diagnosticar por qué el primer token tarda, las respuestas se cortan o el servidor no arranca por memoria: tokens, prefill y decode, KV cache y VRAM, vllm serve y sus flags, la API compatible con OpenAI con streaming, continuous batching, TTFT y TPOT, paralelismo, cuantización, optimizaciones y el gateway de LLMs, con los archivos reales del C10, figuras a escala, trampas típicas y laboratorios opcionales sin GPU.",
-    "sample": "vllm serve <var>modelo</var> --tensor-parallel-size <var>2</var> --max-model-len <var>8192</var>",
+    "summary": "Hoja rápida para levantar un LLM con vLLM y saber cuántas personas aguanta: tokens, KV cache, vllm serve y sus flags, la API compatible con OpenAI, batching, TTFT y TPOT, modelos cuantizados, varias GPUs, LoRA, el gateway y los errores más comunes.",
+    "sample": "vllm serve <var>modelo</var> --served-model-name <var>nombre</var> --max-model-len <var>8192</var>",
     "sample_kind": "code",
     "facts": [
-      "15 secciones",
-      "15 laboratorios (15 probados)",
-      "Diagnosticador de 14 síntomas",
-      "Calculadora de VRAM y KV cache",
-      "Quiz de 26 errores"
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales de vLLM 0.36 sin GPU; lo que pide GPU, marcado",
+      "7 trampas que no truenan",
+      "PDF A3 horizontal"
     ],
-    "page": "cheatsheet-vllm.html",
-    "pdf": "cheatsheet-vllm.pdf",
-    "updated": "2026-10-25",
-    "seo": "Serving de LLMs con vLLM: KV cache, VRAM, continuous batching, TTFT y TPOT, con calculadora de VRAM y diagnóstico."
+    "page": "vllm.html",
+    "pdf": "vllm.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de vLLM: KV cache, vllm serve, API compatible con OpenAI, streaming, batching, TTFT y TPOT, cuantización y trampas, con salidas reales."
+  },
+  {
+    "id": "prometheus",
+    "title": "Prometheus y Grafana",
+    "topic": "Monitoreo",
+    "etapas": [
+      "monitoreo"
+    ],
+    "tono": "monitoreo",
+    "summary": "Medir un servicio y un modelo en producción: métricas en Python, scrape, PromQL, percentiles, drift, alertas que sí suenan, Alertmanager, Grafana, SLOs y qué revisar cuando no hay datos. Cada consulta trae su salida real.",
+    "sample": "histogram_quantile(0.99, sum by (le) (rate(<var>metrica</var>_bucket[5m])))",
+    "sample_kind": "code",
+    "facts": [
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales sobre un día de métricas",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
+    ],
+    "page": "prometheus.html",
+    "pdf": "prometheus.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de Prometheus y Grafana: métricas en Python, PromQL, percentiles, alertas, SLOs y diagnóstico, con la salida real de cada consulta."
+  },
+  {
+    "id": "estimaciones",
+    "title": "Estimaciones para sistemas de ML",
+    "topic": "ML System Design",
+    "etapas": "todas",
+    "tono": "datos",
+    "summary": "Las cuentas de servilleta de un diseño, escritas como código y con su resultado: tráfico, latencia, GPUs, CPU, VRAM, red, disco, costo y backfill. Todas siguen un caso de 3 millones de fotos al día. Al final, las que dan un número creíble y falso.",
+    "sample": "<i>W</i> = <i>S</i> / (1 − <i>ρ</i>)",
+    "sample_kind": "math",
+    "facts": [
+      "10 pestañas, 55 tarjetas",
+      "Todas las cuentas corren",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
+    ],
+    "page": "estimaciones.html",
+    "pdf": "estimaciones.pdf",
+    "updated": "2026-12-31",
+    "seo": "Hoja rápida de estimaciones para sistemas de ML: tráfico, latencia, GPUs, VRAM, red, disco y costo, con cada cuenta escrita como código y su resultado."
+  },
+  {
+    "id": "recorrido",
+    "title": "Del dato a producción: el camino completo de un modelo",
+    "topic": "MLOps de punta a punta",
+    "etapas": "todas",
+    "tono": "datos",
+    "summary": "Hoja rápida del camino de un modelo, con un solo proyecto chico que lo cruza todo: datos, snapshot, entrenamiento, gate, ONNX, API, imagen, CI, canary y monitoreo. En cada paso, qué entra, qué sale y la línea que comprueba que quedó bien.",
+    "sample": "python gate.py <var>v3</var> <var>v4</var> && docker build -t <var>clasificador</var>:$(git rev-parse --short=7 HEAD) .",
+    "sample_kind": "code",
+    "facts": [
+      "10 pestañas, 55 tarjetas",
+      "Salidas reales de un solo proyecto en CPU",
+      "8 trampas que no truenan",
+      "PDF A3 horizontal"
+    ],
+    "page": "recorrido.html",
+    "pdf": "recorrido.pdf",
+    "updated": "2026-12-31",
+    "seo": "Del dato a producción en una hoja rápida: snapshot, entrenamiento, gate, ONNX, API, imagen, CI, canary y monitoreo, con salidas reales."
   },
   {
     "id": "terminal",

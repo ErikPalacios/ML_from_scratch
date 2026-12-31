@@ -1,0 +1,325 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Python 3.14.3, solo la librería estándar.",
+  "Los precios son redondos y de ejemplo. Los tiempos del modelo también: se miden con tu modelo y tu GPU.",
+  "Revisado el 2026-12-31 en la documentación de AWS: gp3 (125 MiB/s de base) y c6i.xlarge (1.562 Gb/s sostenidos)."
+ ],
+ "salidas": {
+  "constantes-1": {
+   "out": "86400 segundos\n11.6 por segundo\n",
+   "code": 0,
+   "firma": "96a5dba14023498a"
+  },
+  "constantes-2": {
+   "out": "730.0 horas\n30.4 días\n",
+   "code": 0,
+   "firma": "10f9c8d198cb0339"
+  },
+  "constantes-3": {
+   "out": "1250.0 MB/s\n",
+   "code": 0,
+   "firma": "7383833ce4003360"
+  },
+  "constantes-4": {
+   "out": "17.18 GB\n",
+   "code": 0,
+   "firma": "8e6fb02af7cc0a42"
+  },
+  "constantes-5": {
+   "out": "FP32 602 KB\nFP16 301 KB\nINT8 151 KB\nINT4 75 KB\n",
+   "code": 0,
+   "firma": "8830b1ca335a2c67"
+  },
+  "constantes-6": {
+   "out": "disco de nube 122 s\ndisco duro 107 s\nred de 10 Gb/s 13 s\nSSD NVMe 5 s\n",
+   "code": 0,
+   "firma": "063062e1e7316970"
+  },
+  "constantes-7": {
+   "out": "leer de la RAM: 1,000,000\nleer de un SSD: 666\nir a otro servidor y volver: 200\nbuscar en un disco duro: 10\nir a otro continente y volver: 0\n",
+   "code": 0,
+   "firma": "71f36802c4449040"
+  },
+  "trafico-1": {
+   "out": "3,000,000 fotos/día\n",
+   "code": 0,
+   "firma": "a3407a79e8acdea0"
+  },
+  "trafico-2": {
+   "out": "34.7 fotos/s\n",
+   "code": 0,
+   "firma": "56ed04f6c20bfc9e"
+  },
+  "trafico-3": {
+   "out": "3.0 veces el promedio\n104 fotos/s\n",
+   "code": 0,
+   "firma": "32126896c1e0d058"
+  },
+  "trafico-4": {
+   "out": "146 fotos/s\n",
+   "code": 0,
+   "firma": "10fad5dba97eb7ae"
+  },
+  "trafico-5": {
+   "out": "18 a la vez\n",
+   "code": 0,
+   "firma": "64d39d5d05d6484c"
+  },
+  "latencia-1": {
+   "out": "140 usados, 60 de margen\n",
+   "code": 0,
+   "firma": "fa274afced3c9e1d"
+  },
+  "latencia-2": {
+   "out": "promedio 180.0\np50 120 · p99 2000\n",
+   "code": 0,
+   "firma": "82a1733fb19f6e18"
+  },
+  "latencia-3": {
+   "out": "50% 16 ms\n70% 27 ms\n90% 80 ms\n95% 160 ms\n",
+   "code": 0,
+   "firma": "330a320339e86692"
+  },
+  "latencia-4": {
+   "out": "promedio 20 ms\np99 92 ms\n",
+   "code": 0,
+   "firma": "1f79caf931d7abee"
+  },
+  "latencia-5": {
+   "out": "con 1 → 1.0%\ncon 3 → 3.0%\ncon 10 → 9.6%\n",
+   "code": 0,
+   "firma": "d74b3e2ea8a3a5c3"
+  },
+  "gpus-1": {
+   "out": "de 1 → 125 fotos/s\nde 8 → 400 fotos/s\nde 32 → 500 fotos/s\n",
+   "code": 0,
+   "firma": "e376cae4125d4e1c"
+  },
+  "gpus-2": {
+   "out": "93 ms\n",
+   "code": 0,
+   "firma": "a030582666ce1dfd"
+  },
+  "gpus-3": {
+   "out": "1 por carga\n2 con la de repuesto\n",
+   "code": 0,
+   "firma": "35c92aa487b45c9d"
+  },
+  "gpus-4": {
+   "out": "GPUs vivas: 2 → 19%\nGPUs vivas: 1 → 38%\n",
+   "code": 0,
+   "firma": "57816da05fa3905f"
+  },
+  "gpus-5": {
+   "out": "4.9 millones al día\n",
+   "code": 0,
+   "firma": "e7f32f234b19ca8c"
+  },
+  "cpu-1": {
+   "out": "13.25 ms por foto\nen grandes: 68%\n",
+   "code": 0,
+   "firma": "6c77d045406e75bd"
+  },
+  "cpu-2": {
+   "out": "2.0 ocupadas\n3.3 por pedir\n",
+   "code": 0,
+   "firma": "1397def42e49420e"
+  },
+  "cpu-3": {
+   "out": "2 máquinas\n",
+   "code": 0,
+   "firma": "0e1be4e0e843b5a7"
+  },
+  "cpu-4": {
+   "out": "FP32 15.0 vCPU en el pico\nINT8 3.8 vCPU en el pico\n",
+   "code": 0,
+   "firma": "5002f1995b887e41"
+  },
+  "vram-1": {
+   "out": "47 MB\n",
+   "code": 0,
+   "firma": "6d11c094f1234a23"
+  },
+  "vram-2": {
+   "out": "0.8 GB\n",
+   "code": 0,
+   "firma": "ff2ef69fb76b9eee"
+  },
+  "vram-3": {
+   "out": "FP16 16.1 GB\nINT8 8.0 GB\nINT4 4.0 GB\n",
+   "code": 0,
+   "firma": "099713b928e8b4b0"
+  },
+  "vram-4": {
+   "out": "128.0 KiB por token\n",
+   "code": 0,
+   "firma": "94632fce031ad0e7"
+  },
+  "vram-5": {
+   "out": "20 a la vez\n",
+   "code": 0,
+   "firma": "dbcc1b4198c45eff"
+  },
+  "vram-6": {
+   "out": "ResNet-50 0.4 GB\nLlama 3 8B 128.5 GB\n",
+   "code": 0,
+   "firma": "7a635bf673536ae7"
+  },
+  "vram-7": {
+   "out": "5.4 GB\n",
+   "code": 0,
+   "firma": "81ba4ef1e787f58f"
+  },
+  "red-1": {
+   "out": "240.0 Mb/s\n",
+   "code": 0,
+   "firma": "8f1ee8efd3a6cf61"
+  },
+  "red-2": {
+   "out": "JPEG 0.24 Gb/s\ntensor FP32 0.72 Gb/s\ntensor INT8 0.18 Gb/s\n",
+   "code": 0,
+   "firma": "e2019e6c7157217a"
+  },
+  "red-3": {
+   "out": "0.6 TB por día\n219 TB por año\n",
+   "code": 0,
+   "firma": "e57693912de2086c"
+  },
+  "red-4": {
+   "out": "54 TB de datos\n162 TB en disco\n",
+   "code": 0,
+   "firma": "c39b39d11e8ee99c"
+  },
+  "red-5": {
+   "out": "27.0 GB al mes en JSON\n5.4 GB al mes en Parquet\n",
+   "code": 0,
+   "firma": "67002cf9b36728ed"
+  },
+  "costo-1": {
+   "out": "GPU 1460 USD/mes\nCPU 292 USD/mes\n",
+   "code": 0,
+   "firma": "e7ec0f4de3a24919"
+  },
+  "costo-2": {
+   "out": "fotos guardadas 1080 USD/mes\nred entre zonas 550 USD/mes\n",
+   "code": 0,
+   "firma": "31dbc60d98c919d5"
+  },
+  "costo-3": {
+   "out": "3382 USD/mes\n0.037 USD por mil fotos\n",
+   "code": 0,
+   "firma": "804443e6605af364"
+  },
+  "costo-4": {
+   "out": "GPU 1460 USD/mes\nCPU 128 USD/mes\n",
+   "code": 0,
+   "firma": "9c9c967ac6cf6b09"
+  },
+  "costo-5": {
+   "out": "100%: 0.28 USD\n10%: 2.78 USD\n",
+   "code": 0,
+   "firma": "74aa8a2d216fc8dd"
+  },
+  "backfill-1": {
+   "out": "modelo 400.0 fotos/s\n",
+   "code": 0,
+   "firma": "427cc450c7902fbe"
+  },
+  "backfill-2": {
+   "out": "34.7 horas\n",
+   "code": 0,
+   "firma": "1a623f311c848c1c"
+  },
+  "backfill-3": {
+   "out": "con 1 → 138.9 h, 139 USD\ncon 4 → 34.7 h, 139 USD\ncon 16 → 8.7 h, 139 USD\n",
+   "code": 0,
+   "firma": "dc7da5e2b1d89df8"
+  },
+  "backfill-4": {
+   "out": "8 máquinas\n",
+   "code": 0,
+   "firma": "dc6385e4c60dbe1e"
+  },
+  "trampas-1": {
+   "out": "1 GPU\n",
+   "code": 0,
+   "firma": "19f807fc46a5217f"
+  },
+  "trampas-1-bien": {
+   "out": "2 GPUs más la de repuesto\n",
+   "code": 0,
+   "firma": "e2d592d8fff5f99c"
+  },
+  "trampas-2": {
+   "out": "10.0 minutos\n",
+   "code": 0,
+   "firma": "7f732ff5d111d309"
+  },
+  "trampas-2-bien": {
+   "out": "80.0 minutos\n",
+   "code": 0,
+   "firma": "9a69a3bc652f30bb"
+  },
+  "trampas-3": {
+   "out": "1100.0 ms\n",
+   "code": 0,
+   "firma": "73bef2501f508c1c"
+  },
+  "trampas-3-bien": {
+   "out": "200 ms\n",
+   "code": 0,
+   "firma": "f6678eea5657cf21"
+  },
+  "trampas-4": {
+   "out": "18 réplicas\n",
+   "code": 0,
+   "firma": "57d17f61992d94a0"
+  },
+  "trampas-4-bien": {
+   "out": "3 réplicas\n",
+   "code": 0,
+   "firma": "e31e8e9a769a40e4"
+  },
+  "trampas-5": {
+   "out": "cabe: True\n",
+   "code": 0,
+   "firma": "de2b7d416327cf72"
+  },
+  "trampas-5-bien": {
+   "out": "24.5 GB, cabe: False\n",
+   "code": 0,
+   "firma": "1de9680f76b70f29"
+  },
+  "trampas-6": {
+   "out": "13 MB\n",
+   "code": 0,
+   "firma": "6b39feee563c62c6"
+  },
+  "trampas-6-bien": {
+   "out": "369 MB\n",
+   "code": 0,
+   "firma": "7bd87b6a84447ba6"
+  },
+  "trampas-7": {
+   "out": "0.0007 USD por mil\n",
+   "code": 0,
+   "firma": "72b6426c0abbc35b"
+  },
+  "trampas-7-bien": {
+   "out": "0.016 USD por mil\n",
+   "code": 0,
+   "firma": "ca81bb52f8dc215e"
+  },
+  "trampas-8": {
+   "out": "43 minutos caído al mes\n",
+   "code": 0,
+   "firma": "33d27f967c5f3f32"
+  },
+  "trampas-8-bien": {
+   "out": "216 minutos caído al mes\n",
+   "code": 0,
+   "firma": "bf1e025d9373f73c"
+  }
+ }
+}

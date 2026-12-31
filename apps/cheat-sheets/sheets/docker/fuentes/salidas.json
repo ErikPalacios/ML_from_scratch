@@ -1,0 +1,309 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Mac con Apple Silicon (arm64) · Docker Engine 29.2.0 en Docker Desktop 4.60.1",
+  "Compose 5.0.2 · Buildx v0.31.1 · python:3.12-slim, alpine:3.21 y registry:3"
+ ],
+ "salidas": {
+  "run-1": {
+   "out": "dd52dad7fa174f99f3b09c65c2f1b56b9949945bc1c83b90a2b83537f5d1550c\n{\"ok\":true}",
+   "code": 0,
+   "firma": "9a8f50c3c5817e1d"
+  },
+  "run-2": {
+   "out": "NAMES     STATUS                  PORTS\nhoja-gw   Up Less than a second   0.0.0.0:18020->8000/tcp, [::]:18020->8000/tcp\n",
+   "code": 0,
+   "firma": "d9ec25644af87106"
+  },
+  "run-3": {
+   "out": "INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\nINFO:     192.168.65.1:44619 - \"GET /salud HTTP/1.1\" 200 OK\nINFO:     192.168.65.1:62802 - \"GET /clasificar/P-1001 HTTP/1.1\" 503 Service Unavailable\n",
+   "code": 0,
+   "firma": "db0c2cd7586c7052"
+  },
+  "run-4": {
+   "out": "Python 3.12.16\napp\nrequirements.txt\n",
+   "code": 0,
+   "firma": "41df80f22d59e1cf"
+  },
+  "run-5": {
+   "out": "v3\n       0\n",
+   "code": 0,
+   "firma": "b74f0535182660e7"
+  },
+  "run-6": {
+   "out": "NAME      CPU %     MEM USAGE / LIMIT\nhoja-gw   0.14%     34.1MiB / 256MiB\n",
+   "code": 0,
+   "firma": "8d0dd0fe88bdbec6"
+  },
+  "run-7": {
+   "out": "hoja-gw\nhoja-gw: Exited (0) Less than a second ago\nhoja-gw\n",
+   "code": 0,
+   "firma": "660a27eafefdb93e"
+  },
+  "anatomia-1": {
+   "out": "sha256:16cb3c2b3ae636fed7a6aaf59613a093f73c1cc45f003fecf27555e4f2fda3e8\nfastapi           0.170.8\nuvicorn           0.58.0\n",
+   "code": 0,
+   "firma": "cd8f3db1e2d12c04"
+  },
+  "anatomia-2": {
+   "out": "#5 [1/5] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76\n#6 [2/5] WORKDIR /srv\n#7 [4/5] RUN pip install --no-cache-dir -r requirements.txt\n#8 [3/5] COPY requirements.txt .\n#9 [5/5] COPY app/ app/\n#10 naming to docker.io/library/hoja-gw:v5 done\n",
+   "code": 0,
+   "firma": "14337747f6701cf1"
+  },
+  "anatomia-3": {
+   "out": "sha256:53b6daea10d1900293ac9dd61dcbcf168d504b43be17f27903dd15e8a81d03c4\ncurl 8.14.1 (aarch64-unknown-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10\n0\n",
+   "code": 0,
+   "firma": "dd7bf910b233485a"
+  },
+  "anatomia-4": {
+   "out": "sha256:6b55b2fa55f1617cb2232b45ac2f2223a20cddc320a6933e1c6983297536aeb3\nmodelo=v4 app=3f9c2ab arg=\nmodelo=v3 app=3f9c2ab arg=\n",
+   "code": 0,
+   "firma": "ba352801bc2b3fa2"
+  },
+  "anatomia-5": {
+   "out": "sha256:b80b2e688386ec63ad707d02a673bb3374674f4336093e70eae40de89d3bdbd0\nf3d59c52bda0197b6845ead9e7de9f16461745bf7b94afb5cde2e4722246b97c\nhoja-gw: Up 4 seconds (healthy)\n",
+   "code": 0,
+   "firma": "c07777a43a2ffa1f"
+  },
+  "capas-1": {
+   "out": "#5 [1/5] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76\n#6 [2/5] WORKDIR /srv\n#6 CACHED\n#7 [3/5] COPY requirements.txt .\n#7 CACHED\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt\n#8 CACHED\n#9 [5/5] COPY app/ app/\n",
+   "code": 0,
+   "firma": "526605d3e8c94739"
+  },
+  "capas-2": {
+   "out": "SIZE      CREATED BY\n0B        CMD [\"uvicorn\" \"app.main:app\" \"--host\" \"0.0.…\n0B        USER 10001\n16.4kB    COPY app/ app/ # buildkit\n28.3MB    RUN /bin/sh -c pip install --no-cache-dir -r…\n12.3kB    COPY requirements.txt . # buildkit\n0B        ENV PYTHONUNBUFFERED=1\n4.1kB     WORKDIR /srv\n0B        CMD [\"python3\"]\n16.4kB    RUN /bin/sh -c set -eux;  for src in idle3 p…\n44.7MB    RUN /bin/sh -c set -eux;   savedAptMark=\"$(a…\n0B        ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a…\n0B        ENV PYTHON_VERSION=3.12.16\n0B        ENV GPG_KEY=7169605F62C751356D054A26A821E680…\n4.84MB    RUN /bin/sh -c set -eux;  apt-get update;  a…\n0B        ENV LANG=C.UTF-8\n0B        ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…\n110MB     # debian.sh --arch 'arm64' out/ 'trixie' '@1…\n",
+   "code": 0,
+   "firma": "5deb5d5be065b373"
+  },
+  "capas-3": {
+   "out": "#4 transferring context: 1.06kB 0.0s done\n/srv/requirements.txt\n/srv/app/main.py\n/srv/Dockerfile.todo\n/srv/Dockerfile\n/srv/.dockerignore\n",
+   "code": 0,
+   "firma": "b944fa396cd306cf"
+  },
+  "capas-4": {
+   "out": "Using cached fastapi-0.170.8-py3-none-any.whl \nUsing cached uvicorn-0.58.0-py3-none-any.whl \nUsing cached annotated_doc-0.0.7-py3-none-any.whl \n0\n",
+   "code": 0,
+   "firma": "86f70a9bd2bd3092"
+  },
+  "capas-5": {
+   "out": "sha256:08debb896bcc635088d79c4c0caa11e38864d078b78c73df743f88060a4afbfd\nsha256:1ff8c160d5c922b7f3495f1eb147ae005e3246a4b8f4e3e810e99dde2b9da3d8\nTAG             SIZE\netapa-final     245MB\netapa-builder   548MB\n",
+   "code": 0,
+   "firma": "1e84735625796cbf"
+  },
+  "capas-6": {
+   "out": "3.12  413 MB\n3.12-slim  43 MB\n3.12-alpine  18 MB\n",
+   "code": 0,
+   "firma": "fd429ae9eaee3e33"
+  },
+  "pid1-1": {
+   "out": "sha256:6d9c7a13f594198f26344ed061071a4368696afa5fed6fd8e604eb74fabaee38\nP-1001 Bicicletas\nP-1002 Celulares\nP-1004 Guitarras\n",
+   "code": 0,
+   "firma": "ad79eba8ec8256e6"
+  },
+  "pid1-2": {
+   "out": "sha256:2855b9039ade1dab9623f025d39c9fd5b355924c510619258c7418df2444fc3b\n['/bin/sh', '-c', 'uvicorn app.main:app --host 0.0.0.0 --port 8000']\nhoja-prueba-shell salió con 137\n['/usr/local/bin/python3.12', '/usr/local/bin/uvicorn', 'app.main:app']\nhoja-gw salió con 0\n",
+   "code": 0,
+   "firma": "4634715bf59d742c"
+  },
+  "pid1-3": {
+   "out": "hoja-prueba-sola\n  código 137 en 4 s\nhoja-prueba-init\n  código 143 en 0 s\n",
+   "code": 0,
+   "firma": "989044bb99769fb5"
+  },
+  "pid1-4": {
+   "out": "sha256:1627e3f78df8fff3c06ee951dd9306e04c8a8100b208be2e370eada94304c50c\nconfig para v4 lista\nPID   COMMAND\n    1 sleep 300\n    7 ps -o pid,args\n",
+   "code": 0,
+   "firma": "b08500063462d1f0"
+  },
+  "redes-1": {
+   "out": "8000/tcp -> 127.0.0.1:18021\n{\"ok\":true}",
+   "code": 0,
+   "firma": "1ae84bba1a806751"
+  },
+  "redes-2": {
+   "out": "{\"modelo\":\"v4\",\"top1\":\"Bicicletas\",\"prob\":0.97}",
+   "code": 0,
+   "firma": "d832c90981eebbfb"
+  },
+  "redes-3": {
+   "out": "INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)\ncurl: (56) Recv failure: Connection reset by peer\n",
+   "code": 56,
+   "firma": "755756a96f3421f0"
+  },
+  "redes-4": {
+   "out": "[\"Bicicletas\", \"Celulares\", \"Guitarras\", \"Joyería\"]\n[\"Bicicletas\", \"Celulares\", \"Guitarras\", \"Joyería\"]\n",
+   "code": 0,
+   "firma": "661795231d188ddc"
+  },
+  "volumenes-1": {
+   "out": "P-1001\nP-1002\n",
+   "code": 0,
+   "firma": "4c4e4a925f77f171"
+  },
+  "volumenes-2": {
+   "out": "[\"Bicicletas\", \"Celulares\", \"Guitarras\", \"Joyería\"]\nrm: can't remove '/modelos/v4/etiquetas.json': Read-only file system\n",
+   "code": 1,
+   "firma": "0ce3e696d44e56e4"
+  },
+  "volumenes-3": {
+   "out": "touch: /datos/ok: Permission denied\nsha256:19d79543c8c98fef313d0cffe3484ab6c90d44ffc77e867cd446dbc49eaee131\ntotal 0\n-rw-r--r--    1 10001    0                0 Dec 31 08:50 ok\n",
+   "code": 0,
+   "firma": "08520d6725f7c8b6"
+  },
+  "volumenes-4": {
+   "out": "./\n./vistas.txt\n",
+   "code": 0,
+   "firma": "7158fe246913815f"
+  },
+  "compose-1": {
+   "out": " Network hoja-alba_default Created \n Container hoja-alba-gateway-1 Created \n Container hoja-alba-clasificador-1 Created \n Container hoja-alba-gateway-1 Started \n Container hoja-alba-clasificador-1 Started \n{\"modelo\":\"v3\",\"top1\":\"Bicicletas\",\"prob\":0.97}",
+   "code": 0,
+   "firma": "aed19b0988c00c23"
+  },
+  "compose-2": {
+   "out": "SERVICE        STATUS        PORTS\nclasificador   Up 1 second   \ngateway        Up 1 second   0.0.0.0:18020->8000/tcp, [::]:18020->8000/tcp\ngateway-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)\ngateway-1  | INFO:     192.168.65.1:50130 - \"GET /clasificar/P-1001 HTTP/1.1\" 200 OK\nclasificador-1  | modelo v3 listo en el puerto 9000\nclasificador-1  | 172.28.0.3 - - [31/Dec/2026 08:50:20] \"GET /P-1001 HTTP/1.1\" 200 -\n",
+   "code": 0,
+   "firma": "18af1ce579e4c2bc"
+  },
+  "compose-3": {
+   "out": " Container hoja-alba-clasificador-1 Started \n Container hoja-alba-clasificador-1 Healthy \n Container hoja-alba-gateway-1 Started \n",
+   "code": 0,
+   "firma": "c5e72957e9905fe9"
+  },
+  "compose-4": {
+   "out": "name: hoja-alba\nservices:\n  clasificador:\n    build:\n      context: /alba/clasificador\n      dockerfile: Dockerfile\n    environment:\n      MODELO: v4\n    networks:\n      default: null\nnetworks:\n  default:\n    name: hoja-alba_default\n      MODELO: v9\n",
+   "code": 0,
+   "firma": "a0be3d2f8dbcfd89"
+  },
+  "compose-5": {
+   "out": " Container hoja-alba-gateway-1 Recreated \n Container hoja-alba-gateway-1 Started \n{\"ok\":true,\"version\":5}",
+   "code": 0,
+   "firma": "febd53b7e0242802"
+  },
+  "compose-6": {
+   "out": " Container hoja-alba-clasificador-1 Removed \n Container hoja-alba-gateway-1 Removed \n Network hoja-alba_default Removed \n       0\n",
+   "code": 0,
+   "firma": "80b498e169cf8a83"
+  },
+  "registries-1": {
+   "out": "3f9c2ab: digest: sha256:16cb3c2b3ae636fed7a6aaf59613a093f73c1cc45f003fecf27555e4f2fda3e8 size: 856\n",
+   "code": 0,
+   "firma": "07ab2f39465a39f2"
+  },
+  "registries-3": {
+   "out": "localhost:18030/hoja-gw@sha256:16cb3c2b3ae636fed7a6aaf59613a093f73c1cc45f003fecf27555e4f2fda3e8\nPython 3.12.16\n",
+   "code": 0,
+   "firma": "8f5997b303a7f876"
+  },
+  "registries-4": {
+   "out": "  Platform:    linux/amd64\n  Platform:    linux/arm/v5\n  Platform:    linux/arm/v7\n  Platform:    linux/arm64/v8\n  Platform:    linux/386\n  Platform:    linux/ppc64le\n  Platform:    linux/riscv64\n  Platform:    linux/s390x\narm64\n",
+   "code": 0,
+   "firma": "fa029a406a75cd3f"
+  },
+  "registries-5": {
+   "out": "sha256:0eb7b95acf0ae0d274370721b323cab93a1e0eda71f5f7c224f484f3987dac4e\nlinux/amd64\nx86_64\n",
+   "code": 0,
+   "firma": "336d476f3a1aa639"
+  },
+  "registries-6": {
+   "out": "docker: Error response from daemon: could not select device driver \"\" with capabilities: [[gpu]]\n\nRun 'docker run --help' for more information\n",
+   "code": 125,
+   "firma": "c7caaec7cdd19051"
+  },
+  "diagnostico-1": {
+   "out": "opción que no existe: 125\nno se puede ejecutar: 126\ncomando que no existe: 127\nlo decidió tu programa: 3\n",
+   "code": 0,
+   "firma": "665184bd8e4f966b"
+  },
+  "diagnostico-2": {
+   "out": "código 137, OOMKilled true\n       0\n",
+   "code": 0,
+   "firma": "48a73dae8df9318e"
+  },
+  "diagnostico-3": {
+   "out": "ModuleNotFoundError: No module named 'app'\n/srv/app\nmain.py\n",
+   "code": 0,
+   "firma": "e175481ca68bec40"
+  },
+  "diagnostico-4": {
+   "out": "docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint hoja-prueba-gw (27173e7a0907e84741c0a00c599d20b5fa14cbc6346ad492ce3d3abb1fb960a2): Bind for 0.0.0.0:18020 failed: port is already allocated\n\nRun 'docker run --help' for more information\nhoja-gw: 0.0.0.0:18020->8000/tcp, [::]:18020->8000/tcp\n",
+   "code": 0,
+   "firma": "4aaaa0d294e6f245"
+  },
+  "diagnostico-5": {
+   "out": "Deleted Containers:\n2881b6a3ffe152ff1b936c82d06e5b94c37dd9f329f0e3988465598087ff366e\n\nTotal reclaimed space: 4.096kB\n       0\n",
+   "code": 0,
+   "firma": "6bb2e5b3068edeb5"
+  },
+  "trampas-1": {
+   "out": "{\"detail\":\"http://localhost:9000: <urlopen error [Errno 111] Connection refused>\"}",
+   "code": 0,
+   "firma": "7af92251c208ca47"
+  },
+  "trampas-1-bien": {
+   "out": "{\"modelo\":\"v4\",\"top1\":\"Bicicletas\",\"prob\":0.97}",
+   "code": 0,
+   "firma": "78322534ad2174e5"
+  },
+  "trampas-2": {
+   "out": "[\"Bicicletas\", \"Celulares\", \"Guitarras\"]\n",
+   "code": 0,
+   "firma": "8ef1be6339b04819"
+  },
+  "trampas-2-bien": {
+   "out": "[\"Bicicletas\", \"Celulares\", \"Guitarras\", \"Joyería\"]\n",
+   "code": 0,
+   "firma": "a8e2722e3bb31876"
+  },
+  "trampas-3": {
+   "out": "TOKEN=alba-token-de-mentira\nTOKEN=alba-token-de-mentira\n",
+   "code": 0,
+   "firma": "5ae7e69006336d91"
+  },
+  "trampas-3-bien": {
+   "out": "construida\nel token no aparece\n",
+   "code": 0,
+   "firma": "493ebbb717f429a3"
+  },
+  "trampas-4": {
+   "out": "SIZE      CREATED BY\n4.1kB     RUN /bin/sh -c rm /modelo.bin # buildkit\n80MB      RUN /bin/sh -c head -c 80000000 /dev/urandom…\n",
+   "code": 0,
+   "firma": "75f20a7b6182b790"
+  },
+  "trampas-4-bien": {
+   "out": "SIZE      CREATED BY\n4.1kB     RUN /bin/sh -c head -c 80000000 /dev/urandom…\n",
+   "code": 0,
+   "firma": "54a31b525f5839af"
+  },
+  "trampas-5": {
+   "out": "soy la v3\n",
+   "code": 0,
+   "firma": "b7f002b3a8b774e3"
+  },
+  "trampas-5-bien": {
+   "out": "soy la v4\n",
+   "code": 0,
+   "firma": "a8c26d351dda8702"
+  },
+  "trampas-6": {
+   "out": "código: 0\n",
+   "code": 0,
+   "firma": "d100b9f9cfa9c004"
+  },
+  "trampas-6-bien": {
+   "out": "docker: Error response from daemon: invalid mount config for type \"bind\": bind source path does not exist: /host_mnt/alba/modelo\n\nRun 'docker run --help' for more information\n",
+   "code": 125,
+   "firma": "9a21a2809bd4e3c1"
+  },
+  "trampas-7": {
+   "out": "{\"ok\":true}",
+   "code": 0,
+   "firma": "277ca545863e44dc"
+  },
+  "trampas-7-bien": {
+   "out": "{\"ok\":true,\"version\":5}",
+   "code": 0,
+   "firma": "1190fd7f4f021fe2"
+  }
+ }
+}

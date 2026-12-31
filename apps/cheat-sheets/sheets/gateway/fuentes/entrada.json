@@ -1,0 +1,22 @@
+{
+  "id": "gateway",
+  "title": "FastAPI en producción: el gateway frente al modelo",
+  "topic": "APIs de serving",
+  "etapas": [
+    "api"
+  ],
+  "tono": "api",
+  "summary": "La API que va entre los clientes y el modelo: rutas, contrato, async contra hilos, timeouts y reintentos, límites de carga, apagado, métricas, tests y despliegue. Cada tarjeta trae el código corto y lo que contestó un servidor de verdad.",
+  "sample": "uvicorn <var>app:app</var> --host 0.0.0.0 --port <var>8000</var>",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales con uvicorn y curl",
+    "9 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "gateway.html",
+  "pdf": "gateway.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de FastAPI en producción: contrato, async, timeouts, reintentos, límites de carga, apagado, métricas y tests, con salidas reales."
+}

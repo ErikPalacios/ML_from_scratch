@@ -1,0 +1,285 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Corrió en CPU, en una Mac con Apple Silicon: Python 3.13.16, PyTorch 2.16.0, ONNX 1.24.0, onnxscript 0.7.2, ONNX Runtime 1.32.0, NumPy 2.6.0, tritonclient 2.76.0 y nvidia-modelopt 0.49.0.",
+  "Los config.pbtxt se leyeron con el esquema oficial que viene en tritonclient. Los clientes y las métricas, contra un servidor de prueba, no Triton.",
+  "Sin correr, revisado en la documentación de NVIDIA: Triton 26.12 (2.76.0), TensorRT 11.5 y 10.3, perf_analyzer 2.61."
+ ],
+ "salidas": {
+  "pytorch-1": {
+   "out": "<All keys matched successfully>\n24068\n",
+   "code": 0,
+   "firma": "516ee3da8b05f202"
+  },
+  "pytorch-2": {
+   "out": "False\ntensor(True)\n",
+   "code": 0,
+   "firma": "09428dbf7948ffc4"
+  },
+  "pytorch-3": {
+   "out": "normal         True\ninference_mode False\n",
+   "code": 0,
+   "firma": "ef94bd7df6e33b0d"
+  },
+  "pytorch-4": {
+   "out": "(3, 64, 64) float32\n",
+   "code": 0,
+   "firma": "5eef07f704850c6d"
+  },
+  "pytorch-5": {
+   "out": "torch.Size([40, 4]) torch.float32\nnp.float64(1.0)\n",
+   "code": 0,
+   "firma": "cac25c62d3427988"
+  },
+  "onnx-1": {
+   "out": "nuevo.onnx\n",
+   "code": 0,
+   "firma": "c775a6490600f656"
+  },
+  "onnx-2": {
+   "out": "válido, opset 20\n",
+   "code": 0,
+   "firma": "dd15640f42c78a41"
+  },
+  "onnx-3": {
+   "out": "imagen ['batch', 3, 64, 64] tensor(float)\nlogits ['batch', 4] tensor(float)\n",
+   "code": 0,
+   "firma": "b2b4bba8d63b72c6"
+  },
+  "onnx-4": {
+   "out": "1 → (1, 4)\n32 → (32, 4)\n",
+   "code": 0,
+   "firma": "c88dd8b2f450f89b"
+  },
+  "onnx-5": {
+   "out": "Counter({'Conv': 3, 'Relu': 3, 'ReduceMean': 1, 'Reshape': 1, 'Gemm': 1})\n",
+   "code": 0,
+   "firma": "b6cc24c52d17d849"
+  },
+  "onnx-6": {
+   "out": "tensor(uint8)\n",
+   "code": 0,
+   "firma": "63a9148d87cd3e06"
+  },
+  "paridad-1": {
+   "out": "9.5e-07 en logits de 5.7\n",
+   "code": 0,
+   "firma": "67f5ffecde644ead"
+  },
+  "paridad-2": {
+   "out": "misma categoría: 1.0\nmenor margen: 1.43\n",
+   "code": 0,
+   "firma": "8a438392715e4f04"
+  },
+  "paridad-3": {
+   "out": "112508 bytes clasificador.onnx\n65348 bytes clasificador-fp16.onnx\n",
+   "code": 0,
+   "firma": "d83f4eb3e82a98b9"
+  },
+  "paridad-4": {
+   "out": "diferencia máxima 2.0e-03\nmisma categoría   1.0\npaso de FP16 en 4 0.003906\n",
+   "code": 0,
+   "firma": "fc5be4a6061a34f7"
+  },
+  "paridad-5": {
+   "out": "pasa\nNO PASA\n",
+   "code": 1,
+   "firma": "120e6d2690beabfd"
+  },
+  "tensorrt-1": {
+   "out": "2026-12-31 09:27:09,125 - [modelopt][onnx] - INFO - Converted 9/9 nodes (100.00%) to fp16\n2026-12-31 09:27:09,126 - [modelopt][onnx] - INFO - Converted model saved to clasificador-fp16.onnx\n",
+   "code": 0,
+   "firma": "6c6ba85abb1b305e"
+  },
+  "repositorio-1": {
+   "out": "modelos\nmodelos/clasificador\nmodelos/clasificador/4\nmodelos/clasificador/4/model.onnx\nmodelos/clasificador/config.pbtxt\n",
+   "code": 0,
+   "firma": "c127d2f54aa9825f"
+  },
+  "repositorio-2": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\nentrada    imagen TYPE_FP32 [-1, 3, 64, 64] ✔ igual que el ONNX\nsalida     logits TYPE_FP32 [-1, 4] ✔ igual que el ONNX\njuntar     no lo dice: falta dynamic_batching\n",
+   "code": 0,
+   "firma": "2458cc908634fa1b"
+  },
+  "repositorio-3": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\njuntar     no lo dice: falta dynamic_batching\nwarmup     lote de ceros: pasadas 3, con batch 32\n",
+   "code": 0,
+   "firma": "edceb4b10139ecb6"
+  },
+  "batching-1": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\njuntar     sí: espera hasta 2000 µs\n",
+   "code": 0,
+   "firma": "af225e813a1be0d9"
+  },
+  "batching-2": {
+   "out": "50 por segundo, espera 2 ms → batch de 1.1\n50 por segundo, espera 10 ms → batch de 1.5\n500 por segundo, espera 2 ms → batch de 2.0\n500 por segundo, espera 10 ms → batch de 6.0\n5000 por segundo, espera 2 ms → batch de 11.0\n5000 por segundo, espera 10 ms → batch de 32\n",
+   "code": 0,
+   "firma": "8c332c182d6aaacb"
+  },
+  "batching-3": {
+   "out": "modelo     clasificador · tensorrt · batch máximo 32\njuntar     sí: espera hasta 2000 µs, prefiere [8, 32]\n",
+   "code": 0,
+   "firma": "62896f039475cf49"
+  },
+  "batching-4": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\njuntar     sí: espera hasta 2000 µs\ncola       tope 200, vence a los 100 ms\n",
+   "code": 0,
+   "firma": "a4d47ba36de1a6ca"
+  },
+  "batching-5": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\njuntar     sí: espera hasta 2000 µs\ninstancias 2 · KIND_GPU\n",
+   "code": 0,
+   "firma": "2d998e7c15c3bbc2"
+  },
+  "clientes-2": {
+   "out": "200\n",
+   "code": 0,
+   "firma": "d8bd8b83ed2da48a"
+  },
+  "clientes-3": {
+   "out": "[\"4\"]\n{\"name\":\"imagen\",\"datatype\":\"FP32\",\"shape\":[-1,3,64,64]}\n{\"name\":\"logits\",\"datatype\":\"FP32\",\"shape\":[-1,4]}\n",
+   "code": 0,
+   "firma": "9aceb34c5b82672a"
+  },
+  "clientes-4": {
+   "out": "array([[-2.0981271 , -0.73156554,  3.3629448 , -1.254847  ]],\n      dtype=float32)\n",
+   "code": 0,
+   "firma": "762ab3ce9dd3ec8e"
+  },
+  "clientes-5": {
+   "out": "array([[-2.0981271 , -0.73156554,  3.3629448 , -1.254847  ]],\n      dtype=float32)\n",
+   "code": 0,
+   "firma": "44600c88d92988c8"
+  },
+  "clientes-6": {
+   "out": "{'Guitarras': 0.97, 'Celulares': 0.016}\n",
+   "code": 0,
+   "firma": "477f1d7e2c0476fe"
+  },
+  "medir-1": {
+   "out": "[0.1  0.19 0.61] ms\n",
+   "code": 0,
+   "firma": "6e6b521c9e7f18cb"
+  },
+  "medir-2": {
+   "out": "40 fotos; la última empieza con 4xGwP8KQzD/AOL0/\n",
+   "code": 0,
+   "firma": "75e9c28e4bb2c6a1"
+  },
+  "medir-5": {
+   "out": "cola 4.2 ms, modelo 1.2 ms\n",
+   "code": 0,
+   "firma": "b765590560729073"
+  },
+  "medir-6": {
+   "out": "nv_inference_count{model=\"clasificador\",version=\"4\"} 96\nnv_inference_exec_count{model=\"clasificador\",version=\"4\"} 8\n12 fotos por batch\n",
+   "code": 0,
+   "firma": "248f0ca5039b7139"
+  },
+  "diagnostico-1": {
+   "out": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: imagen Got: 3 Expected: 4 Please fix either the inputs/outputs or the model. \n\n[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Unexpected input data type. Actual: (tensor(double)) , expected: (tensor(float)) \n\n",
+   "code": 0,
+   "firma": "0af3b5d22fba83c1"
+  },
+  "diagnostico-2": {
+   "out": "modelo     clasificador · onnxruntime · batch máximo 32\nentrada    imagen TYPE_FP32 [-1, -1, 3, 64, 64] ✖ el ONNX pide TYPE_FP32 [-1, 3, 64, 64]\nsalida     output TYPE_FP32 [-1, 4] ✖ el ONNX no la tiene; tiene logits\njuntar     no lo dice: falta dynamic_batching\n",
+   "code": 1,
+   "firma": "1871906adc529c43"
+  },
+  "diagnostico-3": {
+   "out": "no se puede leer: 3:1 : Message type \"inference.ModelConfig\" has no field named \"max_batchsize\".\n",
+   "code": 1,
+   "firma": "436ab7ccc2cee43a"
+  },
+  "diagnostico-4": {
+   "out": "curl: (7) Failed to connect to localhost port 18119 after 0 ms: Couldn't connect to server\n",
+   "code": 7,
+   "firma": "f32721c414329341"
+  },
+  "diagnostico-7": {
+   "out": "getitem    3e-06\nrelu       2e-06\ngetitem_3  4e-06\nrelu_1     4e-06\ngetitem_6  5e-06\nrelu_2     5e-06\nmean       7e-07\nview       7e-07\nlinear     1e-06\n",
+   "code": 0,
+   "firma": "172a91dd26315872"
+  },
+  "trampas-1": {
+   "out": "tensor([-1.9832, -0.6621,  2.8620, -1.4436])\ntensor([-1.5606, -1.4696,  2.8424, -1.1247])\n",
+   "code": 0,
+   "firma": "7efb10671aa2b808"
+  },
+  "trampas-1-bien": {
+   "out": "tensor([-2.0981, -0.7316,  3.3629, -1.2548])\ntensor([-2.0981, -0.7316,  3.3629, -1.2548])\n",
+   "code": 0,
+   "firma": "6604606ecd2bbd2b"
+  },
+  "trampas-2": {
+   "out": "[1, 3, 64, 64]\n",
+   "code": 0,
+   "firma": "8c15cc0d4e223358"
+  },
+  "trampas-2-bien": {
+   "out": "['batch', 3, 64, 64]\n",
+   "code": 0,
+   "firma": "4dfedc0f9189b8b0"
+  },
+  "trampas-3": {
+   "out": "opset 18\n",
+   "code": 0,
+   "firma": "9f45d265396f2c68"
+  },
+  "trampas-3-bien": {
+   "out": "opset 18\n",
+   "code": 0,
+   "firma": "44b66d53b77efcd5"
+  },
+  "trampas-4": {
+   "out": "acierta 20%\n",
+   "code": 0,
+   "firma": "1c30e38840baa97e"
+  },
+  "trampas-4-bien": {
+   "out": "acierta 100%\n",
+   "code": 0,
+   "firma": "656f35e5d45c3bdf"
+  },
+  "trampas-5": {
+   "out": "misma: 1.0\n",
+   "code": 0,
+   "firma": "e1e9e08ac9bee667"
+  },
+  "trampas-5-bien": {
+   "out": "misma: 1.0\ndiferencia máxima: 4.7\n",
+   "code": 0,
+   "firma": "f717cfe511ecd703"
+  },
+  "trampas-6": {
+   "out": "3.7 ms\n",
+   "code": 0,
+   "firma": "ec26f59908ce7a36"
+  },
+  "trampas-6-bien": {
+   "out": "0.1 ms\n",
+   "code": 0,
+   "firma": "e32174e87c25c5f4"
+  },
+  "trampas-7": {
+   "out": "modelo     clasificador · pytorch · batch máximo 32\njuntar     no lo dice: falta dynamic_batching\n",
+   "code": 0,
+   "firma": "42e53416795e8484"
+  },
+  "trampas-7-bien": {
+   "out": "modelo     clasificador · pytorch · batch máximo 32\njuntar     sí: espera hasta 0 µs\n",
+   "code": 0,
+   "firma": "f8224ac15b410159"
+  },
+  "trampas-8": {
+   "out": "esperó 1.0 s\n",
+   "code": 0,
+   "firma": "fe00bd32583db9c3"
+  },
+  "trampas-8-bien": {
+   "out": "TimeoutError: timed out\n",
+   "code": 1,
+   "firma": "685ed844014559cf"
+  }
+ }
+}

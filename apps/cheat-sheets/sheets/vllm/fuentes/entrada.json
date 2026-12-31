@@ -1,0 +1,23 @@
+{
+  "id": "vllm",
+  "title": "Serving de LLMs con vLLM",
+  "topic": "Serving de LLMs",
+  "etapas": [
+    "modelo",
+    "api"
+  ],
+  "tono": "api",
+  "summary": "Hoja rápida para levantar un LLM con vLLM y saber cuántas personas aguanta: tokens, KV cache, vllm serve y sus flags, la API compatible con OpenAI, batching, TTFT y TPOT, modelos cuantizados, varias GPUs, LoRA, el gateway y los errores más comunes.",
+  "sample": "vllm serve <var>modelo</var> --served-model-name <var>nombre</var> --max-model-len <var>8192</var>",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales de vLLM 0.36 sin GPU; lo que pide GPU, marcado",
+    "7 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "vllm.html",
+  "pdf": "vllm.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de vLLM: KV cache, vllm serve, API compatible con OpenAI, streaming, batching, TTFT y TPOT, cuantización y trampas, con salidas reales."
+}

@@ -1,0 +1,15 @@
+{
+ "id": "git",
+ "title": "Git y GitHub Actions: del commit al CI en verde",
+ "topic": "CI/CD",
+ "etapas": ["api", "contenedor", "orquestacion"],
+ "tono": "tinta",
+ "summary": "Lo que tecleas en el repo del equipo: guardar un cambio, ramas y conflictos, bajar y subir, deshacer sin perder trabajo, buscar qué commit rompió algo y abrir un PR. Después, un workflow de GitHub Actions que prueba y publica la imagen, y un CI en rojo.",
+ "sample": "git switch -c <var>rama</var> &amp;&amp; git push -u origin <var>rama</var>",
+ "sample_kind": "code",
+ "facts": ["10 pestañas, 56 tarjetas", "Salidas reales de git y actionlint", "8 trampas que no truenan", "PDF A3 horizontal"],
+ "page": "git.html",
+ "pdf": "git.pdf",
+ "updated": "2026-12-31",
+ "seo": "Hoja rápida de Git y GitHub Actions: ramas, conflictos, deshacer, bisect, PRs, workflows, OIDC y un CI en rojo, con la salida real de cada comando."
+}

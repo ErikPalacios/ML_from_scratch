@@ -987,7 +987,7 @@ const SHEET_LINKS = {
   const pages = {};
   for (const [id, , anchor] of Object.values(SHEET_LINKS).flat()) {
     if (!anchor) continue;
-    if (!(id in pages)) { try { pages[id] = readFileSync(join(sheetsDir, id, JSON.parse(readFileSync(join(sheetsDir, '..', 'sheets.json'), 'utf8')).find((s) => s.id === id).page), 'utf8'); } catch (e) { pages[id] = ''; } }
+    if (!(id in pages)) { try { pages[id] = readFileSync(join(sheetsDir, id, JSON.parse(readFileSync(join(sheetsDir, 'sheets.json'), 'utf8')).find((s) => s.id === id).page), 'utf8'); } catch (e) { pages[id] = ''; } }
     if (!pages[id].includes(`id="${anchor}"`)) aviso(`hoja hermana: ${id} no tiene la sección #${anchor}`);
   }
 }

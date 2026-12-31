@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De PyTorch a Triton</title>
+<meta name="description" content="Hoja rápida para servir un modelo de PyTorch: exportar a ONNX, paridad, TensorRT, config.pbtxt, dynamic batching, clientes y perf_analyzer.">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Serving de modelos · hoja rápida</p>
+  <h1>De PyTorch a Triton</h1>
+  <p class="lead">55 tarjetas en 10 pestañas, en el orden en que se hace. Cada salida es real: el código corrió en CPU sobre los archivos de abajo. <b>Triton</b> es el servidor de modelos de NVIDIA; lo que pide su GPU va sin salida y dice «Sin correr aquí». Lo resaltado en amarillo es lo que enseña la tarjeta, «Ojo» es lo que falla sin avisar y ← → cambian de pestaña.</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones"><a class="pestana" role="tab" href="#pytorch" data-panel="pytorch" style="--c:#1F5FAE"><span class="pestana-num">1</span><span class="pestana-texto"><b>PyTorch</b><small>load_state_dict · eval · inference_mode · preparar · argmax</small></span></a><a class="pestana" role="tab" href="#onnx" data-panel="onnx" style="--c:#3D5AFE"><span class="pestana-num">2</span><span class="pestana-texto"><b>ONNX</b><small>dynamic_shapes · check_model · get_inputs · InferenceSession · op_type · uint8</small></span></a><a class="pestana" role="tab" href="#paridad" data-panel="paridad" style="--c:#8E5BE6"><span class="pestana-num">3</span><span class="pestana-texto"><b>Paridad</b><small>abs · argmax · convert_float_to_float16 · float16 · SystemExit</small></span></a><a class="pestana" role="tab" href="#tensorrt" data-panel="tensorrt" style="--c:#0C7A5B"><span class="pestana-num">4</span><span class="pestana-texto"><b>TensorRT</b><small>autocast · --minShapes · --fp16 · --loadEngine</small></span></a><a class="pestana" role="tab" href="#repositorio" data-panel="repositorio" style="--c:#B4237A"><span class="pestana-num">5</span><span class="pestana-texto"><b>Repositorio</b><small>model.onnx · max_batch_size · model_warmup</small></span></a><a class="pestana" role="tab" href="#batching" data-panel="batching" style="--c:#8F6210"><span class="pestana-num">6</span><span class="pestana-texto"><b>Batching</b><small>dynamic_batching · espera_ms · preferred_batch_size · default_queue_policy · instance_group</small></span></a><a class="pestana" role="tab" href="#clientes" data-panel="clientes" style="--c:#0E7490"><span class="pestana-num">7</span><span class="pestana-texto"><b>Clientes</b><small>tritonserver · /v2/health/ready · /v2/models · InferInput · tritonclient.grpc · exp</small></span></a><a class="pestana" role="tab" href="#medir" data-panel="medir" style="--c:#6150D9"><span class="pestana-num">8</span><span class="pestana-texto"><b>Medir</b><small>percentile · b64 · --concurrency-range · --request-rate-range · nv_inference_queue_duration_us · nv_inference_exec_count</small></span></a><a class="pestana" role="tab" href="#diagnostico" data-panel="diagnostico" style="--c:#C9461C"><span class="pestana-num">9</span><span class="pestana-texto"><b>Fallas</b><small>INVALID_ARGUMENT · dims · max_batchsize · -sS · repository/index · not compatible · compare_intermediates</small></span></a><a class="pestana" role="tab" href="#trampas" data-panel="trampas" style="--c:#C2441D"><span class="pestana-num">10</span><span class="pestana-texto"><b>Trampas</b><small>eval · dynamic_shapes · opset_version · preparar · argmax · calentar · dynamic_batching · timeout</small></span></a></nav></div>
+<details class="datos" open>
+  <summary><b>Los archivos de partida</b> Alba clasifica fotos en 4 categorías: cada tarjeta corre en una copia nueva de esta carpeta. Se cierra solo al cambiar de pestaña.</summary>
+  <div class="datos-cuerpo"><div class="dato"><div class="dato-nombre">la carpeta</div><pre class="salida">modelo.py          el clasificador
+preproceso.py      preparar(ruta)
+clasificador.pt    los pesos
+clasificador.onnx  el modelo ya exportado
+etiquetas.json     las 4 categorías
+fotos/             P-1001.jpg … P-1040.jpg
+fotos.csv          la categoría de cada una
+lote.npz           las 40 ya preparadas:
+                   x (40, 3, 64, 64)
+                   y (40,)</pre></div><div class="dato"><div class="dato-nombre">modelo.py</div><pre class="salida">def bloque(entran, salen):
+    return nn.Sequential(
+        nn.Conv2d(entran, salen, 3, 2, 1),
+        nn.BatchNorm2d(salen), nn.ReLU())
+
+
+class Clasificador(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.capas = nn.Sequential(
+            bloque(3, 16), bloque(16, 32),
+            bloque(32, 64),
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(), nn.Dropout(0.3),
+            nn.Linear(64, 4))
+
+    # de [n, 3, 64, 64] a [n, 4]
+    def forward(self, x):
+        return self.capas(x)
+
+
+def cargar(clase=Clasificador):
+    modelo = clase()
+    pesos = torch.load(&quot;clasificador.pt&quot;)
+    modelo.load_state_dict(pesos)
+    return modelo.eval()</pre></div><div class="dato"><div class="dato-nombre">los ayudantes de esta hoja</div><pre class="salida">motores.py
+  con_torch(x), con_onnx(x, archivo)
+  acierto(preparar): con las 40 fotos
+revisar.py
+  lee un config.pbtxt con el esquema
+  oficial y lo compara con el ONNX
+servidor_prueba.py
+  imita las rutas de Triton, en CPU
+  HTTP 18100 · gRPC 18101
+  métricas 18102</pre></div></div>
+</details>
+<main><section class="panel" id="pytorch" role="tabpanel" style="--c:#1F5FAE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">1</span><h2>Dejar listo el modelo en PyTorch</h2></div><p class="panel-que">Antes de exportar: los pesos en su arquitectura, el modelo en modo inferencia, la foto preparada igual que al entrenar y el número que vas a defender.</p><nav class="atajos"><a href="#pytorch-1"><span class="numero">1</span>Cargar los pesos en su arquitectura</a><a href="#pytorch-2"><span class="numero">2</span>Ponerlo en modo inferencia</a><a href="#pytorch-3"><span class="numero">3</span>Correrlo sin guardar gradientes</a><a href="#pytorch-4"><span class="numero">4</span>Preparar la foto igual que al entrenar</a><a href="#pytorch-5"><span class="numero">5</span>El acierto de referencia</a></nav></div><div class="rejilla"><article class="tarjeta" id="pytorch-1"><header class="tarjeta-cab"><a class="numero" href="#pytorch-1">1</a><h3>Cargar los pesos en su arquitectura</h3><span class="fn-chip">load_state_dict</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> modelo <span class="kw">import</span> Clasificador
+
+modelo = Clasificador()
+pesos = torch.load(<span class="txt">&quot;clasificador.pt&quot;</span>, map_location=<span class="txt">&quot;cpu&quot;</span>,
+                   weights_only=<span class="kw">True</span>)
+print(modelo.<span class="fn">load_state_dict</span>(pesos))
+sum(p.numel() <span class="kw">for</span> p <span class="kw">in</span> modelo.parameters())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">&lt;All keys matched successfully&gt;
+24068</pre></div><table class="params"><tr><td><span class="pz">state_dict</span></td><td>un diccionario: nombre de cada capa → su tensor de pesos, sin el código del modelo</td></tr><tr><td><span class="pz">weights_only=True</span></td><td>solo tensores y tipos simples: un .pt puede traer código escondido</td></tr><tr><td><span class="pz">map_location</span></td><td>a qué dispositivo; sin esto, uno guardado en GPU falla en una máquina sin GPU</td></tr></table><div class="ojo">Si los nombres traen module. al principio, el modelo se guardó desde DataParallel o DDP (varias GPU): quita ese prefijo antes de cargar.</div></article><article class="tarjeta" id="pytorch-2"><header class="tarjeta-cab"><a class="numero" href="#pytorch-2">2</a><h3>Ponerlo en modo inferencia</h3><span class="fn-chip">eval</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+modelo = cargar()
+foto = torch.ones(<span class="num">1</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+print(modelo.<span class="fn">eval</span>().training)
+print((modelo(foto) == modelo(foto)).all())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">False
+tensor(True)</pre></div><table class="params"><tr><td><span class="pz">eval()</span></td><td>Dropout se apaga y BatchNorm usa los promedios que guardó al entrenar</td></tr><tr><td><span class="pz">training</span></td><td>False = modo inferencia; train() lo regresa a True</td></tr><tr><td><span class="pz">cargar()</span></td><td>la función de modelo.py: arma el modelo, le pone los pesos y ya regresa en eval()</td></tr></table><div class="ojo">eval() no apaga los gradientes: eso es inference_mode, otra cosa aparte.</div></article><article class="tarjeta" id="pytorch-3"><header class="tarjeta-cab"><a class="numero" href="#pytorch-3">3</a><h3>Correrlo sin guardar gradientes</h3><span class="fn-chip">inference_mode</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+modelo, foto = cargar(), torch.ones(<span class="num">1</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+print(<span class="txt">&quot;normal        &quot;</span>, modelo(foto).requires_grad)
+<span class="kw">with</span> torch.<span class="fn">inference_mode</span>():
+    print(<span class="txt">&quot;</span><span class="fn">inference_mode</span><span class="txt">&quot;</span>, modelo(foto).requires_grad)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">normal         True
+inference_mode False</pre></div><table class="params"><tr><td><span class="pz">requires_grad</span></td><td>True: PyTorch guardó los pasos intermedios para un backward que nunca va a llegar</td></tr><tr><td><span class="pz">no_grad()</span></td><td>parecido; lo que sale sí se puede usar después para entrenar</td></tr></table><div class="ojo">Vale solo en el hilo donde lo pones: en un servidor va adentro de la función que corre el modelo.</div></article><article class="tarjeta" id="pytorch-4"><header class="tarjeta-cab"><a class="numero" href="#pytorch-4">4</a><h3>Preparar la foto igual que al entrenar</h3><span class="fn-chip">preparar</span></header><div class="archivo-k">preproceso.py</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> PIL <span class="kw">import</span> Image, ImageOps
+
+MEDIA = np.array([<span class="num">0.485</span>, <span class="num">0.456</span>, <span class="num">0.406</span>], np.float32)
+DESVIACION = np.array([<span class="num">0.229</span>, <span class="num">0.224</span>, <span class="num">0.225</span>], np.float32)
+
+<span class="kw">def</span> <span class="fn">preparar</span>(ruta):
+    foto = ImageOps.exif_transpose(Image.open(ruta))
+    foto = foto.convert(<span class="txt">&quot;RGB&quot;</span>).resize((<span class="num">64</span>, <span class="num">64</span>))
+    x = (np.asarray(foto, np.float32) / <span class="num">255</span> - MEDIA) / DESVIACION
+    <span class="kw">return</span> x.transpose(<span class="num">2</span>, <span class="num">0</span>, <span class="num">1</span>)</pre><pre class="orden">$ python -c &#x27;from preproceso import preparar; x = preparar(&quot;fotos/P-1001.jpg&quot;); print(x.shape, x.dtype)&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">(3, 64, 64) float32</pre></div><table class="params"><tr><td><span class="pz">exif_transpose</span></td><td>endereza la foto del celular: la rotación viene aparte, en los metadatos</td></tr><tr><td><span class="pz">convert(&quot;RGB&quot;)</span></td><td>siempre 3 canales y en ese orden (OpenCV los da al revés, BGR)</td></tr><tr><td><span class="pz">MEDIA, DESVIACION</span></td><td>los mismos números del entrenamiento</td></tr><tr><td><span class="pz">transpose(2, 0, 1)</span></td><td>de alto × ancho × canales a canales primero, como lo pide PyTorch</td></tr></table><div class="ojo">Un solo archivo que importan el entrenamiento, la evaluación y el gateway (la API que recibe la foto). Copiarlo «parecido» es la falla más común al servir.</div></article><article class="tarjeta" id="pytorch-5"><header class="tarjeta-cab"><a class="numero" href="#pytorch-5">5</a><h3>El acierto de referencia</h3><span class="fn-chip">argmax</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+lote = np.load(<span class="txt">&quot;lote.npz&quot;</span>)
+<span class="kw">with</span> torch.inference_mode():
+    logits = cargar()(torch.from_numpy(lote[<span class="txt">&quot;x&quot;</span>]))
+print(logits.shape, logits.dtype)
+(logits.<span class="fn">argmax</span>(<span class="num">1</span>).numpy() == lote[<span class="txt">&quot;y&quot;</span>]).mean()</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">torch.Size([40, 4]) torch.float32
+np.float64(1.0)</pre></div><table class="params"><tr><td><span class="pz">lote.npz</span></td><td>40 fotos que el modelo no vio, ya preparadas (x), con su categoría (y)</td></tr><tr><td><span class="pz">logits</span></td><td>los 4 puntajes que da el modelo antes del softmax (la cuenta que los vuelve probabilidades), uno por categoría</td></tr><tr><td><span class="pz">argmax(1)</span></td><td>la posición del puntaje más alto de cada foto</td></tr></table><div class="ojo">Aquí da 1.0 porque son dibujos fáciles. Con tu modelo, guarda este número: cada paso que sigue se compara con él.</div></article></div></section><section class="panel" id="onnx" role="tabpanel" style="--c:#3D5AFE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">2</span><h2>Exportar a ONNX y revisarlo</h2></div><p class="panel-que">ONNX es un archivo con la red completa (operaciones y pesos) que corre sin PyTorch. Exportar es una línea; revisar qué salió, tres más.</p><nav class="atajos"><a href="#onnx-1"><span class="numero">1</span>Exportar con el batch libre</a><a href="#onnx-2"><span class="numero">2</span>¿Es un ONNX válido?</a><a href="#onnx-3"><span class="numero">3</span>Ver nombres, formas y tipos</a><a href="#onnx-4"><span class="numero">4</span>Correrlo sin PyTorch</a><a href="#onnx-5"><span class="numero">5</span>Qué operaciones quedaron</a><a href="#onnx-6"><span class="numero">6</span>Meter la normalización en el modelo</a></nav></div><div class="rejilla"><article class="tarjeta" id="onnx-1"><header class="tarjeta-cab"><a class="numero" href="#onnx-1">1</a><h3>Exportar con el batch libre</h3><span class="fn-chip">dynamic_shapes</span></header><div class="archivo-k">exportar.py</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = torch.randn(<span class="num">2</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+torch.onnx.export(cargar(), (ejemplo,), <span class="txt">&quot;nuevo.onnx&quot;</span>,
+    input_names=[<span class="txt">&quot;imagen&quot;</span>], output_names=[<span class="txt">&quot;logits&quot;</span>],
+    <span class="fn">dynamic_shapes</span>={<span class="txt">&quot;x&quot;</span>: {<span class="num">0</span>: <span class="txt">&quot;batch&quot;</span>}},
+    external_data=<span class="kw">False</span>, verbose=<span class="kw">False</span>)</pre><pre class="orden">$ python exportar.py
+$ ls nuevo.onnx</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">nuevo.onnx</pre></div><table class="params"><tr><td><span class="pz">ejemplo</span></td><td>una entrada con la forma correcta; los valores no importan</td></tr><tr><td><span class="pz">&quot;x&quot;</span></td><td>el nombre del argumento en forward(self, x), no el de input_names</td></tr><tr><td><span class="pz">{0: &quot;batch&quot;}</span></td><td>el eje 0 (cuántas fotos) queda libre; los demás, fijos</td></tr><tr><td><span class="pz">input_names</span></td><td>así se van a llamar en Triton y en el cliente</td></tr><tr><td><span class="pz">external_data=False</span></td><td>todo en un archivo; si no, los pesos salen aparte, en nuevo.onnx.data</td></tr></table><div class="ojo">Es el exportador nuevo (dynamo=True), el normal desde PyTorch 2.9. dynamic_axes es del viejo, dynamo=False.</div></article><article class="tarjeta" id="onnx-2"><header class="tarjeta-cab"><a class="numero" href="#onnx-2">2</a><h3>¿Es un ONNX válido?</h3><span class="fn-chip">check_model</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> onnx
+
+modelo = onnx.load(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+onnx.checker.<span class="fn">check_model</span>(modelo, full_check=<span class="kw">True</span>)
+print(<span class="txt">&quot;válido, opset&quot;</span>, modelo.opset_import[<span class="num">0</span>].version)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">válido, opset 20</pre></div><table class="params"><tr><td><span class="pz">check_model</span></td><td>si está bien no dice nada; si no, lanza un error</td></tr><tr><td><span class="pz">full_check=True</span></td><td>además calcula la forma de cada tensor y revisa que cuadren</td></tr><tr><td><span class="pz">opset</span></td><td>la versión de la lista de operaciones de ONNX: quien lo lea tiene que conocerla</td></tr></table><div class="ojo">Válido no quiere decir correcto: puede estar bien escrito y dar otros números. Eso lo ve la pestaña Paridad.</div></article><article class="tarjeta" id="onnx-3"><header class="tarjeta-cab"><a class="numero" href="#onnx-3">3</a><h3>Ver nombres, formas y tipos</h3><span class="fn-chip">get_inputs</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> onnxruntime <span class="kw">as</span> ort
+
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+<span class="kw">for</span> t <span class="kw">in</span> sesion.<span class="fn">get_inputs</span>() + sesion.get_outputs():
+    print(t.name, t.shape, t.type)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">imagen [&#x27;batch&#x27;, 3, 64, 64] tensor(float)
+logits [&#x27;batch&#x27;, 4] tensor(float)</pre></div><table class="params"><tr><td><span class="pz">name</span></td><td>va igual, letra por letra, en config.pbtxt y en el cliente</td></tr><tr><td><span class="pz">&#x27;batch&#x27;</span></td><td>un texto en la forma = eje libre; un número = eje fijo</td></tr><tr><td><span class="pz">tensor(float)</span></td><td>float32: en Triton se escribe TYPE_FP32</td></tr></table><div class="ojo">Si aquí ves un 1 donde esperabas &#x27;batch&#x27;, el modelo solo acepta una foto a la vez.</div></article><article class="tarjeta" id="onnx-4"><header class="tarjeta-cab"><a class="numero" href="#onnx-4">4</a><h3>Correrlo sin PyTorch</h3><span class="fn-chip">InferenceSession</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort
+
+sesion = ort.<span class="fn">InferenceSession</span>(
+    <span class="txt">&quot;clasificador.onnx&quot;</span>, providers=[<span class="txt">&quot;CPUExecutionProvider&quot;</span>])
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+<span class="kw">for</span> n <span class="kw">in</span> (<span class="num">1</span>, <span class="num">32</span>):
+    logits = sesion.run([<span class="txt">&quot;logits&quot;</span>], {<span class="txt">&quot;imagen&quot;</span>: x[:n]})[<span class="num">0</span>]
+    print(n, <span class="txt">&quot;→&quot;</span>, logits.shape)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">1 → (1, 4)
+32 → (32, 4)</pre></div><table class="params"><tr><td><span class="pz">ONNX Runtime</span></td><td>el motor de Microsoft que corre archivos ONNX, en CPU o en GPU</td></tr><tr><td><span class="pz">providers</span></td><td>dónde corre; en GPU, CUDAExecutionProvider (paquete onnxruntime-gpu)</td></tr><tr><td><span class="pz">run(salidas, entradas)</span></td><td>qué salidas quieres (None = todas) y un diccionario nombre → arreglo</td></tr></table><div class="ojo">Pruébalo con 1 y con el batch más grande que vayas a usar: así sabes que el eje libre funciona de verdad.</div></article><article class="tarjeta" id="onnx-5"><header class="tarjeta-cab"><a class="numero" href="#onnx-5">5</a><h3>Qué operaciones quedaron</h3><span class="fn-chip">op_type</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> onnx
+<span class="kw">from</span> collections <span class="kw">import</span> Counter
+
+grafo = onnx.load(<span class="txt">&quot;clasificador.onnx&quot;</span>).graph
+Counter(nodo.<span class="fn">op_type</span> <span class="kw">for</span> nodo <span class="kw">in</span> grafo.node)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Counter({&#x27;Conv&#x27;: 3, &#x27;Relu&#x27;: 3, &#x27;ReduceMean&#x27;: 1, &#x27;Reshape&#x27;: 1, &#x27;Gemm&#x27;: 1})</pre></div><table class="params"><tr><td><span class="pz">Conv, Relu</span></td><td>las tres capas del modelo</td></tr><tr><td><span class="pz">ReduceMean, Reshape</span></td><td>el promedio final y quitarle los ejes que sobran</td></tr><tr><td><span class="pz">Gemm</span></td><td>la capa lineal que da los 4 puntajes</td></tr></table><div class="ojo">BatchNorm y Dropout ya no están: el exportador metió BatchNorm en los pesos de Conv y quitó Dropout, que al servir no hace nada.</div></article><article class="tarjeta" id="onnx-6"><header class="tarjeta-cab"><a class="numero" href="#onnx-6">6</a><h3>Meter la normalización en el modelo</h3><span class="fn-chip">uint8</span></header><div class="archivo-k">crudo.py</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> modelo <span class="kw">import</span> Clasificador, cargar
+<span class="kw">from</span> preproceso <span class="kw">import</span> DESVIACION, MEDIA
+
+<span class="kw">class</span> Crudo(Clasificador):
+    <span class="kw">def</span> forward(self, x):                <span class="com"># x: de 0 a 255</span>
+        m, d = (torch.tensor(v).view(<span class="num">3</span>, <span class="num">1</span>, <span class="num">1</span>)
+                <span class="kw">for</span> v <span class="kw">in</span> (MEDIA, DESVIACION))
+        <span class="kw">return</span> super().forward((x.float() / <span class="num">255</span> - m) / d)
+
+foto = torch.zeros(<span class="num">1</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>, dtype=torch.<span class="fn">uint8</span>)
+torch.onnx.export(cargar(Crudo), (foto,), <span class="txt">&quot;crudo.onnx&quot;</span>,
+                  verbose=<span class="kw">False</span>)</pre><pre class="orden">$ python crudo.py
+$ python -c &#x27;import onnxruntime as o; print(o.InferenceSession(&quot;crudo.onnx&quot;).get_inputs()[0].type)&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">tensor(uint8)</pre></div><table class="params"><tr><td><span class="pz">Crudo</span></td><td>el mismo modelo y los mismos pesos; solo cambia lo que hace primero</td></tr><tr><td><span class="pz">m, d</span></td><td>la media y la desviación quedan escritas adentro del ONNX</td></tr><tr><td><span class="pz">uint8</span></td><td>1 byte por número en vez de 4: la petición pesa la cuarta parte; en config.pbtxt es TYPE_UINT8</td></tr></table><div class="ojo">El cliente ya no normaliza: si lo sigue haciendo, se normaliza dos veces y nada truena. En tu export pon también input_names y dynamic_shapes (tarjeta 1): aquí se quitaron para que quepa.</div></article></div></section><section class="panel" id="paridad" role="tabpanel" style="--c:#8E5BE6"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">3</span><h2>Paridad: ¿predice lo mismo?</h2></div><p class="panel-que">Paridad es comprobar que el archivo que vas a servir contesta igual que el modelo que evaluaste. Se hace con las mismas fotos en los dos lados.</p><nav class="atajos"><a href="#paridad-1"><span class="numero">1</span>La mayor diferencia entre logits</a><a href="#paridad-2"><span class="numero">2</span>¿En cuántas fotos dicen lo mismo?</a><a href="#paridad-3"><span class="numero">3</span>Convertir el ONNX a FP16</a><a href="#paridad-4"><span class="numero">4</span>Paridad del FP16</a><a href="#paridad-5"><span class="numero">5</span>Que el CI se detenga si no pasa</a></nav></div><div class="rejilla"><article class="tarjeta" id="paridad-1"><header class="tarjeta-cab"><a class="numero" href="#paridad-1">1</a><h3>La mayor diferencia entre logits</h3><span class="fn-chip">abs</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+<span class="kw">with</span> torch.inference_mode():
+    a = cargar()(torch.from_numpy(x)).numpy()
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+b = sesion.run(<span class="kw">None</span>, {<span class="txt">&quot;imagen&quot;</span>: x})[<span class="num">0</span>]
+print(f<span class="txt">&quot;{</span><span class="fn">abs</span><span class="txt">(a - b).max():.1e} en logits de {</span><span class="fn">abs</span><span class="txt">(a).max():.1f}&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">9.5e-07 en logits de 5.7</pre></div><table class="params"><tr><td><span class="pz">a</span></td><td>PyTorch, la referencia</td></tr><tr><td><span class="pz">b</span></td><td>el ONNX, lo que vas a servir</td></tr><tr><td><span class="pz">max()</span></td><td>la peor de todas; el promedio esconde una foto muy mala</td></tr></table><div class="ojo">Una diferencia diminuta es redondeo: otro motor suma en otro orden. Si se acerca al tamaño de los logits, el export está mal.</div></article><article class="tarjeta" id="paridad-2"><header class="tarjeta-cab"><a class="numero" href="#paridad-2">2</a><h3>¿En cuántas fotos dicen lo mismo?</h3><span class="fn-chip">argmax</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx, con_torch
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+a, b = con_torch(x), con_onnx(x)
+igual = a.<span class="fn">argmax</span>(<span class="num">1</span>) == b.<span class="fn">argmax</span>(<span class="num">1</span>)
+print(<span class="txt">&quot;misma categoría:&quot;</span>, igual.mean())
+dos = np.sort(a, axis=<span class="num">1</span>)[:, -<span class="num">2</span>:]
+print(<span class="txt">&quot;menor margen:&quot;</span>, (dos[:, <span class="num">1</span>] - dos[:, <span class="num">0</span>]).min().round(<span class="num">2</span>))</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">misma categoría: 1.0
+menor margen: 1.43</pre></div><table class="params"><tr><td><span class="pz">con_torch, con_onnx</span></td><td>las dos corridas de la tarjeta 1, guardadas como funciones en motores.py</td></tr><tr><td><span class="pz">misma categoría</span></td><td>acuerdo top-1: en qué parte de las fotos coincide la primera opción</td></tr><tr><td><span class="pz">menor margen</span></td><td>la foto más dudosa: la distancia entre su primer puntaje y el segundo; si se parece a la diferencia, la categoría puede cambiar</td></tr></table><div class="ojo">Compara contra lo que dijo PyTorch, no contra la etiqueta: aquí la pregunta no es si acierta, es si contesta lo mismo.</div></article><article class="tarjeta" id="paridad-3"><header class="tarjeta-cab"><a class="numero" href="#paridad-3">3</a><h3>Convertir el ONNX a FP16</h3><span class="fn-chip">convert_float_to_float16</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> os, onnx
+<span class="kw">from</span> onnxruntime.transformers <span class="kw">import</span> float16
+
+chico = float16.<span class="fn">convert_float_to_float16</span>(
+    onnx.load(<span class="txt">&quot;clasificador.onnx&quot;</span>), keep_io_types=<span class="kw">True</span>)
+onnx.save(chico, <span class="txt">&quot;clasificador-fp16.onnx&quot;</span>)
+<span class="kw">for</span> f <span class="kw">in</span> (<span class="txt">&quot;clasificador.onnx&quot;</span>, <span class="txt">&quot;clasificador-fp16.onnx&quot;</span>):
+    print(os.path.getsize(f), <span class="txt">&quot;bytes&quot;</span>, f)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">112508 bytes clasificador.onnx
+65348 bytes clasificador-fp16.onnx</pre></div><table class="params"><tr><td><span class="pz">FP16</span></td><td>números de 2 bytes en vez de 4 (FP32): los pesos ocupan la mitad</td></tr><tr><td><span class="pz">keep_io_types=True</span></td><td>la entrada y la salida siguen en FP32: el cliente no cambia</td></tr><tr><td><span class="pz">bytes</span></td><td>no baja justo a la mitad: el archivo también trae el grafo</td></tr></table><div class="ojo">FP16 llega hasta 65,504: un valor mayor adentro de la red se vuelve infinito. Para TensorRT, NVIDIA recomienda su propio conversor (pestaña TensorRT).</div></article><article class="tarjeta" id="paridad-4"><header class="tarjeta-cab"><a class="numero" href="#paridad-4">4</a><h3>Paridad del FP16</h3><span class="fn-chip">float16</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+a, b = con_onnx(x), con_onnx(x, <span class="txt">&quot;clasificador-fp16.onnx&quot;</span>)
+igual = a.argmax(<span class="num">1</span>) == b.argmax(<span class="num">1</span>)
+print(f<span class="txt">&quot;diferencia máxima {abs(a - b).max():.1e}&quot;</span>)
+print(<span class="txt">&quot;misma categoría  &quot;</span>, igual.mean())
+print(<span class="txt">&quot;paso de FP16 en 4&quot;</span>, np.spacing(np.<span class="fn">float16</span>(<span class="num">4</span>)))</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">diferencia máxima 2.0e-03
+misma categoría   1.0
+paso de FP16 en 4 0.003906</pre></div><table class="params"><tr><td><span class="pz">clasificador-fp16.onnx</span></td><td>el que hizo la tarjeta 3</td></tr><tr><td><span class="pz">diferencia máxima</span></td><td>mucho mayor que en FP32: es lo normal al usar la mitad de los bits</td></tr><tr><td><span class="pz">spacing</span></td><td>el hueco entre un número y el siguiente que FP16 puede escribir</td></tr></table><div class="ojo">Si en FP16 cambian muchas categorías, no es redondeo: revisa primero que el FP32 pase, y luego busca la capa (pestaña Fallas).</div></article><article class="tarjeta" id="paridad-5"><header class="tarjeta-cab"><a class="numero" href="#paridad-5">5</a><h3>Que el CI se detenga si no pasa</h3><span class="fn-chip">SystemExit</span></header><div class="archivo-k">paridad.py</div><pre class="codigo"><span class="kw">import</span> sys, numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx, con_torch
+
+x, tope = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>], float(sys.argv[<span class="num">1</span>])
+a, b = con_torch(x), con_onnx(x)
+igual = (a.argmax(<span class="num">1</span>) == b.argmax(<span class="num">1</span>)).mean()
+<span class="kw">if</span> abs(a - b).max() &gt; tope <span class="kw">or</span> igual &lt; <span class="num">0.995</span>:
+    <span class="kw">raise</span> <span class="fn">SystemExit</span>(<span class="txt">&quot;NO PASA&quot;</span>)
+print(<span class="txt">&quot;pasa&quot;</span>)</pre><pre class="orden">$ python paridad.py 0.01
+$ python paridad.py 1e-9</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">pasa
+NO PASA</pre></div><table class="params"><tr><td><span class="pz">0.01</span></td><td>el tope de diferencia: más que el redondeo, mucho menos que un logit</td></tr><tr><td><span class="pz">0.995</span></td><td>el acuerdo mínimo de categoría</td></tr><tr><td><span class="pz">SystemExit(texto)</span></td><td>imprime el texto y sale con código 1: el CI (lo que corre en cada cambio) se detiene</td></tr></table><div class="ojo">El segundo tope es imposible a propósito, para verlo fallar. Nunca subas el tope para que un modelo pase: busca por qué cambió.</div></article></div></section><section class="panel" id="tensorrt" role="tabpanel" style="--c:#0C7A5B"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">4</span><h2>Compilar con TensorRT</h2></div><p class="panel-que">TensorRT convierte el ONNX en un engine (model.plan): el modelo ya compilado para un tipo de GPU NVIDIA. Corre más rápido, pero solo ahí.</p><nav class="atajos"><a href="#tensorrt-1"><span class="numero">1</span>Pasar el ONNX a FP16 (TensorRT 11)</a><a href="#tensorrt-2"><span class="numero">2</span>Compilar el engine (TensorRT 11)</a><a href="#tensorrt-3"><span class="numero">3</span>Lo mismo con TensorRT 10</a><a href="#tensorrt-4"><span class="numero">4</span>Medir el engine solo</a></nav></div><div class="rejilla"><article class="tarjeta" id="tensorrt-1"><header class="tarjeta-cab"><a class="numero" href="#tensorrt-1">1</a><h3>Pasar el ONNX a FP16 (TensorRT 11)</h3><span class="fn-chip">autocast</span></header><pre class="codigo"><span class="pr">$ </span>uvx <span class="flag">--python</span> 3.12 \
+<span class="pr">  </span>  <span class="flag">--from</span> <span class="txt">&#x27;nvidia-modelopt[onnx]==0.49.0&#x27;</span> \
+<span class="pr">  </span>  python <span class="flag">-m</span> modelopt.onnx.<span class="fn">autocast</span> \
+<span class="pr">  </span>  <span class="flag">--onnx_path</span> clasificador.onnx \
+<span class="pr">  </span>  <span class="flag">--output_path</span> clasificador-fp16.onnx \
+<span class="pr">  </span>  <span class="flag">--keep_io_types</span> <span class="op">|</span> tail <span class="flag">-n</span> 2</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">2026-12-31 09:27:09,125 - [modelopt][onnx] - INFO - Converted 9/9 nodes (100.00%) to fp16
+2026-12-31 09:27:09,126 - [modelopt][onnx] - INFO - Converted model saved to clasificador-fp16.onnx</pre></div><table class="params"><tr><td><span class="pz">ModelOpt</span></td><td>la herramienta de NVIDIA para bajar la precisión de un modelo; esta parte sí corre sin GPU</td></tr><tr><td><span class="pz">autocast</span></td><td>pasa a FP16 los nodos donde es seguro y deja en FP32 los que se saldrían de rango</td></tr><tr><td><span class="pz">--keep_io_types</span></td><td>la entrada y la salida siguen en FP32, como dice config.pbtxt</td></tr><tr><td><span class="pz">--calibration_data</span></td><td>un .npz con fotos reales; sin esto, decide con datos al azar</td></tr></table><div class="ojo">Desde TensorRT 11 la precisión viene en el ONNX. Este paso va antes de trtexec, y después se repite la paridad.</div></article><article class="tarjeta" id="tensorrt-2"><header class="tarjeta-cab"><a class="numero" href="#tensorrt-2">2</a><h3>Compilar el engine (TensorRT 11)</h3><span class="fn-chip">--minShapes</span></header><pre class="codigo"><span class="pr">$ </span>docker run <span class="flag">--rm</span> <span class="flag">--gpus</span> all <span class="flag">-v</span> <span class="txt">&quot;$PWD:/alba&quot;</span> <span class="flag">-w</span> /alba \
+<span class="pr">  </span>  nvcr.io/nvidia/tensorrt:26.12-py3 trtexec \
+<span class="pr">  </span>  <span class="flag">--onnx=clasificador-fp16.onnx</span> \
+<span class="pr">  </span>  <span class="flag">--saveEngine=model.plan</span> \
+<span class="pr">  </span>  <span class="fn">--minShapes</span><span class="flag">=imagen:1x3x64x64</span> \
+<span class="pr">  </span>  <span class="flag">--optShapes=imagen:8x3x64x64</span> \
+<span class="pr">  </span>  <span class="flag">--maxShapes=imagen:32x3x64x64</span></pre><div class="sin-correr">Sin correr aquí: pide una GPU NVIDIA</div><table class="params"><tr><td><span class="pz">trtexec</span></td><td>el programa de TensorRT que compila y mide; ya viene en la imagen</td></tr><tr><td><span class="pz">--minShapes / --maxShapes</span></td><td>el batch más chico y el más grande que va a aceptar el engine</td></tr><tr><td><span class="pz">--optShapes</span></td><td>el tamaño para el que se afina: el que de verdad llega, no el máximo</td></tr><tr><td><span class="pz">imagen</span></td><td>el nombre de la entrada en el ONNX</td></tr><tr><td><span class="pz">26.12</span></td><td>año.mes de la imagen; esta trae TensorRT 11.5</td></tr></table><div class="ojo">Usa el mismo año.mes que tu imagen de Triton: por defecto, un engine solo carga con la versión de TensorRT y el tipo de GPU con que se compiló (nvidia-smi te dice cuál tienes).</div></article><article class="tarjeta" id="tensorrt-3"><header class="tarjeta-cab"><a class="numero" href="#tensorrt-3">3</a><h3>Lo mismo con TensorRT 10</h3><span class="fn-chip">--fp16</span></header><pre class="codigo"><span class="pr">$ </span>docker run <span class="flag">--rm</span> <span class="flag">--gpus</span> all <span class="flag">-v</span> <span class="txt">&quot;$PWD:/alba&quot;</span> <span class="flag">-w</span> /alba \
+<span class="pr">  </span>  nvcr.io/nvidia/tensorrt:24.08-py3 trtexec \
+<span class="pr">  </span>  <span class="flag">--onnx=clasificador.onnx</span> <span class="fn">--fp16</span> \
+<span class="pr">  </span>  <span class="flag">--saveEngine=model.plan</span> \
+<span class="pr">  </span>  <span class="flag">--minShapes=imagen:1x3x64x64</span> \
+<span class="pr">  </span>  <span class="flag">--optShapes=imagen:8x3x64x64</span> \
+<span class="pr">  </span>  <span class="flag">--maxShapes=imagen:32x3x64x64</span></pre><div class="sin-correr">Sin correr aquí: pide una GPU NVIDIA</div><table class="params"><tr><td><span class="pz">--fp16</span></td><td>deja que TensorRT use FP16 en las capas donde le conviene; parte del ONNX en FP32</td></tr><tr><td><span class="pz">24.08</span></td><td>agosto de 2024: trae TensorRT 10.3</td></tr></table><div class="ojo">En TensorRT 11 quitaron --fp16, --int8 y --best: el mismo comando termina en error. Allá se convierte antes, con autocast.</div></article><article class="tarjeta" id="tensorrt-4"><header class="tarjeta-cab"><a class="numero" href="#tensorrt-4">4</a><h3>Medir el engine solo</h3><span class="fn-chip">--loadEngine</span></header><pre class="codigo"><span class="pr">$ </span>trtexec <span class="fn">--loadEngine</span><span class="flag">=model.plan</span> \
+<span class="pr">  </span>  <span class="flag">--shapes=imagen:1x3x64x64</span>
+<span class="pr">$ </span>trtexec <span class="fn">--loadEngine</span><span class="flag">=model.plan</span> \
+<span class="pr">  </span>  <span class="flag">--shapes=imagen:8x3x64x64</span> <span class="flag">--dumpProfile</span></pre><div class="sin-correr">Sin correr aquí: pide una GPU NVIDIA</div><table class="params"><tr><td><span class="pz">trtexec</span></td><td>se corre adentro del contenedor de TensorRT con que compilaste</td></tr><tr><td><span class="pz">--loadEngine</span></td><td>usa el que ya está compilado, no lo vuelve a hacer</td></tr><tr><td><span class="pz">--shapes</span></td><td>el batch con el que mide; tiene que caber entre el mínimo y el máximo</td></tr><tr><td><span class="pz">--dumpProfile</span></td><td>cuánto tarda cada capa</td></tr></table><div class="ojo">Es el mejor caso: sin red, sin cola y sin preparar la foto. Lo que ve la gente se mide con perf_analyzer (pestaña Medir).</div></article></div></section><section class="panel" id="repositorio" role="tabpanel" style="--c:#B4237A"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">5</span><h2>El model repository y config.pbtxt</h2></div><p class="panel-que">Triton lee una carpeta con un formato fijo: un modelo por carpeta, una versión por subcarpeta y un config.pbtxt que describe la entrada y la salida.</p><nav class="atajos"><a href="#repositorio-1"><span class="numero">1</span>La carpeta que Triton espera</a><a href="#repositorio-2"><span class="numero">2</span>El config.pbtxt para ONNX</a><a href="#repositorio-3"><span class="numero">3</span>Calentar antes de recibir gente</a></nav></div><div class="rejilla"><article class="tarjeta" id="repositorio-1"><header class="tarjeta-cab"><a class="numero" href="#repositorio-1">1</a><h3>La carpeta que Triton espera</h3><span class="fn-chip">model.onnx</span></header><pre class="codigo"><span class="pr">$ </span>mkdir <span class="flag">-p</span> modelos/clasificador/4
+<span class="pr">$ </span>cp clasificador.onnx modelos/clasificador/4/<span class="fn">model.onnx</span>
+<span class="pr">$ </span>touch modelos/clasificador/config.pbtxt
+<span class="pr">$ </span>find modelos <span class="op">|</span> sort</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelos
+modelos/clasificador
+modelos/clasificador/4
+modelos/clasificador/4/model.onnx
+modelos/clasificador/config.pbtxt</pre></div><table class="params"><tr><td><span class="pz">modelos</span></td><td>el model repository: la carpeta que le pasas a Triton</td></tr><tr><td><span class="pz">clasificador</span></td><td>el nombre del modelo</td></tr><tr><td><span class="pz">4</span></td><td>la versión, siempre un número; si hay varias, sirve la más alta</td></tr><tr><td><span class="pz">model.onnx</span></td><td>el nombre que busca; con TensorRT es model.plan</td></tr></table><div class="ojo">Una carpeta de versión llamada v4 se ignora, y también una que empieza con 0: el nombre tiene que ser solo el número.</div></article><article class="tarjeta" id="repositorio-2"><header class="tarjeta-cab"><a class="numero" href="#repositorio-2">2</a><h3>El config.pbtxt para ONNX</h3><span class="fn-chip">max_batch_size</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+<span class="fn">max_batch_size</span>: <span class="num">32</span>
+input [
+  { name: <span class="txt">&quot;imagen&quot;</span>, data_type: TYPE_FP32,
+    dims: [ <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span> ] }
+]
+output [
+  { name: <span class="txt">&quot;logits&quot;</span>, data_type: TYPE_FP32, dims: [ <span class="num">4</span> ] }
+]</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+entrada    imagen TYPE_FP32 [-1, 3, 64, 64] ✔ igual que el ONNX
+salida     logits TYPE_FP32 [-1, 4] ✔ igual que el ONNX
+juntar     no lo dice: falta dynamic_batching</pre></div><table class="params"><tr><td><span class="pz">backend</span></td><td>quién lo corre; para un engine es &quot;tensorrt&quot;, y el archivo de la versión, model.plan</td></tr><tr><td><span class="pz">max_batch_size</span></td><td>el batch más grande (con un engine, no más que --maxShapes); si es mayor que 0, Triton le pone el eje del batch a cada forma</td></tr><tr><td><span class="pz">dims</span></td><td>la forma de una sola foto, sin el batch; name y data_type, iguales que en el ONNX</td></tr><tr><td><span class="pz">revisar.py</span></td><td>lo lee con el esquema oficial de Triton y lo compara con el ONNX; no es parte de Triton</td></tr></table><div class="ojo">Aquí falta el bloque dynamic_batching. Con ONNX y TensorRT, Triton lo agrega por su cuenta, con espera 0; con PyTorch, no. Mejor escríbelo tú (pestaña Batching).</div></article><article class="tarjeta" id="repositorio-3"><header class="tarjeta-cab"><a class="numero" href="#repositorio-3">3</a><h3>Calentar antes de recibir gente</h3><span class="fn-chip">model_warmup</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+max_batch_size: <span class="num">32</span>
+<span class="fn">model_warmup</span> [
+  {
+    name: <span class="txt">&quot;lote de ceros&quot;</span>
+    batch_size: <span class="num">32</span>
+    count: <span class="num">3</span>
+    inputs {
+      key: <span class="txt">&quot;imagen&quot;</span>
+      value { data_type: TYPE_FP32, zero_data: true,
+              dims: [ <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span> ] }
+    }
+  }
+]</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+juntar     no lo dice: falta dynamic_batching
+warmup     lote de ceros: pasadas 3, con batch 32</pre></div><table class="params"><tr><td><span class="pz">model_warmup</span></td><td>peticiones de prueba que Triton corre al cargar el modelo</td></tr><tr><td><span class="pz">count</span></td><td>cuántas veces</td></tr><tr><td><span class="pz">zero_data</span></td><td>manda ceros; también hay random_data y un archivo</td></tr><tr><td><span class="pz">key</span></td><td>el nombre de la entrada</td></tr></table><div class="ojo">El modelo no sale como listo hasta que terminan bien. Aquí se quitaron input y output para que quepa: en tu archivo van.</div></article></div></section><section class="panel" id="batching" role="tabpanel" style="--c:#8F6210"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">6</span><h2>Juntar peticiones: dynamic batching</h2></div><p class="panel-que">La GPU rinde más con varias fotos juntas. Triton puede esperar unos milisegundos, juntar las que lleguen de distintos clientes y correrlas de una vez. Para que quepan, estos config van sin input ni output; en tu archivo, déjalos.</p><nav class="atajos"><a href="#batching-1"><span class="numero">1</span>Prenderlo</a><a href="#batching-2"><span class="numero">2</span>¿Cuántas alcanza a juntar la espera?</a><a href="#batching-3"><span class="numero">3</span>Preferir ciertos tamaños</a><a href="#batching-4"><span class="numero">4</span>Que la cola no crezca sin fin</a><a href="#batching-5"><span class="numero">5</span>Más copias del modelo en la GPU</a></nav></div><div class="rejilla"><article class="tarjeta" id="batching-1"><header class="tarjeta-cab"><a class="numero" href="#batching-1">1</a><h3>Prenderlo</h3><span class="fn-chip">dynamic_batching</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+max_batch_size: <span class="num">32</span>
+<span class="fn">dynamic_batching</span> {
+  max_queue_delay_microseconds: <span class="num">2000</span>
+}</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+juntar     sí: espera hasta 2000 µs</pre></div><table class="params"><tr><td><span class="pz">max_queue_delay_microseconds</span></td><td>cuánto espera a que lleguen más: 2000 µs son 2 ms; sin ponerlo es 0</td></tr><tr><td><span class="pz">max_batch_size</span></td><td>el tope: si se llena antes, sale de inmediato</td></tr></table><div class="ojo">Con espera 0 también junta: agarra lo que se formó mientras el modelo estaba ocupado. Empieza ahí y súbela midiendo.</div></article><article class="tarjeta" id="batching-2"><header class="tarjeta-cab"><a class="numero" href="#batching-2">2</a><h3>¿Cuántas alcanza a juntar la espera?</h3><span class="fn-chip">espera_ms</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">for</span> por_segundo <span class="kw">in</span> (<span class="num">50</span>, <span class="num">500</span>, <span class="num">5000</span>):
+    <span class="kw">for</span> <span class="fn">espera_ms</span> <span class="kw">in</span> (<span class="num">2</span>, <span class="num">10</span>):
+        llegan = por_segundo * <span class="fn">espera_ms</span> / <span class="num">1000</span>
+        batch = min(<span class="num">32</span>, <span class="num">1</span> + llegan)
+        print(por_segundo, <span class="txt">&quot;por segundo, espera&quot;</span>,
+              <span class="fn">espera_ms</span>, <span class="txt">&quot;ms → batch de&quot;</span>, round(batch, <span class="num">1</span>))</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">50 por segundo, espera 2 ms → batch de 1.1
+50 por segundo, espera 10 ms → batch de 1.5
+500 por segundo, espera 2 ms → batch de 2.0
+500 por segundo, espera 10 ms → batch de 6.0
+5000 por segundo, espera 2 ms → batch de 11.0
+5000 por segundo, espera 10 ms → batch de 32</pre></div><table class="params"><tr><td><span class="pz">por_segundo</span></td><td>las peticiones que llegan a esa copia de Triton</td></tr><tr><td><span class="pz">1 +</span></td><td>la primera, que es la que abre la espera</td></tr><tr><td><span class="pz">llegan</span></td><td>las que caen, en promedio, durante la espera</td></tr><tr><td><span class="pz">min(32, …)</span></td><td>el tope es max_batch_size</td></tr></table><div class="ojo">Con poco tráfico, esperar más solo agrega latencia: 10 ms para juntar 1.5 fotos. Es una cuenta de papel; el dato real sale de las métricas.</div></article><article class="tarjeta" id="batching-3"><header class="tarjeta-cab"><a class="numero" href="#batching-3">3</a><h3>Preferir ciertos tamaños</h3><span class="fn-chip">preferred_batch_size</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;tensorrt&quot;</span>
+max_batch_size: <span class="num">32</span>
+dynamic_batching {
+  <span class="fn">preferred_batch_size</span>: [ <span class="num">8</span>, <span class="num">32</span> ]
+  max_queue_delay_microseconds: <span class="num">2000</span>
+}</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · tensorrt · batch máximo 32
+juntar     sí: espera hasta 2000 µs, prefiere [8, 32]</pre></div><table class="params"><tr><td><span class="pz">[ 8, 32 ]</span></td><td>si puede formar uno de esos tamaños, lo manda sin esperar más</td></tr><tr><td><span class="pz">max_queue_delay_microseconds</span></td><td>si no lo logra en ese tiempo, sale con lo que haya</td></tr></table><div class="ojo">La documentación dice que casi nadie lo necesita: solo si compilaste el engine con varios perfiles y unos tamaños rinden mucho más.</div></article><article class="tarjeta" id="batching-4"><header class="tarjeta-cab"><a class="numero" href="#batching-4">4</a><h3>Que la cola no crezca sin fin</h3><span class="fn-chip">default_queue_policy</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+max_batch_size: <span class="num">32</span>
+dynamic_batching {
+  max_queue_delay_microseconds: <span class="num">2000</span>
+  <span class="fn">default_queue_policy</span> {
+    max_queue_size: <span class="num">200</span>
+    default_timeout_microseconds: <span class="num">100000</span>
+    timeout_action: REJECT
+  }
+}</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+juntar     sí: espera hasta 2000 µs
+cola       tope 200, vence a los 100 ms</pre></div><table class="params"><tr><td><span class="pz">max_queue_size</span></td><td>cuántas pueden esperar; 0 = sin tope</td></tr><tr><td><span class="pz">default_timeout_microseconds</span></td><td>cuánto puede esperar una: 100 000 µs son 100 ms; 0 = para siempre</td></tr><tr><td><span class="pz">REJECT</span></td><td>al vencer, contesta con error; DELAY la deja para después</td></tr></table><div class="ojo">El tiempo en la cola va menor que el del gateway: si el gateway ya se cansó, calcular esa foto es gastar GPU para nadie.</div></article><article class="tarjeta" id="batching-5"><header class="tarjeta-cab"><a class="numero" href="#batching-5">5</a><h3>Más copias del modelo en la GPU</h3><span class="fn-chip">instance_group</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+max_batch_size: <span class="num">32</span>
+dynamic_batching { max_queue_delay_microseconds: <span class="num">2000</span> }
+<span class="fn">instance_group</span> [
+  { count: <span class="num">2</span>, kind: KIND_GPU }
+]</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+juntar     sí: espera hasta 2000 µs
+instancias 2 · KIND_GPU</pre></div><table class="params"><tr><td><span class="pz">count</span></td><td>copias del modelo por cada GPU: mientras una recibe datos, la otra calcula</td></tr><tr><td><span class="pz">KIND_GPU</span></td><td>en GPU; KIND_CPU la corre en CPU (TensorRT no puede)</td></tr><tr><td><span class="pz">gpus: [ 0 ]</span></td><td>en qué GPU; sin esto, en todas</td></tr></table><div class="ojo">Cada copia ocupa su propia memoria de GPU. Sin este bloque hay una por GPU. Sube de una en una y mide: llega un punto en que ya no ayuda.</div></article></div></section><section class="panel" id="clientes" role="tabpanel" style="--c:#0E7490"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">7</span><h2>Levantar Triton y pedirle una predicción</h2></div><p class="panel-que">Un docker run, tres rutas para ver si está vivo y dos formas de llamarlo. Aquí los clientes le hablan a un servidor de prueba que imita esas rutas, no a Triton.</p><nav class="atajos"><a href="#clientes-1"><span class="numero">1</span>Levantar Triton</a><a href="#clientes-2"><span class="numero">2</span>¿Ya puede atender?</a><a href="#clientes-3"><span class="numero">3</span>Qué entradas y salidas tiene</a><a href="#clientes-4"><span class="numero">4</span>Llamarlo por HTTP</a><a href="#clientes-5"><span class="numero">5</span>Llamarlo por gRPC</a><a href="#clientes-6"><span class="numero">6</span>De logits a la respuesta de la API</a></nav></div><div class="rejilla"><article class="tarjeta" id="clientes-1"><header class="tarjeta-cab"><a class="numero" href="#clientes-1">1</a><h3>Levantar Triton</h3><span class="fn-chip">tritonserver</span></header><pre class="codigo"><span class="pr">$ </span>docker run <span class="flag">--rm</span> <span class="flag">--gpus</span> all <span class="flag">--name</span> triton \
+<span class="pr">  </span>  <span class="flag">-p</span> 8000:8000 <span class="flag">-p</span> 8001:8001 <span class="flag">-p</span> 8002:8002 \
+<span class="pr">  </span>  <span class="flag">-v</span> <span class="txt">&quot;$PWD/modelos:/models&quot;</span> \
+<span class="pr">  </span>  nvcr.io/nvidia/<span class="fn">tritonserver</span>:26.12-py3 \
+<span class="pr">  </span>  <span class="fn">tritonserver</span> <span class="flag">--model-repository=/models</span></pre><div class="sin-correr">Sin correr aquí: la imagen son más de 9 GB de descarga y aquí no hay GPU NVIDIA</div><table class="params"><tr><td><span class="pz">8000 / 8001 / 8002</span></td><td>los puertos de HTTP, gRPC (tarjeta 5) y métricas</td></tr><tr><td><span class="pz">-v …:/models</span></td><td>tu carpeta de modelos, vista adentro del contenedor</td></tr><tr><td><span class="pz">--gpus all</span></td><td>quítalo en una máquina sin GPU: con backend onnxruntime también corre en CPU</td></tr><tr><td><span class="pz">26.12-py3</span></td><td>el mismo año.mes con que compilaste el engine</td></tr></table><div class="ojo">Al arrancar imprime una tabla con cada modelo: busca READY. Lee la carpeta una sola vez: si cambias un archivo, reinicia.</div></article><article class="tarjeta" id="clientes-2"><header class="tarjeta-cab"><a class="numero" href="#clientes-2">2</a><h3>¿Ya puede atender?</h3><span class="fn-chip">/v2/health/ready</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">-o</span> /dev/null <span class="flag">-w</span> <span class="txt">&#x27;%{http_code}\n&#x27;</span> \
+<span class="pr">  </span>  localhost:18100<span class="fn">/v2/health/ready</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">200</pre></div><table class="params"><tr><td><span class="pz">200</span></td><td>listo, con todos los modelos cargados; Triton contesta 400 si alguno falta</td></tr><tr><td><span class="pz">/v2/health/live</span></td><td>solo si el proceso responde: es la que va en la livenessProbe de Kubernetes (la revisión que reinicia el contenedor si falla)</td></tr><tr><td><span class="pz">/v2/models/clasificador/ready</span></td><td>un modelo en particular</td></tr><tr><td><span class="pz">18100</span></td><td>el servidor de prueba, no Triton; en Triton es el 8000</td></tr></table><div class="ojo">No pongas ready en la livenessProbe: si un modelo no carga, Kubernetes reinicia Triton una y otra vez, y eso no lo arregla.</div></article><article class="tarjeta" id="clientes-3"><header class="tarjeta-cab"><a class="numero" href="#clientes-3">3</a><h3>Qué entradas y salidas tiene</h3><span class="fn-chip">/v2/models</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> localhost:18100<span class="fn">/v2/models</span>/clasificador <span class="op">|</span>
+<span class="pr">$ </span>  jq <span class="flag">-c</span> <span class="txt">&#x27;.versions, .inputs[], .outputs[]&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;4&quot;]
+{&quot;name&quot;:&quot;imagen&quot;,&quot;datatype&quot;:&quot;FP32&quot;,&quot;shape&quot;:[-1,3,64,64]}
+{&quot;name&quot;:&quot;logits&quot;,&quot;datatype&quot;:&quot;FP32&quot;,&quot;shape&quot;:[-1,4]}</pre></div><table class="params"><tr><td><span class="pz">versions</span></td><td>las versiones que está sirviendo</td></tr><tr><td><span class="pz">shape</span></td><td>el −1 es el batch, libre</td></tr><tr><td><span class="pz">datatype</span></td><td>aquí se escribe FP32, sin el TYPE_ de config.pbtxt</td></tr><tr><td><span class="pz">/config</span></td><td>al final de la ruta: la configuración completa que Triton está usando</td></tr></table><div class="ojo">Contra un servidor de prueba, no Triton. Antes de culpar al cliente, compara estos nombres y formas con los que mandas.</div></article><article class="tarjeta" id="clientes-4"><header class="tarjeta-cab"><a class="numero" href="#clientes-4">4</a><h3>Llamarlo por HTTP</h3><span class="fn-chip">InferInput</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> tritonclient.http <span class="kw">as</span> triton
+<span class="kw">from</span> preproceso <span class="kw">import</span> preparar
+
+cliente = triton.InferenceServerClient(<span class="txt">&quot;localhost:18100&quot;</span>)
+x = preparar(<span class="txt">&quot;fotos/P-1001.jpg&quot;</span>)[<span class="kw">None</span>]
+entrada = triton.<span class="fn">InferInput</span>(<span class="txt">&quot;imagen&quot;</span>, x.shape, <span class="txt">&quot;FP32&quot;</span>)
+entrada.set_data_from_numpy(x)
+cliente.infer(<span class="txt">&quot;clasificador&quot;</span>, [entrada]).as_numpy(<span class="txt">&quot;logits&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">array([[-2.0981271 , -0.73156554,  3.3629448 , -1.254847  ]],
+      dtype=float32)</pre></div><table class="params"><tr><td><span class="pz">tritonclient</span></td><td>la librería oficial: pip install &quot;tritonclient[http]&quot;</td></tr><tr><td><span class="pz">[None]</span></td><td>agrega el eje del batch: de (3, 64, 64) a (1, 3, 64, 64)</td></tr><tr><td><span class="pz">InferInput</span></td><td>nombre, forma con batch y tipo</td></tr><tr><td><span class="pz">as_numpy</span></td><td>la salida, por su nombre</td></tr></table><div class="ojo">Contra un servidor de prueba, no Triton. La dirección va sin http://. En Triton, el puerto es el 8000.</div></article><article class="tarjeta" id="clientes-5"><header class="tarjeta-cab"><a class="numero" href="#clientes-5">5</a><h3>Llamarlo por gRPC</h3><span class="fn-chip">tritonclient.grpc</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> <span class="fn">tritonclient.grpc</span> <span class="kw">as</span> triton
+<span class="kw">from</span> preproceso <span class="kw">import</span> preparar
+
+cliente = triton.InferenceServerClient(<span class="txt">&quot;localhost:18101&quot;</span>)
+x = preparar(<span class="txt">&quot;fotos/P-1001.jpg&quot;</span>)[<span class="kw">None</span>]
+entrada = triton.InferInput(<span class="txt">&quot;imagen&quot;</span>, x.shape, <span class="txt">&quot;FP32&quot;</span>)
+entrada.set_data_from_numpy(x)
+r = cliente.infer(<span class="txt">&quot;clasificador&quot;</span>, [entrada], client_timeout=<span class="num">0.5</span>)
+r.as_numpy(<span class="txt">&quot;logits&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">array([[-2.0981271 , -0.73156554,  3.3629448 , -1.254847  ]],
+      dtype=float32)</pre></div><table class="params"><tr><td><span class="pz">tritonclient.grpc</span></td><td>lo demás se escribe igual que por HTTP; se instala con tritonclient[grpc]</td></tr><tr><td><span class="pz">gRPC</span></td><td>un protocolo binario que deja la conexión abierta para muchas peticiones</td></tr><tr><td><span class="pz">client_timeout</span></td><td>segundos que espera el cliente; si no llega, lanza un error</td></tr><tr><td><span class="pz">18101</span></td><td>aquí; en Triton es el 8001</td></tr></table><div class="ojo">Contra un servidor de prueba, no Triton. En Kubernetes, una conexión gRPC se queda pegada a un solo pod (una copia del servidor): los demás no reciben nada de ese cliente.</div></article><article class="tarjeta" id="clientes-6"><header class="tarjeta-cab"><a class="numero" href="#clientes-6">6</a><h3>De logits a la respuesta de la API</h3><span class="fn-chip">exp</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> json, numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx
+<span class="kw">from</span> preproceso <span class="kw">import</span> preparar
+
+logits = con_onnx(preparar(<span class="txt">&quot;fotos/P-1001.jpg&quot;</span>)[<span class="kw">None</span>])[<span class="num">0</span>]
+prob = np.<span class="fn">exp</span>(logits - logits.max())
+prob /= prob.sum()
+nombres = json.load(open(<span class="txt">&quot;etiquetas.json&quot;</span>))
+{nombres[i]: round(float(prob[i]), <span class="num">3</span>)
+ <span class="kw">for</span> i <span class="kw">in</span> prob.argsort()[::-<span class="num">1</span>][:<span class="num">2</span>]}</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&#x27;Guitarras&#x27;: 0.97, &#x27;Celulares&#x27;: 0.016}</pre></div><table class="params"><tr><td><span class="pz">exp … / sum</span></td><td>el softmax: puntajes → probabilidades que suman 1</td></tr><tr><td><span class="pz">- logits.max()</span></td><td>para que exp no se desborde con un puntaje grande</td></tr><tr><td><span class="pz">argsort()[::-1][:2]</span></td><td>las 2 más altas, de mayor a menor</td></tr><tr><td><span class="pz">etiquetas.json</span></td><td>los nombres, en el orden del entrenamiento</td></tr></table><div class="ojo">Si etiquetas.json está en otro orden, todo contesta 200 con la categoría equivocada: guárdalo junto al modelo, con su versión.</div></article></div></section><section class="panel" id="medir" role="tabpanel" style="--c:#6150D9"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">8</span><h2>Medir: cuánto tarda y dónde se va el tiempo</h2></div><p class="panel-que">Primero el modelo solo, luego el servidor con carga. p99 es el tiempo que solo rebasa 1 de cada 100 peticiones.</p><nav class="atajos"><a href="#medir-1"><span class="numero">1</span>p50, p95 y p99 del modelo solo</a><a href="#medir-2"><span class="numero">2</span>Guardar fotos reales para la prueba</a><a href="#medir-3"><span class="numero">3</span>¿Cuánto aguanta como máximo?</a><a href="#medir-4"><span class="numero">4</span>¿Qué p99 da con mi tráfico?</a><a href="#medir-5"><span class="numero">5</span>¿Se va en la cola o en el modelo?</a><a href="#medir-6"><span class="numero">6</span>El batch que de verdad se forma</a></nav></div><div class="rejilla"><article class="tarjeta" id="medir-1"><header class="tarjeta-cab"><a class="numero" href="#medir-1">1</a><h3>p50, p95 y p99 del modelo solo</h3><span class="fn-chip">percentile</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> time, numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort
+
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+x, ms = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>], []
+<span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">550</span>):
+    t = time.perf_counter()
+    sesion.run(<span class="kw">None</span>, {<span class="txt">&quot;imagen&quot;</span>: x})
+    ms.append((time.perf_counter() - t) * <span class="num">1000</span>)
+print(np.<span class="fn">percentile</span>(ms[<span class="num">50</span>:], [<span class="num">50</span>, <span class="num">95</span>, <span class="num">99</span>]).round(<span class="num">2</span>), <span class="txt">&quot;ms&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[0.1  0.19 0.61] ms</pre></div><table class="params"><tr><td><span class="pz">ms[50:]</span></td><td>tira las primeras 50: son de calentamiento</td></tr><tr><td><span class="pz">p50</span></td><td>la mitad de las veces tarda menos que esto</td></tr><tr><td><span class="pz">perf_counter</span></td><td>el reloj para medir tiempos cortos</td></tr></table><div class="ojo">Tus números van a ser otros: esto es CPU y un modelo de juguete. Reporta el p99 junto al p50: el promedio esconde las lentas.</div></article><article class="tarjeta" id="medir-2"><header class="tarjeta-cab"><a class="numero" href="#medir-2">2</a><h3>Guardar fotos reales para la prueba</h3><span class="fn-chip">b64</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> base64, json, numpy <span class="kw">as</span> np
+
+datos = []
+<span class="kw">for</span> foto <span class="kw">in</span> np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>].astype(<span class="txt">&quot;&lt;f4&quot;</span>):
+    <span class="fn">b64</span> = base64.b64encode(foto.tobytes()).decode()
+    datos.append({<span class="txt">&quot;imagen&quot;</span>: {<span class="txt">&quot;</span><span class="fn">b64</span><span class="txt">&quot;</span>: <span class="fn">b64</span>}})
+json.dump({<span class="txt">&quot;data&quot;</span>: datos}, open(<span class="txt">&quot;fotos.json&quot;</span>, <span class="txt">&quot;w&quot;</span>))
+print(len(datos), <span class="txt">&quot;fotos; la última empieza con&quot;</span>, <span class="fn">b64</span>[:<span class="num">16</span>])</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">40 fotos; la última empieza con 4xGwP8KQzD/AOL0/</pre></div><table class="params"><tr><td><span class="pz">data</span></td><td>una lista: un elemento por petición, con todas sus entradas por nombre</td></tr><tr><td><span class="pz">b64</span></td><td>los bytes del tensor escritos como texto</td></tr><tr><td><span class="pz">&quot;&lt;f4&quot;</span></td><td>float32 en el orden de bytes que pide perf_analyzer (little-endian)</td></tr></table><div class="ojo">Cada elemento es una sola foto, sin el eje del batch. Sin este archivo, perf_analyzer manda números al azar.</div></article><article class="tarjeta" id="medir-3"><header class="tarjeta-cab"><a class="numero" href="#medir-3">3</a><h3>¿Cuánto aguanta como máximo?</h3><span class="fn-chip">--concurrency-range</span></header><pre class="codigo"><span class="pr">$ </span>docker run <span class="flag">--rm</span> <span class="flag">--net=host</span> <span class="flag">-v</span> <span class="txt">&quot;$PWD:/alba&quot;</span> \
+<span class="pr">  </span>  nvcr.io/nvidia/tritonserver:26.12-py3-sdk \
+<span class="pr">  </span>  perf_analyzer <span class="flag">-m</span> clasificador <span class="flag">-u</span> localhost:8000 \
+<span class="pr">  </span>  <span class="flag">--input-data</span> /alba/fotos.json <span class="flag">--percentile=99</span> \
+<span class="pr">  </span>  <span class="fn">--concurrency-range</span> 1:33:8</pre><div class="sin-correr">Sin correr aquí: mide a Triton, y aquí no hay GPU NVIDIA</div><table class="params"><tr><td><span class="pz">perf_analyzer</span></td><td>el programa de NVIDIA que le manda carga a Triton; viene en la imagen -sdk</td></tr><tr><td><span class="pz">1:33:8</span></td><td>de 1 a 33 clientes a la vez, de 8 en 8: 1, 9, 17, 25, 33</td></tr><tr><td><span class="pz">--percentile=99</span></td><td>reporta el p99 y con ese decide si la medición ya es estable</td></tr><tr><td><span class="pz">throughput</span></td><td>inferencias por segundo: busca dónde deja de subir y solo sube la latencia</td></tr></table><div class="ojo">Cada cliente espera su respuesta antes de mandar otra: si Triton se frena, la carga también. Por eso este p99 sale mejor que el real.</div></article><article class="tarjeta" id="medir-4"><header class="tarjeta-cab"><a class="numero" href="#medir-4">4</a><h3>¿Qué p99 da con mi tráfico?</h3><span class="fn-chip">--request-rate-range</span></header><pre class="codigo"><span class="pr">$ </span>perf_analyzer <span class="flag">-m</span> clasificador <span class="flag">-u</span> localhost:8000 \
+<span class="pr">  </span>  <span class="flag">--input-data</span> fotos.json <span class="flag">--percentile=99</span> \
+<span class="pr">  </span>  <span class="fn">--request-rate-range</span> 200:600:200 \
+<span class="pr">  </span>  <span class="flag">--request-distribution</span> poisson <span class="flag">--max-threads</span> 64</pre><div class="sin-correr">Sin correr aquí: mide a Triton, y aquí no hay GPU NVIDIA</div><table class="params"><tr><td><span class="pz">200:600:200</span></td><td>200, 400 y 600 peticiones por segundo, lleguen o no las respuestas</td></tr><tr><td><span class="pz">poisson</span></td><td>llegan a ratos juntas y a ratos separadas, como la gente; el default es constant</td></tr><tr><td><span class="pz">perf_analyzer</span></td><td>adentro de la imagen -sdk de la tarjeta 3, o en Linux con pip install perf-analyzer</td></tr><tr><td><span class="pz">--max-threads</span></td><td>hilos para mandarlas; con pocos (4 por defecto) no alcanza a mandar todas</td></tr><tr><td><span class="pz">queue</span></td><td>en el reporte: el tiempo en la cola. Si crece y el cómputo no, falta capacidad</td></tr></table><div class="ojo">Este es el número para decir «cumple»: prueba con tu pico de tráfico, no con el promedio.</div></article><article class="tarjeta" id="medir-5"><header class="tarjeta-cab"><a class="numero" href="#medir-5">5</a><h3>¿Se va en la cola o en el modelo?</h3><span class="fn-chip">nv_inference_queue_duration_us</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> localhost:18102/metrics <span class="op">&gt;</span> m.txt
+<span class="pr">$ </span>awk &#x27;/^nv_inference_request_success/ {n += $2} \
+<span class="pr">  </span>     /^<span class="fn">nv_inference_queue_duration_us</span>/ {cola += $2} \
+<span class="pr">  </span>     /^nv_inference_compute_infer_duration_us/ {mod += $2} \
+<span class="pr">  </span>     END {printf <span class="txt">&quot;cola %.1f ms, modelo %.1f ms\n&quot;</span>, \
+<span class="pr">  </span>          cola/n/1000, mod/n/1000}&#x27; m.txt</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">cola 4.2 ms, modelo 1.2 ms</pre></div><table class="params"><tr><td><span class="pz">…queue_duration_us</span></td><td>µs en la cola, sumados desde que arrancó; incluye la espera para juntar</td></tr><tr><td><span class="pz">…compute_infer…</span></td><td>µs corriendo el modelo, también sumados</td></tr><tr><td><span class="pz">/ n</span></td><td>entre las peticiones que salieron bien: el promedio de cada una</td></tr><tr><td><span class="pz">18102</span></td><td>el servidor de prueba: estos ms no dicen nada de Triton; allá es el 8002</td></tr></table><div class="ojo">Hay una línea por GPU y por modelo, y awk las suma: con varios modelos, filtra el tuyo con grep. Los contadores solo suben: en producción se mira cuánto subieron en los últimos minutos (rate en Prometheus), no el total.</div></article><article class="tarjeta" id="medir-6"><header class="tarjeta-cab"><a class="numero" href="#medir-6">6</a><h3>El batch que de verdad se forma</h3><span class="fn-chip">nv_inference_exec_count</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> localhost:18102/metrics <span class="op">&gt;</span> m.txt
+<span class="pr">$ </span>grep <span class="flag">-E</span> <span class="txt">&#x27;^nv_inference_(exec_)?count&#x27;</span> m.txt
+<span class="pr">$ </span>awk &#x27;/^nv_inference_count/ {n += $2} \
+<span class="pr">  </span>     /^<span class="fn">nv_inference_exec_count</span>/ {e += $2} \
+<span class="pr">  </span>     END {print n/e, <span class="txt">&quot;fotos por batch&quot;</span>}&#x27; m.txt</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">nv_inference_count{model=&quot;clasificador&quot;,version=&quot;4&quot;} 96
+nv_inference_exec_count{model=&quot;clasificador&quot;,version=&quot;4&quot;} 8
+12 fotos por batch</pre></div><table class="params"><tr><td><span class="pz">nv_inference_count</span></td><td>fotos atendidas</td></tr><tr><td><span class="pz">nv_inference_exec_count</span></td><td>veces que corrió el modelo</td></tr><tr><td><span class="pz">n/e</span></td><td>el batch promedio: 1.0 quiere decir que no está juntando nada</td></tr><tr><td><span class="pz">96 fotos</span></td><td>las mandó antes un script, con 16 clientes a la vez, a un servidor de prueba, no Triton</td></tr></table><div class="ojo">Suele quedar lejos de max_batch_size: ese es el tope, no lo que pasa. Afina el engine (--optShapes) para este número.</div></article></div></section><section class="panel" id="diagnostico" role="tabpanel" style="--c:#C9461C"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">9</span><h2>Cuando algo falla</h2></div><p class="panel-que">Los errores que vas a ver primero, con su mensaje real, y dónde mirar cuando el modelo no carga o contesta distinto.</p><nav class="atajos"><a href="#diagnostico-1"><span class="numero">1</span>La forma o el tipo no son los que pide</a><a href="#diagnostico-2"><span class="numero">2</span>El config no coincide con el modelo</a><a href="#diagnostico-3"><span class="numero">3</span>Un campo mal escrito</a><a href="#diagnostico-4"><span class="numero">4</span>Nadie contesta en ese puerto</a><a href="#diagnostico-5"><span class="numero">5</span>¿Por qué no cargó el modelo?</a><a href="#diagnostico-6"><span class="numero">6</span>El engine no es de aquí</a><a href="#diagnostico-7"><span class="numero">7</span>¿En qué capa se separan?</a></nav></div><div class="rejilla"><article class="tarjeta" id="diagnostico-1"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-1">1</a><h3>La forma o el tipo no son los que pide</h3><span class="fn-chip">INVALID_ARGUMENT</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort
+
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>]
+<span class="kw">for</span> mala <span class="kw">in</span> (x[<span class="num">0</span>], x.astype(<span class="txt">&quot;float64&quot;</span>)):
+    <span class="kw">try</span>:
+        sesion.run(<span class="kw">None</span>, {<span class="txt">&quot;imagen&quot;</span>: mala})
+    <span class="kw">except</span> Exception <span class="kw">as</span> error:       <span class="com"># INVALID_ARGUMENT</span>
+        print(error, <span class="txt">&quot;\n&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: imagen Got: 3 Expected: 4 Please fix either the inputs/outputs or the model. 
+
+[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Unexpected input data type. Actual: (tensor(double)) , expected: (tensor(float)) </pre></div><table class="params"><tr><td><span class="pz">Invalid rank</span></td><td>le faltó el eje del batch: mandaste (3, 64, 64) y pide (1, 3, 64, 64)</td></tr><tr><td><span class="pz">tensor(double)</span></td><td>es float64, lo que da NumPy si no dices nada; usa astype(&quot;float32&quot;)</td></tr><tr><td><span class="pz">Got / Expected</span></td><td>lo que mandaste / lo que pide el modelo</td></tr></table><div class="ojo">Son mensajes de ONNX Runtime. Lo mejor es que falle así: los errores caros son los que no truenan (última pestaña).</div></article><article class="tarjeta" id="diagnostico-2"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-2">2</a><h3>El config no coincide con el modelo</h3><span class="fn-chip">dims</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+max_batch_size: <span class="num">32</span>
+input [
+  { name: <span class="txt">&quot;imagen&quot;</span>, data_type: TYPE_FP32,
+    <span class="fn">dims</span>: [ -<span class="num">1</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span> ] }
+]
+output [
+  { name: <span class="txt">&quot;output&quot;</span>, data_type: TYPE_FP32, <span class="fn">dims</span>: [ <span class="num">4</span> ] }
+]</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">modelo     clasificador · onnxruntime · batch máximo 32
+entrada    imagen TYPE_FP32 [-1, -1, 3, 64, 64] ✖ el ONNX pide TYPE_FP32 [-1, 3, 64, 64]
+salida     output TYPE_FP32 [-1, 4] ✖ el ONNX no la tiene; tiene logits
+juntar     no lo dice: falta dynamic_batching</pre></div><table class="params"><tr><td><span class="pz">[ -1, 3, 64, 64 ]</span></td><td>sobra el −1: con max_batch_size mayor que 0, Triton ya pone el suyo y quedan 5 ejes</td></tr><tr><td><span class="pz">&quot;output&quot;</span></td><td>el nombre se copia del ONNX, no se inventa: aquí es logits</td></tr></table><div class="ojo">En Triton, el modelo no carga y el motivo sale en el log. Revisar el archivo antes toma un segundo; armar y levantar la imagen, minutos.</div></article><article class="tarjeta" id="diagnostico-3"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-3">3</a><h3>Un campo mal escrito</h3><span class="fn-chip">max_batchsize</span></header><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;onnxruntime&quot;</span>
+<span class="fn">max_batchsize</span>: <span class="num">32</span></pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">no se puede leer: 3:1 : Message type &quot;inference.ModelConfig&quot; has no field named &quot;max_batchsize&quot;.</pre></div><table class="params"><tr><td><span class="pz">3:1</span></td><td>línea 3, columna 1</td></tr><tr><td><span class="pz">ModelConfig</span></td><td>el esquema oficial de config.pbtxt, en model_config.proto</td></tr><tr><td><span class="pz">max_batch_size</span></td><td>así se escribe</td></tr></table><div class="ojo">El esquema no perdona un nombre que no conoce: por eso conviene revisar el archivo en el CI, sin GPU.</div></article><article class="tarjeta" id="diagnostico-4"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-4">4</a><h3>Nadie contesta en ese puerto</h3><span class="fn-chip">-sS</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="fn">-sS</span> localhost:18119/v2/health/ready</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 7</span></div><pre class="salida">curl: (7) Failed to connect to localhost port 18119 after 0 ms: Couldn&#x27;t connect to server</pre></div><table class="params"><tr><td><span class="pz">-sS</span></td><td>sin barra de avance, pero con el error</td></tr><tr><td><span class="pz">(7)</span></td><td>no hay nadie escuchando en ese puerto: Triton no arrancó, se cerró o es otro puerto</td></tr></table><div class="ojo">Mientras carga los modelos, Triton todavía no abre el puerto: fallar en los primeros segundos es normal. Si corre con docker run -p, en vez del (7) sale (56) «Connection reset by peer».</div></article><article class="tarjeta" id="diagnostico-5"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-5">5</a><h3>¿Por qué no cargó el modelo?</h3><span class="fn-chip">repository/index</span></header><pre class="codigo"><span class="pr">$ </span>docker logs triton <span class="op">2&gt;&amp;1</span> <span class="op">|</span> grep <span class="flag">-iE</span> <span class="txt">&#x27;error|failed&#x27;</span>
+<span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">-X</span> POST localhost:8000/v2/<span class="fn">repository/index</span> <span class="op">|</span> jq</pre><div class="sin-correr">Sin correr aquí: le pregunta a un Triton de verdad</div><table class="params"><tr><td><span class="pz">docker logs</span></td><td>el motivo sale en el log, un poco antes de que se cierre</td></tr><tr><td><span class="pz">repository/index</span></td><td>cada modelo con su versión, su estado (READY o UNAVAILABLE) y el motivo; va con POST</td></tr><tr><td><span class="pz">--exit-on-error=false</span></td><td>opción de tritonserver: arranca aunque un modelo falle, para poder preguntarle</td></tr></table><div class="ojo">Por defecto, si un modelo falla al arrancar, Triton se cierra: con docker run --rm se va también el contenedor y su log. Quita --rm.</div></article><article class="tarjeta" id="diagnostico-6"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-6">6</a><h3>El engine no es de aquí</h3><span class="fn-chip">not compatible</span></header><div class="archivo-k">texto</div><pre class="codigo">The engine plan file is <span class="fn">not compatible</span> with this version of
+TensorRT, expecting library version … got …
+
+The engine plan file is generated on an incompatible device,
+expecting compute … got compute …</pre><div class="sin-correr">Sin correr aquí: pide una GPU NVIDIA</div><table class="params"><tr><td><span class="pz">not compatible … version</span></td><td>subiste la imagen de Triton y no recompilaste: trae otro TensorRT</td></tr><tr><td><span class="pz">incompatible device</span></td><td>se compiló en otro tipo de GPU: por ejemplo, en una L4 (8.9) y corre en una T4 (7.5)</td></tr><tr><td><span class="pz">expecting / got</span></td><td>lo que pide esta máquina / lo que trae el archivo</td></tr></table><div class="ojo">Se arregla recompilando en la GPU de destino, con la imagen de TensorRT del mismo año.mes. El ONNX sí se guarda: es la fuente.</div></article><article class="tarjeta" id="diagnostico-7"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-7">7</a><h3>¿En qué capa se separan?</h3><span class="fn-chip">compare_intermediates</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> torch
+<span class="kw">from</span> torch.onnx <span class="kw">import</span> verification
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = (torch.randn(<span class="num">2</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>),)
+programa = torch.onnx.export(cargar(), ejemplo, verbose=<span class="kw">False</span>)
+<span class="kw">for</span> r <span class="kw">in</span> verification.verify_onnx_program(
+        programa, <span class="fn">compare_intermediates</span>=<span class="kw">True</span>):
+    print(f<span class="txt">&quot;{r.name:&lt;10} {r.max_abs_diff:.0e}&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">getitem    3e-06
+relu       2e-06
+getitem_3  4e-06
+relu_1     4e-06
+getitem_6  5e-06
+relu_2     5e-06
+mean       7e-07
+view       7e-07
+linear     1e-06</pre></div><table class="params"><tr><td><span class="pz">compare_intermediates</span></td><td>compara también lo que sale de cada capa, no solo el final</td></tr><tr><td><span class="pz">max_abs_diff</span></td><td>la mayor diferencia entre PyTorch y el ONNX en esa capa</td></tr></table><div class="ojo">Aquí todas son redondeo. Si una salta de golpe, ahí está el problema. Para un engine, polygraphy (de NVIDIA) lo hace desde el ONNX: polygraphy run m.onnx --trt --onnxrt --trt-outputs &#x27;*&#x27; --onnx-outputs &#x27;*&#x27;.</div></article></div></section><section class="panel" id="trampas" role="tabpanel" style="--c:#C2441D"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">10</span><h2>Trampas que no truenan</h2></div><p class="panel-que">Corren sin error y dan un resultado malo. Arriba, así no; abajo, así sí.</p><nav class="atajos"><a href="#trampas-1"><span class="numero">1</span>Usar el modelo sin eval()</a><a href="#trampas-2"><span class="numero">2</span>Exportar con el batch fijo en 1</a><a href="#trampas-3"><span class="numero">3</span>Creer que salió el opset que pediste</a><a href="#trampas-4"><span class="numero">4</span>Preparar la foto «casi igual»</a><a href="#trampas-5"><span class="numero">5</span>Comparar solo la categoría</a><a href="#trampas-6"><span class="numero">6</span>Medir sin calentar</a><a href="#trampas-7"><span class="numero">7</span>Poner max_batch_size y creer que ya junta</a><a href="#trampas-8"><span class="numero">8</span>timeout no es lo que espera el cliente</a></nav></div><div class="rejilla"><article class="tarjeta" id="trampas-1"><header class="tarjeta-cab"><a class="numero" href="#trampas-1">1</a><h3>Usar el modelo sin eval()</h3><span class="fn-chip">eval</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> Clasificador
+
+x = torch.from_numpy(np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>])
+modelo = Clasificador()
+modelo.load_state_dict(torch.load(<span class="txt">&quot;clasificador.pt&quot;</span>))
+<span class="kw">with</span> torch.no_grad():
+    <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">2</span>):
+        print(modelo(x)[<span class="num">0</span>])</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">tensor([-1.9832, -0.6621,  2.8620, -1.4436])
+tensor([-1.5606, -1.4696,  2.8424, -1.1247])</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> Clasificador
+
+x = torch.from_numpy(np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>])
+modelo = Clasificador().<span class="fn">eval</span>()
+modelo.load_state_dict(torch.load(<span class="txt">&quot;clasificador.pt&quot;</span>))
+<span class="kw">with</span> torch.no_grad():
+    <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">2</span>):
+        print(modelo(x)[<span class="num">0</span>])</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">tensor([-2.0981, -0.7316,  3.3629, -1.2548])
+tensor([-2.0981, -0.7316,  3.3629, -1.2548])</pre></div><div class="ojo">Un modelo recién creado está en modo entrenamiento: la misma foto da otra cosa cada vez, y cada pasada mueve los promedios de BatchNorm. Si lo exportas o lo guardas después, ya no es el que evaluaste.</div></article><article class="tarjeta" id="trampas-2"><header class="tarjeta-cab"><a class="numero" href="#trampas-2">2</a><h3>Exportar con el batch fijo en 1</h3><span class="fn-chip">dynamic_shapes</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> onnxruntime <span class="kw">as</span> ort, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = torch.randn(<span class="num">1</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+torch.onnx.export(cargar(), (ejemplo,), <span class="txt">&quot;m.onnx&quot;</span>,
+    external_data=<span class="kw">False</span>, verbose=<span class="kw">False</span>)
+ort.InferenceSession(<span class="txt">&quot;m.onnx&quot;</span>).get_inputs()[<span class="num">0</span>].shape</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[1, 3, 64, 64]</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> onnxruntime <span class="kw">as</span> ort, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = torch.randn(<span class="num">2</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+torch.onnx.export(cargar(), (ejemplo,), <span class="txt">&quot;m.onnx&quot;</span>,
+    <span class="fn">dynamic_shapes</span>={<span class="txt">&quot;x&quot;</span>: {<span class="num">0</span>: <span class="txt">&quot;batch&quot;</span>}},
+    external_data=<span class="kw">False</span>, verbose=<span class="kw">False</span>)
+ort.InferenceSession(<span class="txt">&quot;m.onnx&quot;</span>).get_inputs()[<span class="num">0</span>].shape</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&#x27;batch&#x27;, 3, 64, 64]</pre></div><div class="ojo">El export sale bien y tus pruebas de una foto también. El día que quieras juntar peticiones, no se puede: hay que volver a exportar.</div></article><article class="tarjeta" id="trampas-3"><header class="tarjeta-cab"><a class="numero" href="#trampas-3">3</a><h3>Creer que salió el opset que pediste</h3><span class="fn-chip">opset_version</span></header><div class="marca mal">✖ así</div><div class="archivo-k">exportar.py</div><pre class="codigo"><span class="kw">import</span> onnx, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = torch.randn(<span class="num">2</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+torch.onnx.export(cargar(), (ejemplo,), <span class="txt">&quot;m.onnx&quot;</span>,
+    <span class="fn">opset_version</span>=<span class="num">17</span>, external_data=<span class="kw">False</span>, verbose=<span class="kw">False</span>)
+opset = onnx.load(<span class="txt">&quot;m.onnx&quot;</span>).opset_import[<span class="num">0</span>].version
+print(<span class="txt">&quot;opset&quot;</span>, opset)</pre><pre class="orden">$ python exportar.py 2&gt; avisos.txt</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">opset 18</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">exportar.py</div><pre class="codigo"><span class="kw">import</span> onnx, torch
+<span class="kw">from</span> modelo <span class="kw">import</span> cargar
+
+ejemplo = torch.randn(<span class="num">2</span>, <span class="num">3</span>, <span class="num">64</span>, <span class="num">64</span>)
+torch.onnx.export(cargar(), (ejemplo,), <span class="txt">&quot;m.onnx&quot;</span>,
+    <span class="fn">opset_version</span>=<span class="num">18</span>, external_data=<span class="kw">False</span>, verbose=<span class="kw">False</span>)
+opset = onnx.load(<span class="txt">&quot;m.onnx&quot;</span>).opset_import[<span class="num">0</span>].version
+<span class="kw">assert</span> opset == <span class="num">18</span>, f<span class="txt">&quot;salió el {opset}&quot;</span>
+print(<span class="txt">&quot;opset&quot;</span>, opset)</pre><pre class="orden">$ python exportar.py 2&gt; avisos.txt</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">opset 18</pre></div><div class="ojo">El exportador nuevo escribe del 18 en adelante. Si pides 17 intenta bajarlo; cuando no puede, deja el 18, lo avisa entre muchas líneas y sigue. Lee siempre el archivo que salió.</div></article><article class="tarjeta" id="trampas-4"><header class="tarjeta-cab"><a class="numero" href="#trampas-4">4</a><h3>Preparar la foto «casi igual»</h3><span class="fn-chip">preparar</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> PIL <span class="kw">import</span> Image
+<span class="kw">from</span> motores <span class="kw">import</span> acierto
+
+<span class="kw">def</span> <span class="fn">preparar</span>(ruta):
+    foto = Image.open(ruta).resize((<span class="num">64</span>, <span class="num">64</span>))
+    x = np.asarray(foto, np.float32) / <span class="num">255</span>
+    <span class="kw">return</span> x.transpose(<span class="num">2</span>, <span class="num">0</span>, <span class="num">1</span>)      <span class="com"># faltó normalizar</span>
+print(f<span class="txt">&quot;acierta {acierto(</span><span class="fn">preparar</span><span class="txt">):.0%}&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">acierta 20%</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> motores <span class="kw">import</span> acierto
+<span class="kw">from</span> preproceso <span class="kw">import</span> <span class="fn">preparar</span>      <span class="com"># el del entrenamiento</span>
+
+print(f<span class="txt">&quot;acierta {acierto(</span><span class="fn">preparar</span><span class="txt">):.0%}&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">acierta 100%</pre></div><div class="ojo">Con los canales al revés (OpenCV da BGR) pasa lo mismo: todo contesta 200, con categorías equivocadas. La paridad del modelo no lo ve, porque usa el mismo tensor en los dos lados: prueba también con fotos que entren por el gateway.</div></article><article class="tarjeta" id="trampas-5"><header class="tarjeta-cab"><a class="numero" href="#trampas-5">5</a><h3>Comparar solo la categoría</h3><span class="fn-chip">argmax</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+a, b = con_onnx(x), con_onnx(x, <span class="txt">&quot;otro.onnx&quot;</span>)
+print(<span class="txt">&quot;misma:&quot;</span>, (a.<span class="fn">argmax</span>(<span class="num">1</span>) == b.<span class="fn">argmax</span>(<span class="num">1</span>)).mean())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">misma: 1.0</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> motores <span class="kw">import</span> con_onnx
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>]
+a, b = con_onnx(x), con_onnx(x, <span class="txt">&quot;otro.onnx&quot;</span>)
+print(<span class="txt">&quot;misma:&quot;</span>, (a.<span class="fn">argmax</span>(<span class="num">1</span>) == b.<span class="fn">argmax</span>(<span class="num">1</span>)).mean())
+print(<span class="txt">&quot;diferencia máxima:&quot;</span>, abs(a - b).max().round(<span class="num">2</span>))</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">misma: 1.0
+diferencia máxima: 4.7</pre></div><div class="ojo">otro.onnx ya trae el softmax adentro: la categoría nunca cambia, pero el gateway le aplica otro softmax y las probabilidades salen aplastadas. Mira siempre las dos cosas.</div></article><article class="tarjeta" id="trampas-6"><header class="tarjeta-cab"><a class="numero" href="#trampas-6">6</a><h3>Medir sin calentar</h3><span class="fn-chip">calentar</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> time, numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>]
+t = time.perf_counter()
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+sesion.run(<span class="kw">None</span>, {<span class="txt">&quot;imagen&quot;</span>: x})
+print(f<span class="txt">&quot;{(time.perf_counter() - t) * 1000:.1f} ms&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">3.7 ms</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> time, numpy <span class="kw">as</span> np, onnxruntime <span class="kw">as</span> ort
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>]
+sesion = ort.InferenceSession(<span class="txt">&quot;clasificador.onnx&quot;</span>)
+ms = []
+<span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">550</span>):
+    t = time.perf_counter()
+    sesion.run(<span class="kw">None</span>, {<span class="txt">&quot;imagen&quot;</span>: x})
+    ms.append((time.perf_counter() - t) * <span class="num">1000</span>)
+print(f<span class="txt">&quot;{np.median(ms[50:]):.1f} ms&quot;</span>)    <span class="com"># 50 para calentar</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">0.1 ms</pre></div><div class="ojo">La primera vez carga el modelo y reserva memoria; en GPU la diferencia es mayor. Mide aparte el arranque: también importa, pero es otro número.</div></article><article class="tarjeta" id="trampas-7"><header class="tarjeta-cab"><a class="numero" href="#trampas-7">7</a><h3>Poner max_batch_size y creer que ya junta</h3><span class="fn-chip">dynamic_batching</span></header><div class="marca mal">✖ así</div><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;pytorch&quot;</span>
+max_batch_size: <span class="num">32</span></pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · pytorch · batch máximo 32
+juntar     no lo dice: falta dynamic_batching</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">modelos/clasificador/config.pbtxt</div><pre class="codigo">name: <span class="txt">&quot;clasificador&quot;</span>
+backend: <span class="txt">&quot;pytorch&quot;</span>
+max_batch_size: <span class="num">32</span>
+<span class="fn">dynamic_batching</span> { }</pre><pre class="orden">$ python revisar.py modelos/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo     clasificador · pytorch · batch máximo 32
+juntar     sí: espera hasta 0 µs</pre></div><div class="ojo">max_batch_size solo es el tope: así, en el backend de PyTorch cada petición corre sola. Con ONNX y TensorRT, Triton agrega el bloque por su cuenta, salvo con --disable-auto-complete-config. Escríbelo siempre y compruébalo con nv_inference_exec_count.</div></article><article class="tarjeta" id="trampas-8"><header class="tarjeta-cab"><a class="numero" href="#trampas-8">8</a><h3>timeout no es lo que espera el cliente</h3><span class="fn-chip">timeout</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> time, numpy <span class="kw">as</span> np, tritonclient.http <span class="kw">as</span> triton
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>]
+cliente = triton.InferenceServerClient(<span class="txt">&quot;localhost:18100&quot;</span>)
+entrada = triton.InferInput(<span class="txt">&quot;imagen&quot;</span>, x.shape, <span class="txt">&quot;FP32&quot;</span>)
+entrada.set_data_from_numpy(x)
+t = time.perf_counter()
+cliente.infer(<span class="txt">&quot;clasificador&quot;</span>, [entrada], <span class="fn">timeout</span>=<span class="num">200</span>)
+print(f<span class="txt">&quot;esperó {time.perf_counter() - t:.1f} s&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">esperó 1.0 s</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> numpy <span class="kw">as</span> np, tritonclient.http <span class="kw">as</span> triton
+
+x = np.load(<span class="txt">&quot;lote.npz&quot;</span>)[<span class="txt">&quot;x&quot;</span>][:<span class="num">1</span>]
+cliente = triton.InferenceServerClient(
+    <span class="txt">&quot;localhost:18100&quot;</span>, network_timeout=<span class="num">0.2</span>)
+entrada = triton.InferInput(<span class="txt">&quot;imagen&quot;</span>, x.shape, <span class="txt">&quot;FP32&quot;</span>)
+entrada.set_data_from_numpy(x)
+cliente.infer(<span class="txt">&quot;clasificador&quot;</span>, [entrada])</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">TimeoutError: timed out</pre></div><div class="ojo">timeout va en microsegundos y es para la cola de Triton, que por defecto lo ignora (para que cuente, default_queue_policy lleva allow_timeout_override: true y un default_timeout_microseconds mayor). El cliente sigue esperando. El límite del cliente es network_timeout por HTTP y client_timeout por gRPC, en segundos. Probado contra un servidor de prueba que tarda 1 s, no Triton.</div></article></div></section></main>
+<p class="creditos">Salidas del 2026-12-31.<br>Corrió en CPU, en una Mac con Apple Silicon: Python 3.13.16, PyTorch 2.16.0, ONNX 1.24.0, onnxscript 0.7.2, ONNX Runtime 1.32.0, NumPy 2.6.0, tritonclient 2.76.0 y nvidia-modelopt 0.49.0.<br>Los config.pbtxt se leyeron con el esquema oficial que viene en tritonclient. Los clientes y las métricas, contra un servidor de prueba, no Triton.<br>Sin correr, revisado en la documentación de NVIDIA: Triton 26.12 (2.76.0), TensorRT 11.5 y 10.3, perf_analyzer 2.61.<br>Regenerar: <span class="pz">uv run sheets/triton/fuentes/generar.py</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "pytorch";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

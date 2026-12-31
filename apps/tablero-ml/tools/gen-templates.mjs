@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Genera web/js/shared/templates.mjs: los pasos obligatorios de cada patrón, sacados del curso y de la hoja
 // «Del dato a producción». No inventa pasos: todo sale de estas fuentes.
-//   - Las 12 estaciones del C01 (patrón online síncrono): ../cheat-sheets/sheets/recorrido/fuentes/content-w1.json y -w2.json
+//   - Las 12 estaciones del C01 (patrón online síncrono): ../cheat-sheets/archivo/recorrido/fuentes/content-w1.json y -w2.json
 //     (pregunta, resumen, artefacto que sale, criterios «lista cuando…», comandos y enlaces al curso).
 //   - Batch, LLM, streaming y edge: la comparación contra el C01 de content-w3.json (qué cambia, qué desaparece, qué aparece),
 //     con los criterios de cada paso de fuentes/patterns-done.json (sacados de los casos C14, C11, C13 y C03).
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHEET = join(ROOT, '..', 'cheat-sheets', 'sheets', 'recorrido', 'fuentes');
+const SHEET = join(ROOT, '..', 'cheat-sheets', 'archivo', 'recorrido', 'fuentes');
 const COURSE = join(ROOT, '..', 'ml-system-design');
 const OUT = join(ROOT, 'web', 'js', 'shared', 'templates.mjs');
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));

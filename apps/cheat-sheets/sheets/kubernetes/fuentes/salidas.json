@@ -1,0 +1,325 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Clúster kind v0.33.0 de 2 nodos (kindest/node:v1.37.0, containerd 2.3.4) en una Mac Apple Silicon · kubectl v1.34.1 · metrics-server v0.9.2.",
+  "Kubernetes solo da soporte a kubectl con una versión menor de diferencia con el clúster (aquí hay más): en tu trabajo, usa el que corresponde.",
+  "Lo que depende de la versión se revisó en kubernetes.io."
+ ],
+ "salidas": {
+  "kubectl-1": {
+   "out": "Context \"pruebas\" modified.\nCURRENT   NAME      CLUSTER        AUTHINFO       NAMESPACE\n          prod      alba-prod      alba-prod      alba\n*         pruebas   alba-pruebas   alba-pruebas   alba\n",
+   "code": 0,
+   "firma": "4624f89356a9248e"
+  },
+  "kubectl-2": {
+   "out": "NAME           READY   UP-TO-DATE   AVAILABLE   AGE\nclasificador   2/2     2            2           2s\ngateway        1/1     1            1           2s\nNAME                            READY   STATUS    RESTARTS   AGE\nclasificador-65f7867d8f-fb7zd   1/1     Running   0          2s\nclasificador-65f7867d8f-zgvmd   1/1     Running   0          2s\ngateway-657d8db7c7-svrxt        1/1     Running   0          1s\n",
+   "code": 0,
+   "firma": "574cf5fa5b9f5a9a"
+  },
+  "kubectl-3": {
+   "out": "Events:\n  Type     Reason     Age              From               Message\n  ----     ------     ----             ----               -------\n  Normal   Scheduled  5s               default-scheduler  Successfully assigned alba/clasificador-65f7867d8f-kzntc to hoja-k8s-worker\n  Normal   Pulled     4s               kubelet            Container image \"alba/clasificador:v3\" already present on machine and can be accessed by the pod\n  Normal   Created    4s               kubelet            Container created\n  Normal   Started    4s               kubelet            Container started\n  Warning  Unhealthy  2s (x4 over 4s)  kubelet            Readiness probe failed: Get \"http://10.244.1.9:8080/readyz\": dial tcp 10.244.1.9:8080: connect: connection refused\n",
+   "code": 0,
+   "firma": "d9d941ee5fbb46e2"
+  },
+  "kubectl-4": {
+   "out": "GET /predecir 200 1 ms\nGET /predecir 200 0 ms\nGET /predecir 200 0 ms\n",
+   "code": 0,
+   "firma": "6d0d7bf300e62323"
+  },
+  "kubectl-5": {
+   "out": "v3.pt\nv4.pt\n",
+   "code": 0,
+   "firma": "f578d32c39bbb02a"
+  },
+  "kubectl-6": {
+   "out": "alba/clasificador:v3\nNOMBRE         LISTAS\nclasificador   1\ngateway        1\n",
+   "code": 0,
+   "firma": "530fb6029954979a"
+  },
+  "kubectl-7": {
+   "out": "GROUP:      apps\nKIND:       Deployment\nVERSION:    v1\n\nFIELD: replicas <integer>\n\n\nDESCRIPTION:\n    Number of desired pods. This is a pointer to distinguish between explicit\n    zero and not specified. Defaults to 1.\n    \n\n",
+   "code": 0,
+   "firma": "92dc9a6a2edeb355"
+  },
+  "deployments-1": {
+   "out": "deployment.apps/clasificador created\nWaiting for deployment \"clasificador\" rollout to finish: 0 of 2 updated replicas are available...\nWaiting for deployment \"clasificador\" rollout to finish: 1 of 2 updated replicas are available...\ndeployment \"clasificador\" successfully rolled out\nNAME           READY   UP-TO-DATE   AVAILABLE   AGE\nclasificador   2/2     2            2           1s\n",
+   "code": 0,
+   "firma": "b710f8005bb65bc7"
+  },
+  "deployments-2": {
+   "out": "    spec:\n      containers:\n      - image: alba/gateway:v1\n        name: gateway\n        ports:\n        - containerPort: 8000\n        resources: {}\nstatus: {}\n",
+   "code": 0,
+   "firma": "ee42ec71da42c845"
+  },
+  "deployments-3": {
+   "out": "-  generation: 1\n+  generation: 2\n-      - image: alba/clasificador:v3\n+      - image: alba/clasificador:v4\n",
+   "code": 0,
+   "firma": "cdb8d1557427bcc5"
+  },
+  "deployments-4": {
+   "out": "pod/clasificador-65f7867d8f-kx485\npod/clasificador-65f7867d8f-pqn45\npod \"clasificador-65f7867d8f-kx485\" deleted from alba namespace\nNAME                      DESIRED   CURRENT   READY   AGE\nclasificador-65f7867d8f   2         2         2       5s\nNAME                            READY   STATUS    RESTARTS   AGE\nclasificador-65f7867d8f-ctprl   1/1     Running   0          3s\nclasificador-65f7867d8f-pqn45   1/1     Running   0          5s\n",
+   "code": 0,
+   "firma": "2ecfbc98db4d15ca"
+  },
+  "deployments-5": {
+   "out": "NAME                       READY   STATUS    RESTARTS   AGE\ngateway-657d8db7c7-bnvx2   1/1     Running   0          2s\nNAME                            READY   STATUS    RESTARTS   AGE   APP\nclasificador-65f7867d8f-29wt9   1/1     Running   0          2s    clasificador\nclasificador-65f7867d8f-pkcd5   1/1     Running   0          2s    clasificador\ngateway-657d8db7c7-bnvx2        1/1     Running   0          2s    gateway\n",
+   "code": 0,
+   "firma": "740a1d41747e8b2b"
+  },
+  "deployments-6": {
+   "out": "deployment.apps \"clasificador\" deleted from alba namespace\nservice \"clasificador\" deleted from alba namespace\nNo resources found in alba namespace.\n",
+   "code": 0,
+   "firma": "84da819dcd3ed91e"
+  },
+  "servicios-1": {
+   "out": "service/clasificador created\nNAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE\nclasificador   ClusterIP   10.96.121.128   <none>        80/TCP    0s\n",
+   "code": 0,
+   "firma": "0650b4e5e819bd1d"
+  },
+  "servicios-2": {
+   "out": "{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-65f7867d8f-8wdfm\"}\n{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-65f7867d8f-zzrgq\"}\n",
+   "code": 0,
+   "firma": "208771c6c173e9bd"
+  },
+  "servicios-3": {
+   "out": "NAME                 ADDRESSTYPE   PORTS   ENDPOINTS                 AGE\nclasificador-hlndh   IPv4          8080    10.244.1.28,10.244.1.29   3s\nPOD                             IP\nclasificador-65f7867d8f-92p4b   10.244.1.28\nclasificador-65f7867d8f-knm7h   10.244.1.29\n",
+   "code": 0,
+   "firma": "2fe37f5ea0ebedda"
+  },
+  "servicios-4": {
+   "out": "Forwarding from 127.0.0.1:18060 -> 8080\nForwarding from [::1]:18060 -> 8080\nHandling connection for 18060\n{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-65f7867d8f-5vkqj\"}\n",
+   "code": 0,
+   "firma": "63372c5767455c5a"
+  },
+  "servicios-5": {
+   "out": "ingress.networking.k8s.io/gateway created\nNAME      CLASS   HOSTS           ADDRESS   PORTS   AGE\ngateway   alb     api.alba.test             80      0s\n",
+   "code": 0,
+   "firma": "24b69d4bbf014050"
+  },
+  "config-1": {
+   "out": "configmap/clasificador created\n{\"MODELO\":\"v4\",\"UMBRAL\":\"0.70\"}",
+   "code": 0,
+   "firma": "577451810b8961b4"
+  },
+  "config-2": {
+   "out": "secret/hf-token created\nNAME       TYPE     DATA   AGE\nhf-token   Opaque   1      0s\naGZfZGVfbWVudGlyYQ==\nhf_de_mentira",
+   "code": 0,
+   "firma": "08f82309979a4190"
+  },
+  "config-3": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\nMODELO=v4\nUMBRAL=0.70\nHF_TOKEN=hf_de_mentira\n",
+   "code": 0,
+   "firma": "991b16472acbaf1b"
+  },
+  "config-4": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n==> /config/MODELO <==\nv4\n==> /config/UMBRAL <==\n0.70",
+   "code": 0,
+   "firma": "13dc7daf88f56922"
+  },
+  "probes-1": {
+   "out": "deployment.apps/clasificador patched\nNAME                            READY   STATUS    RESTARTS   AGE\nclasificador-65f7867d8f-gp6hn   1/1     Running   0          6s\nclasificador-6b8748f59c-w87ln   0/1     Running   0          5s\ndeployment \"clasificador\" successfully rolled out\nNAME                            READY   STATUS        RESTARTS   AGE\nclasificador-65f7867d8f-gp6hn   1/1     Terminating   0          12s\nclasificador-6b8748f59c-w87ln   1/1     Running       0          11s\n",
+   "code": 0,
+   "firma": "b03b5670d4c50347"
+  },
+  "probes-2": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n2s (x6 over 12s)   Warning   Unhealthy           Pod/clasificador-9cd9596dd-jm98d     Startup probe failed: HTTP probe failed with statuscode: 503\nNAME                            READY   STATUS      RESTARTS   AGE\nclasificador-65f7867d8f-cn6xg   0/1     Completed   0          16s\nclasificador-9cd9596dd-jm98d    1/1     Running     0          14s\n",
+   "code": 0,
+   "firma": "629be1bb4cec0237"
+  },
+  "probes-3": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n{\"colgado\": true}\nNAME                            READY   STATUS    RESTARTS     AGE\nclasificador-78fd5c64f7-nwfbn   1/1     Running   1 (4s ago)   11s\n4s                  Normal    Killing             Pod/clasificador-78fd5c64f7-nwfbn    Container clasificador failed liveness probe, will be restarted\n",
+   "code": 0,
+   "firma": "b68dd24964943b72"
+  },
+  "probes-4": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\npod \"clasificador-6f5f9b9f8d-7l4w4\" deleted from alba namespace\n\nreal\t0m5.975s\nuser\t0m0.050s\nsys\t0m0.018s\n",
+   "code": 0,
+   "firma": "20c4f8f59c898151"
+  },
+  "recursos-1": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n    Limits:\n      memory:  1Gi\n    Requests:\n      cpu:        500m\n      memory:     512Mi\n",
+   "code": 0,
+   "firma": "75178bd51b855e87"
+  },
+  "recursos-2": {
+   "out": "pod/goloso created\nNAME     READY   STATUS      RESTARTS   AGE\ngoloso   0/1     OOMKilled   0          3s\n    State:          Terminated\n      Reason:       OOMKilled\n      Exit Code:    137\n",
+   "code": 0,
+   "firma": "89be1b012e68fc5b"
+  },
+  "recursos-3": {
+   "out": "POD            QOS\nsin-nada       BestEffort\nsolo-request   Burstable\ntodo-igual     Guaranteed\n",
+   "code": 0,
+   "firma": "1a00aa33564a13b8"
+  },
+  "recursos-4": {
+   "out": "NAME                            CPU(cores)   MEMORY(bytes)   \nclasificador-65f7867d8f-czf8f   28m          13Mi            \nclasificador-65f7867d8f-k4cq8   2m           13Mi            \ngateway-657d8db7c7-j7xw6        31m          13Mi            \nAllocated resources:\n  (Total limits may be over 100 percent, i.e., overcommitted.)\n  Resource           Requests    Limits\n  --------           --------    ------\n  cpu                500m (5%)   0 (0%)\n  memory             442Mi (3%)  384Mi (3%)\n",
+   "code": 0,
+   "firma": "965e200b6f5738a0"
+  },
+  "recursos-5": {
+   "out": "pod/clasificador-gpu created\nNAME               READY   STATUS    RESTARTS   AGE\nclasificador-gpu   0/1     Pending   0          1s\nLAST SEEN   TYPE      REASON             OBJECT                 MESSAGE\n1s          Warning   FailedScheduling   Pod/clasificador-gpu   0/2 nodes are available: 1 Insufficient nvidia.com/gpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.\n",
+   "code": 0,
+   "firma": "0e751ca08dde858b"
+  },
+  "recursos-6": {
+   "out": "deployment.apps/clasificador patched\nNAME                            READY   STATUS    RESTARTS   AGE\nclasificador-65f7867d8f-7f7nl   1/1     Running   0          4s\nclasificador-c8477f75d-zk9r6    0/1     Pending   0          2s\nnode/hoja-k8s-worker labeled\ndeployment \"clasificador\" successfully rolled out\n",
+   "code": 0,
+   "firma": "bff2018d428c21cd"
+  },
+  "recursos-7": {
+   "out": "node/hoja-k8s-worker tainted\npod/sin-permiso created\npod/con-permiso created\npod/con-permiso condition met\nNAME          READY   STATUS    RESTARTS   AGE\ncon-permiso   1/1     Running   0          0s\nsin-permiso   0/1     Pending   0          0s\nLAST SEEN   TYPE      REASON             OBJECT            MESSAGE\n0s          Warning   FailedScheduling   Pod/sin-permiso   0/2 nodes are available: 2 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.\n",
+   "code": 0,
+   "firma": "f7bcf8c98234f0ee"
+  },
+  "rollouts-1": {
+   "out": "deployment.apps/clasificador image updated\nWaiting for deployment \"clasificador\" rollout to finish: 1 out of 2 new replicas have been updated...\nWaiting for deployment \"clasificador\" rollout to finish: 1 out of 2 new replicas have been updated...\nWaiting for deployment \"clasificador\" rollout to finish: 1 out of 2 new replicas have been updated...\nWaiting for deployment \"clasificador\" rollout to finish: 1 old replicas are pending termination...\nWaiting for deployment \"clasificador\" rollout to finish: 1 old replicas are pending termination...\nWaiting for deployment \"clasificador\" rollout to finish: 1 old replicas are pending termination...\ndeployment \"clasificador\" successfully rolled out\n{\"modelo\": \"v4\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-798486bc4-nxrg6\"}\n",
+   "code": 0,
+   "firma": "3c056bc461453cd2"
+  },
+  "rollouts-2": {
+   "out": "deployment.apps/clasificador patched\ndeployment.apps/clasificador image updated\nNAME           READY   UP-TO-DATE   AVAILABLE   AGE\nclasificador   2/2     1            2           2s\nclasificador   3/2     1            3           3s\nclasificador   2/2     1            2           3s\nclasificador   2/2     2            2           3s\nclasificador   2/2     2            2           3s\nclasificador   3/2     2            3           4s\nclasificador   2/2     2            2           4s\nclasificador   2/2     2            2           4s\n",
+   "code": 0,
+   "firma": "ee15f4f774bcc604"
+  },
+  "rollouts-3": {
+   "out": "deployment.apps/clasificador \nREVISION  CHANGE-CAUSE\n1         modelo v3\n2         modelo v4\n\ndeployment.apps/clasificador rolled back\ndeployment \"clasificador\" successfully rolled out\ndeployment.apps/clasificador \nREVISION  CHANGE-CAUSE\n2         modelo v4\n3         modelo v3\n\n",
+   "code": 0,
+   "firma": "a4069d2bb965d221"
+  },
+  "rollouts-4": {
+   "out": "deployment.apps/clasificador image updated\nWaiting for deployment \"clasificador\" rollout to finish: 1 out of 2 new replicas have been updated...\nerror: timed out waiting for the condition\nNAME           READY   UP-TO-DATE   AVAILABLE   AGE\nclasificador   2/2     1            2           10s\nNAME                            READY   STATUS         RESTARTS   AGE\nclasificador-65f7867d8f-g2bgg   1/1     Running        0          10s\nclasificador-65f7867d8f-vtrvc   1/1     Running        0          10s\nclasificador-77bd87f6dc-x7bqn   0/1     ErrImagePull   0          8s\n",
+   "code": 0,
+   "firma": "ca1896900c3bb5f2"
+  },
+  "rollouts-5": {
+   "out": "poddisruptionbudget.policy/clasificador created\nNAME           MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE\nclasificador   1               N/A               1                     1s\nerror when evicting pods/\"clasificador-65f7867d8f-sqsz4\" -n \"alba\" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.\npod/clasificador-65f7867d8f-57flr evicted\nerror when evicting pods/\"clasificador-65f7867d8f-sqsz4\" -n \"alba\" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.\n",
+   "code": 0,
+   "firma": "922e29c0b3d19d41"
+  },
+  "autoscaling-1": {
+   "out": "deployment.apps/clasificador scaled\ndeployment \"clasificador\" successfully rolled out\nNAME           READY   UP-TO-DATE   AVAILABLE   AGE\nclasificador   4/4     4            4           4s\n",
+   "code": 0,
+   "firma": "175017ca93a8a9c3"
+  },
+  "autoscaling-2": {
+   "out": "horizontalpodautoscaler.autoscaling/clasificador created\nhorizontalpodautoscaler.autoscaling/clasificador condition met\nNAME           REFERENCE                 TARGETS         MINPODS   MAXPODS   REPLICAS   AGE\nclasificador   Deployment/clasificador   cpu: 985%/60%   1         4         4          15s\n",
+   "code": 0,
+   "firma": "e71b4b138ff2da1d"
+  },
+  "autoscaling-3": {
+   "out": "job.batch/evaluar-v4 created\njob.batch/evaluar-v4 condition met\nexactitud v4: 0.92\nNAME         STATUS     COMPLETIONS   DURATION   AGE\nevaluar-v4   Complete   1/1           3s         3s\n",
+   "code": 0,
+   "firma": "91a2fd8c4f3de2de"
+  },
+  "autoscaling-4": {
+   "out": "cronjob.batch/limpieza created\nNAME       SCHEDULE    TIMEZONE              SUSPEND   ACTIVE   LAST SCHEDULE   AGE\nlimpieza   0 3 * * *   America/Mexico_City   False     0        <none>          0s\njob.batch/prueba created\njob.batch/prueba condition met\nborré 12 fotos vencidas\n",
+   "code": 0,
+   "firma": "6e82425334221605"
+  },
+  "diagnostico-1": {
+   "out": "NAME                       READY   STATUS                       RESTARTS   AGE\ngateway-59dcb8db66-xgkf5   1/1     Running                      0          2s\ngateway-68d49d9c85-z4dh2   0/1     CreateContainerConfigError   0          2s\nlote                       0/1     Pending                      0          2s\nLAST SEEN         TYPE      REASON             OBJECT                         MESSAGE\n1s                Warning   FailedScheduling   Pod/lote                       0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.\n1s (x2 over 1s)   Warning   Failed             Pod/gateway-68d49d9c85-z4dh2   Error: configmap \"gateway\" not found\n",
+   "code": 0,
+   "firma": "9f4f10c5910661b2"
+  },
+  "diagnostico-2": {
+   "out": "NAME   READY   STATUS    RESTARTS   AGE\nlote   0/1     Pending   0          0s\n0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.",
+   "code": 0,
+   "firma": "f2699c618ca123cf"
+  },
+  "diagnostico-3": {
+   "out": "pod/gateway created\npod/gateway condition met\nNAME      READY   STATUS             RESTARTS   AGE\ngateway   0/1     ImagePullBackOff   0          16s\n15s         Warning   Failed   Pod/gateway   Failed to pull image \"nginx:v99\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:v99\": failed to resolve reference \"docker.io/library/nginx:v99\": docker.io/library/nginx:v99: not found\n",
+   "code": 0,
+   "firma": "1c85e65d2c765cfc"
+  },
+  "diagnostico-4": {
+   "out": "NAME                            READY   STATUS             RESTARTS     AGE\nclasificador-59b5449945-bqm9j   0/1     CrashLoopBackOff   2 (5s ago)   23s\nFileNotFoundError: [Errno 2] No such file or directory: '/modelos/v5.pt'\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n",
+   "code": 0,
+   "firma": "dfa6611de55411fa"
+  },
+  "diagnostico-5": {
+   "out": "exec: \"sh\": executable file not found in $PATH\nTargeting container \"gateway\". If you don't see processes from this container it may be because the container runtime doesn't support this feature.\nPID   USER     TIME  COMMAND\n    1 65535     0:00 /pause\n   17 root      0:00 ps\n",
+   "code": 0,
+   "firma": "dae587c4e4ba85c0"
+  },
+  "trampas-1": {
+   "out": "service/clasificador created\nNAME                 ADDRESSTYPE   PORTS     ENDPOINTS   AGE\nclasificador-zklzc   IPv4          <unset>   <unset>     1s\n",
+   "code": 0,
+   "firma": "6bd53f422653bb0d"
+  },
+  "trampas-1-bien": {
+   "out": "service/clasificador created\nNAME                 ADDRESSTYPE   PORTS   ENDPOINTS                 AGE\nclasificador-j7hzb   IPv4          8080    10.244.1.96,10.244.1.97   1s\n",
+   "code": 0,
+   "firma": "750262cb82378cb7"
+  },
+  "trampas-2": {
+   "out": "configmap/clasificador patched\n{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-844f694997-l5d9d\"}\n",
+   "code": 0,
+   "firma": "827f2cb025f4accc"
+  },
+  "trampas-2-bien": {
+   "out": "configmap/clasificador patched\ndeployment.apps/clasificador restarted\ndeployment \"clasificador\" successfully rolled out\n{\"modelo\": \"v4\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-594dc7dcc-zs56t\"}\n",
+   "code": 0,
+   "firma": "19ea6797d1fdc271"
+  },
+  "trampas-3": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\nNAME                            READY   STATUS    RESTARTS     AGE\nclasificador-7c96779b59-wpxb7   1/1     Running   2 (4s ago)   26s\n",
+   "code": 0,
+   "firma": "fb765043c7b1f807"
+  },
+  "trampas-3-bien": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\nNAME                            READY   STATUS    RESTARTS   AGE\nclasificador-7d4bb56f67-k4ctg   1/1     Running   0          28s\n",
+   "code": 0,
+   "firma": "50a4d9891e7ec168"
+  },
+  "trampas-4": {
+   "out": "deployment.apps/clasificador unchanged\nservice/clasificador unchanged\n{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-545b7d79c7-v8v59\"}\n",
+   "code": 0,
+   "firma": "7711d9d3843f1567"
+  },
+  "trampas-4-bien": {
+   "out": "deployment.apps/clasificador configured\nservice/clasificador unchanged\ndeployment \"clasificador\" successfully rolled out\n{\"modelo\": \"v4\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-798486bc4-474lt\"}\n",
+   "code": 0,
+   "firma": "4457a383dcda04ab"
+  },
+  "trampas-5": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n{\"vueltas\": 3000000, \"ms\": 703}\nnr_periods 41\nnr_throttled 35\nnr_bursts 0\n",
+   "code": 0,
+   "firma": "7271f8dff1090388"
+  },
+  "trampas-5-bien": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n{\"vueltas\": 3000000, \"ms\": 184}\nnr_periods 0\nnr_throttled 0\nnr_bursts 0\n",
+   "code": 0,
+   "firma": "4d3a4e2f7aad7e6c"
+  },
+  "trampas-6": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\nwget: server returned error: HTTP/1.0 503 Service Unavailable\ncommand terminated with exit code 1\n",
+   "code": 1,
+   "firma": "ddab03c991606f50"
+  },
+  "trampas-6-bien": {
+   "out": "deployment.apps/clasificador patched\ndeployment \"clasificador\" successfully rolled out\n{\"modelo\": \"v3\", \"top1\": \"Bicicletas\", \"prob\": 0.94, \"pod\": \"clasificador-84cfc6b98f-dvtzx\"}\n",
+   "code": 0,
+   "firma": "428f57117a5bc92b"
+  },
+  "trampas-7": {
+   "out": "4\ndeployment.apps/clasificador configured\nservice/clasificador unchanged\n2\n",
+   "code": 0,
+   "firma": "7f1caf4f0338a7d8"
+  },
+  "trampas-7-bien": {
+   "out": "deployment.apps/clasificador configured\nservice/clasificador configured\ndeployment.apps/clasificador configured\nservice/clasificador configured\n4\n",
+   "code": 0,
+   "firma": "ee0df52cde955f2f"
+  },
+  "trampas-8": {
+   "out": "pod/gateway created\npod/gateway condition met\npod \"gateway\" deleted from alba namespace\n\nreal\t0m31.343s\nuser\t0m0.059s\nsys\t0m0.025s\n",
+   "code": 0,
+   "firma": "9c3e5b4e0a42d8c8"
+  },
+  "trampas-8-bien": {
+   "out": "pod/gateway created\npod/gateway condition met\npod \"gateway\" deleted from alba namespace\n\nreal\t0m1.757s\nuser\t0m0.059s\nsys\t0m0.021s\n",
+   "code": 0,
+   "firma": "4c5198a0fea1945d"
+  }
+ }
+}

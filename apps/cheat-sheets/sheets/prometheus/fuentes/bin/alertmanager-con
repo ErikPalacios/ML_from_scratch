@@ -1,0 +1,9 @@
+#!/bin/sh
+# alertmanager-con archivo.yml: el Alertmanager de la hoja carga esa configuración (Docker tarda un momento en ver el cambio)
+cat "$1" > "$AM_CONF/alertmanager.yml"
+for i in 1 2 3 4 5; do
+  sleep 1
+  r=$(curl -s -w '%{http_code}' -X POST http://127.0.0.1:18042/-/reload)
+  [ "$r" = 200 ] && exit 0
+done
+echo "$r"; exit 1

@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes: manifests, kubectl y pods rotos</title>
+<meta name="description" content="Hoja rápida de Kubernetes: kubectl, Deployment, Service, probes, recursos, rollouts, HPA y diagnóstico de pods rotos, con la salida real de cada comando y las trampas que no truenan.">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Hoja rápida · Orquestación</p>
+  <h1>Kubernetes</h1>
+  <p class="lead">55 tarjetas en 10 pestañas. Cada salida es real: el comando corrió en un clúster de prueba (kind) con los servicios de abajo. Lo resaltado en amarillo es lo que enseña la tarjeta, «Ojo» es lo que falla sin avisar y ← → cambian de pestaña.</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones"><a class="pestana" role="tab" href="#kubectl" data-panel="kubectl" style="--c:#1F5FAE"><span class="pestana-num">1</span><span class="pestana-texto"><b>Mirar</b><small>config · get · describe · logs · exec · -o jsonpath · explain</small></span></a><a class="pestana" role="tab" href="#deployments" data-panel="deployments" style="--c:#3D5AFE"><span class="pestana-num">2</span><span class="pestana-texto"><b>Deployment</b><small>apply · --dry-run=client · diff · delete pod · -l · delete -f</small></span></a><a class="pestana" role="tab" href="#servicios" data-panel="servicios" style="--c:#8E5BE6"><span class="pestana-num">3</span><span class="pestana-texto"><b>Service</b><small>targetPort · http://clasificador · endpointslices · port-forward · Ingress</small></span></a><a class="pestana" role="tab" href="#config" data-panel="config" style="--c:#0C7A5B"><span class="pestana-num">4</span><span class="pestana-texto"><b>Config</b><small>ConfigMap · secret · envFrom · volumeMounts</small></span></a><a class="pestana" role="tab" href="#probes" data-panel="probes" style="--c:#B4237A"><span class="pestana-num">5</span><span class="pestana-texto"><b>Probes</b><small>readinessProbe · startupProbe · livenessProbe · preStop</small></span></a><a class="pestana" role="tab" href="#recursos" data-panel="recursos" style="--c:#8F6210"><span class="pestana-num">6</span><span class="pestana-texto"><b>Recursos</b><small>resources · OOMKilled · qosClass · top · nvidia.com/gpu · nodeSelector · tolerations</small></span></a><a class="pestana" role="tab" href="#rollouts" data-panel="rollouts" style="--c:#0E7490"><span class="pestana-num">7</span><span class="pestana-texto"><b>Rollout</b><small>rollout status · maxUnavailable · rollout undo · --timeout · PodDisruptionBudget</small></span></a><a class="pestana" role="tab" href="#autoscaling" data-panel="autoscaling" style="--c:#6150D9"><span class="pestana-num">8</span><span class="pestana-texto"><b>Escala</b><small>scale · HorizontalPodAutoscaler · Job · CronJob</small></span></a><a class="pestana" role="tab" href="#diagnostico" data-panel="diagnostico" style="--c:#C9461C"><span class="pestana-num">9</span><span class="pestana-texto"><b>Diagnóstico</b><small>events · Pending · ImagePullBackOff · --previous · debug</small></span></a><a class="pestana" role="tab" href="#trampas" data-panel="trampas" style="--c:#C2441D"><span class="pestana-num">10</span><span class="pestana-texto"><b>Trampas</b><small>selector · rollout restart · livenessProbe · :latest · limits · readinessProbe · replicas · exec</small></span></a></nav></div>
+<details class="datos" open>
+  <summary><b>De dónde parte cada tarjeta</b> Un namespace <b>alba</b> nuevo, casi siempre con estos dos servicios ya corriendo. Se cierra solo al cambiar de pestaña.</summary>
+  <div class="datos-cuerpo"><div class="dato"><div class="dato-nombre">k8s/clasificador.yaml</div><pre class="salida">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clasificador
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: clasificador}
+  template:
+    metadata:
+      labels: {app: clasificador}
+    spec:
+      containers:
+        - name: clasificador
+          image: alba/clasificador:v3
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 1
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clasificador
+spec:
+  selector: {app: clasificador}
+  ports: [{port: 80, targetPort: http}]</pre></div><div class="dato"><div class="dato-nombre">k8s/gateway.yaml</div><pre class="salida">igual, con 1 réplica, la imagen
+alba/gateway:v1 y el puerto 8000</pre></div><div class="dato"><div class="dato-nombre">el clúster</div><pre class="salida">kind (Kubernetes adentro de Docker)
+· hoja-k8s-control-plane: el que manda
+· hoja-k8s-worker: donde caen los pods
+namespace: alba
+contextos: pruebas y prod
+(en esta hoja, el mismo clúster)</pre></div><div class="dato"><div class="dato-nombre">clasificador:v3 y :v4 responden</div><pre class="salida">GET /predecir   la predicción (fija)
+GET /readyz     200 si ya cargó el modelo
+GET /healthz    200 si sigue vivo
+GET /quemar     un trabajo fijo de CPU</pre></div></div>
+</details>
+<main><section class="panel" id="kubectl" role="tabpanel" style="--c:#1F5FAE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">1</span><h2>Mirar qué corre</h2></div><p class="panel-que">Kubernetes corre tus contenedores en un grupo de máquinas (el clúster; cada máquina es un nodo) y los mantiene vivos. kubectl es el comando con el que le preguntas y le pides cosas.</p><nav class="atajos"><a href="#kubectl-1"><span class="numero">1</span>¿A qué clúster y namespace le hablo?</a><a href="#kubectl-2"><span class="numero">2</span>Qué hay corriendo</a><a href="#kubectl-3"><span class="numero">3</span>Por qué está así un pod</a><a href="#kubectl-4"><span class="numero">4</span>Leer los logs</a><a href="#kubectl-5"><span class="numero">5</span>Correr algo adentro del contenedor</a><a href="#kubectl-6"><span class="numero">6</span>Sacar un solo dato, para un script</a><a href="#kubectl-7"><span class="numero">7</span>Buscar un campo sin salir de la terminal</a></nav></div><div class="rejilla"><article class="tarjeta" id="kubectl-1"><header class="tarjeta-cab"><a class="numero" href="#kubectl-1">1</a><h3>¿A qué clúster y namespace le hablo?</h3><span class="fn-chip">config</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">config</span> set-context <span class="flag">--current</span> <span class="flag">--namespace=alba</span>
+<span class="pr">$ </span>kubectl <span class="fn">config</span> get-contexts</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">Context &quot;pruebas&quot; modified.
+CURRENT   NAME      CLUSTER        AUTHINFO       NAMESPACE
+          prod      alba-prod      alba-prod      alba
+*         pruebas   alba-pruebas   alba-pruebas   alba</pre></div><table class="params"><tr><td><span class="pz">contexto</span></td><td>clúster + usuario + namespace, guardados con un nombre en ~/.kube/config; el * es el actual</td></tr><tr><td><span class="pz">namespace</span></td><td>una carpeta dentro del clúster: separa equipos o ambientes</td></tr><tr><td><span class="pz">--namespace=alba</span></td><td>queda fijo; para un solo comando, -n alba</td></tr><tr><td><span class="pz">use-context pruebas</span></td><td>cambia de contexto, y con él de clúster</td></tr><tr><td><span class="pz">get ns</span></td><td>qué namespaces hay</td></tr></table><div class="ojo">Sin namespace en el contexto, todo va a default. Mira el contexto antes de un apply o un delete: lo que borras en prod no se recupera.</div></article><article class="tarjeta" id="kubectl-2"><header class="tarjeta-cab"><a class="numero" href="#kubectl-2">2</a><h3>Qué hay corriendo</h3><span class="fn-chip">get</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">get</span> deploy
+<span class="pr">$ </span>kubectl <span class="fn">get</span> pods</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+clasificador   2/2     2            2           2s
+gateway        1/1     1            1           2s
+NAME                            READY   STATUS    RESTARTS   AGE
+clasificador-65f7867d8f-fb7zd   1/1     Running   0          2s
+clasificador-65f7867d8f-zgvmd   1/1     Running   0          2s
+gateway-657d8db7c7-svrxt        1/1     Running   0          1s</pre></div><table class="params"><tr><td><span class="pz">deploy</span></td><td>Deployment: el que mantiene las copias (pestaña 2)</td></tr><tr><td><span class="pz">pod</span></td><td>la unidad mínima: uno o varios contenedores que comparten IP y pueden compartir disco</td></tr><tr><td><span class="pz">READY 1/1</span></td><td>contenedores listos / contenedores del pod</td></tr><tr><td><span class="pz">RESTARTS</span></td><td>cuántas veces se reinició un contenedor: si sube, algo se cae</td></tr><tr><td><span class="pz">-o wide · -A · -w</span></td><td>con IP y nodo · todos los namespaces · se queda mirando</td></tr></table><div class="ojo">Running solo dice que el proceso corre. Si READY dice 0/1, ese pod todavía no recibe tráfico.</div></article><article class="tarjeta" id="kubectl-3"><header class="tarjeta-cab"><a class="numero" href="#kubectl-3">3</a><h3>Por qué está así un pod</h3><span class="fn-chip">describe</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">describe</span> pod <span class="flag">-l</span> app=clasificador <span class="op">|</span> sed <span class="flag">-n</span> <span class="txt">&#x27;/^Events:/,$p&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Events:
+  Type     Reason     Age              From               Message
+  ----     ------     ----             ----               -------
+  Normal   Scheduled  5s               default-scheduler  Successfully assigned alba/clasificador-65f7867d8f-kzntc to hoja-k8s-worker
+  Normal   Pulled     4s               kubelet            Container image &quot;alba/clasificador:v3&quot; already present on machine and can be accessed by the pod
+  Normal   Created    4s               kubelet            Container created
+  Normal   Started    4s               kubelet            Container started
+  Warning  Unhealthy  2s (x4 over 4s)  kubelet            Readiness probe failed: Get &quot;http://10.244.1.9:8080/readyz&quot;: dial tcp 10.244.1.9:8080: connect: connection refused</pre></div><table class="params"><tr><td><span class="pz">describe</span></td><td>todo lo del pod en texto: imagen, límites, último estado y, al final, sus eventos</td></tr><tr><td><span class="pz">-l app=clasificador</span></td><td>los pods con esa etiqueta (label), sin copiar el nombre</td></tr><tr><td><span class="pz">Unhealthy</span></td><td>una probe (la pregunta de «¿ya estás listo?», pestaña 5) todavía no pasa</td></tr><tr><td><span class="pz">sed …</span></td><td>aquí, para ver solo los eventos</td></tr></table><div class="ojo">Casi todo lo que falla antes de que arranque tu código está en Events, no en los logs. Unos cuantos Unhealthy mientras arranca son normales.</div></article><article class="tarjeta" id="kubectl-4"><header class="tarjeta-cab"><a class="numero" href="#kubectl-4">4</a><h3>Leer los logs</h3><span class="fn-chip">logs</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">logs</span> deploy/clasificador <span class="flag">--tail=3</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">GET /predecir 200 1 ms
+GET /predecir 200 0 ms
+GET /predecir 200 0 ms</pre></div><table class="params"><tr><td><span class="pz">deploy/clasificador</span></td><td>un pod cualquiera de ese Deployment</td></tr><tr><td><span class="pz">--tail=3</span></td><td>las últimas 3 líneas</td></tr><tr><td><span class="pz">-f</span></td><td>sigue en vivo</td></tr><tr><td><span class="pz">--previous</span></td><td>los del contenedor anterior, el que se murió</td></tr><tr><td><span class="pz">-l app=clasificador --prefix</span></td><td>los de todos los pods, con el nombre adelante; con -l salen 10 líneas de cada uno si no pones --tail</td></tr></table><div class="ojo">Con deploy/ ves un solo pod: el error puede estar en otro. Y al borrar el pod se van sus logs.</div></article><article class="tarjeta" id="kubectl-5"><header class="tarjeta-cab"><a class="numero" href="#kubectl-5">5</a><h3>Correr algo adentro del contenedor</h3><span class="fn-chip">exec</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">exec</span> deploy/clasificador <span class="flag">--</span> ls /modelos</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">v3.pt
+v4.pt</pre></div><table class="params"><tr><td><span class="pz">--</span></td><td>de aquí en adelante, el comando es del contenedor y no de kubectl</td></tr><tr><td><span class="pz">-it … -- sh</span></td><td>una terminal adentro; sales con exit</td></tr><tr><td><span class="pz">-c nombre</span></td><td>qué contenedor, si el pod tiene varios</td></tr></table><div class="ojo">Lo que cambies adentro se pierde cuando el pod se reemplaza. Sirve para mirar, no para arreglar.</div></article><article class="tarjeta" id="kubectl-6"><header class="tarjeta-cab"><a class="numero" href="#kubectl-6">6</a><h3>Sacar un solo dato, para un script</h3><span class="fn-chip">-o jsonpath</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get deploy clasificador <span class="fn">-o jsonpath</span>=<span class="txt">&#x27;{.spec.template.spec.containers[0].image}{&quot;\n&quot;}&#x27;</span>
+<span class="pr">$ </span>kubectl get deploy <span class="flag">-o</span> custom-columns=NOMBRE:.metadata.name,LISTAS:.status.readyReplicas</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">alba/clasificador:v3
+NOMBRE         LISTAS
+clasificador   1
+gateway        1</pre></div><table class="params"><tr><td><span class="pz">-o jsonpath=&#x27;{…}&#x27;</span></td><td>la ruta del campo dentro del objeto</td></tr><tr><td><span class="pz">-o custom-columns=</span></td><td>una tabla con las columnas que tú eliges</td></tr><tr><td><span class="pz">-o yaml</span></td><td>el objeto completo: úsalo para encontrar la ruta</td></tr><tr><td><span class="pz">-o name</span></td><td>solo pod/nombre, para pasarlo a otro comando</td></tr></table><div class="ojo">Un campo mal escrito en jsonpath no da error: imprime vacío.</div></article><article class="tarjeta" id="kubectl-7"><header class="tarjeta-cab"><a class="numero" href="#kubectl-7">7</a><h3>Buscar un campo sin salir de la terminal</h3><span class="fn-chip">explain</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">explain</span> deployment.spec.replicas</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">GROUP:      apps
+KIND:       Deployment
+VERSION:    v1
+
+FIELD: replicas &lt;integer&gt;
+
+
+DESCRIPTION:
+    Number of desired pods. This is a pointer to distinguish between explicit
+    zero and not specified. Defaults to 1.
+    </pre></div><table class="params"><tr><td><span class="pz">deployment.spec.replicas</span></td><td>tipo.campo.campo, como en el YAML</td></tr><tr><td><span class="pz">--recursive</span></td><td>todos los campos que cuelgan de ahí</td></tr><tr><td><span class="pz">kubectl api-resources</span></td><td>qué tipos de objeto conoce este clúster</td></tr></table><div class="ojo">La respuesta es de la versión de tu clúster: más confiable que un ejemplo viejo de internet.</div></article></div></section><section class="panel" id="deployments" role="tabpanel" style="--c:#3D5AFE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">2</span><h2>Escribir un manifest y mantener copias</h2></div><p class="panel-que">Un manifest es un YAML con lo que quieres que exista. Un Deployment pide N copias de un pod, y Kubernetes corrige solo hasta que las haya.</p><nav class="atajos"><a href="#deployments-1"><span class="numero">1</span>Dos copias de un servicio</a><a href="#deployments-2"><span class="numero">2</span>Que kubectl te escriba el YAML</a><a href="#deployments-3"><span class="numero">3</span>Ver qué cambiaría antes de aplicar</a><a href="#deployments-4"><span class="numero">4</span>Borras un pod y nace otro</a><a href="#deployments-5"><span class="numero">5</span>Filtrar por etiquetas</a><a href="#deployments-6"><span class="numero">6</span>Borrar lo que creó un archivo</a></nav></div><div class="rejilla"><article class="tarjeta" id="deployments-1"><header class="tarjeta-cab"><a class="numero" href="#deployments-1">1</a><h3>Dos copias de un servicio</h3><span class="fn-chip">apply</span></header><div class="archivo-k">clasificador.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: apps/v1
+<span class="flag">kind</span>: Deployment
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador
+<span class="flag">spec</span>:
+<span class="flag">  replicas</span>: <span class="num">2</span>
+<span class="flag">  selector</span>:
+<span class="flag">    matchLabels</span>: {app: clasificador}
+<span class="flag">  template</span>:
+<span class="flag">    metadata</span>:
+<span class="flag">      labels</span>: {app: clasificador}
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          image</span>: alba/clasificador:v3
+<span class="flag">          ports</span>: [{containerPort: <span class="num">8080</span>}]</pre><pre class="orden">$ kubectl apply -f clasificador.yaml
+$ kubectl rollout status deploy/clasificador
+$ kubectl get deploy</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador created
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 of 2 updated replicas are available...
+deployment &quot;clasificador&quot; successfully rolled out
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+clasificador   2/2     2            2           1s</pre></div><table class="params"><tr><td><span class="pz">kind</span></td><td>qué tipo de objeto es; apiVersion dice en qué versión de la API</td></tr><tr><td><span class="pz">template</span></td><td>el molde de cada pod</td></tr><tr><td><span class="pz">selector</span></td><td>qué pods son suyos: tiene que coincidir con las labels del template</td></tr><tr><td><span class="pz">apply -f</span></td><td>crea el objeto, o lo cambia si ya existe</td></tr><tr><td><span class="pz">rollout status</span></td><td>espera a que las copias estén listas</td></tr></table><div class="ojo">apply solo guarda lo que pediste y sale bien aunque la imagen no exista. Quien te dice si arrancó es rollout status.</div></article><article class="tarjeta" id="deployments-2"><header class="tarjeta-cab"><a class="numero" href="#deployments-2">2</a><h3>Que kubectl te escriba el YAML</h3><span class="fn-chip">--dry-run=client</span></header><pre class="codigo"><span class="pr">$ </span>kubectl create deployment gateway <span class="flag">--image=alba/gateway:v1</span> <span class="flag">--port=8000</span> \
+<span class="pr">  </span>  <span class="fn">--dry-run=client</span> <span class="flag">-o</span> yaml <span class="op">&gt;</span> gateway.yaml
+<span class="pr">$ </span>tail <span class="flag">-n</span> 8 gateway.yaml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">    spec:
+      containers:
+      - image: alba/gateway:v1
+        name: gateway
+        ports:
+        - containerPort: 8000
+        resources: {}
+status: {}</pre></div><table class="params"><tr><td><span class="pz">--dry-run=client</span></td><td>arma el objeto sin mandarlo al clúster</td></tr><tr><td><span class="pz">-o yaml</span></td><td>lo imprime como manifest</td></tr><tr><td><span class="pz">create job, create configmap, expose …</span></td><td>también aceptan --dry-run=client -o yaml</td></tr><tr><td><span class="pz">tail -n 8</span></td><td>aquí, para ver solo el final del archivo</td></tr></table><div class="ojo">Es el esqueleto (los {} vacíos se pueden borrar): le faltan las probes (cómo saber si está listo) y los recursos (cuánta CPU y memoria): pestañas 5 y 6.</div></article><article class="tarjeta" id="deployments-3"><header class="tarjeta-cab"><a class="numero" href="#deployments-3">3</a><h3>Ver qué cambiaría antes de aplicar</h3><span class="fn-chip">diff</span></header><pre class="codigo"><span class="pr">$ </span>sed <span class="flag">-i</span> <span class="txt">&#x27;&#x27;</span> <span class="txt">&#x27;s/:v3/:v4/&#x27;</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl <span class="fn">diff</span> <span class="flag">-f</span> k8s/clasificador.yaml <span class="op">|</span> grep <span class="txt">&#x27;^[-+] &#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">-  generation: 1
++  generation: 2
+-      - image: alba/clasificador:v3
++      - image: alba/clasificador:v4</pre></div><table class="params"><tr><td><span class="pz">diff -f</span></td><td>compara tu archivo con lo que está en el clúster</td></tr><tr><td><span class="pz">-</span></td><td>lo que hay ahora</td></tr><tr><td><span class="pz">+</span></td><td>lo que quedaría</td></tr><tr><td><span class="pz">generation</span></td><td>un contador que sube con cada cambio del spec</td></tr><tr><td><span class="pz">grep</span></td><td>aquí, para ver solo las líneas que cambian</td></tr></table><div class="ojo">diff solo, sin el grep, sale con código 1 cuando hay diferencias: en un script no es un error. (sed -i &#x27;&#x27; es de la Mac; en Linux va sin las comillas.)</div></article><article class="tarjeta" id="deployments-4"><header class="tarjeta-cab"><a class="numero" href="#deployments-4">4</a><h3>Borras un pod y nace otro</h3><span class="fn-chip">delete pod</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods <span class="flag">-o</span> name
+<span class="pr">$ </span>kubectl delete $(kubectl get pods <span class="flag">-o</span> name <span class="op">|</span> head <span class="flag">-n</span> 1)
+<span class="pr">$ </span>kubectl get rs
+<span class="pr">$ </span>kubectl get pods</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">pod/clasificador-65f7867d8f-kx485
+pod/clasificador-65f7867d8f-pqn45
+pod &quot;clasificador-65f7867d8f-kx485&quot; deleted from alba namespace
+NAME                      DESIRED   CURRENT   READY   AGE
+clasificador-65f7867d8f   2         2         2       5s
+NAME                            READY   STATUS    RESTARTS   AGE
+clasificador-65f7867d8f-ctprl   1/1     Running   0          3s
+clasificador-65f7867d8f-pqn45   1/1     Running   0          5s</pre></div><table class="params"><tr><td><span class="pz">rs</span></td><td>ReplicaSet: lo crea el Deployment, uno por versión, y cuenta las copias</td></tr><tr><td><span class="pz">clasificador-65f7867d8f-…</span></td><td>Deployment + versión del template + sufijo del pod</td></tr><tr><td><span class="pz">DESIRED · CURRENT</span></td><td>las copias que pediste y las que hay</td></tr></table><div class="ojo">Para quitar un servicio borra el Deployment: si borras sus pods, vuelven. Y si algo está roto, el nuevo sale igual de roto.</div></article><article class="tarjeta" id="deployments-5"><header class="tarjeta-cab"><a class="numero" href="#deployments-5">5</a><h3>Filtrar por etiquetas</h3><span class="fn-chip">-l</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods <span class="fn">-l</span> app=gateway
+<span class="pr">$ </span>kubectl get pods <span class="flag">-L</span> app</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME                       READY   STATUS    RESTARTS   AGE
+gateway-657d8db7c7-bnvx2   1/1     Running   0          2s
+NAME                            READY   STATUS    RESTARTS   AGE   APP
+clasificador-65f7867d8f-29wt9   1/1     Running   0          2s    clasificador
+clasificador-65f7867d8f-pkcd5   1/1     Running   0          2s    clasificador
+gateway-657d8db7c7-bnvx2        1/1     Running   0          2s    gateway</pre></div><table class="params"><tr><td><span class="pz">label</span></td><td>un par clave: valor que le pones a un objeto; así se encuentran entre sí</td></tr><tr><td><span class="pz">-l app=gateway</span></td><td>solo los que la tienen</td></tr><tr><td><span class="pz">-l &#x27;app in (gateway, clasificador)&#x27;</span></td><td>cualquiera de esos valores</td></tr><tr><td><span class="pz">-L app</span></td><td>no filtra: agrega la label como columna</td></tr><tr><td><span class="pz">--show-labels</span></td><td>todas las labels</td></tr></table><div class="ojo">Si nadie coincide dice «No resources found» y sale con código 0: un script no lo nota.</div></article><article class="tarjeta" id="deployments-6"><header class="tarjeta-cab"><a class="numero" href="#deployments-6">6</a><h3>Borrar lo que creó un archivo</h3><span class="fn-chip">delete -f</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">delete -f</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl get deploy,svc</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps &quot;clasificador&quot; deleted from alba namespace
+service &quot;clasificador&quot; deleted from alba namespace
+No resources found in alba namespace.</pre></div><table class="params"><tr><td><span class="pz">delete -f</span></td><td>borra todos los objetos que están en ese archivo</td></tr><tr><td><span class="pz">delete deploy nombre</span></td><td>uno solo, por su nombre</td></tr><tr><td><span class="pz">delete ns alba</span></td><td>el namespace con todo lo que tiene adentro</td></tr></table><div class="ojo">No pide confirmación. Y quitar un objeto del YAML no lo borra del clúster: apply solo crea y cambia.</div></article></div></section><section class="panel" id="servicios" role="tabpanel" style="--c:#8E5BE6"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">3</span><h2>Que los servicios se encuentren</h2></div><p class="panel-que">Los pods nacen, mueren y cambian de IP. Un Service da un nombre y una IP fijos, y reparte las conexiones entre los pods que están listos.</p><nav class="atajos"><a href="#servicios-1"><span class="numero">1</span>Un nombre fijo delante de los pods</a><a href="#servicios-2"><span class="numero">2</span>Llamarlo por su nombre desde otro pod</a><a href="#servicios-3"><span class="numero">3</span>A qué pods les está mandando</a><a href="#servicios-4"><span class="numero">4</span>Probarlo desde tu computadora</a><a href="#servicios-5"><span class="numero">5</span>Abrirlo al mundo por HTTP</a></nav></div><div class="rejilla"><article class="tarjeta" id="servicios-1"><header class="tarjeta-cab"><a class="numero" href="#servicios-1">1</a><h3>Un nombre fijo delante de los pods</h3><span class="fn-chip">targetPort</span></header><div class="archivo-k">servicio.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Service
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador
+<span class="flag">spec</span>:
+<span class="flag">  selector</span>: {app: clasificador}
+<span class="flag">  ports</span>:
+<span class="flag">    - port</span>: <span class="num">80</span>
+<span class="flag">      </span><span class="fn">targetPort</span>: <span class="num">8080</span></pre><pre class="orden">$ kubectl apply -f servicio.yaml
+$ kubectl get svc clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">service/clasificador created
+NAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+clasificador   ClusterIP   10.96.121.128   &lt;none&gt;        80/TCP    0s</pre></div><table class="params"><tr><td><span class="pz">selector</span></td><td>a qué pods les manda: los que tengan esa label</td></tr><tr><td><span class="pz">port</span></td><td>al que llamas</td></tr><tr><td><span class="pz">targetPort</span></td><td>en el que escucha el contenedor; si falta, vale lo mismo que port</td></tr><tr><td><span class="pz">ClusterIP</span></td><td>el tipo por defecto: solo se ve desde adentro del clúster</td></tr></table><div class="ojo">Reparte por conexión, no por request: un cliente que reusa la conexión le habla siempre al mismo pod (pasa con gRPC).</div></article><article class="tarjeta" id="servicios-2"><header class="tarjeta-cab"><a class="numero" href="#servicios-2">2</a><h3>Llamarlo por su nombre desde otro pod</h3><span class="fn-chip">http://clasificador</span></header><pre class="codigo"><span class="pr">$ </span>kubectl exec deploy/gateway <span class="flag">--</span> wget <span class="flag">-qO-</span> <span class="fn">http://clasificador</span>/predecir
+<span class="pr">$ </span>kubectl exec deploy/gateway <span class="flag">--</span> wget <span class="flag">-qO-</span> <span class="fn">http://clasificador</span>.alba.svc.cluster.local/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-65f7867d8f-8wdfm&quot;}
+{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-65f7867d8f-zzrgq&quot;}</pre></div><table class="params"><tr><td><span class="pz">http://clasificador</span></td><td>vale dentro del mismo namespace</td></tr><tr><td><span class="pz">clasificador.alba</span></td><td>servicio.namespace: desde cualquier otro</td></tr><tr><td><span class="pz">….svc.cluster.local</span></td><td>el nombre completo; lo resuelve el DNS del clúster (CoreDNS)</td></tr></table><div class="ojo">Ese nombre no existe en tu computadora, solo en los pods. Y localhost, dentro de un pod, es ese mismo pod.</div></article><article class="tarjeta" id="servicios-3"><header class="tarjeta-cab"><a class="numero" href="#servicios-3">3</a><h3>A qué pods les está mandando</h3><span class="fn-chip">endpointslices</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get <span class="fn">endpointslices</span> <span class="flag">-l</span> kubernetes.io/service-name=clasificador
+<span class="pr">$ </span>kubectl get pods <span class="flag">-o</span> custom-columns=POD:.metadata.name,IP:.status.podIP</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME                 ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
+clasificador-hlndh   IPv4          8080    10.244.1.28,10.244.1.29   3s
+POD                             IP
+clasificador-65f7867d8f-92p4b   10.244.1.28
+clasificador-65f7867d8f-knm7h   10.244.1.29</pre></div><table class="params"><tr><td><span class="pz">endpointslices</span></td><td>la lista de IP y puerto (cada uno es un endpoint) de los pods que cumplen el selector</td></tr><tr><td><span class="pz">kubernetes.io/service-name=</span></td><td>la label que dice de qué Service son</td></tr></table><div class="ojo">Si dice &lt;unset&gt;, nadie cumple el selector. Un pod que no está listo sí aparece aquí, pero no recibe tráfico: revísalo con get pods.</div></article><article class="tarjeta" id="servicios-4"><header class="tarjeta-cab"><a class="numero" href="#servicios-4">4</a><h3>Probarlo desde tu computadora</h3><span class="fn-chip">port-forward</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">port-forward</span> svc/clasificador 18060:80 &amp;
+<span class="pr">$ </span>sleep 2
+<span class="pr">$ </span>curl <span class="flag">-s</span> localhost:18060/predecir
+<span class="pr">$ </span>kill %1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Forwarding from 127.0.0.1:18060 -&gt; 8080
+Forwarding from [::1]:18060 -&gt; 8080
+Handling connection for 18060
+{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-65f7867d8f-5vkqj&quot;}</pre></div><table class="params"><tr><td><span class="pz">18060:80</span></td><td>puerto de tu compu : puerto del Service</td></tr><tr><td><span class="pz">&amp;</span></td><td>lo deja en segundo plano; sin él, sales con Ctrl-C</td></tr><tr><td><span class="pz">kill %1</span></td><td>cierra el túnel</td></tr></table><div class="ojo">Es un túnel a un solo pod, aunque digas svc/. Si ese pod muere, hay que abrirlo otra vez. No sirve para probar el reparto.</div></article><article class="tarjeta" id="servicios-5"><header class="tarjeta-cab"><a class="numero" href="#servicios-5">5</a><h3>Abrirlo al mundo por HTTP</h3><span class="fn-chip">Ingress</span></header><div class="archivo-k">ingress.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: networking.k8s.io/v1
+<span class="flag">kind</span>: <span class="fn">Ingress</span>
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: gateway
+<span class="flag">  annotations</span>:
+<span class="flag">    alb.ingress.kubernetes.io/scheme</span>: internet-facing
+<span class="flag">    alb.ingress.kubernetes.io/target-type</span>: ip
+<span class="flag">spec</span>:
+<span class="flag">  ingressClassName</span>: alb
+<span class="flag">  rules</span>:
+<span class="flag">    - host</span>: api.alba.test
+<span class="flag">      http</span>:
+<span class="flag">        paths</span>:
+<span class="flag">          - path</span>: /
+<span class="flag">            pathType</span>: Prefix
+<span class="flag">            backend</span>: {service: {name: gateway, port: {number: <span class="num">80</span>}}}</pre><pre class="orden">$ kubectl apply -f ingress.yaml
+$ kubectl get ingress</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">ingress.networking.k8s.io/gateway created
+NAME      CLASS   HOSTS           ADDRESS   PORTS   AGE
+gateway   alb     api.alba.test             80      0s</pre></div><table class="params"><tr><td><span class="pz">host + path</span></td><td>qué URL va a qué Service</td></tr><tr><td><span class="pz">ingressClassName</span></td><td>qué controller lo atiende: el programa que crea el balanceador (alb es el de AWS)</td></tr><tr><td><span class="pz">annotations</span></td><td>opciones de ese controller: con salida a internet (si no, queda privado) y directo a la IP de los pods</td></tr><tr><td><span class="pz">type: LoadBalancer</span></td><td>en un Service: la nube te da un balanceador sin reglas HTTP</td></tr><tr><td><span class="pz">Gateway API</span></td><td>el reemplazo que recomienda Kubernetes para lo nuevo; Ingress sigue, pero ya no cambia</td></tr></table><div class="ojo">Se acepta aunque nadie lo atienda: aquí no hay controller y por eso ADDRESS sale vacío.</div></article></div></section><section class="panel" id="config" role="tabpanel" style="--c:#0C7A5B"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">4</span><h2>Configuración y secretos</h2></div><p class="panel-que">La imagen es la misma en pruebas y en producción; lo que cambia vive aparte, en un ConfigMap (lo normal) o un Secret (lo delicado).</p><nav class="atajos"><a href="#config-1"><span class="numero">1</span>Guardar la configuración fuera de la imagen</a><a href="#config-2"><span class="numero">2</span>Guardar un token</a><a href="#config-3"><span class="numero">3</span>Pasarlos al pod como variables</a><a href="#config-4"><span class="numero">4</span>Pasarlos como archivo</a></nav></div><div class="rejilla"><article class="tarjeta" id="config-1"><header class="tarjeta-cab"><a class="numero" href="#config-1">1</a><h3>Guardar la configuración fuera de la imagen</h3><span class="fn-chip">ConfigMap</span></header><div class="archivo-k">config.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: <span class="fn">ConfigMap</span>
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador
+<span class="flag">data</span>:
+<span class="flag">  MODELO</span>: v4
+<span class="flag">  UMBRAL</span>: <span class="txt">&quot;0.70&quot;</span></pre><pre class="orden">$ kubectl apply -f config.yaml
+$ kubectl get configmap clasificador -o jsonpath=&#x27;{.data}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">configmap/clasificador created
+{&quot;MODELO&quot;:&quot;v4&quot;,&quot;UMBRAL&quot;:&quot;0.70&quot;}</pre></div><table class="params"><tr><td><span class="pz">data</span></td><td>pares clave: valor, hasta 1 MiB en total</td></tr><tr><td><span class="pz">create configmap nombre --from-file=archivo</span></td><td>lo crea desde un archivo que ya tienes</td></tr></table><div class="ojo">Todos los valores son texto: un número o un true van entre comillas, o apply lo rechaza.</div></article><article class="tarjeta" id="config-2"><header class="tarjeta-cab"><a class="numero" href="#config-2">2</a><h3>Guardar un token</h3><span class="fn-chip">secret</span></header><pre class="codigo"><span class="pr">$ </span>kubectl create <span class="fn">secret</span> generic hf-token <span class="flag">--from-literal=token=hf_de_mentira</span>
+<span class="pr">$ </span>kubectl get <span class="fn">secret</span> hf-token
+<span class="pr">$ </span>kubectl get <span class="fn">secret</span> hf-token <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.data.token}&#x27;</span>
+<span class="pr">$ </span>echo<span class="op">;</span> kubectl get <span class="fn">secret</span> hf-token <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.data.token}&#x27;</span> <span class="op">|</span> base64 <span class="flag">--decode</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">secret/hf-token created
+NAME       TYPE     DATA   AGE
+hf-token   Opaque   1      0s
+aGZfZGVfbWVudGlyYQ==
+hf_de_mentira</pre></div><table class="params"><tr><td><span class="pz">generic</span></td><td>claves y valores tuyos (tipo Opaque)</td></tr><tr><td><span class="pz">--from-literal=clave=valor</span></td><td>el valor en la línea: queda en el historial de tu terminal</td></tr><tr><td><span class="pz">--from-file=token=archivo</span></td><td>lo lee de un archivo; si termina en salto de línea, también lo guarda</td></tr><tr><td><span class="pz">base64 --decode</span></td><td>lo regresa a texto</td></tr></table><div class="ojo">base64 no es cifrado: quien puede leer el Secret tiene el token. No subas a git el YAML de un Secret.</div></article><article class="tarjeta" id="config-3"><header class="tarjeta-cab"><a class="numero" href="#config-3">3</a><h3>Pasarlos al pod como variables</h3><span class="fn-chip">envFrom</span></header><div class="archivo-k">variables.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">envFrom</span>:
+<span class="flag">            - configMapRef</span>: {name: clasificador}
+<span class="flag">          env</span>:
+<span class="flag">            - name</span>: HF_TOKEN
+<span class="flag">              valueFrom</span>:
+<span class="flag">                secretKeyRef</span>: {name: hf-token, key: token}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file variables.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl exec deploy/clasificador -- env | grep -E &#x27;MODELO|UMBRAL|HF_TOKEN&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+MODELO=v4
+UMBRAL=0.70
+HF_TOKEN=hf_de_mentira</pre></div><table class="params"><tr><td><span class="pz">envFrom</span></td><td>todas las claves del ConfigMap, cada una como variable</td></tr><tr><td><span class="pz">secretKeyRef</span></td><td>una sola clave del Secret, con el nombre que tú quieras</td></tr><tr><td><span class="pz">patch --patch-file</span></td><td>cambia solo esas líneas del Deployment; en tu trabajo van en el manifest</td></tr></table><div class="ojo">Si el ConfigMap, el Secret o la clave no existen, el pod se queda en CreateContainerConfigError. Tienen que estar en el mismo namespace.</div></article><article class="tarjeta" id="config-4"><header class="tarjeta-cab"><a class="numero" href="#config-4">4</a><h3>Pasarlos como archivo</h3><span class="fn-chip">volumeMounts</span></header><div class="archivo-k">archivo.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      volumes</span>:
+<span class="flag">        - name</span>: config
+<span class="flag">          configMap</span>: {name: clasificador}
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">volumeMounts</span>:
+            - {name: config, mountPath: /config, readOnly: <span class="kw">true</span>}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file archivo.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl exec deploy/clasificador -- head /config/MODELO /config/UMBRAL</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+==&gt; /config/MODELO &lt;==
+v4
+==&gt; /config/UMBRAL &lt;==
+0.70</pre></div><table class="params"><tr><td><span class="pz">volumes</span></td><td>de dónde sale: un configMap, un secret, un disco (persistentVolumeClaim)</td></tr><tr><td><span class="pz">volumeMounts</span></td><td>en qué carpeta del contenedor aparece</td></tr><tr><td><span class="pz">/config/UMBRAL</span></td><td>cada clave es un archivo</td></tr></table><div class="ojo">El archivo se actualiza solo en 1 o 2 minutos, pero tu app tiene que volver a leerlo; las variables, nunca. Montar encima de una carpeta de la imagen tapa lo que tenía.</div></article></div></section><section class="panel" id="probes" role="tabpanel" style="--c:#B4237A"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">5</span><h2>Probes: ¿ya arrancó, atiende, sigue vivo?</h2></div><p class="panel-que">Una probe es una pregunta que Kubernetes le hace a tu contenedor cada pocos segundos. Cada una tiene su consecuencia: esperar, quitarle el tráfico o reiniciarlo.</p><nav class="atajos"><a href="#probes-1"><span class="numero">1</span>Que no reciba tráfico hasta estar listo</a><a href="#probes-2"><span class="numero">2</span>Darle tiempo a un modelo que tarda en cargar</a><a href="#probes-3"><span class="numero">3</span>Reiniciarlo si se cuelga</a><a href="#probes-4"><span class="numero">4</span>Apagarse sin cortar a nadie</a></nav></div><div class="rejilla"><article class="tarjeta" id="probes-1"><header class="tarjeta-cab"><a class="numero" href="#probes-1">1</a><h3>Que no reciba tráfico hasta estar listo</h3><span class="fn-chip">readinessProbe</span></header><div class="archivo-k">readiness.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          env</span>: [{name: CARGA_S, value: <span class="txt">&quot;8&quot;</span>}]
+<span class="flag">          </span><span class="fn">readinessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /readyz, port: <span class="num">8080</span>}
+<span class="flag">            periodSeconds</span>: <span class="num">2</span>
+<span class="flag">            failureThreshold</span>: <span class="num">3</span></pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file readiness.yaml
+$ sleep 4; kubectl get pods
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl get pods</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+NAME                            READY   STATUS    RESTARTS   AGE
+clasificador-65f7867d8f-gp6hn   1/1     Running   0          6s
+clasificador-6b8748f59c-w87ln   0/1     Running   0          5s
+deployment &quot;clasificador&quot; successfully rolled out
+NAME                            READY   STATUS        RESTARTS   AGE
+clasificador-65f7867d8f-gp6hn   1/1     Terminating   0          12s
+clasificador-6b8748f59c-w87ln   1/1     Running       0          11s</pre></div><table class="params"><tr><td><span class="pz">httpGet</span></td><td>pregunta por HTTP: 200 a 399 es sí; también hay tcpSocket, grpc y exec</td></tr><tr><td><span class="pz">periodSeconds</span></td><td>cada cuántos segundos, toda la vida del pod (10 si no lo pones)</td></tr><tr><td><span class="pz">failureThreshold</span></td><td>cuántos fallos seguidos para sacarlo del Service (3)</td></tr><tr><td><span class="pz">CARGA_S</span></td><td>aquí, los 8 segundos que tarda en cargar el modelo</td></tr></table><div class="ojo">Si falla, el pod no se reinicia: solo deja de recibir tráfico hasta que vuelva a pasar. Si aquí revisas la base de datos, el día que se caiga saldrán todos los pods a la vez.</div></article><article class="tarjeta" id="probes-2"><header class="tarjeta-cab"><a class="numero" href="#probes-2">2</a><h3>Darle tiempo a un modelo que tarda en cargar</h3><span class="fn-chip">startupProbe</span></header><div class="archivo-k">startup.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          env</span>: [{name: CARGA_S, value: <span class="txt">&quot;12&quot;</span>}]
+<span class="flag">          </span><span class="fn">startupProbe</span>:
+<span class="flag">            httpGet</span>: {path: /readyz, port: <span class="num">8080</span>}
+<span class="flag">            periodSeconds</span>: <span class="num">2</span>
+<span class="flag">            failureThreshold</span>: <span class="num">30</span>
+<span class="flag">          livenessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /healthz, port: <span class="num">8080</span>}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file startup.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl events | grep &#x27;Startup probe&#x27;
+$ kubectl get pods</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+2s (x6 over 12s)   Warning   Unhealthy           Pod/clasificador-9cd9596dd-jm98d     Startup probe failed: HTTP probe failed with statuscode: 503
+NAME                            READY   STATUS      RESTARTS   AGE
+clasificador-65f7867d8f-cn6xg   0/1     Completed   0          16s
+clasificador-9cd9596dd-jm98d    1/1     Running     0          14s</pre></div><table class="params"><tr><td><span class="pz">startupProbe</span></td><td>mientras no pasa, las otras dos ni preguntan</td></tr><tr><td><span class="pz">30 × 2 s</span></td><td>failureThreshold × periodSeconds, el plazo: hasta 60 s para arrancar; después, lo reinicia</td></tr><tr><td><span class="pz">livenessProbe</span></td><td>la que reinicia si se cuelga: tarjeta 3</td></tr><tr><td><span class="pz">Completed</span></td><td>el pod viejo, que ya se apagó</td></tr></table><div class="ojo">Mide la carga en el nodo real, con el modelo real, y deja margen: si el plazo no alcanza, se reinicia sin fin.</div></article><article class="tarjeta" id="probes-3"><header class="tarjeta-cab"><a class="numero" href="#probes-3">3</a><h3>Reiniciarlo si se cuelga</h3><span class="fn-chip">livenessProbe</span></header><div class="archivo-k">liveness.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">livenessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /healthz, port: <span class="num">8080</span>}
+<span class="flag">            periodSeconds</span>: <span class="num">2</span>
+<span class="flag">            timeoutSeconds</span>: <span class="num">1</span>
+<span class="flag">            failureThreshold</span>: <span class="num">3</span></pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file liveness.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl exec deploy/clasificador -- wget -qO- localhost:8080/colgar
+$ sleep 10; kubectl get pods
+$ kubectl events | grep liveness</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;colgado&quot;: true}
+NAME                            READY   STATUS    RESTARTS     AGE
+clasificador-78fd5c64f7-nwfbn   1/1     Running   1 (4s ago)   11s
+4s                  Normal    Killing             Pod/clasificador-78fd5c64f7-nwfbn    Container clasificador failed liveness probe, will be restarted</pre></div><table class="params"><tr><td><span class="pz">livenessProbe</span></td><td>si falla, el kubelet (el agente de cada nodo) mata el contenedor y arranca otro</td></tr><tr><td><span class="pz">3 × 2 s</span></td><td>a los 6 s sin respuesta, reinicia; es corto para verlo aquí: si no pones nada, son 3 × 10 s</td></tr><tr><td><span class="pz">timeoutSeconds</span></td><td>cuántos segundos espera la respuesta (1 si no lo pones)</td></tr><tr><td><span class="pz">/healthz</span></td><td>solo contesta «sigo vivo»: no revisa la base ni el modelo</td></tr><tr><td><span class="pz">/colgar</span></td><td>aquí, deja el servicio sin responder para ver qué pasa</td></tr></table><div class="ojo">No le metas dependencias: si se cae la base de datos, reiniciaría todos tus pods sanos y no arreglaría nada.</div></article><article class="tarjeta" id="probes-4"><header class="tarjeta-cab"><a class="numero" href="#probes-4">4</a><h3>Apagarse sin cortar a nadie</h3><span class="fn-chip">preStop</span></header><div class="archivo-k">apagado.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      terminationGracePeriodSeconds</span>: <span class="num">30</span>
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          lifecycle</span>:
+<span class="flag">            </span><span class="fn">preStop</span>:
+<span class="flag">              sleep</span>: {seconds: <span class="num">5</span>}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file apagado.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 2; time kubectl delete pod -l app=clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+pod &quot;clasificador-6f5f9b9f8d-7l4w4&quot; deleted from alba namespace
+
+real	0m5.975s
+user	0m0.050s
+sys	0m0.018s</pre></div><table class="params"><tr><td><span class="pz">preStop</span></td><td>corre primero: 5 s atendiendo mientras los demás se enteran de que se va (sleep funciona desde la versión 1.30)</td></tr><tr><td><span class="pz">SIGTERM</span></td><td>después llega la señal de «termina»: tu app acaba lo pendiente y sale</td></tr><tr><td><span class="pz">terminationGracePeriodSeconds</span></td><td>el plazo de todo junto (30 si no lo pones); al vencer, SIGKILL y código 137</td></tr></table><div class="ojo">El preStop gasta del mismo plazo. Si tu request más lenta tarda 40 s, sube el plazo a más de 45.</div></article></div></section><section class="panel" id="recursos" role="tabpanel" style="--c:#8F6210"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">6</span><h2>Recursos y en qué nodo cae</h2></div><p class="panel-que">Cada contenedor dice cuánto aparta (request) y cuánto es lo máximo (limit). Con el request, el scheduler (el que reparte los pods) elige en qué nodo cae cada uno.</p><nav class="atajos"><a href="#recursos-1"><span class="numero">1</span>Apartar CPU y memoria, y poner un tope</a><a href="#recursos-2"><span class="numero">2</span>Se pasó de memoria</a><a href="#recursos-3"><span class="numero">3</span>Quién sale primero si al nodo le falta memoria</a><a href="#recursos-4"><span class="numero">4</span>Cuánto usas y cuánto apartaste</a><a href="#recursos-5"><span class="numero">5</span>Pedir una GPU</a><a href="#recursos-6"><span class="numero">6</span>Mandarlo a cierto tipo de nodo</a><a href="#recursos-7"><span class="numero">7</span>Reservar los nodos caros</a></nav></div><div class="rejilla"><article class="tarjeta" id="recursos-1"><header class="tarjeta-cab"><a class="numero" href="#recursos-1">1</a><h3>Apartar CPU y memoria, y poner un tope</h3><span class="fn-chip">resources</span></header><div class="archivo-k">recursos.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">resources</span>:
+<span class="flag">            requests</span>: {cpu: 500m, memory: 512Mi}
+<span class="flag">            limits</span>: {memory: 1Gi}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file recursos.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 2; kubectl describe pod -l app=clasificador | grep -A 4 &#x27;Limits:&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+    Limits:
+      memory:  1Gi
+    Requests:
+      cpu:        500m
+      memory:     512Mi</pre></div><table class="params"><tr><td><span class="pz">requests</span></td><td>lo que se aparta: con esto elige nodo, aunque no lo uses</td></tr><tr><td><span class="pz">limits</span></td><td>el tope: de memoria, lo mata; de CPU, lo frena</td></tr><tr><td><span class="pz">500m</span></td><td>medio core (1000m = 1 core)</td></tr><tr><td><span class="pz">512Mi · 1Gi</span></td><td>memoria en base 2; con M y G es base 10</td></tr></table><div class="ojo">Si solo pones limits, el request vale lo mismo. Mucha gente no pone límite de CPU: mira la pestaña Trampas.</div></article><article class="tarjeta" id="recursos-2"><header class="tarjeta-cab"><a class="numero" href="#recursos-2">2</a><h3>Se pasó de memoria</h3><span class="fn-chip">OOMKilled</span></header><div class="archivo-k">goloso.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Pod
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: goloso
+<span class="flag">spec</span>:
+<span class="flag">  restartPolicy</span>: Never
+<span class="flag">  containers</span>:
+<span class="flag">    - name</span>: goloso
+<span class="flag">      image</span>: python:<span class="num">3.12</span>-alpine
+<span class="flag">      command</span>: [<span class="txt">&quot;python&quot;</span>, <span class="txt">&quot;-c&quot;</span>, <span class="txt">&quot;x = bytearray(200_000_000)&quot;</span>]
+<span class="flag">      resources</span>:
+<span class="flag">        limits</span>: {memory: 64Mi}</pre><pre class="orden">$ kubectl apply -f goloso.yaml
+$ kubectl wait pod/goloso --for=jsonpath=&#x27;{.status.phase}&#x27;=Failed &gt;/dev/null
+$ kubectl get pod goloso
+$ kubectl logs goloso
+$ kubectl describe pod goloso | grep -A 2 &#x27;State:&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">pod/goloso created
+NAME     READY   STATUS      RESTARTS   AGE
+goloso   0/1     OOMKilled   0          3s
+    State:          Terminated
+      Reason:       OOMKilled
+      Exit Code:    137</pre></div><table class="params"><tr><td><span class="pz">OOMKilled</span></td><td>out of memory: el kernel lo mató por pasar limits.memory</td></tr><tr><td><span class="pz">137</span></td><td>128 + 9: murió por SIGKILL, una señal que no se puede atrapar</td></tr><tr><td><span class="pz">restartPolicy: Never</span></td><td>aquí, para verlo quieto; en un Deployment se reinicia una y otra vez</td></tr></table><div class="ojo">El programa no alcanza a escribir por qué murió: los logs no lo dicen, describe sí. Y no es «CUDA out of memory»: ese es de la memoria de la GPU y sí sale en el log.</div></article><article class="tarjeta" id="recursos-3"><header class="tarjeta-cab"><a class="numero" href="#recursos-3">3</a><h3>Quién sale primero si al nodo le falta memoria</h3><span class="fn-chip">qosClass</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods <span class="flag">-o</span> custom-columns=<span class="txt">&#x27;POD:.metadata.name,QOS:.status.</span><span class="fn">qosClass</span><span class="txt">&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">POD            QOS
+sin-nada       BestEffort
+solo-request   Burstable
+todo-igual     Guaranteed</pre></div><table class="params"><tr><td><span class="pz">BestEffort</span></td><td>no pide nada: el primero en salir</td></tr><tr><td><span class="pz">Burstable</span></td><td>pide algo; sale antes si usa más de lo que pidió</td></tr><tr><td><span class="pz">Guaranteed</span></td><td>CPU y memoria con limit igual al request en todos sus contenedores: de los últimos</td></tr></table><div class="ojo">La clase la calcula Kubernetes, no la escribes. Pedir solo una GPU te deja en BestEffort: pide también CPU y memoria.</div></article><article class="tarjeta" id="recursos-4"><header class="tarjeta-cab"><a class="numero" href="#recursos-4">4</a><h3>Cuánto usas y cuánto apartaste</h3><span class="fn-chip">top</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">top</span> pods
+<span class="pr">$ </span>kubectl describe node hoja-k8s-worker <span class="op">|</span> grep <span class="flag">-A</span> 5 <span class="txt">&#x27;^Allocated&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME                            CPU(cores)   MEMORY(bytes)   
+clasificador-65f7867d8f-czf8f   28m          13Mi            
+clasificador-65f7867d8f-k4cq8   2m           13Mi            
+gateway-657d8db7c7-j7xw6        31m          13Mi            
+Allocated resources:
+  (Total limits may be over 100 percent, i.e., overcommitted.)
+  Resource           Requests    Limits
+  --------           --------    ------
+  cpu                500m (5%)   0 (0%)
+  memory             442Mi (3%)  384Mi (3%)</pre></div><table class="params"><tr><td><span class="pz">top</span></td><td>el uso de ahora; necesita metrics-server instalado en el clúster</td></tr><tr><td><span class="pz">Allocated resources</span></td><td>la suma de lo que apartaron los pods de ese nodo</td></tr><tr><td><span class="pz">top nodes</span></td><td>lo mismo por nodo</td></tr><tr><td><span class="pz">hoja-k8s-worker</span></td><td>el nodo de aquí; los tuyos salen con kubectl get nodes</td></tr></table><div class="ojo">El scheduler suma requests, no uso: un nodo casi sin trabajo puede estar «lleno» y no aceptar tu pod.</div></article><article class="tarjeta" id="recursos-5"><header class="tarjeta-cab"><a class="numero" href="#recursos-5">5</a><h3>Pedir una GPU</h3><span class="fn-chip">nvidia.com/gpu</span></header><div class="archivo-k">gpu.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Pod
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador-gpu
+<span class="flag">spec</span>:
+<span class="flag">  containers</span>:
+<span class="flag">    - name</span>: clasificador
+<span class="flag">      image</span>: alba/clasificador:v3
+<span class="flag">      resources</span>:
+<span class="flag">        requests</span>: {cpu: <span class="txt">&quot;1&quot;</span>, memory: 4Gi}
+<span class="flag">        limits</span>: {<span class="fn">nvidia.com/gpu</span>: <span class="num">1</span>, memory: 8Gi}</pre><pre class="orden">$ kubectl apply -f gpu.yaml
+$ sleep 1; kubectl get pod clasificador-gpu
+$ kubectl events --for pod/clasificador-gpu</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">pod/clasificador-gpu created
+NAME               READY   STATUS    RESTARTS   AGE
+clasificador-gpu   0/1     Pending   0          1s
+LAST SEEN   TYPE      REASON             OBJECT                 MESSAGE
+1s          Warning   FailedScheduling   Pod/clasificador-gpu   0/2 nodes are available: 1 Insufficient nvidia.com/gpu, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.</pre></div><table class="params"><tr><td><span class="pz">nvidia.com/gpu: 1</span></td><td>GPUs enteras, en limits; no se piden a medias ni se comparten (salvo que el clúster las reparta con time-slicing o MIG)</td></tr><tr><td><span class="pz">device plugin</span></td><td>el programa de NVIDIA que anuncia las GPUs de cada nodo</td></tr><tr><td><span class="pz">Insufficient</span></td><td>ningún nodo tiene una libre: aquí no hay ninguna</td></tr><tr><td><span class="pz">untolerated taint(s)</span></td><td>el otro nodo es el control plane (el que manda): rechaza pods con una marca, el taint (tarjeta 7)</td></tr></table><div class="ojo">¿El nodo sí tiene GPU y sale el mismo mensaje? Mira Allocatable en describe node: si no aparece nvidia.com/gpu, falta el device plugin; si aparece, están ocupadas.</div></article><article class="tarjeta" id="recursos-6"><header class="tarjeta-cab"><a class="numero" href="#recursos-6">6</a><h3>Mandarlo a cierto tipo de nodo</h3><span class="fn-chip">nodeSelector</span></header><div class="archivo-k">nodo.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      </span><span class="fn">nodeSelector</span>:
+<span class="flag">        workload</span>: gpu-t4</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file nodo.yaml
+$ sleep 2; kubectl get pods
+$ kubectl label node hoja-k8s-worker workload=gpu-t4
+$ kubectl rollout status deploy/clasificador | tail -n 1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+NAME                            READY   STATUS    RESTARTS   AGE
+clasificador-65f7867d8f-7f7nl   1/1     Running   0          4s
+clasificador-c8477f75d-zk9r6    0/1     Pending   0          2s
+node/hoja-k8s-worker labeled
+deployment &quot;clasificador&quot; successfully rolled out</pre></div><table class="params"><tr><td><span class="pz">nodeSelector</span></td><td>solo nodos que tengan todas esas labels</td></tr><tr><td><span class="pz">label node</span></td><td>le pone la label al nodo; en la nube la pone el grupo de nodos</td></tr><tr><td><span class="pz">get nodes --show-labels</span></td><td>qué labels hay</td></tr></table><div class="ojo">Un typo en la label no da error: el pod se queda en Pending para siempre, y el autoscaler de nodos (el que agrega máquinas) tampoco le va a crear uno.</div></article><article class="tarjeta" id="recursos-7"><header class="tarjeta-cab"><a class="numero" href="#recursos-7">7</a><h3>Reservar los nodos caros</h3><span class="fn-chip">tolerations</span></header><div class="archivo-k">con-permiso.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Pod
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: con-permiso
+<span class="flag">spec</span>:
+<span class="flag">  </span><span class="fn">tolerations</span>:
+<span class="flag">    - key</span>: nvidia.com/gpu
+<span class="flag">      operator</span>: Exists
+<span class="flag">      effect</span>: NoSchedule
+<span class="flag">  containers</span>:
+    - {name: c, image: registry.k8s.io/pause:<span class="num">3.10</span>}</pre><pre class="orden">$ kubectl taint node hoja-k8s-worker nvidia.com/gpu=present:NoSchedule
+$ kubectl run sin-permiso --image=registry.k8s.io/pause:3.10
+$ kubectl apply -f con-permiso.yaml
+$ kubectl wait pod/con-permiso --for=condition=Ready
+$ kubectl get pods
+$ kubectl events --for pod/sin-permiso</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">node/hoja-k8s-worker tainted
+pod/sin-permiso created
+pod/con-permiso created
+pod/con-permiso condition met
+NAME          READY   STATUS    RESTARTS   AGE
+con-permiso   1/1     Running   0          0s
+sin-permiso   0/1     Pending   0          0s
+LAST SEEN   TYPE      REASON             OBJECT            MESSAGE
+0s          Warning   FailedScheduling   Pod/sin-permiso   0/2 nodes are available: 2 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.</pre></div><table class="params"><tr><td><span class="pz">taint</span></td><td>una marca en el nodo que rechaza pods: clave=valor:efecto; se quita con nvidia.com/gpu- (con el guion al final)</td></tr><tr><td><span class="pz">tolerations</span></td><td>el permiso del pod para entrar</td></tr><tr><td><span class="pz">NoSchedule</span></td><td>no entran nuevos; NoExecute además saca a los que ya corren</td></tr></table><div class="ojo">La toleration deja entrar, no obliga a ir: para que caiga en el nodo de GPU, agrega nodeSelector. Desde la versión 1.35 (y en los últimos parches de la 1.34) el mensaje ya no dice qué taint fue: búscalo en describe node.</div></article></div></section><section class="panel" id="rollouts" role="tabpanel" style="--c:#0E7490"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">7</span><h2>Sacar una versión y volver atrás</h2></div><p class="panel-que">Un rollout cambia los pods viejos por nuevos poco a poco. Empieza cuando cambias el molde del pod: la imagen, una variable, los recursos.</p><nav class="atajos"><a href="#rollouts-1"><span class="numero">1</span>Cambiar de versión</a><a href="#rollouts-2"><span class="numero">2</span>Que nunca haya menos copias durante el cambio</a><a href="#rollouts-3"><span class="numero">3</span>Volver a la versión anterior</a><a href="#rollouts-4"><span class="numero">4</span>Un tag roto no tira el servicio</a><a href="#rollouts-5"><span class="numero">5</span>Que un mantenimiento no te deje en cero</a></nav></div><div class="rejilla"><article class="tarjeta" id="rollouts-1"><header class="tarjeta-cab"><a class="numero" href="#rollouts-1">1</a><h3>Cambiar de versión</h3><span class="fn-chip">rollout status</span></header><pre class="codigo"><span class="pr">$ </span>kubectl set image deploy/clasificador clasificador=alba/clasificador:v4
+<span class="pr">$ </span>kubectl <span class="fn">rollout status</span> deploy/clasificador
+<span class="pr">$ </span>kubectl exec deploy/clasificador <span class="flag">--</span> wget <span class="flag">-qO-</span> localhost:8080/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador image updated
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 old replicas are pending termination...
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;modelo&quot;: &quot;v4&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-798486bc4-nxrg6&quot;}</pre></div><table class="params"><tr><td><span class="pz">set image</span></td><td>deploy/nombre contenedor=imagen:tag</td></tr><tr><td><span class="pz">rollout status</span></td><td>espera al final; sale con error si no termina: úsalo en tu CI</td></tr><tr><td><span class="pz">--timeout=5m</span></td><td>cuánto esperar</td></tr></table><div class="ojo">set image cambia el clúster y no tu archivo: el siguiente apply regresa la versión del YAML. En equipo, cambia el YAML.</div></article><article class="tarjeta" id="rollouts-2"><header class="tarjeta-cab"><a class="numero" href="#rollouts-2">2</a><h3>Que nunca haya menos copias durante el cambio</h3><span class="fn-chip">maxUnavailable</span></header><div class="archivo-k">estrategia.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  strategy</span>:
+<span class="flag">    type</span>: RollingUpdate
+<span class="flag">    rollingUpdate</span>:
+<span class="flag">      maxSurge</span>: <span class="num">1</span>
+<span class="flag">      </span><span class="fn">maxUnavailable</span>: <span class="num">0</span></pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file estrategia.yaml
+$ kubectl set image deploy/clasificador clasificador=alba/clasificador:v4
+$ kubectl get deploy -w &amp; sleep 8; kill %1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+deployment.apps/clasificador image updated
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+clasificador   2/2     1            2           2s
+clasificador   3/2     1            3           3s
+clasificador   2/2     1            2           3s
+clasificador   2/2     2            2           3s
+clasificador   2/2     2            2           3s
+clasificador   3/2     2            3           4s
+clasificador   2/2     2            2           4s
+clasificador   2/2     2            2           4s</pre></div><table class="params"><tr><td><span class="pz">maxSurge</span></td><td>cuántos pods de más puede crear</td></tr><tr><td><span class="pz">maxUnavailable</span></td><td>cuántos listos de menos acepta</td></tr><tr><td><span class="pz">READY 3/2</span></td><td>3 listos de 2 que pediste: el de más es el nuevo</td></tr><tr><td><span class="pz">25% y 25%</span></td><td>los valores si no pones nada; con 2 copias da lo mismo que esto, con 4 ya puede faltar una</td></tr><tr><td><span class="pz">type: Recreate</span></td><td>borra todos y luego crea: hay corte, pero no necesita lugar de más</td></tr></table><div class="ojo">maxSurge: 1 en un servicio con GPU pide una GPU libre extra. Si no la hay, el pod nuevo se queda en Pending y el rollout no avanza.</div></article><article class="tarjeta" id="rollouts-3"><header class="tarjeta-cab"><a class="numero" href="#rollouts-3">3</a><h3>Volver a la versión anterior</h3><span class="fn-chip">rollout undo</span></header><pre class="codigo"><span class="pr">$ </span>kubectl rollout history deploy/clasificador
+<span class="pr">$ </span>kubectl <span class="fn">rollout undo</span> deploy/clasificador
+<span class="pr">$ </span>kubectl rollout status deploy/clasificador <span class="op">|</span> tail <span class="flag">-n</span> 1
+<span class="pr">$ </span>kubectl rollout history deploy/clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador 
+REVISION  CHANGE-CAUSE
+1         modelo v3
+2         modelo v4
+
+deployment.apps/clasificador rolled back
+deployment &quot;clasificador&quot; successfully rolled out
+deployment.apps/clasificador 
+REVISION  CHANGE-CAUSE
+2         modelo v4
+3         modelo v3</pre></div><table class="params"><tr><td><span class="pz">history</span></td><td>las versiones guardadas (10 si no cambias revisionHistoryLimit)</td></tr><tr><td><span class="pz">undo</span></td><td>vuelve a la anterior: la 1 reaparece como 3; --to-revision=N, a una en especial</td></tr><tr><td><span class="pz">CHANGE-CAUSE</span></td><td>sale de la anotación kubernetes.io/change-cause; aquí se puso antes con kubectl annotate</td></tr></table><div class="ojo">undo regresa el molde del pod, no el ConfigMap ni la base de datos. Si una herramienta como Argo CD copia al clúster lo que hay en git (GitOps), dura poco: ahí se revierte en git.</div></article><article class="tarjeta" id="rollouts-4"><header class="tarjeta-cab"><a class="numero" href="#rollouts-4">4</a><h3>Un tag roto no tira el servicio</h3><span class="fn-chip">--timeout</span></header><pre class="codigo"><span class="pr">$ </span>kubectl set image deploy/clasificador clasificador=alba/clasificador:v9
+<span class="pr">$ </span>kubectl rollout status deploy/clasificador <span class="fn">--timeout</span><span class="flag">=8s</span>
+<span class="pr">$ </span>kubectl get deploy
+<span class="pr">$ </span>kubectl get pods</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador image updated
+Waiting for deployment &quot;clasificador&quot; rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+clasificador   2/2     1            2           10s
+NAME                            READY   STATUS         RESTARTS   AGE
+clasificador-65f7867d8f-g2bgg   1/1     Running        0          10s
+clasificador-65f7867d8f-vtrvc   1/1     Running        0          10s
+clasificador-77bd87f6dc-x7bqn   0/1     ErrImagePull   0          8s</pre></div><table class="params"><tr><td><span class="pz">--timeout=8s</span></td><td>deja de esperar y sale con error; el rollout sigue como estaba</td></tr><tr><td><span class="pz">UP-TO-DATE 1</span></td><td>un pod con la versión nueva, que no arranca</td></tr><tr><td><span class="pz">AVAILABLE 2</span></td><td>los viejos siguen atendiendo</td></tr><tr><td><span class="pz">progressDeadlineSeconds</span></td><td>a los 600 s marca el rollout como fallido</td></tr></table><div class="ojo">Kubernetes no vuelve atrás solo: se queda a medias hasta que corres rollout undo o arreglas el tag.</div></article><article class="tarjeta" id="rollouts-5"><header class="tarjeta-cab"><a class="numero" href="#rollouts-5">5</a><h3>Que un mantenimiento no te deje en cero</h3><span class="fn-chip">PodDisruptionBudget</span></header><div class="archivo-k">pdb.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: policy/v1
+<span class="flag">kind</span>: <span class="fn">PodDisruptionBudget</span>
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador
+<span class="flag">spec</span>:
+<span class="flag">  minAvailable</span>: <span class="num">1</span>
+<span class="flag">  selector</span>:
+<span class="flag">    matchLabels</span>: {app: clasificador}</pre><pre class="orden">$ kubectl apply -f pdb.yaml
+$ sleep 1; kubectl get pdb
+$ kubectl drain hoja-k8s-worker --ignore-daemonsets --delete-emptydir-data --pod-selector=app=clasificador --timeout=8s 2&gt;&amp;1 | grep -E &#x27;evicted|Cannot&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">poddisruptionbudget.policy/clasificador created
+NAME           MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+clasificador   1               N/A               1                     1s
+error when evicting pods/&quot;clasificador-65f7867d8f-sqsz4&quot; -n &quot;alba&quot; (will retry after 5s): Cannot evict pod as it would violate the pod&#x27;s disruption budget.
+pod/clasificador-65f7867d8f-57flr evicted
+error when evicting pods/&quot;clasificador-65f7867d8f-sqsz4&quot; -n &quot;alba&quot; (will retry after 5s): Cannot evict pod as it would violate the pod&#x27;s disruption budget.</pre></div><table class="params"><tr><td><span class="pz">minAvailable</span></td><td>cuántos listos deben quedar (o maxUnavailable: cuántos pueden faltar)</td></tr><tr><td><span class="pz">drain</span></td><td>vacía un nodo para apagarlo o actualizarlo: saca sus pods respetando el PDB</td></tr><tr><td><span class="pz">--ignore-daemonsets · --delete-emptydir-data</span></td><td>sin ellos drain se niega si hay pods de sistema (uno por nodo) o con disco temporal, que se pierde</td></tr><tr><td><span class="pz">--pod-selector</span></td><td>aquí, para sacar solo los del clasificador; para apagar el nodo, sin él</td></tr><tr><td><span class="pz">uncordon nodo</span></td><td>lo vuelve a abrir cuando terminas</td></tr></table><div class="ojo">Aquí el segundo pod no sale porque el reemplazo del primero no tiene otro nodo donde arrancar. Con una sola copia y minAvailable: 1, el nodo no se vacía nunca. Y el PDB no protege de una caída: solo de lo que se hace a propósito.</div></article></div></section><section class="panel" id="autoscaling" role="tabpanel" style="--c:#6150D9"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">8</span><h2>Escalar y correr trabajos</h2></div><p class="panel-que">Más copias cuando hay más carga, y tareas que corren una vez y terminan: evaluar un modelo, procesar un lote, limpiar cada noche.</p><nav class="atajos"><a href="#autoscaling-1"><span class="numero">1</span>Más copias, a mano</a><a href="#autoscaling-2"><span class="numero">2</span>Más copias cuando sube la CPU</a><a href="#autoscaling-3"><span class="numero">3</span>Una tarea que corre y termina</a><a href="#autoscaling-4"><span class="numero">4</span>Lo mismo cada noche</a></nav></div><div class="rejilla"><article class="tarjeta" id="autoscaling-1"><header class="tarjeta-cab"><a class="numero" href="#autoscaling-1">1</a><h3>Más copias, a mano</h3><span class="fn-chip">scale</span></header><pre class="codigo"><span class="pr">$ </span>kubectl <span class="fn">scale</span> deploy/clasificador <span class="flag">--replicas=4</span>
+<span class="pr">$ </span>kubectl rollout status deploy/clasificador <span class="op">|</span> tail <span class="flag">-n</span> 1
+<span class="pr">$ </span>kubectl get deploy clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador scaled
+deployment &quot;clasificador&quot; successfully rolled out
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+clasificador   4/4     4            4           4s</pre></div><table class="params"><tr><td><span class="pz">--replicas=4</span></td><td>cuántas quieres ahora</td></tr><tr><td><span class="pz">--replicas=0</span></td><td>lo apaga sin borrarlo</td></tr></table><div class="ojo">No crea una revisión nueva ni cambia tu archivo: el siguiente apply regresa al replicas: del YAML.</div></article><article class="tarjeta" id="autoscaling-2"><header class="tarjeta-cab"><a class="numero" href="#autoscaling-2">2</a><h3>Más copias cuando sube la CPU</h3><span class="fn-chip">HorizontalPodAutoscaler</span></header><div class="archivo-k">hpa.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: autoscaling/v2
+<span class="flag">kind</span>: <span class="fn">HorizontalPodAutoscaler</span>
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: clasificador
+<span class="flag">spec</span>:
+<span class="flag">  scaleTargetRef</span>: {apiVersion: apps/v1, kind: Deployment, name: clasificador}
+<span class="flag">  minReplicas</span>: <span class="num">1</span>
+<span class="flag">  maxReplicas</span>: <span class="num">4</span>
+<span class="flag">  metrics</span>:
+<span class="flag">    - type</span>: Resource
+<span class="flag">      resource</span>:
+<span class="flag">        name</span>: cpu
+<span class="flag">        target</span>: {type: Utilization, averageUtilization: <span class="num">60</span>}</pre><pre class="orden">$ kubectl apply -f hpa.yaml
+$ kubectl wait hpa/clasificador --for=jsonpath=&#x27;{.status.currentReplicas}&#x27;=4 --timeout=90s
+$ kubectl get hpa</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">horizontalpodautoscaler.autoscaling/clasificador created
+horizontalpodautoscaler.autoscaling/clasificador condition met
+NAME           REFERENCE                 TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+clasificador   Deployment/clasificador   cpu: 985%/60%   1         4         4          15s</pre></div><table class="params"><tr><td><span class="pz">averageUtilization: 60</span></td><td>60 % de lo que pidió cada pod en requests.cpu, en promedio</td></tr><tr><td><span class="pz">TARGETS</span></td><td>uso de ahora / objetivo; aquí, otro pod le manda trabajo sin parar para que suba</td></tr><tr><td><span class="pz">copias</span></td><td>techo(copias actuales × uso ÷ objetivo), entre el mínimo y el máximo</td></tr><tr><td><span class="pz">al bajar</span></td><td>usa la recomendación más alta de los últimos 5 minutos, para no oscilar</td></tr><tr><td><span class="pz">KEDA</span></td><td>un complemento para escalar por otra señal: una cola, la latencia o la GPU</td></tr></table><div class="ojo">Necesita metrics-server y requests.cpu; sin eso, TARGETS dice &lt;unknown&gt; y no escala. En un servicio con GPU la CPU casi no se mueve: escala por la cola.</div></article><article class="tarjeta" id="autoscaling-3"><header class="tarjeta-cab"><a class="numero" href="#autoscaling-3">3</a><h3>Una tarea que corre y termina</h3><span class="fn-chip">Job</span></header><div class="archivo-k">evaluar.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: batch/v1
+<span class="flag">kind</span>: <span class="fn">Job</span>
+<span class="flag">metadata</span>:
+<span class="flag">  name</span>: evaluar-v4
+<span class="flag">spec</span>:
+<span class="flag">  backoffLimit</span>: <span class="num">2</span>
+<span class="flag">  ttlSecondsAfterFinished</span>: <span class="num">3600</span>
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      restartPolicy</span>: Never
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: evaluar
+<span class="flag">          image</span>: python:<span class="num">3.12</span>-alpine
+<span class="flag">          command</span>: [<span class="txt">&quot;python&quot;</span>, <span class="txt">&quot;-c&quot;</span>, <span class="txt">&quot;print(&#x27;exactitud v4:&#x27;, 46 / 50)&quot;</span>]</pre><pre class="orden">$ kubectl apply -f evaluar.yaml
+$ kubectl wait job/evaluar-v4 --for=condition=Complete --timeout=60s
+$ kubectl logs job/evaluar-v4
+$ kubectl get job evaluar-v4</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">job.batch/evaluar-v4 created
+job.batch/evaluar-v4 condition met
+exactitud v4: 0.92
+NAME         STATUS     COMPLETIONS   DURATION   AGE
+evaluar-v4   Complete   1/1           3s         3s</pre></div><table class="params"><tr><td><span class="pz">backoffLimit</span></td><td>cuántos reintentos antes de darlo por fallido (6 si no lo pones)</td></tr><tr><td><span class="pz">ttlSecondsAfterFinished</span></td><td>se borra solo, con sus logs, una hora después</td></tr><tr><td><span class="pz">restartPolicy</span></td><td>Never u OnFailure: un Job no acepta Always</td></tr><tr><td><span class="pz">activeDeadlineSeconds</span></td><td>tiempo máximo de todo el Job</td></tr></table><div class="ojo">El molde de un Job no se puede cambiar: para correr otra versión, bórralo o usa otro nombre. Puede correr dos veces: que repetirlo no haga daño.</div></article><article class="tarjeta" id="autoscaling-4"><header class="tarjeta-cab"><a class="numero" href="#autoscaling-4">4</a><h3>Lo mismo cada noche</h3><span class="fn-chip">CronJob</span></header><div class="archivo-k">limpieza.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: batch/v1
+<span class="flag">kind</span>: <span class="fn">CronJob</span>
+<span class="flag">metadata</span>: {name: limpieza}
+<span class="flag">spec</span>:
+<span class="flag">  schedule</span>: <span class="txt">&quot;0 3 * * *&quot;</span>
+<span class="flag">  timeZone</span>: America/Mexico_City
+<span class="flag">  concurrencyPolicy</span>: Forbid
+<span class="flag">  jobTemplate</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      template</span>:
+<span class="flag">        spec</span>:
+<span class="flag">          restartPolicy</span>: Never
+<span class="flag">          containers</span>:
+<span class="flag">            - name</span>: limpieza
+<span class="flag">              image</span>: busybox:<span class="num">1.37</span>
+<span class="flag">              command</span>: [<span class="txt">&quot;echo&quot;</span>, <span class="txt">&quot;borré 12 fotos vencidas&quot;</span>]</pre><pre class="orden">$ kubectl apply -f limpieza.yaml
+$ kubectl get cronjob
+$ kubectl create job prueba --from=cronjob/limpieza
+$ kubectl wait job/prueba --for=condition=Complete --timeout=60s
+$ kubectl logs job/prueba</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">cronjob.batch/limpieza created
+NAME       SCHEDULE    TIMEZONE              SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+limpieza   0 3 * * *   America/Mexico_City   False     0        &lt;none&gt;          0s
+job.batch/prueba created
+job.batch/prueba condition met
+borré 12 fotos vencidas</pre></div><table class="params"><tr><td><span class="pz">schedule</span></td><td>minuto, hora, día, mes y día de la semana: aquí, 3:00 cada día</td></tr><tr><td><span class="pz">timeZone</span></td><td>sin esto es la hora del clúster, casi siempre UTC</td></tr><tr><td><span class="pz">concurrencyPolicy: Forbid</span></td><td>si la anterior no acabó, se salta esta</td></tr><tr><td><span class="pz">create job --from=</span></td><td>lo corre ahora, sin esperar a las 3</td></tr></table><div class="ojo">Pruébalo con create job el mismo día: si no, el primer error lo ves mañana. Nadie avisa cuando falla: pon una alerta.</div></article></div></section><section class="panel" id="diagnostico" role="tabpanel" style="--c:#C9461C"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">9</span><h2>Encontrar por qué no arranca</h2></div><p class="panel-que">Siempre en el mismo orden: estado (get), eventos (events o describe), logs y, al final, entrar (exec o debug).</p><nav class="atajos"><a href="#diagnostico-1"><span class="numero">1</span>Empezar por los avisos</a><a href="#diagnostico-2"><span class="numero">2</span>Pending: ningún nodo lo acepta</a><a href="#diagnostico-3"><span class="numero">3</span>ImagePullBackOff: no pudo bajar la imagen</a><a href="#diagnostico-4"><span class="numero">4</span>CrashLoopBackOff: arranca y se muere</a><a href="#diagnostico-5"><span class="numero">5</span>Entrar a una imagen que no trae shell</a></nav></div><div class="rejilla"><article class="tarjeta" id="diagnostico-1"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-1">1</a><h3>Empezar por los avisos</h3><span class="fn-chip">events</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods
+<span class="pr">$ </span>kubectl <span class="fn">events</span> <span class="flag">--types=Warning</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME                       READY   STATUS                       RESTARTS   AGE
+gateway-59dcb8db66-xgkf5   1/1     Running                      0          2s
+gateway-68d49d9c85-z4dh2   0/1     CreateContainerConfigError   0          2s
+lote                       0/1     Pending                      0          2s
+LAST SEEN         TYPE      REASON             OBJECT                         MESSAGE
+1s                Warning   FailedScheduling   Pod/lote                       0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.
+1s (x2 over 1s)   Warning   Failed             Pod/gateway-68d49d9c85-z4dh2   Error: configmap &quot;gateway&quot; not found</pre></div><table class="params"><tr><td><span class="pz">--types=Warning</span></td><td>solo lo que salió mal, lo más nuevo abajo</td></tr><tr><td><span class="pz">--for pod/nombre</span></td><td>los de un solo objeto</td></tr><tr><td><span class="pz">-A</span></td><td>todo el clúster</td></tr><tr><td><span class="pz">(x2 over 1s)</span></td><td>el mismo aviso, repetido</td></tr></table><div class="ojo">Se guardan más o menos 1 hora. Si el problema fue anoche, aquí ya no está: para eso son los logs guardados aparte.</div></article><article class="tarjeta" id="diagnostico-2"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-2">2</a><h3>Pending: ningún nodo lo acepta</h3><span class="fn-chip">Pending</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods <span class="flag">--field-selector=status.phase=</span><span class="fn">Pending</span>
+<span class="pr">$ </span>kubectl get pod lote <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.status.conditions[0].message}&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME   READY   STATUS    RESTARTS   AGE
+lote   0/1     Pending   0          0s
+0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.</pre></div><table class="params"><tr><td><span class="pz">Insufficient memory (o cpu)</span></td><td>pide más de lo que queda sin apartar</td></tr><tr><td><span class="pz">didn&#x27;t match … selector</span></td><td>ningún nodo tiene la label que pide</td></tr><tr><td><span class="pz">untolerated taint(s)</span></td><td>el nodo está reservado y al pod le falta la toleration</td></tr><tr><td><span class="pz">unbound … PersistentVolumeClaims</span></td><td>espera un disco</td></tr></table><div class="ojo">El filtro también trae pods que ya tienen nodo y están bajando su imagen. Lee el conteo por motivo: «0/2» son todos los nodos y cada uno tiene su razón. Lo que sigue a preemption: no es la causa.</div></article><article class="tarjeta" id="diagnostico-3"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-3">3</a><h3>ImagePullBackOff: no pudo bajar la imagen</h3><span class="fn-chip">ImagePullBackOff</span></header><pre class="codigo"><span class="pr">$ </span>kubectl run gateway <span class="flag">--image=nginx:v99</span>
+<span class="pr">$ </span>kubectl wait pod/gateway <span class="flag">--for=jsonpath=</span><span class="txt">&#x27;{.status.containerStatuses[0].state.waiting.reason}&#x27;</span>=<span class="fn">ImagePullBackOff</span> <span class="flag">--timeout=60s</span>
+<span class="pr">$ </span>kubectl get pod gateway
+<span class="pr">$ </span>kubectl events <span class="flag">--for</span> pod/gateway <span class="flag">--types=Warning</span> <span class="op">|</span> grep Failed <span class="op">|</span> head <span class="flag">-n</span> 1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">pod/gateway created
+pod/gateway condition met
+NAME      READY   STATUS             RESTARTS   AGE
+gateway   0/1     ImagePullBackOff   0          16s
+15s         Warning   Failed   Pod/gateway   Failed to pull image &quot;nginx:v99&quot;: rpc error: code = NotFound desc = failed to pull and unpack image &quot;docker.io/library/nginx:v99&quot;: failed to resolve reference &quot;docker.io/library/nginx:v99&quot;: docker.io/library/nginx:v99: not found</pre></div><table class="params"><tr><td><span class="pz">not found</span></td><td>el nombre o el tag están mal escritos, o nadie subió la imagen</td></tr><tr><td><span class="pz">unauthorized · denied</span></td><td>registry privado: falta imagePullSecrets o el permiso del nodo</td></tr><tr><td><span class="pz">no match for platform</span></td><td>la hiciste en tu Mac (arm64) y el nodo es amd64: docker build --platform linux/amd64</td></tr><tr><td><span class="pz">ErrImagePull</span></td><td>lo mismo, recién fallado; BackOff es que espera para reintentar</td></tr></table><div class="ojo">No es tu código: el contenedor nunca arrancó, así que no hay logs.</div></article><article class="tarjeta" id="diagnostico-4"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-4">4</a><h3>CrashLoopBackOff: arranca y se muere</h3><span class="fn-chip">--previous</span></header><pre class="codigo"><span class="pr">$ </span>kubectl get pods
+<span class="pr">$ </span>kubectl logs deploy/clasificador <span class="fn">--previous</span> <span class="op">|</span> tail <span class="flag">-n</span> 1
+<span class="pr">$ </span>kubectl describe pod <span class="flag">-l</span> app=clasificador <span class="op">|</span> grep <span class="flag">-A</span> 2 <span class="txt">&#x27;Last State:&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">NAME                            READY   STATUS             RESTARTS     AGE
+clasificador-59b5449945-bqm9j   0/1     CrashLoopBackOff   2 (5s ago)   23s
+FileNotFoundError: [Errno 2] No such file or directory: &#x27;/modelos/v5.pt&#x27;
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1</pre></div><table class="params"><tr><td><span class="pz">--previous</span></td><td>el log del intento que murió, no del que apenas arranca</td></tr><tr><td><span class="pz">Exit Code</span></td><td>1: error de tu programa · 137: lo mataron (memoria o liveness) · 143: SIGTERM</td></tr><tr><td><span class="pz">StartError, 128</span></td><td>el comando no existe en la imagen</td></tr><tr><td><span class="pz">BackOff</span></td><td>espera 10, 20, 40 s… hasta 5 minutos entre intentos</td></tr></table><div class="ojo">Es el síntoma; la causa casi siempre está en las últimas líneas del log. Si no hay log, mira Exit Code. Entre un intento y otro, STATUS también puede decir Error. No borres el pod para «arreglarlo»: se lleva ese log.</div></article><article class="tarjeta" id="diagnostico-5"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-5">5</a><h3>Entrar a una imagen que no trae shell</h3><span class="fn-chip">debug</span></header><pre class="codigo"><span class="pr">$ </span>kubectl exec gateway <span class="flag">--</span> sh <span class="op">2&gt;&amp;1</span> <span class="op">|</span> grep <span class="flag">-o</span> <span class="txt">&#x27;exec: &quot;sh&quot;.*&#x27;</span>
+<span class="pr">$ </span>kubectl <span class="fn">debug</span> gateway <span class="flag">--image=busybox:1.37</span> <span class="flag">--target=gateway</span> \
+<span class="pr">  </span>  <span class="flag">--profile=general</span> <span class="flag">--container=lupa</span> <span class="flag">--</span> ps
+<span class="pr">$ </span>sleep 3<span class="op">;</span> kubectl logs gateway <span class="flag">-c</span> lupa</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">exec: &quot;sh&quot;: executable file not found in $PATH
+Targeting container &quot;gateway&quot;. If you don&#x27;t see processes from this container it may be because the container runtime doesn&#x27;t support this feature.
+PID   USER     TIME  COMMAND
+    1 65535     0:00 /pause
+   17 root      0:00 ps</pre></div><table class="params"><tr><td><span class="pz">debug</span></td><td>mete un contenedor temporal al pod, sin reiniciarlo</td></tr><tr><td><span class="pz">--image=busybox:1.37</span></td><td>la imagen que sí trae herramientas</td></tr><tr><td><span class="pz">--target=gateway</span></td><td>para ver los procesos de ese contenedor</td></tr><tr><td><span class="pz">--profile=general · --container=lupa</span></td><td>permisos para inspeccionar procesos · el nombre que le pones al temporal</td></tr><tr><td><span class="pz">-it … -- sh</span></td><td>lo normal: entrar con una terminal</td></tr></table><div class="ojo">El contenedor temporal no se puede quitar: queda en el pod hasta que el pod se borra.</div></article></div></section><section class="panel" id="trampas" role="tabpanel" style="--c:#C2441D"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">10</span><h2>Trampas que no truenan</h2></div><p class="panel-que">Lo que Kubernetes acepta sin error y da un resultado malo. En cada una: ✖ así se ve el error, ✔ así sí se arregla.</p><nav class="atajos"><a href="#trampas-1"><span class="numero">1</span>Un Service que no encuentra a nadie</a><a href="#trampas-2"><span class="numero">2</span>Cambiar el ConfigMap no cambia nada</a><a href="#trampas-3"><span class="numero">3</span>La liveness reinicia un pod que solo está ocupado</a><a href="#trampas-4"><span class="numero">4</span>El mismo tag con otra imagen</a><a href="#trampas-5"><span class="numero">5</span>El límite de CPU que hace lento al servicio</a><a href="#trampas-6"><span class="numero">6</span>Sin readiness, un rollout «exitoso» que da errores</a><a href="#trampas-7"><span class="numero">7</span>replicas: en el YAML pelea con el autoscaler</a><a href="#trampas-8"><span class="numero">8</span>El proceso nunca se entera de que lo apagan</a></nav></div><div class="rejilla"><article class="tarjeta" id="trampas-1"><header class="tarjeta-cab"><a class="numero" href="#trampas-1">1</a><h3>Un Service que no encuentra a nadie</h3><span class="fn-chip">selector</span></header><div class="marca mal">✖ así</div><div class="archivo-k">servicio.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Service
+<span class="flag">metadata</span>: {name: clasificador}
+<span class="flag">spec</span>:
+<span class="flag">  </span><span class="fn">selector</span>: {app: clasificadro}
+<span class="flag">  ports</span>: [{port: <span class="num">80</span>, targetPort: <span class="num">8080</span>}]</pre><pre class="orden">$ kubectl apply -f servicio.yaml
+$ kubectl get endpointslices</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">service/clasificador created
+NAME                 ADDRESSTYPE   PORTS     ENDPOINTS   AGE
+clasificador-zklzc   IPv4          &lt;unset&gt;   &lt;unset&gt;     1s</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">servicio.yaml</div><pre class="codigo"><span class="flag">apiVersion</span>: v1
+<span class="flag">kind</span>: Service
+<span class="flag">metadata</span>: {name: clasificador}
+<span class="flag">spec</span>:
+<span class="flag">  </span><span class="fn">selector</span>: {app: clasificador}
+<span class="flag">  ports</span>: [{port: <span class="num">80</span>, targetPort: <span class="num">8080</span>}]</pre><pre class="orden">$ kubectl apply -f servicio.yaml
+$ sleep 1; kubectl get endpointslices</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">service/clasificador created
+NAME                 ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
+clasificador-j7hzb   IPv4          8080    10.244.1.96,10.244.1.97   1s</pre></div><div class="ojo">Una letra cambiada: el Service se crea, tiene IP y nombre, y toda llamada falla. ENDPOINTS vacío es la pista.</div></article><article class="tarjeta" id="trampas-2"><header class="tarjeta-cab"><a class="numero" href="#trampas-2">2</a><h3>Cambiar el ConfigMap no cambia nada</h3><span class="fn-chip">rollout restart</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>kubectl patch configmap clasificador <span class="flag">-p</span> <span class="txt">&#x27;{&quot;data&quot;:{&quot;MODELO&quot;:&quot;v4&quot;}}&#x27;</span>
+<span class="pr">$ </span>kubectl exec deploy/clasificador <span class="flag">--</span> wget <span class="flag">-qO-</span> localhost:8080/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">configmap/clasificador patched
+{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-844f694997-l5d9d&quot;}</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>kubectl patch configmap clasificador <span class="flag">-p</span> <span class="txt">&#x27;{&quot;data&quot;:{&quot;MODELO&quot;:&quot;v4&quot;}}&#x27;</span>
+<span class="pr">$ </span>kubectl <span class="fn">rollout restart</span> deploy/clasificador
+<span class="pr">$ </span>kubectl rollout status deploy/clasificador <span class="op">|</span> tail <span class="flag">-n</span> 1
+<span class="pr">$ </span>kubectl exec deploy/clasificador <span class="flag">--</span> wget <span class="flag">-qO-</span> localhost:8080/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">configmap/clasificador patched
+deployment.apps/clasificador restarted
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;modelo&quot;: &quot;v4&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-594dc7dcc-zs56t&quot;}</pre></div><div class="ojo">Las variables se leen al arrancar: el pod sigue con v3 hasta que se reemplaza. rollout restart los cambia poco a poco.</div></article><article class="tarjeta" id="trampas-3"><header class="tarjeta-cab"><a class="numero" href="#trampas-3">3</a><h3>La liveness reinicia un pod que solo está ocupado</h3><span class="fn-chip">livenessProbe</span></header><div class="marca mal">✖ así</div><div class="archivo-k">liveness.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">livenessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /predecir, port: <span class="num">8080</span>}
+<span class="flag">            periodSeconds</span>: <span class="num">3</span></pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file liveness.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 25; kubectl get pods -l app=clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+NAME                            READY   STATUS    RESTARTS     AGE
+clasificador-7c96779b59-wpxb7   1/1     Running   2 (4s ago)   26s</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">liveness.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          </span><span class="fn">livenessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /healthz, port: <span class="num">8080</span>}
+<span class="flag">            periodSeconds</span>: <span class="num">3</span>
+<span class="flag">            timeoutSeconds</span>: <span class="num">3</span></pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file liveness.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 25; kubectl get pods -l app=clasificador</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+NAME                            READY   STATUS    RESTARTS   AGE
+clasificador-7d4bb56f67-k4ctg   1/1     Running   0          28s</pre></div><div class="ojo">Con 8 clientes en fila, la predicción tarda más de 1 s (el timeout si no pones otro). La probe falla y reinicia justo cuando más falta hace.</div></article><article class="tarjeta" id="trampas-4"><header class="tarjeta-cab"><a class="numero" href="#trampas-4">4</a><h3>El mismo tag con otra imagen</h3><span class="fn-chip">:latest</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span><span class="com"># alguien subió el modelo v4 con el mismo tag :latest</span>
+<span class="pr">$ </span>kubectl apply <span class="flag">-f</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl exec deploy/clasificador <span class="flag">--</span> wget <span class="flag">-qO-</span> localhost:8080/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador unchanged
+service/clasificador unchanged
+{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-545b7d79c7-v8v59&quot;}</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>sed <span class="flag">-i</span> <span class="txt">&#x27;&#x27;</span> <span class="txt">&#x27;s/</span><span class="fn">:latest</span><span class="txt">/:v4/&#x27;</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl apply <span class="flag">-f</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl rollout status deploy/clasificador <span class="op">|</span> tail <span class="flag">-n</span> 1
+<span class="pr">$ </span>kubectl exec deploy/clasificador <span class="flag">--</span> wget <span class="flag">-qO-</span> localhost:8080/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador configured
+service/clasificador unchanged
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;modelo&quot;: &quot;v4&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-798486bc4-474lt&quot;}</pre></div><div class="ojo">El YAML es igual, así que no hay rollout (unchanged) y sigue v3. Peor: un pod que nazca mañana sí puede traer v4. Un tag por versión, y nunca se reusa.</div></article><article class="tarjeta" id="trampas-5"><header class="tarjeta-cab"><a class="numero" href="#trampas-5">5</a><h3>El límite de CPU que hace lento al servicio</h3><span class="fn-chip">limits</span></header><div class="marca mal">✖ así</div><div class="archivo-k">cpu.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          resources</span>:
+<span class="flag">            requests</span>: {cpu: 100m}
+<span class="flag">            </span><span class="fn">limits</span>: {cpu: 200m}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file cpu.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl exec deploy/clasificador -- wget -qO- localhost:8080/quemar
+$ kubectl exec deploy/clasificador -- grep nr_ /sys/fs/cgroup/cpu.stat</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;vueltas&quot;: 3000000, &quot;ms&quot;: 703}
+nr_periods 41
+nr_throttled 35
+nr_bursts 0</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">cpu.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          resources</span>:
+<span class="flag">            requests</span>: {cpu: 200m}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file cpu.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ kubectl exec deploy/clasificador -- wget -qO- localhost:8080/quemar
+$ kubectl exec deploy/clasificador -- grep nr_ /sys/fs/cgroup/cpu.stat</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;vueltas&quot;: 3000000, &quot;ms&quot;: 184}
+nr_periods 0
+nr_throttled 0
+nr_bursts 0</pre></div><div class="ojo">El mismo trabajo tarda varias veces más, aunque al nodo le sobre CPU. Al gastar su cuota de cada 100 ms, el kernel lo congela hasta la siguiente (nr_throttled). Nada lo dice en los logs. Si ya tenías el límite, bórralo del manifest: un patch que no lo menciona lo deja.</div></article><article class="tarjeta" id="trampas-6"><header class="tarjeta-cab"><a class="numero" href="#trampas-6">6</a><h3>Sin readiness, un rollout «exitoso» que da errores</h3><span class="fn-chip">readinessProbe</span></header><div class="marca mal">✖ así</div><div class="archivo-k">carga.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          env</span>: [{name: CARGA_S, value: <span class="txt">&quot;10&quot;</span>}]</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file carga.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 1; kubectl exec cliente -- wget -qO- http://clasificador/predecir</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+wget: server returned error: HTTP/1.0 503 Service Unavailable
+command terminated with exit code 1</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">carga.yaml</div><pre class="codigo"><span class="flag">spec</span>:
+<span class="flag">  template</span>:
+<span class="flag">    spec</span>:
+<span class="flag">      containers</span>:
+<span class="flag">        - name</span>: clasificador
+<span class="flag">          env</span>: [{name: CARGA_S, value: <span class="txt">&quot;10&quot;</span>}]
+<span class="flag">          </span><span class="fn">readinessProbe</span>:
+<span class="flag">            httpGet</span>: {path: /readyz, port: <span class="num">8080</span>}</pre><pre class="orden">$ kubectl patch deploy clasificador --patch-file carga.yaml
+$ kubectl rollout status deploy/clasificador | tail -n 1
+$ sleep 1; kubectl exec cliente -- wget -qO- http://clasificador/predecir</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador patched
+deployment &quot;clasificador&quot; successfully rolled out
+{&quot;modelo&quot;: &quot;v3&quot;, &quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;pod&quot;: &quot;clasificador-84cfc6b98f-dvtzx&quot;}</pre></div><div class="ojo">Sin readiness, «listo» es que el proceso arrancó: quitó el pod viejo mientras el nuevo todavía cargaba el modelo (10 s).</div></article><article class="tarjeta" id="trampas-7"><header class="tarjeta-cab"><a class="numero" href="#trampas-7">7</a><h3>replicas: en el YAML pelea con el autoscaler</h3><span class="fn-chip">replicas</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>kubectl get deploy clasificador <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.spec.</span><span class="fn">replicas</span><span class="txt">}{&quot;\n&quot;}&#x27;</span>
+<span class="pr">$ </span>kubectl apply <span class="flag">-f</span> k8s/clasificador.yaml     <span class="com"># el archivo dice replicas: 2</span>
+<span class="pr">$ </span>kubectl get deploy clasificador <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.spec.</span><span class="fn">replicas</span><span class="txt">}{&quot;\n&quot;}&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">4
+deployment.apps/clasificador configured
+service/clasificador unchanged
+2</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>sed <span class="flag">-i</span> <span class="txt">&#x27;&#x27;</span> <span class="txt">&#x27;/</span><span class="fn">replicas</span><span class="txt">:/d&#x27;</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl apply set-last-applied <span class="flag">-f</span> k8s/clasificador.yaml   <span class="com"># una sola vez</span>
+<span class="pr">$ </span>kubectl apply <span class="flag">-f</span> k8s/clasificador.yaml
+<span class="pr">$ </span>kubectl get deploy clasificador <span class="flag">-o</span> jsonpath=<span class="txt">&#x27;{.spec.</span><span class="fn">replicas</span><span class="txt">}{&quot;\n&quot;}&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">deployment.apps/clasificador configured
+service/clasificador configured
+deployment.apps/clasificador configured
+service/clasificador configured
+4</pre></div><div class="ojo">Cada apply (cada deploy de tu CI) te baja las copias hasta que el autoscaler (HPA) las vuelve a subir, en plena carga. Y si solo borras la línea, el primer apply las baja a 1: set-last-applied lo evita.</div></article><article class="tarjeta" id="trampas-8"><header class="tarjeta-cab"><a class="numero" href="#trampas-8">8</a><h3>El proceso nunca se entera de que lo apagan</h3><span class="fn-chip">exec</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>kubectl run gateway <span class="flag">--image=alba/gateway:v1</span> <span class="flag">--command</span> <span class="flag">--</span> sh <span class="flag">-c</span> <span class="txt">&#x27;python app.py; echo listo&#x27;</span>
+<span class="pr">$ </span>kubectl wait pod/gateway <span class="flag">--for=condition=Ready</span>
+<span class="pr">$ </span>time kubectl delete pod gateway</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">pod/gateway created
+pod/gateway condition met
+pod &quot;gateway&quot; deleted from alba namespace
+
+real	0m31.343s
+user	0m0.059s
+sys	0m0.025s</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>kubectl run gateway <span class="flag">--image=alba/gateway:v1</span> <span class="flag">--command</span> <span class="flag">--</span> sh <span class="flag">-c</span> <span class="txt">&#x27;</span><span class="fn">exec</span><span class="txt"> python app.py&#x27;</span>
+<span class="pr">$ </span>kubectl wait pod/gateway <span class="flag">--for=condition=Ready</span>
+<span class="pr">$ </span>time kubectl delete pod gateway</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">pod/gateway created
+pod/gateway condition met
+pod &quot;gateway&quot; deleted from alba namespace
+
+real	0m1.757s
+user	0m0.059s
+sys	0m0.021s</pre></div><div class="ojo">El SIGTERM le llega a sh, que no lo pasa: a los 30 s muere a la fuerza con requests a medias, y cada deploy tarda más. exec deja a python en su lugar.</div></article></div></section></main>
+<p class="creditos">Salidas del 2026-12-31.<br>Clúster kind v0.33.0 de 2 nodos (kindest/node:v1.37.0, containerd 2.3.4) en una Mac Apple Silicon · kubectl v1.34.1 · metrics-server v0.9.2.<br>Kubernetes solo da soporte a kubectl con una versión menor de diferencia con el clúster (aquí hay más): en tu trabajo, usa el que corresponde.<br>Lo que depende de la versión se revisó en kubernetes.io.<br>Regenerar: <span class="pz">uv run sheets/kubernetes/fuentes/generar.py</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "kubectl";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

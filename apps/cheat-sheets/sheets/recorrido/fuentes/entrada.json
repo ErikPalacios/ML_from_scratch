@@ -1,0 +1,20 @@
+{
+  "id": "recorrido",
+  "title": "Del dato a producción: el camino completo de un modelo",
+  "topic": "MLOps de punta a punta",
+  "etapas": "todas",
+  "tono": "datos",
+  "summary": "Hoja rápida del camino de un modelo, con un solo proyecto chico que lo cruza todo: datos, snapshot, entrenamiento, gate, ONNX, API, imagen, CI, canary y monitoreo. En cada paso, qué entra, qué sale y la línea que comprueba que quedó bien.",
+  "sample": "python gate.py <var>v3</var> <var>v4</var> && docker build -t <var>clasificador</var>:$(git rev-parse --short=7 HEAD) .",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales de un solo proyecto en CPU",
+    "8 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "recorrido.html",
+  "pdf": "recorrido.pdf",
+  "updated": "2026-12-31",
+  "seo": "Del dato a producción en una hoja rápida: snapshot, entrenamiento, gate, ONNX, API, imagen, CI, canary y monitoreo, con salidas reales."
+}

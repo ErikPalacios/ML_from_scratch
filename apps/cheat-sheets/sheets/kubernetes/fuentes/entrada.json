@@ -1,0 +1,22 @@
+{
+  "id": "kubernetes",
+  "title": "Kubernetes: manifests, kubectl y pods rotos",
+  "topic": "Orquestación",
+  "etapas": [
+    "orquestacion"
+  ],
+  "tono": "orquestacion",
+  "summary": "Hoja rápida para trabajar con un clúster: mirar con kubectl, escribir un manifest, conectar servicios, probes, recursos y GPU, sacar una versión y volver atrás, escalar y encontrar por qué un pod no arranca. Cada salida es real, de un clúster de prueba.",
+  "sample": "kubectl rollout status deploy/<var>nombre</var> -n <var>namespace</var>",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales de un clúster kind",
+    "8 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "kubernetes.html",
+  "pdf": "kubernetes.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de Kubernetes: kubectl, manifests, probes, recursos, rollouts y pods rotos, con la salida real de cada comando y las trampas que no truenan."
+}

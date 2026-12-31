@@ -1,0 +1,20 @@
+{
+  "id": "estimaciones",
+  "title": "Estimaciones para sistemas de ML",
+  "topic": "ML System Design",
+  "etapas": "todas",
+  "tono": "datos",
+  "summary": "Las cuentas de servilleta de un diseño, escritas como código y con su resultado: tráfico, latencia, GPUs, CPU, VRAM, red, disco, costo y backfill. Todas siguen un caso de 3 millones de fotos al día. Al final, las que dan un número creíble y falso.",
+  "sample": "<i>W</i> = <i>S</i> / (1 − <i>ρ</i>)",
+  "sample_kind": "math",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Todas las cuentas corren",
+    "8 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "estimaciones.html",
+  "pdf": "estimaciones.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de estimaciones para sistemas de ML: tráfico, latencia, GPUs, VRAM, red, disco y costo, con cada cuenta escrita como código y su resultado."
+}

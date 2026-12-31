@@ -2,3 +2,5 @@ dist/
 sheets/*/fuentes/out/
 .vercel
 .env*
+archivo/*/fuentes/out/
+__pycache__/

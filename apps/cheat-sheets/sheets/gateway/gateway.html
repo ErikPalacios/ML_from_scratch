@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastAPI en producción: el gateway frente al modelo</title>
+<meta name="description" content="Hoja rápida de FastAPI en producción: rutas, contrato, async, timeouts, reintentos, límites de carga, apagado, métricas y tests, con la salida real de cada código.">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">APIs de serving · hoja rápida</p>
+  <h1>FastAPI en producción</h1>
+  <p class="lead">55 tarjetas en 10 pestañas para escribir el <b>gateway</b>: la API que recibe la foto, la revisa y se la pasa al modelo. Cada salida es real: el código corrió en un uvicorn prendido para esa tarjeta. Lo resaltado en amarillo es lo que enseña la tarjeta, «Ojo» es lo que falla sin avisar y ← → cambian de pestaña. Lo que empieza con <code>from base import *</code> usa el archivo de abajo.</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones"><a class="pestana" role="tab" href="#fastapi" data-panel="fastapi" style="--c:#1F5FAE"><span class="pestana-num">1</span><span class="pestana-texto"><b>Rutas</b><small>@app.get · uvicorn · HTTPException · Query · UploadFile · Depends</small></span></a><a class="pestana" role="tab" href="#contrato" data-panel="contrato" style="--c:#3D5AFE"><span class="pestana-num">2</span><span class="pestana-texto"><b>Contrato</b><small>BaseModel · .detail · response_model · max_body_size · startswith · APIRouter</small></span></a><a class="pestana" role="tab" href="#async" data-panel="async" style="--c:#8E5BE6"><span class="pestana-num">3</span><span class="pestana-texto"><b>async</b><small>await · def · asyncio.to_thread · asyncio.gather · PYTHONASYNCIODEBUG</small></span></a><a class="pestana" role="tab" href="#upstream" data-panel="upstream" style="--c:#0C7A5B"><span class="pestana-num">4</span><span class="pestana-texto"><b>Modelo</b><small>scope=&quot;lifespan&quot; · lifespan · Timeout · raise_for_status · random.uniform</small></span></a><a class="pestana" role="tab" href="#backpressure" data-panel="backpressure" style="--c:#B4237A"><span class="pestana-num">5</span><span class="pestana-texto"><b>Carga</b><small>Semaphore · Retry-After · 429 · RESPALDO · cache · corte</small></span></a><a class="pestana" role="tab" href="#salud" data-panel="salud" style="--c:#8F6210"><span class="pestana-num">6</span><span class="pestana-texto"><b>Salud</b><small>/readyz · readinessProbe · kill -TERM · --timeout-graceful-shutdown · --timeout-lame-duck</small></span></a><a class="pestana" role="tab" href="#observabilidad" data-panel="observabilidad" style="--c:#0E7490"><span class="pestana-num">7</span><span class="pestana-texto"><b>Métricas</b><small>Counter · Histogram · middleware · X-Request-ID</small></span></a><a class="pestana" role="tab" href="#tests" data-panel="tests" style="--c:#6150D9"><span class="pestana-num">8</span><span class="pestana-texto"><b>Tests</b><small>TestClient · parametrize · MockTransport · ReadTimeout · files</small></span></a><a class="pestana" role="tab" href="#rendimiento" data-panel="rendimiento" style="--c:#C9461C"><span class="pestana-num">9</span><span class="pestana-texto"><b>Desplegar</b><small>%{time_total} · por_segundo * segundos · --workers · --timeout-keep-alive</small></span></a><a class="pestana" role="tab" href="#trampas" data-panel="trampas" style="--c:#C2441D"><span class="pestana-num">10</span><span class="pestana-texto"><b>Trampas</b><small>requests · AsyncClient · timeout · Idempotency-Key · 404 · extra · recientes · labels · --workers</small></span></a></nav></div>
+<details class="datos" open>
+  <summary><b>De partida</b> Alba, un marketplace de cosas usadas: el gateway en el puerto 18000 y un modelo de mentira en el 18001. Se cierra solo al cambiar de pestaña.</summary>
+  <div class="datos-cuerpo"><div class="dato"><div class="dato-nombre">base.py (lo que comparten las tarjetas)</div><pre class="salida">import asyncio, hashlib, json, logging, os, random, secrets, time, uuid
+from contextlib import asynccontextmanager
+from typing import Annotated, Literal
+
+import httpx2
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
+
+app = FastAPI()
+CATEGORIAS = [&quot;Bicicletas&quot;, &quot;Celulares&quot;, &quot;Guitarras&quot;, &quot;Joyería&quot;]
+PUBLICACIONES = {
+    &quot;P-1001&quot;: {&quot;titulo&quot;: &quot;Bicicleta de montaña R29&quot;, &quot;precio_mxn&quot;: 5400},
+    &quot;P-1002&quot;: {&quot;titulo&quot;: &quot;Moto G84 128 GB&quot;, &quot;precio_mxn&quot;: 3899},
+}
+URL_MODELO = &quot;http://127.0.0.1:18001&quot;
+
+async def abrir_modelo():      # un solo cliente HTTP para toda la app (pestaña Modelo)
+    async with httpx2.AsyncClient(base_url=URL_MODELO, timeout=2) as cliente:
+        yield cliente
+
+# pide FastAPI 0.166 o más nuevo; con uno anterior, usa Modelo 2
+Modelo = Annotated[httpx2.AsyncClient, Depends(abrir_modelo, scope=&quot;lifespan&quot;)]</pre></div><div class="dato"><div class="dato-nombre">modelo.py (el clasificador de mentira)</div><pre class="salida">import asyncio, os
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+LENTO = float(os.getenv(&quot;LENTO&quot;, &quot;0.05&quot;))   # segundos por foto
+FALLAS = int(os.getenv(&quot;FALLAS&quot;, &quot;0&quot;))      # cuántas veces falla antes de contestar bien
+intentos, puertos = 0, set()
+
+@app.post(&quot;/predict&quot;)
+async def predict(request: Request):
+    global intentos
+    intentos += 1
+    puertos.add(request.client.port)        # cada conexión llega de un puerto distinto
+    await request.body()
+    await asyncio.sleep(LENTO)
+    if intentos &lt;= FALLAS:
+        raise HTTPException(503, &quot;cargando los pesos&quot;)
+    return {&quot;top1&quot;: &quot;Bicicletas&quot;, &quot;prob&quot;: 0.94, &quot;modelo&quot;: &quot;v3&quot;}
+
+@app.get(&quot;/ready&quot;)
+async def ready():
+    return {&quot;listo&quot;: True}
+
+@app.get(&quot;/conexiones&quot;)
+async def conexiones():
+    return len(puertos)
+
+@app.post(&quot;/a-pedazos&quot;)
+async def a_pedazos():         # manda un pedazo cada 0.3 s
+    async def pedazos():
+        for _ in range(5):
+            await asyncio.sleep(0.3)
+            yield b&quot;.&quot;
+    return StreamingResponse(pedazos())</pre></div><div class="dato"><div class="dato-nombre">cobros.py (solo para la trampa 4)</div><pre class="salida">import asyncio
+from typing import Annotated
+from fastapi import FastAPI, Header
+
+app = FastAPI()
+cobros, vistos = [], set()     # vistos: las llaves que ya llegaron
+
+@app.post(&quot;/destacar/{publicacion_id}&quot;)
+async def destacar(publicacion_id: str, idempotency_key: Annotated[str | None, Header()] = None):
+    if idempotency_key in vistos:
+        return {&quot;ok&quot;: True, &quot;repetida&quot;: True}
+    if idempotency_key:
+        vistos.add(idempotency_key)
+    cobros.append(publicacion_id)           # aquí se cobra
+    if len(cobros) == 1:
+        await asyncio.sleep(0.5)            # cobró, pero la respuesta tarda
+    return {&quot;ok&quot;: True}
+
+@app.get(&quot;/cobros&quot;)
+async def ver():
+    return cobros</pre></div></div>
+</details>
+<main><section class="panel" id="fastapi" role="tabpanel" style="--c:#1F5FAE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">1</span><h2>Lo básico: rutas, datos y errores</h2></div><p class="panel-que">Un gateway es la API que va entre los clientes y el modelo. Aquí: contestar, leer datos, recibir una foto y decir que no.</p><nav class="atajos"><a href="#fastapi-1"><span class="numero">1</span>La API más chica</a><a href="#fastapi-2"><span class="numero">2</span>Prender el servidor</a><a href="#fastapi-3"><span class="numero">3</span>Un dato en la ruta, y 404 si no existe</a><a href="#fastapi-4"><span class="numero">4</span>Un dato después del ?, con límites</a><a href="#fastapi-5"><span class="numero">5</span>Recibir una foto</a><a href="#fastapi-6"><span class="numero">6</span>Pedir una llave antes de entrar</a></nav></div><div class="rejilla"><article class="tarjeta" id="fastapi-1"><header class="tarjeta-cab"><a class="numero" href="#fastapi-1">1</a><h3>La API más chica</h3><span class="fn-chip">@app.get</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+
+app = FastAPI()
+
+<span class="fn">@app.get</span>(<span class="txt">&quot;/&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> inicio():
+    <span class="kw">return</span> {<span class="txt">&quot;servicio&quot;</span>: <span class="txt">&quot;gateway&quot;</span>}</pre><pre class="orden">$ curl -s localhost:18000/</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;servicio&quot;:&quot;gateway&quot;}</pre></div><table class="params"><tr><td><span class="pz">app</span></td><td>la aplicación: junta todas las rutas</td></tr><tr><td><span class="pz">@app.get(&quot;/&quot;)</span></td><td>cuando llegue un GET a /, corre la función de abajo; también hay post, put y delete</td></tr><tr><td><span class="pz">return {...}</span></td><td>un dict sale como JSON, con código 200</td></tr><tr><td><span class="pz">/docs</span></td><td>ábrelo en el navegador: página para probar cada ruta, hecha sola a partir del código</td></tr></table><div class="ojo">El servidor ya está prendido (tarjeta 2). Aquí usa el puerto 18000 para no chocar con el tuyo; sin --port es el 8000.</div></article><article class="tarjeta" id="fastapi-2"><header class="tarjeta-cab"><a class="numero" href="#fastapi-2">2</a><h3>Prender el servidor</h3><span class="fn-chip">uvicorn</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">uvicorn</span> app:app <span class="flag">--port</span> 18000 <span class="op">&gt;</span> <span class="fn">uvicorn</span>.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">--retry</span> 5 <span class="flag">--retry-connrefused</span> localhost:18000/<span class="op">;</span> echo
+<span class="pr">$ </span>kill $!<span class="op">;</span> wait $!
+<span class="pr">$ </span>cat <span class="fn">uvicorn</span>.log</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;servicio&quot;:&quot;gateway&quot;}
+INFO:     Started server process [13724]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:58046 - &quot;GET / HTTP/1.1&quot; 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [13724]</pre></div><table class="params"><tr><td><span class="pz">app:app</span></td><td>archivo app.py, variable app</td></tr><tr><td><span class="pz">--reload</span></td><td>se reinicia al guardar un archivo: solo mientras desarrollas</td></tr><tr><td><span class="pz">--host 0.0.0.0</span></td><td>acepta conexiones de afuera; sin él, solo las de tu máquina</td></tr><tr><td><span class="pz">&gt; uvicorn.log 2&gt;&amp;1 &amp;</span></td><td>en segundo plano y con el log a un archivo; para verlo en vivo, quita todo esto</td></tr><tr><td><span class="pz">--retry-connrefused</span></td><td>curl insiste mientras el servidor termina de prender</td></tr></table><div class="ojo">Dentro de un contenedor hace falta --host 0.0.0.0: sin él, el servidor prende bien y nadie de afuera lo alcanza.</div></article><article class="tarjeta" id="fastapi-3"><header class="tarjeta-cab"><a class="numero" href="#fastapi-3">3</a><h3>Un dato en la ruta, y 404 si no existe</h3><span class="fn-chip">HTTPException</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/publicaciones/{publicacion_id}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(publicacion_id: str):
+    <span class="kw">if</span> publicacion_id <span class="kw">not</span> <span class="kw">in</span> PUBLICACIONES:
+        <span class="kw">raise</span> <span class="fn">HTTPException</span>(<span class="num">404</span>, f<span class="txt">&quot;no existe {publicacion_id}&quot;</span>)
+    <span class="kw">return</span> PUBLICACIONES[publicacion_id]</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/publicaciones/P-1001
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/publicaciones/P-9999</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;titulo&quot;:&quot;Bicicleta de montaña R29&quot;,&quot;precio_mxn&quot;:5400}  → 200
+{&quot;detail&quot;:&quot;no existe P-9999&quot;}  → 404</pre></div><table class="params"><tr><td><span class="pz">from base import *</span></td><td>trae app, los import y los datos de «De partida», arriba</td></tr><tr><td><span class="pz">{publicacion_id}</span></td><td>ese pedazo de la ruta llega como parámetro de la función</td></tr><tr><td><span class="pz">raise HTTPException</span></td><td>corta ahí y contesta con ese código y {&quot;detail&quot;: …}</td></tr><tr><td><span class="pz">-w &#x27;%{http_code}&#x27;</span></td><td>curl imprime también el código de la respuesta</td></tr></table><div class="ojo">Va con raise, no con return: si la regresas, no es un error para FastAPI.</div></article><article class="tarjeta" id="fastapi-4"><header class="tarjeta-cab"><a class="numero" href="#fastapi-4">4</a><h3>Un dato después del ?, con límites</h3><span class="fn-chip">Query</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/categorias&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> categorias(k: Annotated[int, <span class="fn">Query</span>(ge=<span class="num">1</span>, le=<span class="num">4</span>)] = <span class="num">2</span>):
+    <span class="kw">return</span> CATEGORIAS[:k]</pre><pre class="orden">$ curl -s localhost:18000/categorias; echo
+$ curl -s &#x27;localhost:18000/categorias?k=3&#x27;; echo
+$ curl -s &#x27;localhost:18000/categorias?k=9&#x27; | jq -c &#x27;.detail[0] | {loc, msg}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;Bicicletas&quot;,&quot;Celulares&quot;]
+[&quot;Bicicletas&quot;,&quot;Celulares&quot;,&quot;Guitarras&quot;]
+{&quot;loc&quot;:[&quot;query&quot;,&quot;k&quot;],&quot;msg&quot;:&quot;Input should be less than or equal to 4&quot;}</pre></div><table class="params"><tr><td><span class="pz">k: int</span></td><td>convierte el texto de la URL a número; si no se puede, contesta 422</td></tr><tr><td><span class="pz">ge=1, le=4</span></td><td>mayor o igual que 1, menor o igual que 4 (gt y lt son sin el igual)</td></tr><tr><td><span class="pz">= 2</span></td><td>el valor si no lo mandan; sin él, es obligatorio</td></tr></table><div class="ojo">La URL va entre comillas en la terminal: zsh toma el ? como comodín.</div></article><article class="tarjeta" id="fastapi-5"><header class="tarjeta-cab"><a class="numero" href="#fastapi-5">5</a><h3>Recibir una foto</h3><span class="fn-chip">UploadFile</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: <span class="fn">UploadFile</span>):
+    datos = <span class="kw">await</span> foto.read()
+    <span class="kw">return</span> {<span class="txt">&quot;nombre&quot;</span>: foto.filename, <span class="txt">&quot;tipo&quot;</span>: foto.content_type, <span class="txt">&quot;bytes&quot;</span>: len(datos)}</pre><pre class="orden">$ curl -s -F foto=@bici.png localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;nombre&quot;:&quot;bici.png&quot;,&quot;tipo&quot;:&quot;image/png&quot;,&quot;bytes&quot;:7858}</pre></div><table class="params"><tr><td><span class="pz">foto: UploadFile</span></td><td>el archivo que llegó en el campo foto del formulario</td></tr><tr><td><span class="pz">await foto.read()</span></td><td>los bytes; la segunda lectura da vacío, salvo que hagas await foto.seek(0)</td></tr><tr><td><span class="pz">-F foto=@bici.png</span></td><td>curl manda el formulario; @ es «el contenido de este archivo»</td></tr></table><div class="ojo">Necesita el paquete python-multipart. No le pongas tú el Content-Type a curl: con -F lo arma él, con el separador que hace falta.</div></article><article class="tarjeta" id="fastapi-6"><header class="tarjeta-cab"><a class="numero" href="#fastapi-6">6</a><h3>Pedir una llave antes de entrar</h3><span class="fn-chip">Depends</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+LLAVE = os.environ[<span class="txt">&quot;LLAVE&quot;</span>].encode()
+
+<span class="kw">async</span> <span class="kw">def</span> con_llave(x_api_key: Annotated[str, Header()]):
+    <span class="kw">if</span> <span class="kw">not</span> secrets.compare_digest(x_api_key.encode(), LLAVE):
+        <span class="kw">raise</span> HTTPException(<span class="num">401</span>, <span class="txt">&quot;llave inválida&quot;</span>)
+
+@app.get(<span class="txt">&quot;/categorias&quot;</span>, dependencies=[<span class="fn">Depends</span>(con_llave)])
+<span class="kw">async</span> <span class="kw">def</span> categorias():
+    <span class="kw">return</span> CATEGORIAS</pre><pre class="orden">$ curl -s -H &#x27;X-API-Key: otra&#x27; localhost:18000/categorias; echo
+$ curl -s -H &#x27;X-API-Key: llave-de-prueba&#x27; localhost:18000/categorias</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;llave inválida&quot;}
+[&quot;Bicicletas&quot;,&quot;Celulares&quot;,&quot;Guitarras&quot;,&quot;Joyería&quot;]</pre></div><table class="params"><tr><td><span class="pz">os.environ[&quot;LLAVE&quot;]</span></td><td>la llave sale de una variable de entorno; si falta, la app no prende</td></tr><tr><td><span class="pz">Depends(con_llave)</span></td><td>una dependencia: corre antes que la ruta, y si lanza un error la ruta no corre</td></tr><tr><td><span class="pz">x_api_key … Header()</span></td><td>lee el header X-API-Key (los guiones se vuelven _)</td></tr><tr><td><span class="pz">compare_digest</span></td><td>compara sin revelar por el tiempo cuántas letras coinciden</td></tr><tr><td><span class="pz">APIRouter(dependencies=…)</span></td><td>la misma llave para todas las rutas de un grupo</td></tr></table><div class="ojo">Aquí el servidor se prendió con LLAVE=llave-de-prueba. No uses os.getenv con un valor de repuesto: si se te olvida la variable, cualquiera entra con él. Sin el header, la respuesta es 422 y no 401.</div></article></div></section><section class="panel" id="contrato" role="tabpanel" style="--c:#3D5AFE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">2</span><h2>El contrato: qué entra y qué sale</h2></div><p class="panel-que">Decir con tipos qué aceptas y qué contestas. Lo que no cumple se rechaza antes de gastar tiempo del modelo.</p><nav class="atajos"><a href="#contrato-1"><span class="numero">1</span>Recibir un JSON con forma fija</a><a href="#contrato-2"><span class="numero">2</span>Leer un 422: qué campo falló</a><a href="#contrato-3"><span class="numero">3</span>Que no se escape un campo interno</a><a href="#contrato-4"><span class="numero">4</span>Tope de tamaño: 413</a><a href="#contrato-5"><span class="numero">5</span>Rechazar lo que no es una foto: 415</a><a href="#contrato-6"><span class="numero">6</span>Poner versión a la API</a></nav></div><div class="rejilla"><article class="tarjeta" id="contrato-1"><header class="tarjeta-cab"><a class="numero" href="#contrato-1">1</a><h3>Recibir un JSON con forma fija</h3><span class="fn-chip">BaseModel</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">class</span> Publicacion(<span class="fn">BaseModel</span>):
+    titulo: str = Field(min_length=<span class="num">3</span>)
+    precio_mxn: int = Field(gt=<span class="num">0</span>)
+    categoria: Literal[<span class="txt">&quot;Bicicletas&quot;</span>, <span class="txt">&quot;Celulares&quot;</span>, <span class="txt">&quot;Guitarras&quot;</span>, <span class="txt">&quot;Joyería&quot;</span>]
+
+@app.post(<span class="txt">&quot;/publicaciones&quot;</span>, status_code=<span class="num">201</span>)
+<span class="kw">async</span> <span class="kw">def</span> publicar(p: Publicacion):
+    <span class="kw">return</span> {<span class="txt">&quot;id&quot;</span>: <span class="txt">&quot;P-1007&quot;</span>, <span class="txt">&quot;titulo&quot;</span>: p.titulo}</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/publicaciones \
+    --json &#x27;{&quot;titulo&quot;: &quot;Guitarra acústica&quot;, &quot;precio_mxn&quot;: 3200, &quot;categoria&quot;: &quot;Guitarras&quot;}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;id&quot;:&quot;P-1007&quot;,&quot;titulo&quot;:&quot;Guitarra acústica&quot;}  → 201</pre></div><table class="params"><tr><td><span class="pz">BaseModel</span></td><td>de Pydantic: la lista de campos con su tipo</td></tr><tr><td><span class="pz">Field(gt=0)</span></td><td>una regla extra: mayor que 0</td></tr><tr><td><span class="pz">Literal[...]</span></td><td>solo uno de esos valores, escrito igual</td></tr><tr><td><span class="pz">--json</span></td><td>curl hace un POST con Content-Type: application/json (curl 7.82 o más nuevo)</td></tr></table><div class="ojo">Pydantic convierte lo que puede: &quot;3200&quot; entre comillas también pasa como 3200. Para exigir el tipo exacto, Field(strict=True).</div></article><article class="tarjeta" id="contrato-2"><header class="tarjeta-cab"><a class="numero" href="#contrato-2">2</a><h3>Leer un 422: qué campo falló</h3><span class="fn-chip">.detail</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> localhost:18000/publicaciones \
+<span class="pr">  </span>  <span class="flag">--json</span> <span class="txt">&#x27;{&quot;titulo&quot;: &quot;Guitarra&quot;, &quot;precio_mxn&quot;: -5}&#x27;</span> <span class="op">|</span> jq <span class="flag">-c</span> <span class="txt">&#x27;</span><span class="fn">.detail</span><span class="txt">[] | {type, loc, msg}&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;type&quot;:&quot;greater_than&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;precio_mxn&quot;],&quot;msg&quot;:&quot;Input should be greater than 0&quot;}
+{&quot;type&quot;:&quot;missing&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;categoria&quot;],&quot;msg&quot;:&quot;Field required&quot;}</pre></div><table class="params"><tr><td><span class="pz">type</span></td><td>el nombre fijo del error: úsalo en tu código, no el msg</td></tr><tr><td><span class="pz">loc</span></td><td>dónde: body, query, path o header, y luego el campo</td></tr><tr><td><span class="pz">msg</span></td><td>la explicación para una persona</td></tr><tr><td><span class="pz">input</span></td><td>lo que llegó (también viene en la respuesta)</td></tr></table><div class="ojo">Es la app de la tarjeta 1. Un 422 lo contesta FastAPI y tu función ni corre: para que quede en tus logs, usa un middleware (Métricas 3).</div></article><article class="tarjeta" id="contrato-3"><header class="tarjeta-cab"><a class="numero" href="#contrato-3">3</a><h3>Que no se escape un campo interno</h3><span class="fn-chip">response_model</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">class</span> Prediccion(BaseModel):
+    top1: str
+    prob: float
+
+@app.get(<span class="txt">&quot;/prediccion&quot;</span>, <span class="fn">response_model</span>=Prediccion)
+<span class="kw">async</span> <span class="kw">def</span> prediccion():
+    <span class="kw">return</span> {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Bicicletas&quot;</span>, <span class="txt">&quot;prob&quot;</span>: <span class="num">0.94</span>, <span class="txt">&quot;telefono_vendedor&quot;</span>: <span class="txt">&quot;555-0101&quot;</span>}</pre><pre class="orden">$ curl -s localhost:18000/prediccion</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94}</pre></div><table class="params"><tr><td><span class="pz">response_model</span></td><td>la forma de la respuesta: lo que no está en ella se quita</td></tr><tr><td><span class="pz">-&gt; Prediccion</span></td><td>lo mismo, como tipo de retorno de la función</td></tr></table><div class="ojo">También valida: si te falta un campo de la respuesta, el cliente recibe un 500, porque el error es tuyo y no de quien llama.</div></article><article class="tarjeta" id="contrato-4"><header class="tarjeta-cab"><a class="numero" href="#contrato-4">4</a><h3>Tope de tamaño: 413</h3><span class="fn-chip">max_body_size</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>, <span class="fn">max_body_size</span>=<span class="num">10_000</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: UploadFile):
+    <span class="kw">return</span> {<span class="txt">&quot;bytes&quot;</span>: foto.size}</pre><pre class="orden">$ wc -c bici.png pesada.png
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; -F foto=@bici.png localhost:18000/clasificar
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; -F foto=@pesada.png localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">    7858 bici.png
+   20000 pesada.png
+   27858 total
+{&quot;bytes&quot;:7858}  → 200
+Content Too Large  → 413</pre></div><table class="params"><tr><td><span class="pz">max_body_size</span></td><td>bytes de todo el cuerpo: la foto y lo que agrega el formulario</td></tr><tr><td><span class="pz">FastAPI(max_body_size=…)</span></td><td>el mismo tope para todas las rutas</td></tr><tr><td><span class="pz">10 * 1024 * 1024</span></td><td>un valor común para fotos: 10 MB (aquí 10,000 bytes para que se vea)</td></tr><tr><td><span class="pz">Content Too Large</span></td><td>este error llega como texto, no como JSON</td></tr></table><div class="ojo">Existe desde FastAPI 0.164. Con una anterior no hay tope: ponlo en el proxy de enfrente (client_max_body_size en nginx). No mide los píxeles: un PNG de pocos KB puede ocupar cientos de MB al abrirlo.</div></article><article class="tarjeta" id="contrato-5"><header class="tarjeta-cab"><a class="numero" href="#contrato-5">5</a><h3>Rechazar lo que no es una foto: 415</h3><span class="fn-chip">startswith</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+FIRMAS = (b<span class="txt">&quot;\xff\xd8\xff&quot;</span>, b<span class="txt">&quot;\x89PNG\r\n\x1a\n&quot;</span>)
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: UploadFile):
+    datos = <span class="kw">await</span> foto.read()
+    <span class="kw">if</span> <span class="kw">not</span> datos.<span class="fn">startswith</span>(FIRMAS):
+        <span class="kw">raise</span> HTTPException(<span class="num">415</span>, <span class="txt">&quot;solo JPEG o PNG&quot;</span>)
+    <span class="kw">return</span> {<span class="txt">&quot;bytes&quot;</span>: len(datos)}</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; -F &#x27;foto=@notas.txt;type=image/png&#x27; localhost:18000/clasificar
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; -F foto=@bici.png localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;solo JPEG o PNG&quot;}  → 415
+{&quot;bytes&quot;:7858}  → 200</pre></div><table class="params"><tr><td><span class="pz">FIRMAS</span></td><td>cómo empiezan siempre un JPEG y un PNG, en bytes</td></tr><tr><td><span class="pz">415</span></td><td>Unsupported Media Type: formato que no aceptas</td></tr><tr><td><span class="pz">;type=image/png</span></td><td>curl miente sobre el tipo, como podría hacerlo cualquier cliente</td></tr></table><div class="ojo">foto.content_type es lo que dice el cliente, no lo que hay adentro. Que empiece bien tampoco asegura que se pueda abrir: si al abrirla falla, contesta 400.</div></article><article class="tarjeta" id="contrato-6"><header class="tarjeta-cab"><a class="numero" href="#contrato-6">6</a><h3>Poner versión a la API</h3><span class="fn-chip">APIRouter</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+v1 = <span class="fn">APIRouter</span>(prefix=<span class="txt">&quot;/v1&quot;</span>)
+
+@v1.get(<span class="txt">&quot;/categorias&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> categorias():
+    <span class="kw">return</span> CATEGORIAS
+
+app.include_router(v1)</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/v1/categorias
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/categorias</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;Bicicletas&quot;,&quot;Celulares&quot;,&quot;Guitarras&quot;,&quot;Joyería&quot;]  → 200
+{&quot;detail&quot;:&quot;Not Found&quot;}  → 404</pre></div><table class="params"><tr><td><span class="pz">APIRouter</span></td><td>un grupo de rutas que se arma aparte, por ejemplo en otro archivo</td></tr><tr><td><span class="pz">prefix=&quot;/v1&quot;</span></td><td>se pone delante de todas sus rutas</td></tr><tr><td><span class="pz">include_router</span></td><td>las conecta a la app</td></tr></table><div class="ojo">Agregar un campo a la respuesta no rompe a nadie; quitarlo o cambiarle el tipo sí: eso va en /v2 y /v1 sigue viva un tiempo.</div></article></div></section><section class="panel" id="async" role="tabpanel" style="--c:#8E5BE6"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">3</span><h2>async contra hilos</h2></div><p class="panel-que">Un solo hilo, el event loop, atiende a todos por turnos. Si una función no suelta el turno, todos esperan.</p><nav class="atajos"><a href="#async-1"><span class="numero">1</span>Esperar sin frenar a los demás</a><a href="#async-2"><span class="numero">2</span>Código que bloquea: ruta con def, sin async</a><a href="#async-3"><span class="numero">3</span>Un pedazo que bloquea dentro de async def</a><a href="#async-4"><span class="numero">4</span>Dos llamadas al mismo tiempo</a><a href="#async-5"><span class="numero">5</span>Encontrar quién bloquea el event loop</a></nav></div><div class="rejilla"><article class="tarjeta" id="async-1"><header class="tarjeta-cab"><a class="numero" href="#async-1">1</a><h3>Esperar sin frenar a los demás</h3><span class="fn-chip">await</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">import</span> asyncio, time
+<span class="kw">async</span> <span class="kw">def</span> bloquea(): time.sleep(<span class="num">0.2</span>)
+<span class="kw">async</span> <span class="kw">def</span> cede(): <span class="fn">await</span> asyncio.sleep(<span class="num">0.2</span>)
+<span class="kw">async</span> <span class="kw">def</span> tres(tarea): <span class="fn">await</span> asyncio.gather(tarea(), tarea(), tarea())
+
+<span class="kw">for</span> tarea <span class="kw">in</span> (bloquea, cede):
+    inicio = time.perf_counter()
+    asyncio.run(tres(tarea))
+    print(tarea.__name__, round(time.perf_counter() - inicio, <span class="num">1</span>), <span class="txt">&quot;s&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">bloquea 0.6 s
+cede 0.2 s</pre></div><table class="params"><tr><td><span class="pz">await</span></td><td>«espero esto; mientras, atiende a otro»: solo ahí se suelta el turno</td></tr><tr><td><span class="pz">time.sleep</span></td><td>representa cualquier llamada que bloquea: requests, abrir una imagen, correr un modelo</td></tr><tr><td><span class="pz">asyncio.gather</span></td><td>arranca varias a la vez y espera a todas</td></tr></table><div class="ojo">async def no hace rápida a una función. Sin un await adentro, corre de principio a fin y nadie más avanza.</div></article><article class="tarjeta" id="async-2"><header class="tarjeta-cab"><a class="numero" href="#async-2">2</a><h3>Código que bloquea: ruta con def, sin async</h3><span class="fn-chip">def</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/reporte&quot;</span>)
+<span class="fn">def</span> reporte():
+    time.sleep(<span class="num">0.5</span>)      <span class="com"># una librería que no es async</span>
+    <span class="kw">return</span> {<span class="txt">&quot;ok&quot;</span>: <span class="kw">True</span>}</pre><pre class="orden">$ seq 3 | xargs -P 3 -I{} curl -s -w &#x27;  %{time_total} s\n&#x27; localhost:18000/reporte</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;ok&quot;:true}  0.533820 s
+{&quot;ok&quot;:true}  0.534038 s
+{&quot;ok&quot;:true}  0.534268 s</pre></div><table class="params"><tr><td><span class="pz">def</span></td><td>FastAPI la corre en un hilo aparte: el event loop queda libre</td></tr><tr><td><span class="pz">40</span></td><td>los hilos que hay por proceso; la petición 41 espera a que se libere uno</td></tr><tr><td><span class="pz">xargs -P 3</span></td><td>tres curl al mismo tiempo</td></tr></table><div class="ojo">La regla corta: si adentro usas await, async def; si llamas algo que bloquea, def. Lo que sale mal es bloquear dentro de async def.</div></article><article class="tarjeta" id="async-3"><header class="tarjeta-cab"><a class="numero" href="#async-3">3</a><h3>Un pedazo que bloquea dentro de async def</h3><span class="fn-chip">asyncio.to_thread</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">def</span> preparar(datos):
+    time.sleep(<span class="num">0.5</span>)      <span class="com"># aquí iría abrir la foto y cambiarle el tamaño</span>
+    <span class="kw">return</span> hashlib.sha256(datos).hexdigest()[:<span class="num">8</span>]
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: UploadFile):
+    <span class="kw">return</span> {<span class="txt">&quot;huella&quot;</span>: <span class="kw">await</span> <span class="fn">asyncio.to_thread</span>(preparar, <span class="kw">await</span> foto.read())}
+@app.get(<span class="txt">&quot;/healthz&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> healthz(): <span class="kw">return</span> <span class="txt">&quot;vivo&quot;</span></pre><pre class="orden">$ curl -s -w &#x27;  %{time_total} s\n&#x27; -F foto=@bici.png localhost:18000/clasificar &amp;
+$ sleep 0.1; curl -s -w &#x27;  %{time_total} s\n&#x27; localhost:18000/healthz; wait</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">&quot;vivo&quot;  0.000852 s
+{&quot;huella&quot;:&quot;ee57e9e9&quot;}  0.512141 s</pre></div><table class="params"><tr><td><span class="pz">to_thread(f, dato)</span></td><td>corre f(dato) en un hilo y la espera sin bloquear; van sin paréntesis de llamada</td></tr><tr><td><span class="pz">/healthz</span></td><td>contesta al instante aunque la foto siga en proceso</td></tr></table><div class="ojo">Un hilo no se puede cancelar: si el cliente se va, el trabajo sigue hasta terminar. Limita cuántos corren a la vez (pestaña Carga).</div></article><article class="tarjeta" id="async-4"><header class="tarjeta-cab"><a class="numero" href="#async-4">4</a><h3>Dos llamadas al mismo tiempo</h3><span class="fn-chip">asyncio.gather</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/comparar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> comparar(modelo: Modelo):
+    inicio = time.perf_counter()
+    a, b = <span class="kw">await</span> <span class="fn">asyncio.gather</span>(modelo.post(<span class="txt">&quot;/predict&quot;</span>), modelo.post(<span class="txt">&quot;/predict&quot;</span>))
+    <span class="kw">return</span> {<span class="txt">&quot;codigos&quot;</span>: [a.status_code, b.status_code],
+            <span class="txt">&quot;segundos&quot;</span>: round(time.perf_counter() - inicio, <span class="num">1</span>)}</pre><pre class="orden">$ curl -s -X POST localhost:18000/comparar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;codigos&quot;:[200,200],&quot;segundos&quot;:0.4}</pre></div><table class="params"><tr><td><span class="pz">gather(a, b)</span></td><td>las dos salen juntas: el total es lo que tarda la más lenta, no la suma</td></tr><tr><td><span class="pz">return_exceptions=True</span></td><td>si una falla, te da el error como resultado en vez de lanzarlo</td></tr><tr><td><span class="pz">Modelo</span></td><td>el cliente HTTP compartido (siguiente pestaña)</td></tr></table><div class="ojo">Aquí el modelo tarda 0.4 s por foto. Si una falla sin return_exceptions, gather lanza el error y la otra sigue corriendo sola.</div></article><article class="tarjeta" id="async-5"><header class="tarjeta-cab"><a class="numero" href="#async-5">5</a><h3>Encontrar quién bloquea el event loop</h3><span class="fn-chip">PYTHONASYNCIODEBUG</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">PYTHONASYNCIODEBUG</span>=1 uvicorn app:app <span class="flag">--port</span> 18000 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">--retry</span> 5 <span class="flag">--retry-connrefused</span> localhost:18000/lenta<span class="op">;</span> echo
+<span class="pr">$ </span>kill $!<span class="op">;</span> wait $!
+<span class="pr">$ </span>grep <span class="flag">-B</span> 1 Executing uvicorn.log <span class="op">|</span> grep <span class="flag">-oE</span> <span class="txt">&#x27;&quot;[A-Z]+ /.*|took .*&#x27;</span> <span class="op">|</span> tail <span class="flag">-n</span> 2</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;ok&quot;:true}
+&quot;GET /lenta HTTP/1.1&quot; 200 OK
+took 0.311 seconds</pre></div><table class="params"><tr><td><span class="pz">PYTHONASYNCIODEBUG=1</span></td><td>asyncio avisa de cada paso que ocupó el event loop más de 0.1 s</td></tr><tr><td><span class="pz">Executing &lt;Task …&gt; took …</span></td><td>el aviso: cuánto tardó ese paso, pero no de qué ruta era</td></tr><tr><td><span class="pz">-B 1</span></td><td>trae también la línea de arriba, la de la petición: ahí está la ruta</td></tr></table><div class="ojo">Esa app hace un time.sleep(0.3) dentro de async def. El modo debug es lento: úsalo en tu máquina, no en producción.</div></article></div></section><section class="panel" id="upstream" role="tabpanel" style="--c:#0C7A5B"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">4</span><h2>Llamar al modelo</h2></div><p class="panel-que">El modelo vive en otro servicio. Aquí: un cliente HTTP compartido, cuánto esperar, cuándo repetir y qué contestar si no responde.</p><nav class="atajos"><a href="#upstream-1"><span class="numero">1</span>Un cliente HTTP para toda la app</a><a href="#upstream-2"><span class="numero">2</span>Lo mismo, en cualquier versión de FastAPI</a><a href="#upstream-3"><span class="numero">3</span>Cuánto esperar, y 504 si no llega</a><a href="#upstream-4"><span class="numero">4</span>Traducir los errores del modelo</a><a href="#upstream-5"><span class="numero">5</span>Repetir con espera creciente y al azar</a></nav></div><div class="rejilla"><article class="tarjeta" id="upstream-1"><header class="tarjeta-cab"><a class="numero" href="#upstream-1">1</a><h3>Un cliente HTTP para toda la app</h3><span class="fn-chip">scope=&quot;lifespan&quot;</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">async</span> <span class="kw">def</span> abrir_modelo():
+    <span class="kw">async</span> <span class="kw">with</span> httpx2.AsyncClient(base_url=URL_MODELO, timeout=<span class="num">2</span>) <span class="kw">as</span> cliente:
+        <span class="kw">yield</span> cliente      <span class="com"># la app atiende</span>
+Modelo = Annotated[httpx2.AsyncClient, Depends(abrir_modelo, <span class="fn">scope=&quot;lifespan&quot;</span>)]
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: UploadFile, modelo: Modelo):
+    <span class="kw">return</span> (<span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>, content=<span class="kw">await</span> foto.read())).json()</pre><pre class="orden">$ curl -s -F foto=@bici.png localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94,&quot;modelo&quot;:&quot;v3&quot;}</pre></div><table class="params"><tr><td><span class="pz">scope=&quot;lifespan&quot;</span></td><td>se abre una vez al prender y se cierra al apagar. Existe desde FastAPI 0.166; con una anterior, usa la tarjeta 2</td></tr><tr><td><span class="pz">AsyncClient</span></td><td>guarda conexiones abiertas y las reutiliza: por eso es uno solo</td></tr><tr><td><span class="pz">base_url</span></td><td>la dirección del modelo; en cada llamada pones solo la ruta</td></tr><tr><td><span class="pz">httpx2</span></td><td>la continuación de httpx, con los mismos nombres: si tu proyecto usa httpx, todo esto sirve igual con import httpx</td></tr></table><div class="ojo">Las demás tarjetas usan este mismo Modelo, que ya viene en base.py. Con --workers 4 hay cuatro clientes: uno por proceso.</div></article><article class="tarjeta" id="upstream-2"><header class="tarjeta-cab"><a class="numero" href="#upstream-2">2</a><h3>Lo mismo, en cualquier versión de FastAPI</h3><span class="fn-chip">lifespan</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@asynccontextmanager
+<span class="kw">async</span> <span class="kw">def</span> <span class="fn">lifespan</span>(app):
+    <span class="kw">async</span> <span class="kw">with</span> httpx2.AsyncClient(base_url=URL_MODELO, timeout=<span class="num">2</span>) <span class="kw">as</span> cliente:
+        app.state.modelo = cliente
+        <span class="kw">yield</span>
+
+app = FastAPI(<span class="fn">lifespan</span>=<span class="fn">lifespan</span>)
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(request: Request):
+    <span class="kw">return</span> (<span class="kw">await</span> request.app.state.modelo.post(<span class="txt">&quot;/predict&quot;</span>)).json()</pre><pre class="orden">$ curl -s -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94,&quot;modelo&quot;:&quot;v3&quot;}</pre></div><table class="params"><tr><td><span class="pz">antes del yield</span></td><td>corre al prender, antes de aceptar peticiones</td></tr><tr><td><span class="pz">después del yield</span></td><td>corre al apagar</td></tr><tr><td><span class="pz">app.state</span></td><td>un lugar para guardar lo que comparten las rutas; se lee con request.app.state</td></tr></table><div class="ojo">Es la forma que verás en casi todo el código que ya existe (desde FastAPI 0.93). @app.on_event(&quot;startup&quot;) es más vieja: si la app tiene lifespan, esos eventos ya no corren, y no hay error.</div></article><article class="tarjeta" id="upstream-3"><header class="tarjeta-cab"><a class="numero" href="#upstream-3">3</a><h3>Cuánto esperar, y 504 si no llega</h3><span class="fn-chip">Timeout</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+ESPERA = httpx2.<span class="fn">Timeout</span>(<span class="num">0.5</span>, connect=<span class="num">0.2</span>)
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">try</span>:
+        <span class="kw">return</span> (<span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>, timeout=ESPERA)).json()
+    <span class="kw">except</span> httpx2.TimeoutException:
+        <span class="kw">raise</span> HTTPException(<span class="num">504</span>, <span class="txt">&quot;el modelo no contestó a tiempo&quot;</span>)</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code} en %{time_total} s\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;el modelo no contestó a tiempo&quot;}  → 504 en 0.504561 s</pre></div><table class="params"><tr><td><span class="pz">0.5</span></td><td>segundos para leer, escribir y esperar una conexión libre</td></tr><tr><td><span class="pz">connect=0.2</span></td><td>para conectarse, aparte: si está vivo, conecta en milisegundos</td></tr><tr><td><span class="pz">TimeoutException</span></td><td>cubre los cuatro: connect, read, write y pool</td></tr><tr><td><span class="pz">504</span></td><td>Gateway Timeout: yo estoy bien, el de atrás no contestó</td></tr></table><div class="ojo">Aquí el modelo tarda 3 s. Sin timeout=, httpx2 espera 5 s por operación; quien te llama seguramente ya se fue.</div></article><article class="tarjeta" id="upstream-4"><header class="tarjeta-cab"><a class="numero" href="#upstream-4">4</a><h3>Traducir los errores del modelo</h3><span class="fn-chip">raise_for_status</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">try</span>:
+        r = <span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>)
+        <span class="kw">return</span> r.<span class="fn">raise_for_status</span>().json()
+    <span class="kw">except</span> httpx2.ConnectError:
+        <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;modelo no disponible&quot;</span>, {<span class="txt">&quot;Retry-After&quot;</span>: <span class="txt">&quot;1&quot;</span>})
+    <span class="kw">except</span> httpx2.HTTPStatusError <span class="kw">as</span> e:
+        <span class="kw">raise</span> HTTPException(<span class="num">502</span>, f<span class="txt">&quot;el modelo contestó {e.response.status_code}&quot;</span>)</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;modelo no disponible&quot;}  → 503</pre></div><table class="params"><tr><td><span class="pz">raise_for_status()</span></td><td>lanza HTTPStatusError si la respuesta fue 4xx o 5xx; si no, regresa la respuesta</td></tr><tr><td><span class="pz">ConnectError</span></td><td>nadie contesta en esa dirección: aquí el modelo está apagado</td></tr><tr><td><span class="pz">502</span></td><td>contestó, pero mal</td></tr><tr><td><span class="pz">503</span></td><td>no está; Retry-After dice en cuántos segundos volver</td></tr></table><div class="ojo">Sin raise_for_status, un 500 del modelo pasa como respuesta buena. El timeout va en su propio except (tarjeta 3). No copies str(e) en el detail: trae direcciones internas.</div></article><article class="tarjeta" id="upstream-5"><header class="tarjeta-cab"><a class="numero" href="#upstream-5">5</a><h3>Repetir con espera creciente y al azar</h3><span class="fn-chip">random.uniform</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">for</span> n <span class="kw">in</span> range(<span class="num">3</span>):
+        <span class="kw">if</span> n &gt; <span class="num">0</span>: <span class="kw">await</span> asyncio.sleep(<span class="fn">random.uniform</span>(<span class="num">0</span>, <span class="num">0.1</span> * <span class="num">2</span>**n))
+        r = <span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>)
+        <span class="kw">if</span> r.status_code != <span class="num">503</span>:
+            <span class="kw">return</span> {**r.raise_for_status().json(), <span class="txt">&quot;intentos&quot;</span>: n + <span class="num">1</span>}
+    <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;el modelo sigue sin contestar&quot;</span>)</pre><pre class="orden">$ curl -s -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94,&quot;modelo&quot;:&quot;v3&quot;,&quot;intentos&quot;:3}</pre></div><table class="params"><tr><td><span class="pz">0.1 * 2**n</span></td><td>backoff: el tope de la espera se duplica: 0.2 s antes del segundo intento, 0.4 s antes del tercero</td></tr><tr><td><span class="pz">random.uniform(0, …)</span></td><td>jitter: al azar, para que no vuelvan todos en el mismo instante</td></tr><tr><td><span class="pz">!= 503</span></td><td>solo se repite lo pasajero; un 400 o un 422 va a fallar igual: raise_for_status lo lanza y lo traduces como en la tarjeta 4</td></tr><tr><td><span class="pz">range(3)</span></td><td>tres intentos en total, no más</td></tr></table><div class="ojo">Aquí el modelo falla las dos primeras veces. Un timeout o una conexión caída lanzan un error y este código no los repite. Reintenta en una sola capa: con 3 intentos en 3 capas, el modelo recibe 27 llamadas por foto.</div></article></div></section><section class="panel" id="backpressure" role="tabpanel" style="--c:#B4237A"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">5</span><h2>Mucha carga: limitar, rechazar y degradar</h2></div><p class="panel-que">Cuando llega más de lo que el modelo aguanta, conviene decir «no» rápido o dar una respuesta de respaldo. Formar a todos solo hace que todos lleguen tarde.</p><nav class="atajos"><a href="#backpressure-1"><span class="numero">1</span>Máximo N a la vez; los demás esperan</a><a href="#backpressure-2"><span class="numero">2</span>Lleno: 503 rápido en vez de formarse</a><a href="#backpressure-3"><span class="numero">3</span>Un tope por cliente: 429</a><a href="#backpressure-4"><span class="numero">4</span>Si el modelo no está, una respuesta de respaldo</a><a href="#backpressure-5"><span class="numero">5</span>No clasificar dos veces la misma foto</a><a href="#backpressure-6"><span class="numero">6</span>Dejar de llamar a un modelo caído</a></nav></div><div class="rejilla"><article class="tarjeta" id="backpressure-1"><header class="tarjeta-cab"><a class="numero" href="#backpressure-1">1</a><h3>Máximo N a la vez; los demás esperan</h3><span class="fn-chip">Semaphore</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+lugares = asyncio.<span class="fn">Semaphore</span>(<span class="num">2</span>)
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar():
+    <span class="kw">async</span> <span class="kw">with</span> lugares:
+        <span class="kw">await</span> asyncio.sleep(<span class="num">0.5</span>)     <span class="com"># el modelo</span>
+        <span class="kw">return</span> {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Bicicletas&quot;</span>}</pre><pre class="orden">$ seq 4 | xargs -P 4 -I{} curl -s -w &#x27;  %{time_total} s\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;}  0.504062 s
+{&quot;top1&quot;:&quot;Bicicletas&quot;}  0.503492 s
+{&quot;top1&quot;:&quot;Bicicletas&quot;}  1.005753 s
+{&quot;top1&quot;:&quot;Bicicletas&quot;}  1.004618 s</pre></div><table class="params"><tr><td><span class="pz">Semaphore(2)</span></td><td>dos lugares por proceso</td></tr><tr><td><span class="pz">async with lugares</span></td><td>toma un lugar o espera; al salir lo devuelve, aunque haya error</td></tr><tr><td><span class="pz">Depends(f, max_concurrency=2)</span></td><td>lo mismo hecho por FastAPI, desde la 0.163. f tiene que usar yield: con return, el lugar se suelta antes de llegar a tu ruta</td></tr></table><div class="ojo">Entran dos, y las otras dos tardan el doble. Esta fila no tiene tope: con muchas peticiones, la espera crece sin parar (tarjeta 2).</div></article><article class="tarjeta" id="backpressure-2"><header class="tarjeta-cab"><a class="numero" href="#backpressure-2">2</a><h3>Lleno: 503 rápido en vez de formarse</h3><span class="fn-chip">Retry-After</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+lugares = asyncio.Semaphore(<span class="num">2</span>)
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar():
+    <span class="kw">if</span> lugares.locked():
+        <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;lleno&quot;</span>, {<span class="txt">&quot;</span><span class="fn">Retry-After</span><span class="txt">&quot;</span>: <span class="txt">&quot;1&quot;</span>})
+    <span class="kw">async</span> <span class="kw">with</span> lugares:
+        <span class="kw">await</span> asyncio.sleep(<span class="num">0.5</span>)     <span class="com"># el modelo</span>
+        <span class="kw">return</span> {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Bicicletas&quot;</span>}</pre><pre class="orden">$ seq 5 | xargs -P 5 -I{} curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; -X POST localhost:18000/clasificar | sort | uniq -c</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">   2 200
+   3 503</pre></div><table class="params"><tr><td><span class="pz">locked()</span></td><td>True si ya no queda ningún lugar</td></tr><tr><td><span class="pz">503</span></td><td>Service Unavailable: el servidor no puede ahora</td></tr><tr><td><span class="pz">Retry-After</span></td><td>en cuántos segundos vale la pena volver</td></tr></table><div class="ojo">No pongas un await entre locked() y async with: en esa pausa otra petición puede tomar el lugar, y la tuya se queda formada.</div></article><article class="tarjeta" id="backpressure-3"><header class="tarjeta-cab"><a class="numero" href="#backpressure-3">3</a><h3>Un tope por cliente: 429</h3><span class="fn-chip">429</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+usos = {}     <span class="com"># (cliente, minuto) → peticiones</span>
+
+<span class="kw">async</span> <span class="kw">def</span> con_cuota(x_api_key: Annotated[str, Header()]):
+    ventana = (x_api_key, int(time.time() // <span class="num">60</span>))
+    usos[ventana] = usos.get(ventana, <span class="num">0</span>) + <span class="num">1</span>
+    <span class="kw">if</span> usos[ventana] &gt; <span class="num">3</span>:
+        <span class="kw">raise</span> HTTPException(<span class="fn">429</span>, <span class="txt">&quot;máximo 3 por minuto&quot;</span>, {<span class="txt">&quot;Retry-After&quot;</span>: <span class="txt">&quot;60&quot;</span>})
+
+@app.get(<span class="txt">&quot;/categorias&quot;</span>, dependencies=[Depends(con_cuota)])
+<span class="kw">async</span> <span class="kw">def</span> categorias(): <span class="kw">return</span> CATEGORIAS</pre><pre class="orden">$ for i in 1 2 3 4; do curl -s -o /dev/null -w &#x27;%{http_code} &#x27; -H &#x27;X-API-Key: V-201&#x27; localhost:18000/categorias; done
+$ curl -s -o /dev/null -w &#x27;| otro cliente: %{http_code}\n&#x27; -H &#x27;X-API-Key: V-202&#x27; localhost:18000/categorias</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">200 200 200 429 | otro cliente: 200</pre></div><table class="params"><tr><td><span class="pz">429</span></td><td>Too Many Requests: tú mandaste de más (503 es: yo estoy lleno)</td></tr><tr><td><span class="pz">time.time() // 60</span></td><td>el número de minuto: al cambiar, la cuenta empieza de cero</td></tr><tr><td><span class="pz">usos</span></td><td>vive en la memoria de este proceso; nadie borra los minutos viejos</td></tr></table><div class="ojo">Es para entender la idea. Con varios procesos o réplicas, cada uno lleva su cuenta: en producción va en Redis (una base de datos en memoria que comparten todos) o en el balanceador, que reparte el tráfico.</div></article><article class="tarjeta" id="backpressure-4"><header class="tarjeta-cab"><a class="numero" href="#backpressure-4">4</a><h3>Si el modelo no está, una respuesta de respaldo</h3><span class="fn-chip">RESPALDO</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="fn">RESPALDO</span> = {<span class="txt">&quot;top1&quot;</span>: <span class="kw">None</span>, <span class="txt">&quot;opciones&quot;</span>: CATEGORIAS, <span class="txt">&quot;origen&quot;</span>: <span class="txt">&quot;respaldo&quot;</span>}
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">try</span>:
+        r = (<span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>)).raise_for_status()
+        <span class="kw">return</span> {**r.json(), <span class="txt">&quot;origen&quot;</span>: <span class="txt">&quot;modelo&quot;</span>}
+    <span class="kw">except</span> httpx2.HTTPError:
+        <span class="kw">return</span> <span class="fn">RESPALDO</span></pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:null,&quot;opciones&quot;:[&quot;Bicicletas&quot;,&quot;Celulares&quot;,&quot;Guitarras&quot;,&quot;Joyería&quot;],&quot;origen&quot;:&quot;respaldo&quot;}  → 200</pre></div><table class="params"><tr><td><span class="pz">RESPALDO</span></td><td>lo que sirve sin modelo: aquí, que la persona escoja la categoría</td></tr><tr><td><span class="pz">HTTPError</span></td><td>la madre de los errores de httpx2: sin conexión, timeout y, por raise_for_status, 4xx o 5xx</td></tr><tr><td><span class="pz">origen</span></td><td>dice de dónde salió la respuesta: sin eso, nadie sabe que el modelo está caído</td></tr></table><div class="ojo">Aquí el modelo está apagado y el código es 200: cuenta los respaldos en una métrica, o la falla no se ve en ningún lado.</div></article><article class="tarjeta" id="backpressure-5"><header class="tarjeta-cab"><a class="numero" href="#backpressure-5">5</a><h3>No clasificar dos veces la misma foto</h3><span class="fn-chip">cache</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="fn">cache</span> = {}    <span class="com"># huella de la foto → respuesta</span>
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(foto: UploadFile, modelo: Modelo):
+    datos = <span class="kw">await</span> foto.read()
+    clave = (<span class="txt">&quot;v3&quot;</span>, hashlib.sha256(datos).hexdigest())
+    <span class="kw">if</span> clave <span class="kw">not</span> <span class="kw">in</span> <span class="fn">cache</span>:
+        r = <span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>, content=datos)
+        <span class="fn">cache</span>[clave] = r.raise_for_status().json()
+    <span class="kw">return</span> <span class="fn">cache</span>[clave]</pre><pre class="orden">$ for i in 1 2; do curl -s -w &#x27;  %{time_total} s\n&#x27; -F foto=@bici.png localhost:18000/clasificar; done</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94,&quot;modelo&quot;:&quot;v3&quot;}  0.505400 s
+{&quot;top1&quot;:&quot;Bicicletas&quot;,&quot;prob&quot;:0.94,&quot;modelo&quot;:&quot;v3&quot;}  0.001014 s</pre></div><table class="params"><tr><td><span class="pz">sha256(datos)</span></td><td>la huella: los mismos bytes dan siempre la misma</td></tr><tr><td><span class="pz">&quot;v3&quot;</span></td><td>la versión del modelo va en la clave: al cambiar a v4, lo guardado no sirve</td></tr><tr><td><span class="pz">raise_for_status()</span></td><td>va antes de guardar, para no dejar un error en la caché</td></tr></table><div class="ojo">Este dict crece sin límite y es de un solo proceso. En producción: Redis, o una caché con tope de tamaño y de tiempo.</div></article><article class="tarjeta" id="backpressure-6"><header class="tarjeta-cab"><a class="numero" href="#backpressure-6">6</a><h3>Dejar de llamar a un modelo caído</h3><span class="fn-chip">corte</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="fn">corte</span> = {<span class="txt">&quot;fallas&quot;</span>: <span class="num">0</span>, <span class="txt">&quot;hasta&quot;</span>: <span class="num">0.0</span>}
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">if</span> time.monotonic() &lt; <span class="fn">corte</span>[<span class="txt">&quot;hasta&quot;</span>]:
+        <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;abierto: ni lo intento&quot;</span>)
+    <span class="kw">try</span>:
+        r = (<span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>, timeout=<span class="num">0.5</span>)).raise_for_status()
+        <span class="fn">corte</span>[<span class="txt">&quot;fallas&quot;</span>] = <span class="num">0</span>
+        <span class="kw">return</span> r.json()
+    <span class="kw">except</span> httpx2.HTTPError:
+        <span class="fn">corte</span>[<span class="txt">&quot;fallas&quot;</span>] += <span class="num">1</span>
+        <span class="kw">if</span> <span class="fn">corte</span>[<span class="txt">&quot;fallas&quot;</span>] &gt;= <span class="num">2</span>: <span class="fn">corte</span>[<span class="txt">&quot;hasta&quot;</span>] = time.monotonic() + <span class="num">10</span>
+        <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;el modelo falló&quot;</span>)</pre><pre class="orden">$ for i in 1 2 3 4; do curl -s -w &#x27;  → %{http_code} en %{time_total} s\n&#x27; -X POST localhost:18000/clasificar; done</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;el modelo falló&quot;}  → 503 en 0.502201 s
+{&quot;detail&quot;:&quot;el modelo falló&quot;}  → 503 en 0.503458 s
+{&quot;detail&quot;:&quot;abierto: ni lo intento&quot;}  → 503 en 0.000755 s
+{&quot;detail&quot;:&quot;abierto: ni lo intento&quot;}  → 503 en 0.000677 s</pre></div><table class="params"><tr><td><span class="pz">circuit breaker</span></td><td>el nombre de esta idea: como el interruptor de la luz, se «abre» y corta</td></tr><tr><td><span class="pz">&gt;= 2</span></td><td>cuántas fallas seguidas lo abren</td></tr><tr><td><span class="pz">+ 10</span></td><td>segundos sin llamar; después vuelve a probar, y con una falla más se abre otra vez</td></tr><tr><td><span class="pz">HTTPError</span></td><td>timeout, sin conexión o un código de error</td></tr></table><div class="ojo">Aquí el modelo tarda 3 s. Las dos primeras esperan el timeout completo; las demás contestan al instante y el modelo descansa. Un 4xx es culpa de la foto y no del modelo: si el tuyo los contesta, no los cuentes.</div></article></div></section><section class="panel" id="salud" role="tabpanel" style="--c:#8F6210"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">6</span><h2>Salud y apagado</h2></div><p class="panel-que">Cómo sabe Kubernetes si tu proceso vive y si ya le puede mandar tráfico, y cómo apagarlo sin cortar peticiones a la mitad.</p><nav class="atajos"><a href="#salud-1"><span class="numero">1</span>¿Vivo? y ¿listo? son dos preguntas</a><a href="#salud-2"><span class="numero">2</span>Decirle a Kubernetes dónde preguntar</a><a href="#salud-3"><span class="numero">3</span>Apagar sin cortar lo que está en curso</a><a href="#salud-4"><span class="numero">4</span>Ponerle tope a esa espera</a><a href="#salud-5"><span class="numero">5</span>Seguir atendiendo mientras te sacan del reparto</a></nav></div><div class="rejilla"><article class="tarjeta" id="salud-1"><header class="tarjeta-cab"><a class="numero" href="#salud-1">1</a><h3>¿Vivo? y ¿listo? son dos preguntas</h3><span class="fn-chip">/readyz</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/healthz&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> healthz(): <span class="kw">return</span> {<span class="txt">&quot;vivo&quot;</span>: <span class="kw">True</span>}
+
+@app.get(<span class="txt">&quot;</span><span class="fn">/readyz</span><span class="txt">&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> readyz(modelo: Modelo):
+    <span class="kw">try</span>:
+        (<span class="kw">await</span> modelo.get(<span class="txt">&quot;/ready&quot;</span>, timeout=<span class="num">0.5</span>)).raise_for_status()
+    <span class="kw">except</span> httpx2.HTTPError:
+        <span class="kw">raise</span> HTTPException(<span class="num">503</span>, <span class="txt">&quot;el modelo no está listo&quot;</span>)
+    <span class="kw">return</span> {<span class="txt">&quot;listo&quot;</span>: <span class="kw">True</span>}</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/healthz
+$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/readyz</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;vivo&quot;:true}  → 200
+{&quot;detail&quot;:&quot;el modelo no está listo&quot;}  → 503</pre></div><table class="params"><tr><td><span class="pz">/healthz</span></td><td>liveness: ¿el proceso contesta? Si falla varias veces, Kubernetes reinicia el contenedor</td></tr><tr><td><span class="pz">/readyz</span></td><td>readiness: ¿le mando tráfico? Si falla, lo saca del reparto sin reiniciarlo</td></tr><tr><td><span class="pz">timeout=0.5</span></td><td>menor que el timeout de la prueba de Kubernetes</td></tr></table><div class="ojo">Aquí el modelo está apagado. No lo revises en /healthz: Kubernetes reiniciaría todos los gateways y no arreglaría nada. Y si tienes una respuesta de respaldo (Carga 4), tampoco en /readyz: te saca del reparto y nadie la recibe.</div></article><article class="tarjeta" id="salud-2"><header class="tarjeta-cab"><a class="numero" href="#salud-2">2</a><h3>Decirle a Kubernetes dónde preguntar</h3><span class="fn-chip">readinessProbe</span></header><div class="archivo-k">gateway.yaml</div><pre class="codigo"><span class="com"># dentro de spec.template.spec del Deployment</span>
+<span class="flag">terminationGracePeriodSeconds</span>: <span class="num">45</span>
+<span class="flag">containers</span>:
+<span class="flag">  - name</span>: gateway
+<span class="flag">    image</span>: alba/gateway:v3
+<span class="flag">    livenessProbe</span>:
+<span class="flag">      httpGet</span>: {path: /healthz, port: <span class="num">8000</span>}
+<span class="flag">      periodSeconds</span>: <span class="num">10</span>
+<span class="flag">      timeoutSeconds</span>: <span class="num">2</span>
+<span class="flag">    </span><span class="fn">readinessProbe</span>:
+<span class="flag">      httpGet</span>: {path: /readyz, port: <span class="num">8000</span>}
+<span class="flag">      periodSeconds</span>: <span class="num">5</span>
+<span class="flag">      timeoutSeconds</span>: <span class="num">2</span>
+<span class="flag">      failureThreshold</span>: <span class="num">2</span></pre><div class="sin-correr">Sin correr aquí: pide un clúster de Kubernetes</div><table class="params"><tr><td><span class="pz">periodSeconds</span></td><td>cada cuánto pregunta</td></tr><tr><td><span class="pz">timeoutSeconds</span></td><td>cuánto espera la respuesta; si no lo pones, 1 segundo</td></tr><tr><td><span class="pz">failureThreshold</span></td><td>cuántas fallas seguidas cuentan como «no» (3 si no lo pones)</td></tr><tr><td><span class="pz">terminationGracePeriodSeconds</span></td><td>plazo total para apagarse; al vencer, lo mata sin avisar</td></tr></table><div class="ojo">Si el arranque tarda, agrega una startupProbe: frena a las otras dos hasta que la app prende.</div></article><article class="tarjeta" id="salud-3"><header class="tarjeta-cab"><a class="numero" href="#salud-3">3</a><h3>Apagar sin cortar lo que está en curso</h3><span class="fn-chip">kill -TERM</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">-w</span> <span class="txt">&#x27;  → %{http_code}\n&#x27;</span> <span class="flag">-X</span> POST localhost:18000/clasificar &amp;
+<span class="pr">$ </span>sleep 0.3
+<span class="pr">$ </span><span class="fn">kill -TERM</span> $(cat pids)
+<span class="pr">$ </span>sleep 0.3<span class="op">;</span> curl <span class="flag">-sS</span> localhost:18000/
+<span class="pr">$ </span>wait<span class="op">;</span> sleep 0.3<span class="op">;</span> tail <span class="flag">-n</span> 6 app.log</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">curl: (7) Failed to connect to localhost port 18000 after 0 ms: Couldn&#x27;t connect to server
+{&quot;top1&quot;:&quot;Bicicletas&quot;}  → 200
+INFO:     Shutting down
+INFO:     Waiting for connections to close. (CTRL+C to force quit)
+INFO:     127.0.0.1:58426 - &quot;POST /clasificar HTTP/1.1&quot; 200 OK
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [15356]</pre></div><table class="params"><tr><td><span class="pz">SIGTERM</span></td><td>la señal «termina ya»: la mandan kill, docker stop y Kubernetes</td></tr><tr><td><span class="pz">$(cat pids)</span></td><td>el número de proceso de uvicorn, que aquí se guardó al prenderlo; el tuyo sale con pgrep -f uvicorn</td></tr><tr><td><span class="pz">Waiting for connections</span></td><td>deja de aceptar gente nueva y espera a los que ya estaban</td></tr><tr><td><span class="pz">Finished server process</span></td><td>salió limpio</td></tr></table><div class="ojo">La petición de 1 segundo terminó con 200 aunque la señal llegó a la mitad; la nueva ya no pudo entrar.</div></article><article class="tarjeta" id="salud-4"><header class="tarjeta-cab"><a class="numero" href="#salud-4">4</a><h3>Ponerle tope a esa espera</h3><span class="fn-chip">--timeout-graceful-shutdown</span></header><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--port</span> 18000 <span class="fn">--timeout-graceful-shutdown</span> 1 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids<span class="op">;</span> sleep 4     <span class="com"># lo que tarda en prender</span>
+<span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">-w</span> <span class="txt">&#x27;  → %{http_code}\n&#x27;</span> <span class="flag">-X</span> POST localhost:18000/clasificar &amp;
+<span class="pr">$ </span>sleep 0.3<span class="op">;</span> kill <span class="flag">-TERM</span> $(cat pids)<span class="op">;</span> wait
+<span class="pr">$ </span>grep <span class="flag">-E</span> <span class="txt">&#x27;Shutting|Cancel [0-9]|Finished&#x27;</span> uvicorn.log</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Internal Server Error  → 500
+INFO:     Shutting down
+ERROR:    Cancel 1 running task(s), timeout graceful shutdown exceeded
+INFO:     Finished server process [15393]</pre></div><table class="params"><tr><td><span class="pz">--timeout-graceful-shutdown 1</span></td><td>segundos que espera a lo que está en curso; al vencer, lo cancela</td></tr><tr><td><span class="pz">sin la opción</span></td><td>espera sin límite</td></tr></table><div class="ojo">La petición tarda 8 s: se cortó y el cliente vio un 500. El tope va por debajo del plazo de Kubernetes (30 s si no lo cambias) o te matan antes.</div></article><article class="tarjeta" id="salud-5"><header class="tarjeta-cab"><a class="numero" href="#salud-5">5</a><h3>Seguir atendiendo mientras te sacan del reparto</h3><span class="fn-chip">--timeout-lame-duck</span></header><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--port</span> 18000 <span class="fn">--timeout-lame-duck</span> 2 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids<span class="op">;</span> sleep 4     <span class="com"># lo que tarda en prender</span>
+<span class="pr">$ </span>kill <span class="flag">-TERM</span> $(cat pids)<span class="op">;</span> sleep 0.5
+<span class="pr">$ </span>curl <span class="flag">-si</span> localhost:18000/ <span class="op">|</span> grep <span class="flag">-iE</span> <span class="txt">&#x27;^HTTP|^connection|servicio&#x27;</span>
+<span class="pr">$ </span>wait<span class="op">;</span> sleep 0.2<span class="op">;</span> curl <span class="flag">-sS</span> localhost:18000/</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 7</span></div><pre class="salida">HTTP/1.1 200 OK
+connection: close
+{&quot;servicio&quot;:&quot;gateway&quot;}
+curl: (7) Failed to connect to localhost port 18000 after 0 ms: Couldn&#x27;t connect to server</pre></div><table class="params"><tr><td><span class="pz">--timeout-lame-duck 2</span></td><td>segundos que sigue aceptando peticiones después del SIGTERM. Existe desde uvicorn 0.57</td></tr><tr><td><span class="pz">connection: close</span></td><td>pide a cada cliente que se conecte a otro lado</td></tr><tr><td><span class="pz">preStop: sleep</span></td><td>con un uvicorn anterior: Kubernetes espera esos segundos antes de mandar la señal</td></tr></table><div class="ojo">Kubernetes avisa al balanceador y apaga el pod (tu contenedor) a la vez: durante unos segundos todavía llega tráfico. Súmalo al plazo: lame duck + graceful &lt; terminationGracePeriodSeconds.</div></article></div></section><section class="panel" id="observabilidad" role="tabpanel" style="--c:#0E7490"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">7</span><h2>Métricas y logs</h2></div><p class="panel-que">Saber cuántas peticiones llegan, cuántas fallan y cuánto tardan; y poder seguir una sola de principio a fin.</p><nav class="atajos"><a href="#observabilidad-1"><span class="numero">1</span>Contar peticiones y publicarlas</a><a href="#observabilidad-2"><span class="numero">2</span>Medir cuánto tarda, para sacar el p99</a><a href="#observabilidad-3"><span class="numero">3</span>Una línea de log en JSON por petición</a><a href="#observabilidad-4"><span class="numero">4</span>Seguir una petición con un id</a></nav></div><div class="rejilla"><article class="tarjeta" id="observabilidad-1"><header class="tarjeta-cab"><a class="numero" href="#observabilidad-1">1</a><h3>Contar peticiones y publicarlas</h3><span class="fn-chip">Counter</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> prometheus_client <span class="kw">import</span> <span class="fn">Counter</span>, make_asgi_app
+CLASIFICADAS = <span class="fn">Counter</span>(<span class="txt">&quot;clasificaciones_total&quot;</span>, <span class="txt">&quot;Fotos&quot;</span>, [<span class="txt">&quot;categoria&quot;</span>])
+app.mount(<span class="txt">&quot;/metrics&quot;</span>, make_asgi_app())
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar():
+    CLASIFICADAS.labels(categoria=<span class="txt">&quot;Bicicletas&quot;</span>).inc()
+    <span class="kw">return</span> {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Bicicletas&quot;</span>}</pre><pre class="orden">$ for i in 1 2 3; do curl -s -o /dev/null -X POST localhost:18000/clasificar; done
+$ curl -sL localhost:18000/metrics | grep clasificaciones_total</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"># HELP clasificaciones_total Fotos
+# TYPE clasificaciones_total counter
+clasificaciones_total{categoria=&quot;Bicicletas&quot;} 3.0</pre></div><table class="params"><tr><td><span class="pz">Counter</span></td><td>un número que solo sube; vuelve a 0 si el proceso reinicia</td></tr><tr><td><span class="pz">[&quot;categoria&quot;]</span></td><td>una etiqueta: lleva una cuenta por cada valor</td></tr><tr><td><span class="pz">/metrics</span></td><td>Prometheus la lee cada cierto tiempo y guarda la historia; que no quede abierta a internet</td></tr><tr><td><span class="pz">make_asgi_app()</span></td><td>la página de métricas, lista para montar en la app</td></tr></table><div class="ojo">La ruta montada es /metrics/: a /metrics la redirige, y por eso curl lleva -L (Prometheus también sigue el salto).</div></article><article class="tarjeta" id="observabilidad-2"><header class="tarjeta-cab"><a class="numero" href="#observabilidad-2">2</a><h3>Medir cuánto tarda, para sacar el p99</h3><span class="fn-chip">Histogram</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> prometheus_client <span class="kw">import</span> <span class="fn">Histogram</span>, make_asgi_app
+LATENCIA = <span class="fn">Histogram</span>(<span class="txt">&quot;clasificar_segundos&quot;</span>, <span class="txt">&quot;Latencia&quot;</span>, buckets=[<span class="num">0.05</span>, <span class="num">0.1</span>, <span class="num">0.2</span>])
+app.mount(<span class="txt">&quot;/metrics&quot;</span>, make_asgi_app())
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar():
+    <span class="kw">with</span> LATENCIA.time():
+        <span class="kw">await</span> asyncio.sleep(random.choice([<span class="num">0.03</span>, <span class="num">0.15</span>]))
+    <span class="kw">return</span> {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Bicicletas&quot;</span>}</pre><pre class="orden">$ for i in $(seq 10); do curl -s -o /dev/null -X POST localhost:18000/clasificar; done
+$ curl -sL localhost:18000/metrics | grep -E &#x27;^clasificar_segundos_(bucket|sum|count)&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">clasificar_segundos_bucket{le=&quot;0.05&quot;} 2.0
+clasificar_segundos_bucket{le=&quot;0.1&quot;} 2.0
+clasificar_segundos_bucket{le=&quot;0.2&quot;} 10.0
+clasificar_segundos_bucket{le=&quot;+Inf&quot;} 10.0
+clasificar_segundos_count 10.0
+clasificar_segundos_sum 1.2773226659046486</pre></div><table class="params"><tr><td><span class="pz">buckets</span></td><td>los cortes, en segundos; ponlos cerca de la latencia que prometes</td></tr><tr><td><span class="pz">le=&quot;0.2&quot;</span></td><td>cuántas tardaron 0.2 s o menos: cada línea incluye a las anteriores</td></tr><tr><td><span class="pz">_sum y _count</span></td><td>la suma de los tiempos y cuántas fueron: divididas dan el promedio</td></tr><tr><td><span class="pz">LATENCIA.time()</span></td><td>mide lo que está adentro del with</td></tr></table><div class="ojo">El p99 es el tiempo que no pasan 99 de cada 100. Lo calcula Prometheus con estos cortes: si el corte más cercano queda lejos, sale impreciso.</div></article><article class="tarjeta" id="observabilidad-3"><header class="tarjeta-cab"><a class="numero" href="#observabilidad-3">3</a><h3>Una línea de log en JSON por petición</h3><span class="fn-chip">middleware</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+logging.basicConfig(level=<span class="txt">&quot;INFO&quot;</span>, format=<span class="txt">&quot;%(message)s&quot;</span>)
+
+@app.<span class="fn">middleware</span>(<span class="txt">&quot;http&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> anotar(request: Request, siguiente):
+    inicio = time.perf_counter()
+    r = <span class="kw">await</span> siguiente(request)
+    ms = round((time.perf_counter() - inicio) * <span class="num">1000</span>, <span class="num">1</span>)
+    linea = {<span class="txt">&quot;ruta&quot;</span>: request.url.path, <span class="txt">&quot;status&quot;</span>: r.status_code, <span class="txt">&quot;ms&quot;</span>: ms}
+    logging.info(json.dumps(linea))
+    <span class="kw">return</span> r</pre><pre class="orden">$ curl -s -o /dev/null localhost:18000/categorias
+$ grep &#x27;^{&#x27; app.log | jq .</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{
+  &quot;ruta&quot;: &quot;/categorias&quot;,
+  &quot;status&quot;: 404,
+  &quot;ms&quot;: 0.3
+}</pre></div><table class="params"><tr><td><span class="pz">@app.middleware</span></td><td>código que envuelve a todas las rutas: antes y después</td></tr><tr><td><span class="pz">siguiente(request)</span></td><td>sigue el camino normal y te da la respuesta</td></tr><tr><td><span class="pz">json.dumps</span></td><td>una línea, un JSON: se busca con jq o en cualquier visor de logs</td></tr><tr><td><span class="pz">format=&quot;%(message)s&quot;</span></td><td>sin fecha ni nivel delante, para que la línea sea JSON puro</td></tr></table><div class="ojo">La ruta no existe: el 404 también se anota. Si tu código truena, siguiente() lanza el error y esta línea no sale: para anotar el 500 usa try y finally.</div></article><article class="tarjeta" id="observabilidad-4"><header class="tarjeta-cab"><a class="numero" href="#observabilidad-4">4</a><h3>Seguir una petición con un id</h3><span class="fn-chip">X-Request-ID</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo, response: Response,
+                     x_request_id: Annotated[str | <span class="kw">None</span>, Header()] = <span class="kw">None</span>):
+    rid = x_request_id <span class="kw">or</span> uuid.uuid4().hex
+    response.headers[<span class="txt">&quot;</span><span class="fn">X-Request-ID</span><span class="txt">&quot;</span>] = rid
+    r = <span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>, headers={<span class="txt">&quot;</span><span class="fn">X-Request-ID</span><span class="txt">&quot;</span>: rid})
+    <span class="kw">return</span> r.json()</pre><pre class="orden">$ curl -si -X POST -H &#x27;X-Request-ID: pedido-42&#x27; localhost:18000/clasificar | grep -i x-request-id
+$ curl -si -X POST localhost:18000/clasificar | grep -i x-request-id</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">x-request-id: pedido-42
+x-request-id: d2c56b5b869d4753b6f503445b57c4ee</pre></div><table class="params"><tr><td><span class="pz">x_request_id or …</span></td><td>respeta el id que ya trae; si no, inventa uno</td></tr><tr><td><span class="pz">response.headers</span></td><td>se lo regresa al cliente, para que te lo pueda decir al reclamar</td></tr><tr><td><span class="pz">headers={…}</span></td><td>y se lo pasa al modelo: el mismo id queda en los logs de los dos</td></tr></table><div class="ojo">Pon el id en cada línea de log, nunca como etiqueta de una métrica (trampa 8).</div></article></div></section><section class="panel" id="tests" role="tabpanel" style="--c:#6150D9"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">8</span><h2>Tests, sin prender nada</h2></div><p class="panel-que">Probar la API dentro del mismo proceso, sin servidor, sin red y con un modelo de mentira.</p><nav class="atajos"><a href="#tests-1"><span class="numero">1</span>El primer test</a><a href="#tests-2"><span class="numero">2</span>Muchos casos en un solo test</a><a href="#tests-3"><span class="numero">3</span>Un modelo de mentira</a><a href="#tests-4"><span class="numero">4</span>Simular que el modelo no contesta</a><a href="#tests-5"><span class="numero">5</span>Mandar una foto en un test</a></nav></div><div class="rejilla"><article class="tarjeta" id="tests-1"><header class="tarjeta-cab"><a class="numero" href="#tests-1">1</a><h3>El primer test</h3><span class="fn-chip">TestClient</span></header><div class="archivo-k">test_app.py</div><pre class="codigo"><span class="kw">from</span> fastapi.testclient <span class="kw">import</span> <span class="fn">TestClient</span>
+<span class="kw">from</span> app <span class="kw">import</span> app
+
+<span class="kw">def</span> test_inicio():
+    r = <span class="fn">TestClient</span>(app).get(<span class="txt">&quot;/&quot;</span>)
+    <span class="kw">assert</span> r.status_code == <span class="num">200</span>
+    <span class="kw">assert</span> r.json() == {<span class="txt">&quot;servicio&quot;</span>: <span class="txt">&quot;gateway&quot;</span>}</pre><pre class="orden">$ pytest -q</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">.                                                [100%]
+1 passed in 0.37s</pre></div><table class="params"><tr><td><span class="pz">TestClient(app)</span></td><td>llama a la app directo, sin uvicorn y sin puerto</td></tr><tr><td><span class="pz">test_…</span></td><td>pytest corre las funciones que empiezan así, en archivos test_*.py</td></tr><tr><td><span class="pz">assert</span></td><td>si no se cumple, el test falla y enseña los dos valores</td></tr></table><div class="ojo">El test va con def, sin async. TestClient usa el paquete httpx2 desde Starlette 1.2 (la base de FastAPI); con una versión anterior, instala httpx.</div></article><article class="tarjeta" id="tests-2"><header class="tarjeta-cab"><a class="numero" href="#tests-2">2</a><h3>Muchos casos en un solo test</h3><span class="fn-chip">parametrize</span></header><div class="archivo-k">test_app.py</div><pre class="codigo"><span class="kw">import</span> pytest
+<span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> app <span class="kw">import</span> app
+
+@pytest.mark.<span class="fn">parametrize</span>(<span class="txt">&quot;k, codigo&quot;</span>, [(<span class="txt">&quot;1&quot;</span>, <span class="num">200</span>), (<span class="txt">&quot;4&quot;</span>, <span class="num">200</span>), (<span class="txt">&quot;0&quot;</span>, <span class="num">422</span>), (<span class="txt">&quot;5&quot;</span>, <span class="num">422</span>)])
+<span class="kw">def</span> test_limites_de_k(k, codigo):
+    r = TestClient(app).get(<span class="txt">&quot;/categorias&quot;</span>, params={<span class="txt">&quot;k&quot;</span>: k})
+    <span class="kw">assert</span> r.status_code == codigo</pre><pre class="orden">$ pytest -q</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">....                                             [100%]
+4 passed in 0.44s</pre></div><table class="params"><tr><td><span class="pz">&quot;k, codigo&quot;</span></td><td>los nombres que recibe la función</td></tr><tr><td><span class="pz">[(…), (…)]</span></td><td>cada par corre como un test aparte</td></tr><tr><td><span class="pz">params={…}</span></td><td>lo que va después del ? en la URL</td></tr></table><div class="ojo">La ruta es la de Rutas 4: k entre 1 y 4. Prueba justo en los bordes (0, 1, 4 y 5): ahí se esconden los errores.</div></article><article class="tarjeta" id="tests-3"><header class="tarjeta-cab"><a class="numero" href="#tests-3">3</a><h3>Un modelo de mentira</h3><span class="fn-chip">MockTransport</span></header><div class="archivo-k">test_app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> app <span class="kw">import</span> app
+
+<span class="kw">def</span> contesta(peticion): <span class="kw">return</span> httpx2.Response(<span class="num">200</span>, json={<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Guitarras&quot;</span>})
+
+<span class="kw">def</span> test_clasificar():
+    falso = httpx2.AsyncClient(transport=httpx2.<span class="fn">MockTransport</span>(contesta), base_url=<span class="txt">&quot;http://m&quot;</span>)
+    app.dependency_overrides[abrir_modelo] = <span class="kw">lambda</span>: falso
+    <span class="kw">with</span> TestClient(app) <span class="kw">as</span> cliente:
+        <span class="kw">assert</span> cliente.post(<span class="txt">&quot;/clasificar&quot;</span>).json() == {<span class="txt">&quot;top1&quot;</span>: <span class="txt">&quot;Guitarras&quot;</span>}</pre><pre class="orden">$ pytest -q</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">.                                                [100%]
+1 passed in 0.44s</pre></div><table class="params"><tr><td><span class="pz">MockTransport(f)</span></td><td>un cliente que no sale a la red: cada petición la contesta tu función f</td></tr><tr><td><span class="pz">dependency_overrides</span></td><td>cambia una dependencia por otra solo mientras pruebas</td></tr><tr><td><span class="pz">[abrir_modelo]</span></td><td>la función original, la que está dentro de Depends</td></tr><tr><td><span class="pz">with TestClient</span></td><td>prende y apaga la app: sin with no corre el arranque</td></tr></table><div class="ojo">app.py es la ruta de Modelo 3. Pon el reemplazo antes del with: el cliente compartido se crea al prender. Al final, app.dependency_overrides.clear() para no afectar a otros tests.</div></article><article class="tarjeta" id="tests-4"><header class="tarjeta-cab"><a class="numero" href="#tests-4">4</a><h3>Simular que el modelo no contesta</h3><span class="fn-chip">ReadTimeout</span></header><div class="archivo-k">test_app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> app <span class="kw">import</span> app
+
+<span class="kw">def</span> no_contesta(peticion): <span class="kw">raise</span> httpx2.<span class="fn">ReadTimeout</span>(<span class="txt">&quot;tardó&quot;</span>, request=peticion)
+
+<span class="kw">def</span> test_504_si_tarda():
+    falso = httpx2.AsyncClient(transport=httpx2.MockTransport(no_contesta), base_url=<span class="txt">&quot;http://m&quot;</span>)
+    app.dependency_overrides[abrir_modelo] = <span class="kw">lambda</span>: falso
+    <span class="kw">with</span> TestClient(app) <span class="kw">as</span> cliente:
+        <span class="kw">assert</span> cliente.post(<span class="txt">&quot;/clasificar&quot;</span>).status_code == <span class="num">504</span></pre><pre class="orden">$ pytest -q</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">.                                                [100%]
+1 passed in 0.44s</pre></div><table class="params"><tr><td><span class="pz">raise httpx2.ReadTimeout</span></td><td>el mismo error que saldría de verdad, sin esperar ni un segundo</td></tr><tr><td><span class="pz">ConnectError</span></td><td>cámbialo por este para simular el modelo apagado</td></tr><tr><td><span class="pz">Response(500)</span></td><td>o contesta esto para simular que tronó</td></tr></table><div class="ojo">app.py es la ruta de Modelo 3. Prueba las fallas, no solo el camino feliz: son lo que casi nunca pasa en tu máquina y sí en producción.</div></article><article class="tarjeta" id="tests-5"><header class="tarjeta-cab"><a class="numero" href="#tests-5">5</a><h3>Mandar una foto en un test</h3><span class="fn-chip">files</span></header><div class="archivo-k">test_app.py</div><pre class="codigo"><span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> app <span class="kw">import</span> app
+cliente = TestClient(app)
+
+<span class="kw">def</span> test_foto_normal():
+    foto = (<span class="txt">&quot;bici.png&quot;</span>, b<span class="txt">&quot;x&quot;</span> * <span class="num">100</span>, <span class="txt">&quot;image/png&quot;</span>)
+    r = cliente.post(<span class="txt">&quot;/clasificar&quot;</span>, <span class="fn">files</span>={<span class="txt">&quot;foto&quot;</span>: foto})
+    <span class="kw">assert</span> r.json() == {<span class="txt">&quot;bytes&quot;</span>: <span class="num">100</span>}
+
+<span class="kw">def</span> test_foto_muy_pesada():
+    foto = (<span class="txt">&quot;bici.png&quot;</span>, b<span class="txt">&quot;x&quot;</span> * <span class="num">5_000</span>, <span class="txt">&quot;image/png&quot;</span>)
+    r = cliente.post(<span class="txt">&quot;/clasificar&quot;</span>, <span class="fn">files</span>={<span class="txt">&quot;foto&quot;</span>: foto})
+    <span class="kw">assert</span> r.status_code == <span class="num">413</span></pre><pre class="orden">$ pytest -q</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">..                                               [100%]
+2 passed in 0.48s</pre></div><table class="params"><tr><td><span class="pz">files={…}</span></td><td>un formulario con archivo, como curl -F</td></tr><tr><td><span class="pz">(nombre, bytes, tipo)</span></td><td>lo que dirá foto.filename, el contenido y foto.content_type</td></tr><tr><td><span class="pz">b&quot;x&quot; * 100</span></td><td>100 bytes cualquiera: aquí nadie abre la imagen</td></tr></table><div class="ojo">La ruta tiene un tope de 2,000 bytes. No guardes fotos grandes en el repo para probar tamaños: invéntalas así.</div></article></div></section><section class="panel" id="rendimiento" role="tabpanel" style="--c:#C9461C"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">9</span><h2>Medir y desplegar</h2></div><p class="panel-que">Cuánto aguanta un proceso, cuántos procesos poner y con qué opciones prenderlo en producción.</p><nav class="atajos"><a href="#rendimiento-1"><span class="numero">1</span>Medir p50 y p99 en dos líneas</a><a href="#rendimiento-2"><span class="numero">2</span>Cuántas peticiones hay adentro a la vez</a><a href="#rendimiento-3"><span class="numero">3</span>Varios procesos: workers</a><a href="#rendimiento-4"><span class="numero">4</span>La línea para producción</a></nav></div><div class="rejilla"><article class="tarjeta" id="rendimiento-1"><header class="tarjeta-cab"><a class="numero" href="#rendimiento-1">1</a><h3>Medir p50 y p99 en dos líneas</h3><span class="fn-chip">%{time_total}</span></header><pre class="codigo"><span class="pr">$ </span>seq 200 <span class="op">|</span> xargs <span class="flag">-P</span> 10 <span class="flag">-I{}</span> curl <span class="flag">-s</span> <span class="flag">-o</span> /dev/null <span class="flag">-w</span> <span class="txt">&#x27;</span><span class="fn">%{time_total}</span><span class="txt">\n&#x27;</span> \
+<span class="pr">  </span>  <span class="flag">-X</span> POST localhost:18000/clasificar <span class="op">|</span> sort <span class="flag">-n</span> <span class="op">&gt;</span> tiempos.txt
+<span class="pr">$ </span>sed <span class="flag">-n</span> <span class="flag">-e</span> <span class="txt">&#x27;100p&#x27;</span> <span class="flag">-e</span> <span class="txt">&#x27;198p&#x27;</span> tiempos.txt</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">0.053934
+0.056980</pre></div><table class="params"><tr><td><span class="pz">seq 200 | xargs -P 10</span></td><td>200 peticiones, 10 a la vez: súbelo y mira cómo crece el p99</td></tr><tr><td><span class="pz">%{time_total}</span></td><td>los segundos que tardó cada una</td></tr><tr><td><span class="pz">100p</span></td><td>p50: ya ordenadas, la de en medio, el caso típico</td></tr><tr><td><span class="pz">198p</span></td><td>p99: solo 2 de las 200 tardaron más</td></tr></table><div class="ojo">La ruta solo llama al modelo de mentira, que tarda 0.05 s; lo demás es el gateway y curl, que abre una conexión nueva cada vez. No mires el promedio: esconde a las lentas.</div></article><article class="tarjeta" id="rendimiento-2"><header class="tarjeta-cab"><a class="numero" href="#rendimiento-2">2</a><h3>Cuántas peticiones hay adentro a la vez</h3><span class="fn-chip">por_segundo * segundos</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">def</span> en_vuelo(por_segundo, segundos):
+    <span class="kw">return</span> <span class="fn">por_segundo * segundos</span>
+
+print(<span class="txt">&quot;normal:      &quot;</span>, en_vuelo(<span class="num">100</span>, <span class="num">0.05</span>))
+print(<span class="txt">&quot;modelo lento:&quot;</span>, en_vuelo(<span class="num">100</span>, <span class="num">0.40</span>))</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">normal:       5.0
+modelo lento: 40.0</pre></div><table class="params"><tr><td><span class="pz">ley de Little</span></td><td>las que están adentro = las que llegan por segundo × lo que tarda cada una</td></tr><tr><td><span class="pz">0.05</span></td><td>el tiempo promedio, no el p99</td></tr><tr><td><span class="pz">el semáforo</span></td><td>ponle algo más que lo normal: aquí, unas 8 o 10</td></tr></table><div class="ojo">Llegan las mismas 100 por segundo, pero si el modelo se hace 8 veces más lento, hay 8 veces más adentro, con su memoria y sus conexiones.</div></article><article class="tarjeta" id="rendimiento-3"><header class="tarjeta-cab"><a class="numero" href="#rendimiento-3">3</a><h3>Varios procesos: workers</h3><span class="fn-chip">--workers</span></header><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--port</span> 18000 <span class="fn">--workers</span> 2 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids<span class="op">;</span> sleep 4     <span class="com"># lo que tardan en prender</span>
+<span class="pr">$ </span>seq 40 <span class="op">|</span> xargs <span class="flag">-P</span> 8 <span class="flag">-I{}</span> curl <span class="flag">-s</span> localhost:18000/pid <span class="op">|</span> sort <span class="op">|</span> uniq <span class="flag">-c</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">  15 22179
+  25 22180</pre></div><table class="params"><tr><td><span class="pz">--workers 2</span></td><td>dos procesos que se reparten las conexiones: usan dos núcleos</td></tr><tr><td><span class="pz">WEB_CONCURRENCY</span></td><td>la variable de entorno que hace lo mismo si no pones --workers</td></tr><tr><td><span class="pz">/pid</span></td><td>una ruta que solo regresa os.getpid(), el número de proceso que contestó; a la izquierda, cuántas de las 40 le tocaron</td></tr><tr><td><span class="pz">xargs -P 8</span></td><td>ocho curl a la vez: con uno por uno, casi todas le pueden tocar al mismo proceso</td></tr></table><div class="ojo">Cada proceso tiene su memoria: cachés, semáforos, cuotas y métricas van por separado (trampa 9). En Kubernetes: 1 proceso por pod y más pods.</div></article><article class="tarjeta" id="rendimiento-4"><header class="tarjeta-cab"><a class="numero" href="#rendimiento-4">4</a><h3>La línea para producción</h3><span class="fn-chip">--timeout-keep-alive</span></header><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--host</span> 0.0.0.0 <span class="flag">--port</span> 18000 <span class="flag">--no-access-log</span> \
+<span class="pr">  </span>  <span class="fn">--timeout-keep-alive</span> 75 <span class="flag">--timeout-graceful-shutdown</span> 20 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids
+<span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">--retry</span> 5 <span class="flag">--retry-connrefused</span> <span class="flag">-w</span> <span class="txt">&#x27;  → %{http_code}\n&#x27;</span> localhost:18000/
+<span class="pr">$ </span>tail <span class="flag">-n</span> 1 uvicorn.log</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;servicio&quot;:&quot;gateway&quot;}  → 200
+INFO:     Uvicorn running on http://0.0.0.0:18000 (Press CTRL+C to quit)</pre></div><table class="params"><tr><td><span class="pz">--timeout-keep-alive 75</span></td><td>segundos que deja abierta una conexión sin uso (5 si no lo pones)</td></tr><tr><td><span class="pz">--timeout-graceful-shutdown 20</span></td><td>tope para terminar lo que está en curso al apagar</td></tr><tr><td><span class="pz">--no-access-log</span></td><td>sin la línea de uvicorn por petición: ya tienes la tuya en JSON</td></tr><tr><td><span class="pz">CMD [&quot;uvicorn&quot;, …]</span></td><td>en el Dockerfile va con corchetes, para que uvicorn reciba el SIGTERM</td></tr></table><div class="ojo">keep-alive va arriba del tiempo de tu balanceador (60 s en el ALB de AWS): si uvicorn cierra primero, salen errores 502 de vez en cuando.</div></article></div></section><section class="panel" id="trampas" role="tabpanel" style="--c:#C2441D"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">10</span><h2>Trampas que no truenan</h2></div><p class="panel-que">Código que corre sin error y sale mal. En cada una: ✖ así se ve el problema, ✔ así sí se arregla.</p><nav class="atajos"><a href="#trampas-1"><span class="numero">1</span>requests dentro de async def frena a todos</a><a href="#trampas-2"><span class="numero">2</span>Un cliente nuevo por petición</a><a href="#trampas-3"><span class="numero">3</span>timeout=0.5 no es el tiempo total</a><a href="#trampas-4"><span class="numero">4</span>Repetir un POST que cobra, cobra dos veces</a><a href="#trampas-5"><span class="numero">5</span>return algo, 404 contesta 200</a><a href="#trampas-6"><span class="numero">6</span>Un campo mal escrito se ignora</a><a href="#trampas-7"><span class="numero">7</span>La primera ruta que coincide gana</a><a href="#trampas-8"><span class="numero">8</span>Una etiqueta con ids llena a Prometheus</a><a href="#trampas-9"><span class="numero">9</span>Con varios workers, cada uno lleva su cuenta</a></nav></div><div class="rejilla"><article class="tarjeta" id="trampas-1"><header class="tarjeta-cab"><a class="numero" href="#trampas-1">1</a><h3>requests dentro de async def frena a todos</h3><span class="fn-chip">requests</span></header><div class="marca mal">✖ así</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">import</span> <span class="fn">requests</span>
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar():
+    <span class="kw">return</span> <span class="fn">requests</span>.post(f<span class="txt">&quot;{URL_MODELO}/predict&quot;</span>, timeout=<span class="num">2</span>).json()[<span class="txt">&quot;top1&quot;</span>]</pre><pre class="orden">$ seq 3 | xargs -P 3 -I{} curl -s -w &#x27;  %{time_total} s\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">&quot;Bicicletas&quot;  0.410087 s
+&quot;Bicicletas&quot;  0.814495 s
+&quot;Bicicletas&quot;  1.217361 s</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(modelo: Modelo):
+    <span class="kw">return</span> (<span class="kw">await</span> modelo.post(<span class="txt">&quot;/predict&quot;</span>)).json()[<span class="txt">&quot;top1&quot;</span>]</pre><pre class="orden">$ seq 3 | xargs -P 3 -I{} curl -s -w &#x27;  %{time_total} s\n&#x27; -X POST localhost:18000/clasificar</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">&quot;Bicicletas&quot;  0.404792 s
+&quot;Bicicletas&quot;  0.405446 s
+&quot;Bicicletas&quot;  0.405730 s</pre></div><div class="ojo">El modelo tarda 0.4 s. requests no suelta el turno: las tres salen una tras otra. Con una sola petición, como cuando pruebas a mano, no se nota.</div></article><article class="tarjeta" id="trampas-2"><header class="tarjeta-cab"><a class="numero" href="#trampas-2">2</a><h3>Un cliente nuevo por petición</h3><span class="fn-chip">AsyncClient</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">50</span>):
+        <span class="kw">async</span> <span class="kw">with</span> httpx2.<span class="fn">AsyncClient</span>(base_url=URL_MODELO) <span class="kw">as</span> cliente:
+            <span class="kw">await</span> cliente.post(<span class="txt">&quot;/predict&quot;</span>)
+
+asyncio.run(main())
+print(<span class="txt">&quot;conexiones:&quot;</span>, httpx2.get(f<span class="txt">&quot;{URL_MODELO}/conexiones&quot;</span>).json())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">conexiones: 50</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> httpx2.<span class="fn">AsyncClient</span>(base_url=URL_MODELO) <span class="kw">as</span> cliente:
+        <span class="kw">for</span> _ <span class="kw">in</span> range(<span class="num">50</span>):
+            <span class="kw">await</span> cliente.post(<span class="txt">&quot;/predict&quot;</span>)
+
+asyncio.run(main())
+print(<span class="txt">&quot;conexiones:&quot;</span>, httpx2.get(f<span class="txt">&quot;{URL_MODELO}/conexiones&quot;</span>).json())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">conexiones: 1</pre></div><div class="ojo">Son 50 llamadas en los dos casos. Abrir una conexión cuesta viajes de ida y vuelta, y más con HTTPS: en tu máquina no se nota; entre servidores, se suma a cada petición.</div></article><article class="tarjeta" id="trampas-3"><header class="tarjeta-cab"><a class="numero" href="#trampas-3">3</a><h3>timeout=0.5 no es el tiempo total</h3><span class="fn-chip">timeout</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> httpx2.AsyncClient(base_url=URL_MODELO, <span class="fn">timeout</span>=<span class="num">0.5</span>) <span class="kw">as</span> cliente:
+        inicio = time.perf_counter()
+        r = <span class="kw">await</span> cliente.post(<span class="txt">&quot;/a-pedazos&quot;</span>)
+    print(r.status_code, f<span class="txt">&quot;en {time.perf_counter() - inicio:.1f} s&quot;</span>)
+asyncio.run(main())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">200 en 1.6 s</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">async</span> <span class="kw">def</span> main():
+    <span class="kw">async</span> <span class="kw">with</span> httpx2.AsyncClient(base_url=URL_MODELO, <span class="fn">timeout</span>=<span class="num">0.5</span>) <span class="kw">as</span> cliente:
+        inicio = time.perf_counter()
+        <span class="kw">try</span>:
+            <span class="kw">async</span> <span class="kw">with</span> asyncio.<span class="fn">timeout</span>(<span class="num">0.5</span>):
+                <span class="kw">await</span> cliente.post(<span class="txt">&quot;/a-pedazos&quot;</span>)
+        <span class="kw">except</span> TimeoutError:
+            print(f<span class="txt">&quot;cortada a los {time.perf_counter() - inicio:.1f} s&quot;</span>)
+asyncio.run(main())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">cortada a los 0.5 s</pre></div><div class="ojo">El modelo manda un pedazo cada 0.3 s. El timeout de httpx2 mide cada espera por separado, y ninguna llega a 0.5 s; el total lo pone asyncio.timeout.</div></article><article class="tarjeta" id="trampas-4"><header class="tarjeta-cab"><a class="numero" href="#trampas-4">4</a><h3>Repetir un POST que cobra, cobra dos veces</h3><span class="fn-chip">Idempotency-Key</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">with</span> httpx2.Client(base_url=<span class="txt">&quot;http://127.0.0.1:18002&quot;</span>, timeout=<span class="num">0.2</span>) <span class="kw">as</span> cliente:
+    <span class="kw">for</span> intento <span class="kw">in</span> range(<span class="num">2</span>):
+        <span class="kw">try</span>:
+            cliente.post(<span class="txt">&quot;/destacar/P-1001&quot;</span>)
+            <span class="kw">break</span>
+        <span class="kw">except</span> httpx2.ReadTimeout:
+            print(<span class="txt">&quot;no contestó, repito&quot;</span>)
+    print(<span class="txt">&quot;cobros:&quot;</span>, cliente.get(<span class="txt">&quot;/cobros&quot;</span>).json())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">no contestó, repito
+cobros: [&#x27;P-1001&#x27;, &#x27;P-1001&#x27;]</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">with</span> httpx2.Client(base_url=<span class="txt">&quot;http://127.0.0.1:18002&quot;</span>, timeout=<span class="num">0.2</span>) <span class="kw">as</span> cliente:
+    llave = {<span class="txt">&quot;</span><span class="fn">Idempotency-Key</span><span class="txt">&quot;</span>: uuid.uuid4().hex}
+    <span class="kw">for</span> intento <span class="kw">in</span> range(<span class="num">2</span>):
+        <span class="kw">try</span>:
+            cliente.post(<span class="txt">&quot;/destacar/P-1001&quot;</span>, headers=llave)
+            <span class="kw">break</span>
+        <span class="kw">except</span> httpx2.ReadTimeout:
+            print(<span class="txt">&quot;no contestó, repito&quot;</span>)
+    print(<span class="txt">&quot;cobros:&quot;</span>, cliente.get(<span class="txt">&quot;/cobros&quot;</span>).json())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">no contestó, repito
+cobros: [&#x27;P-1001&#x27;]</pre></div><div class="ojo">Un timeout no dice si la operación se hizo. La llave es una por operación, no por intento, y solo sirve si el servidor la revisa, como cobros.py. Clasificar una foto sí se puede repetir: no cambia nada.</div></article><article class="tarjeta" id="trampas-5"><header class="tarjeta-cab"><a class="numero" href="#trampas-5">5</a><h3>return algo, 404 contesta 200</h3><span class="fn-chip">404</span></header><div class="marca mal">✖ así</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str):
+    <span class="kw">if</span> pid <span class="kw">not</span> <span class="kw">in</span> PUBLICACIONES:
+        <span class="kw">return</span> {<span class="txt">&quot;error&quot;</span>: <span class="txt">&quot;no existe&quot;</span>}, <span class="fn">404</span>
+    <span class="kw">return</span> PUBLICACIONES[pid]</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/publicaciones/P-9999</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[{&quot;error&quot;:&quot;no existe&quot;},404]  → 200</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str):
+    <span class="kw">if</span> pid <span class="kw">not</span> <span class="kw">in</span> PUBLICACIONES:
+        <span class="kw">raise</span> HTTPException(<span class="fn">404</span>, <span class="txt">&quot;no existe&quot;</span>)
+    <span class="kw">return</span> PUBLICACIONES[pid]</pre><pre class="orden">$ curl -s -w &#x27;  → %{http_code}\n&#x27; localhost:18000/publicaciones/P-9999</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;detail&quot;:&quot;no existe&quot;}  → 404</pre></div><div class="ojo">Es la costumbre de Flask. En FastAPI la pareja sale como una lista y el código es 200: ni el cliente ni tus métricas ven el error.</div></article><article class="tarjeta" id="trampas-6"><header class="tarjeta-cab"><a class="numero" href="#trampas-6">6</a><h3>Un campo mal escrito se ignora</h3><span class="fn-chip">extra</span></header><div class="marca mal">✖ así</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">class</span> Opciones(BaseModel):
+    top_k: int = <span class="num">1</span>
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(o: Opciones):
+    <span class="kw">return</span> CATEGORIAS[:o.top_k]</pre><pre class="orden">$ curl -s localhost:18000/clasificar --json &#x27;{&quot;topk&quot;: 3}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;Bicicletas&quot;]</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+<span class="kw">class</span> Opciones(BaseModel):
+    model_config = ConfigDict(<span class="fn">extra</span>=<span class="txt">&quot;forbid&quot;</span>)
+    top_k: int = <span class="num">1</span>
+
+@app.post(<span class="txt">&quot;/clasificar&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> clasificar(o: Opciones):
+    <span class="kw">return</span> CATEGORIAS[:o.top_k]</pre><pre class="orden">$ curl -s localhost:18000/clasificar --json &#x27;{&quot;topk&quot;: 3}&#x27; | jq -c &#x27;.detail[] | {type, loc}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;topk&quot;]}</pre></div><div class="ojo">Pidió 3 con topk en vez de top_k y recibió 1, sin aviso. Con extra=&quot;forbid&quot; es un 422 que dice qué campo sobra.</div></article><article class="tarjeta" id="trampas-7"><header class="tarjeta-cab"><a class="numero" href="#trampas-7">7</a><h3>La primera ruta que coincide gana</h3><span class="fn-chip">recientes</span></header><div class="marca mal">✖ así</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str): <span class="kw">return</span> {<span class="txt">&quot;buscando&quot;</span>: pid}
+
+@app.get(<span class="txt">&quot;/publicaciones/</span><span class="fn">recientes</span><span class="txt">&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> <span class="fn">recientes</span>(): <span class="kw">return</span> list(PUBLICACIONES)</pre><pre class="orden">$ curl -s localhost:18000/publicaciones/recientes</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;buscando&quot;:&quot;recientes&quot;}</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+
+@app.get(<span class="txt">&quot;/publicaciones/</span><span class="fn">recientes</span><span class="txt">&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> <span class="fn">recientes</span>(): <span class="kw">return</span> list(PUBLICACIONES)
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str): <span class="kw">return</span> {<span class="txt">&quot;buscando&quot;</span>: pid}</pre><pre class="orden">$ curl -s localhost:18000/publicaciones/recientes</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;P-1001&quot;,&quot;P-1002&quot;]</pre></div><div class="ojo">FastAPI prueba las rutas en el orden en que las escribiste, y {pid} acepta cualquier texto. Las rutas fijas van primero.</div></article><article class="tarjeta" id="trampas-8"><header class="tarjeta-cab"><a class="numero" href="#trampas-8">8</a><h3>Una etiqueta con ids llena a Prometheus</h3><span class="fn-chip">labels</span></header><div class="marca mal">✖ así</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> prometheus_client <span class="kw">import</span> Counter, make_asgi_app
+VISTAS = Counter(<span class="txt">&quot;vistas_total&quot;</span>, <span class="txt">&quot;Peticiones&quot;</span>, [<span class="txt">&quot;ruta&quot;</span>])
+app.mount(<span class="txt">&quot;/metrics&quot;</span>, make_asgi_app())
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str, request: Request):
+    VISTAS.<span class="fn">labels</span>(ruta=request.url.path).inc()</pre><pre class="orden">$ for i in 1 2 3; do curl -s -o /dev/null localhost:18000/publicaciones/P-100$i; done
+$ curl -sL localhost:18000/metrics | grep ^vistas_total</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">vistas_total{ruta=&quot;/publicaciones/P-1001&quot;} 1.0
+vistas_total{ruta=&quot;/publicaciones/P-1002&quot;} 1.0
+vistas_total{ruta=&quot;/publicaciones/P-1003&quot;} 1.0</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> base <span class="kw">import</span> *
+<span class="kw">from</span> prometheus_client <span class="kw">import</span> Counter, make_asgi_app
+VISTAS = Counter(<span class="txt">&quot;vistas_total&quot;</span>, <span class="txt">&quot;Peticiones&quot;</span>, [<span class="txt">&quot;ruta&quot;</span>])
+app.mount(<span class="txt">&quot;/metrics&quot;</span>, make_asgi_app())
+
+@app.get(<span class="txt">&quot;/publicaciones/{pid}&quot;</span>)
+<span class="kw">async</span> <span class="kw">def</span> leer(pid: str, request: Request):
+    VISTAS.<span class="fn">labels</span>(ruta=request.scope[<span class="txt">&quot;route&quot;</span>].path).inc()</pre><pre class="orden">$ for i in 1 2 3; do curl -s -o /dev/null localhost:18000/publicaciones/P-100$i; done
+$ curl -sL localhost:18000/metrics | grep ^vistas_total</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">vistas_total{ruta=&quot;/publicaciones/{pid}&quot;} 3.0</pre></div><div class="ojo">Cada valor distinto es una serie que Prometheus guarda en memoria: con un millón de publicaciones, un millón de series. Usa la plantilla de la ruta.</div></article><article class="tarjeta" id="trampas-9"><header class="tarjeta-cab"><a class="numero" href="#trampas-9">9</a><h3>Con varios workers, cada uno lleva su cuenta</h3><span class="fn-chip">--workers</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--port</span> 18000 <span class="fn">--workers</span> 4 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids<span class="op">;</span> sleep 4     <span class="com"># lo que tardan en prender</span>
+<span class="pr">$ </span>seq 40 <span class="op">|</span> xargs <span class="flag">-P</span> 8 <span class="flag">-I{}</span> curl <span class="flag">-s</span> <span class="flag">-X</span> POST localhost:18000/clasificar <span class="op">|</span> sort <span class="flag">-n</span> <span class="op">|</span> tail <span class="flag">-n</span> 1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">18</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>uvicorn app:app <span class="flag">--port</span> 18000 <span class="fn">--workers</span> 1 <span class="op">&gt;</span> uvicorn.log <span class="op">2&gt;&amp;1</span> &amp;
+<span class="pr">$ </span>echo $! <span class="op">&gt;</span> pids<span class="op">;</span> sleep 4     <span class="com"># lo que tardan en prender</span>
+<span class="pr">$ </span>seq 40 <span class="op">|</span> xargs <span class="flag">-P</span> 8 <span class="flag">-I{}</span> curl <span class="flag">-s</span> <span class="flag">-X</span> POST localhost:18000/clasificar <span class="op">|</span> sort <span class="flag">-n</span> <span class="op">|</span> tail <span class="flag">-n</span> 1</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">40</pre></div><div class="ojo">La ruta suma 1 a una variable global y la regresa: esto es la cuenta más alta. Fueron 40 peticiones y, con 4 workers, ningún proceso las contó todas. Pasa igual con cuotas, cachés y Counter: usa un worker por contenedor, o guarda la cuenta afuera (Redis).</div></article></div></section></main>
+<p class="creditos">Salidas del 2026-12-31.<br>Corrido con Python 3.13.16 en una Mac con Apple Silicon<br>fastapi 0.170.8 · starlette 1.11.2 · pydantic 2.14.4 · uvicorn 0.58.0 · httpx2 2.18.4 · prometheus-client 0.27.0 · pytest 9.2.0 · requests 2.34.2<br>Regenerar: <span class="pz">uv run sheets/gateway/fuentes/generar.py</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "fastapi";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

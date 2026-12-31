@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus y Grafana</title>
+<meta name="description" content="Hoja rápida de Prometheus y Grafana: métricas en Python, scrape, PromQL, percentiles, alertas, Alertmanager, SLOs y diagnóstico, con la salida real de cada consulta.">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Monitoreo · hoja rápida</p>
+  <h1>Prometheus y Grafana</h1>
+  <p class="lead">55 tarjetas en 10 pestañas. Prometheus lee los números de tus servicios cada pocos segundos y los guarda; Grafana los dibuja. Cada salida es real: las consultas corrieron en un Prometheus con un día de métricas de <b>Alba</b>, siempre a la misma hora. Lo resaltado en amarillo es lo que enseña la tarjeta, «Ojo» es lo que falla sin avisar y ← → cambian de pestaña.</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones"><a class="pestana" role="tab" href="#metricas" data-panel="metricas" style="--c:#1F5FAE"><span class="pestana-num">1</span><span class="pestana-texto"><b>Métricas</b><small>Counter · Gauge · Histogram · labels · finally · generate_latest · check metrics</small></span></a><a class="pestana" role="tab" href="#scrape" data-panel="scrape" style="--c:#3D5AFE"><span class="pestana-num">2</span><span class="pestana-texto"><b>Scrape</b><small>scrape_configs · up · /-/reload</small></span></a><a class="pestana" role="tab" href="#promql" data-panel="promql" style="--c:#8E5BE6"><span class="pestana-num">3</span><span class="pestana-texto"><b>PromQL</b><small>=~ · rate · sum by · increase · / · topk · max_over_time</small></span></a><a class="pestana" role="tab" href="#histogramas" data-panel="histogramas" style="--c:#0C7A5B"><span class="pestana-num">4</span><span class="pestana-texto"><b>Percentiles</b><small>le · histogram_quantile · instance · _sum · le=&quot;0.3&quot;</small></span></a><a class="pestana" role="tab" href="#modelo" data-panel="modelo" style="--c:#B4237A"><span class="pestana-num">5</span><span class="pestana-texto"><b>Modelo</b><small>observe · group_left · offset · modelo · DCGM_FI_DEV_FB_USED</small></span></a><a class="pestana" role="tab" href="#reglas" data-panel="reglas" style="--c:#8F6210"><span class="pestana-num">6</span><span class="pestana-texto"><b>Alertas</b><small>record · for · test rules · routes · routes test · silence add · inhibit_rules</small></span></a><a class="pestana" role="tab" href="#grafana" data-panel="grafana" style="--c:#0E7490"><span class="pestana-num">7</span><span class="pestana-texto"><b>Grafana</b><small>datasources · providers · $__rate_interval · label_values</small></span></a><a class="pestana" role="tab" href="#slos" data-panel="slos" style="--c:#6150D9"><span class="pestana-num">8</span><span class="pestana-texto"><b>SLOs</b><small>slo · 0.001 · 14.4 · increase</small></span></a><a class="pestana" role="tab" href="#diagnostico" data-panel="diagnostico" style="--c:#C9461C"><span class="pestana-num">9</span><span class="pestana-texto"><b>Diagnóstico</b><small>lastError · query series · warnings · state · alert query</small></span></a><a class="pestana" role="tab" href="#trampas" data-panel="trampas" style="--c:#C2441D"><span class="pestana-num">10</span><span class="pestana-texto"><b>Trampas</b><small>sum · avg · labelnames · 15s · up · status · gateway_en_vuelo</small></span></a></nav></div>
+<details class="datos" open>
+  <summary><b>Las métricas de partida</b> lo que le pasó a Alba en esos datos y cómo se corren las consultas. Se cierra solo al cambiar de pestaña.</summary>
+  <div class="datos-cuerpo"><div class="dato"><div class="dato-nombre">qué métricas hay</div><pre class="salida">Counter
+  gateway_requests_total     status
+  modelo_predicciones_total  modelo
+                             categoria
+Histogram (y le)
+  gateway_latencia_seconds
+  modelo_confianza           modelo
+Gauge
+  gateway_en_vuelo
+  DCGM_FI_DEV_…              gpu
+  up
+
+Todas traen además job e instance.
+Una lectura cada 15 s, del 2 nov 10:00
+al 3 nov 12:00 (UTC).</pre></div><div class="dato"><div class="dato-nombre">qué pasó ese día</div><pre class="salida">06:00  llegan más celulares que ayer
+11:20  un pico de requests en proceso
+11:30  empiezan los errores 500
+11:30  se calienta la GPU de nodo-gpu-2
+11:45  gateway-2 se reinicia: contadores a 0
+11:45  nodo-gpu-2 deja de contestar
+12:00  aquí se hacen todas las consultas
+
+gateway-1 atiende el triple que gateway-2,
+que es el lento. v3 recibe el 80 % del
+tráfico y v4, el 20 %.</pre></div><div class="dato"><div class="dato-nombre">cómo corres tú una consulta</div><pre class="salida">En la pantalla de Prometheus
+  http://localhost:9090 → Query:
+  pega la consulta y dale Execute
+
+Con curl
+  curl -sG &quot;$PROM/api/v1/query&quot; \
+    --data-urlencode &#x27;query=up&#x27; |
+    jq -c &#x27;.data.result[]&#x27;
+
+Con promtool
+  promtool query instant &quot;$PROM&quot; &#x27;up&#x27;</pre></div><div class="dato"><div class="dato-nombre">./consulta, el atajo de esta hoja</div><pre class="salida">#!/bin/sh
+# corre una consulta siempre a la misma hora y deja 4 decimales
+promtool query instant --time=2026-11-03T12:00:00Z &quot;$PROM&quot; &quot;$(cat &quot;$1&quot;)&quot; |
+awk -F&#x27; =&gt; &#x27; &#x27;NF == 2 {n++; split($2, v, &quot; &quot;); x = sprintf(&quot;%.4f&quot;, v[1])
+  sub(/\.?0+$/, &quot;&quot;, x); print $1, &quot;=&gt;&quot;, x}
+  END {if (!n) print &quot;(vacío: ninguna serie)&quot;}&#x27;</pre></div><div class="dato"><div class="dato-nombre">las direcciones</div><pre class="salida">$PROM     Prometheus, casi siempre
+          http://localhost:9090
+$AM       Alertmanager, casi siempre
+          http://localhost:9093
+$GRAFANA  Grafana, casi siempre
+          http://localhost:3000</pre></div></div>
+</details>
+<main><section class="panel" id="metricas" role="tabpanel" style="--c:#1F5FAE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">1</span><h2>Métricas: contar y medir en tu servicio</h2></div><p class="panel-que">Una métrica es un número con nombre que tu servicio lleva en memoria. Hay tres tipos que se usan a diario: Counter, Gauge e Histogram.</p><nav class="atajos"><a href="#metricas-1"><span class="numero">1</span>Contar algo que solo sube</a><a href="#metricas-2"><span class="numero">2</span>Medir algo que sube y baja</a><a href="#metricas-3"><span class="numero">3</span>Repartir tiempos en cajones</a><a href="#metricas-4"><span class="numero">4</span>Partir una métrica con labels</a><a href="#metricas-5"><span class="numero">5</span>Contar también cuando algo truena</a><a href="#metricas-6"><span class="numero">6</span>Exponer /metrics en FastAPI</a><a href="#metricas-7"><span class="numero">7</span>Revisar los nombres de tus métricas</a></nav></div><div class="rejilla"><article class="tarjeta" id="metricas-1"><header class="tarjeta-cab"><a class="numero" href="#metricas-1">1</a><h3>Contar algo que solo sube</h3><span class="fn-chip">Counter</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> CollectorRegistry, <span class="fn">Counter</span>, generate_latest
+
+R = CollectorRegistry()
+pedidos = <span class="fn">Counter</span>(<span class="txt">&quot;gateway_requests&quot;</span>, <span class="txt">&quot;Requests atendidos&quot;</span>, registry=R)
+pedidos.inc()
+pedidos.inc(<span class="num">4</span>)
+print(generate_latest(R).decode())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"># HELP gateway_requests_total Requests atendidos
+# TYPE gateway_requests_total counter
+gateway_requests_total 5.0</pre></div><table class="params"><tr><td><span class="pz">Counter</span></td><td>un contador: solo sube, y vuelve a 0 cuando el proceso se reinicia</td></tr><tr><td><span class="pz">.inc(4)</span></td><td>suma 4; sin nada, suma 1</td></tr><tr><td><span class="pz">_total</span></td><td>el sufijo que la librería le pone al nombre de todo Counter</td></tr><tr><td><span class="pz">registry=R</span></td><td>una lista aparte, para ver solo esta métrica; en tu servicio no se pone</td></tr><tr><td><span class="pz">_created</span></td><td>a ti te salen además unas líneas _created, con la hora en que nació cada serie; aquí se apagan con PROMETHEUS_DISABLE_CREATED_SERIES=true</td></tr></table><div class="ojo">El número crudo casi no dice nada: 5 desde que arrancó. Se lee con rate, en la pestaña PromQL.</div></article><article class="tarjeta" id="metricas-2"><header class="tarjeta-cab"><a class="numero" href="#metricas-2">2</a><h3>Medir algo que sube y baja</h3><span class="fn-chip">Gauge</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> CollectorRegistry, <span class="fn">Gauge</span>, generate_latest
+
+R = CollectorRegistry()
+en_vuelo = <span class="fn">Gauge</span>(<span class="txt">&quot;gateway_en_vuelo&quot;</span>, <span class="txt">&quot;Requests en proceso&quot;</span>, registry=R)
+en_vuelo.inc()
+en_vuelo.inc()
+en_vuelo.dec()
+print(generate_latest(R).decode())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"># HELP gateway_en_vuelo Requests en proceso
+# TYPE gateway_en_vuelo gauge
+gateway_en_vuelo 1.0</pre></div><table class="params"><tr><td><span class="pz">Gauge</span></td><td>el valor de ahora: requests en proceso, cola, memoria, temperatura</td></tr><tr><td><span class="pz">.inc() y .dec()</span></td><td>suma y resta 1</td></tr><tr><td><span class="pz">.set(12)</span></td><td>pone el valor directo</td></tr><tr><td><span class="pz">with en_vuelo.track_inprogress():</span></td><td>sube al entrar y baja al salir, también si truena. Como decorador (@) de un async def no sirve: se queda en 0</td></tr></table><div class="ojo">Prometheus solo ve el valor del momento en que lee: un pico entre dos lecturas no queda en ningún lado.</div></article><article class="tarjeta" id="metricas-3"><header class="tarjeta-cab"><a class="numero" href="#metricas-3">3</a><h3>Repartir tiempos en cajones</h3><span class="fn-chip">Histogram</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> CollectorRegistry, <span class="fn">Histogram</span>, generate_latest
+
+R = CollectorRegistry()
+latencia = <span class="fn">Histogram</span>(<span class="txt">&quot;gateway_latencia_seconds&quot;</span>, <span class="txt">&quot;Latencia por request&quot;</span>,
+                     buckets=(<span class="num">0.1</span>, <span class="num">0.2</span>, <span class="num">0.3</span>), registry=R)
+<span class="kw">for</span> segundos <span class="kw">in</span> (<span class="num">0.08</span>, <span class="num">0.15</span>, <span class="num">0.18</span>, <span class="num">0.9</span>):
+    latencia.observe(segundos)
+print(generate_latest(R).decode())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"># HELP gateway_latencia_seconds Latencia por request
+# TYPE gateway_latencia_seconds histogram
+gateway_latencia_seconds_bucket{le=&quot;0.1&quot;} 1.0
+gateway_latencia_seconds_bucket{le=&quot;0.2&quot;} 3.0
+gateway_latencia_seconds_bucket{le=&quot;0.3&quot;} 3.0
+gateway_latencia_seconds_bucket{le=&quot;+Inf&quot;} 4.0
+gateway_latencia_seconds_count 4.0
+gateway_latencia_seconds_sum 1.31</pre></div><table class="params"><tr><td><span class="pz">buckets</span></td><td>los bordes de los cajones, en segundos; +Inf se agrega solo</td></tr><tr><td><span class="pz">le</span></td><td>less or equal: cuántas observaciones fueron menores o iguales a ese borde</td></tr><tr><td><span class="pz">_sum y _count</span></td><td>la suma de todos los valores y cuántos fueron</td></tr></table><div class="ojo">Los cajones son acumulados: le=&quot;0.3&quot; incluye a los de 0.1 y 0.2. Sin buckets usa los de fábrica, de 5 ms a 10 s, que rara vez traen el número de tu meta de latencia.</div></article><article class="tarjeta" id="metricas-4"><header class="tarjeta-cab"><a class="numero" href="#metricas-4">4</a><h3>Partir una métrica con labels</h3><span class="fn-chip">labels</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> CollectorRegistry, Counter, generate_latest
+
+R = CollectorRegistry()
+pedidos = Counter(<span class="txt">&quot;gateway_requests&quot;</span>, <span class="txt">&quot;Requests atendidos&quot;</span>, [<span class="txt">&quot;status&quot;</span>], registry=R)
+<span class="kw">for</span> status <span class="kw">in</span> (<span class="txt">&quot;200&quot;</span>, <span class="txt">&quot;422&quot;</span>, <span class="txt">&quot;500&quot;</span>):
+    pedidos.<span class="fn">labels</span>(status=status)
+pedidos.<span class="fn">labels</span>(status=<span class="txt">&quot;200&quot;</span>).inc()
+print(generate_latest(R).decode())</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"># HELP gateway_requests_total Requests atendidos
+# TYPE gateway_requests_total counter
+gateway_requests_total{status=&quot;200&quot;} 1.0
+gateway_requests_total{status=&quot;422&quot;} 0.0
+gateway_requests_total{status=&quot;500&quot;} 0.0</pre></div><table class="params"><tr><td><span class="pz">[&quot;status&quot;]</span></td><td>los nombres de los labels (etiquetas), al crear la métrica</td></tr><tr><td><span class="pz">.labels(status=&quot;200&quot;)</span></td><td>elige la serie: cada valor distinto es una serie, con su propia historia</td></tr><tr><td><span class="pz">el for</span></td><td>crea las tres series en 0 desde el arranque</td></tr></table><div class="ojo">Sin ese for, la serie de los 500 no existe hasta el primer error: la gráfica dice «No data» en vez de 0.</div></article><article class="tarjeta" id="metricas-5"><header class="tarjeta-cab"><a class="numero" href="#metricas-5">5</a><h3>Contar también cuando algo truena</h3><span class="fn-chip">finally</span></header><div class="archivo-k">clasificar.py</div><pre class="codigo"><span class="kw">import</span> time
+<span class="kw">from</span> metricas <span class="kw">import</span> latencia, modelo, pedidos
+
+<span class="kw">def</span> clasificar(foto):
+    inicio, status = time.perf_counter(), <span class="txt">&quot;500&quot;</span>
+    <span class="kw">try</span>:
+        clase = modelo(foto)
+        status = <span class="txt">&quot;200&quot;</span>
+        <span class="kw">return</span> clase
+    <span class="fn">finally</span>:
+        pedidos.labels(status=status).inc()
+        latencia.observe(time.perf_counter() - inicio)</pre><pre class="orden">$ python prueba.py | grep -e &#x27;-&gt;&#x27; -e &#x27;_total{status&#x27; -e &#x27;_count&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">bici.jpg -&gt; Bicicletas
+rota.jpg -&gt; KeyError
+gateway_requests_total{status=&quot;200&quot;} 1.0
+gateway_requests_total{status=&quot;500&quot;} 1.0
+gateway_latencia_seconds_count 2.0</pre></div><table class="params"><tr><td><span class="pz">status = &quot;500&quot;</span></td><td>se empieza en error y se cambia a 200 al final: lo que truene a la mitad queda como 500</td></tr><tr><td><span class="pz">finally</span></td><td>corre siempre, con return o con excepción</td></tr><tr><td><span class="pz">perf_counter()</span></td><td>reloj para medir duraciones; time.time() puede brincar si se ajusta la hora</td></tr><tr><td><span class="pz">prueba.py</span></td><td>clasifica una foto buena y una rota: las dos quedan contadas</td></tr></table><div class="ojo">Si la métrica va después del trabajo y sin finally, los requests que truenan no se cuentan: la tasa de errores sale en 0.</div></article><article class="tarjeta" id="metricas-6"><header class="tarjeta-cab"><a class="numero" href="#metricas-6">6</a><h3>Exponer /metrics en FastAPI</h3><span class="fn-chip">generate_latest</span></header><div class="archivo-k">app.py</div><pre class="codigo"><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Response
+<span class="kw">from</span> prometheus_client <span class="kw">import</span> CONTENT_TYPE_LATEST, <span class="fn">generate_latest</span>
+
+app = FastAPI()
+
+@app.get(<span class="txt">&quot;/metrics&quot;</span>, include_in_schema=<span class="kw">False</span>)
+<span class="kw">def</span> metrics():
+    <span class="kw">return</span> Response(<span class="fn">generate_latest</span>(), media_type=CONTENT_TYPE_LATEST)</pre><pre class="orden">$ curl -si localhost:18045/metrics | grep -e content-type -e gateway</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">content-type: text/plain; version=1.0.0; charset=utf-8
+# HELP gateway_requests_total Requests atendidos
+# TYPE gateway_requests_total counter
+gateway_requests_total 3.0</pre></div><table class="params"><tr><td><span class="pz">generate_latest()</span></td><td>el texto con todas las métricas del proceso; aquí, un contador que ya va en 3</td></tr><tr><td><span class="pz">CONTENT_TYPE_LATEST</span></td><td>el tipo de contenido: desde Prometheus 3, uno que no conoce hace fallar la lectura</td></tr><tr><td><span class="pz">start_http_server(8001)</span></td><td>para un script sin web: abre /metrics en un hilo aparte</td></tr></table><div class="ojo">Con uvicorn --workers 4 son cuatro procesos, cada uno con su propia cuenta, y /metrics contesta con la de uno al azar. Usa un worker por contenedor, o el modo multiproceso (PROMETHEUS_MULTIPROC_DIR).</div></article><article class="tarjeta" id="metricas-7"><header class="tarjeta-cab"><a class="numero" href="#metricas-7">7</a><h3>Revisar los nombres de tus métricas</h3><span class="fn-chip">check metrics</span></header><pre class="codigo"><span class="pr">$ </span>python metricas.py <span class="op">|</span> promtool <span class="fn">check metrics</span></pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 3</span></div><pre class="salida">gateway_errores_total no help text
+gateway_errores_total non-counter metrics should not have &quot;_total&quot; suffix
+gateway_latencia_milliseconds use base unit &quot;seconds&quot; instead of &quot;milliseconds&quot;</pre></div><table class="params"><tr><td><span class="pz">check metrics</span></td><td>lee el texto de /metrics y marca lo que se sale de las reglas de nombres</td></tr><tr><td><span class="pz">metricas.py</span></td><td>imprime dos Gauge mal nombrados: gateway_latencia_milliseconds y gateway_errores_total</td></tr><tr><td><span class="pz">con tu servicio</span></td><td>curl -s localhost:8000/metrics | promtool check metrics</td></tr><tr><td><span class="pz">código 3</span></td><td>así termina cuando encuentra algo: sirve para detener el CI (las pruebas que corren solas en cada cambio)</td></tr></table><div class="ojo">La regla: unidad base al final (_seconds, _bytes) y _total solo en contadores. Cambiar el nombre después rompe gráficas y alertas.</div></article></div></section><section class="panel" id="scrape" role="tabpanel" style="--c:#3D5AFE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">2</span><h2>Scrape: que Prometheus te lea</h2></div><p class="panel-que">Tu servicio no manda nada. Prometheus visita su /metrics cada cierto tiempo: a esa lectura se le dice scrape, y a cada dirección que visita, target.</p><nav class="atajos"><a href="#scrape-1"><span class="numero">1</span>El prometheus.yml mínimo</a><a href="#scrape-2"><span class="numero">2</span>¿Qué targets contestan?</a><a href="#scrape-3"><span class="numero">3</span>Cambiar la configuración sin reiniciar</a></nav></div><div class="rejilla"><article class="tarjeta" id="scrape-1"><header class="tarjeta-cab"><a class="numero" href="#scrape-1">1</a><h3>El prometheus.yml mínimo</h3><span class="fn-chip">scrape_configs</span></header><div class="archivo-k">prometheus.yml</div><pre class="codigo"><span class="flag">global</span>:
+<span class="flag">  scrape_interval</span>: 15s
+<span class="flag">  evaluation_interval</span>: 15s
+<span class="flag">rule_files</span>:
+  - alertas.yml
+<span class="flag">alerting</span>:
+<span class="flag">  alertmanagers</span>:
+<span class="flag">    - static_configs</span>:
+<span class="flag">        - targets</span>: [<span class="txt">&quot;alertmanager:9093&quot;</span>]
+<span class="fn">scrape_configs</span>:
+<span class="flag">  - job_name</span>: gateway
+<span class="flag">    static_configs</span>:
+<span class="flag">      - targets</span>: [<span class="txt">&quot;gateway:8000&quot;</span>]</pre><pre class="orden">$ promtool check config prometheus.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Checking prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: prometheus.yml is valid prometheus config file syntax
+
+Checking alertas.yml
+  SUCCESS: 1 rules found</pre></div><table class="params"><tr><td><span class="pz">scrape_interval</span></td><td>cada cuánto lee; si no lo escribes es 1m, no 15s</td></tr><tr><td><span class="pz">evaluation_interval</span></td><td>cada cuánto calcula las reglas y las alertas</td></tr><tr><td><span class="pz">alerting</span></td><td>a qué Alertmanager (el programa que manda los avisos) le pasa las alertas; sin esto no le llegan a nadie</td></tr><tr><td><span class="pz">targets</span></td><td>host:puerto, sin http:// ni ruta; la ruta es metrics_path (/metrics si no dices otra)</td></tr><tr><td><span class="pz">para arrancarlo</span></td><td>prometheus --config.file=prometheus.yml; en la imagen prom/prometheus el archivo va en /etc/prometheus/prometheus.yml</td></tr></table><div class="ojo">check config no visita a nadie: revisa la forma y que existan los archivos de reglas. Que el target conteste se ve con up.</div></article><article class="tarjeta" id="scrape-2"><header class="tarjeta-cab"><a class="numero" href="#scrape-2">2</a><h3>¿Qué targets contestan?</h3><span class="fn-chip">up</span></header><div class="archivo-k">up.promql</div><pre class="codigo"><span class="fn">up</span></pre><pre class="orden">$ ./consulta up.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">up{instance=&quot;clasificador-1:8001&quot;, job=&quot;clasificador&quot;} =&gt; 1
+up{instance=&quot;clasificador-2:8001&quot;, job=&quot;clasificador&quot;} =&gt; 1
+up{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;} =&gt; 1
+up{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;} =&gt; 1
+up{instance=&quot;nodo-gpu-1:9400&quot;, job=&quot;dcgm&quot;} =&gt; 1
+up{instance=&quot;nodo-gpu-2:9400&quot;, job=&quot;dcgm&quot;} =&gt; 0</pre></div><table class="params"><tr><td><span class="pz">up</span></td><td>la escribe Prometheus después de cada scrape: 1 si pudo leer, 0 si no</td></tr><tr><td><span class="pz">job</span></td><td>el job_name de la configuración</td></tr><tr><td><span class="pz">instance</span></td><td>el host:puerto que visitó</td></tr><tr><td><span class="pz">./consulta</span></td><td>un atajo de esta hoja: corre lo que hay en el archivo. Tú pega la consulta en http://localhost:9090, en Query, o usa promtool query instant &quot;$PROM&quot; &#x27;up&#x27;</td></tr></table><div class="ojo">Si tu servicio ni siquiera sale en la lista, Prometheus no sabe que existe: falta en scrape_configs. Eso no da ningún error.</div></article><article class="tarjeta" id="scrape-3"><header class="tarjeta-cab"><a class="numero" href="#scrape-3">3</a><h3>Cambiar la configuración sin reiniciar</h3><span class="fn-chip">/-/reload</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="flag">-w</span> <span class="txt">&#x27;%{http_code}\n&#x27;</span> <span class="flag">-X</span> POST <span class="txt">&quot;$PROM</span><span class="fn">/-/reload</span><span class="txt">&quot;</span>
+<span class="pr">$ </span>promtool query instant <span class="txt">&quot;$PROM&quot;</span> prometheus_config_last_reload_successful</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">200
+prometheus_config_last_reload_successful{instance=&quot;localhost:18040&quot;, job=&quot;prometheus&quot;} =&gt; 1 @[1798708581.943]</pre></div><table class="params"><tr><td><span class="pz">-X POST</span></td><td>la recarga es un POST; solo funciona si Prometheus arrancó con --web.enable-lifecycle</td></tr><tr><td><span class="pz">last_reload_successful</span></td><td>1 si la última recarga salió bien, 0 si no; existe solo si Prometheus se lee a sí mismo (un job con localhost:9090)</td></tr><tr><td><span class="pz">kill -HUP</span></td><td>lo mismo, con una señal al proceso; no pide esa opción</td></tr><tr><td><span class="pz">$PROM</span></td><td>la dirección de tu Prometheus, casi siempre http://localhost:9090</td></tr></table><div class="ojo">Con un error en el archivo nuevo, el POST contesta 500 y dice la línea, pero Prometheus sigue trabajando con la configuración anterior. Con kill -HUP el error solo queda en su log.</div></article></div></section><section class="panel" id="promql" role="tabpanel" style="--c:#8E5BE6"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">3</span><h2>PromQL: preguntarle a los datos</h2></div><p class="panel-que">PromQL es el lenguaje de consultas de Prometheus. Casi todo empieza igual: eliges series, les sacas el rate y las sumas. Pega cada consulta en http://localhost:9090, en Query, o en Grafana: ./consulta solo la corre desde un archivo.</p><nav class="atajos"><a href="#promql-1"><span class="numero">1</span>Elegir series con un filtro</a><a href="#promql-2"><span class="numero">2</span>Requests por segundo</a><a href="#promql-3"><span class="numero">3</span>Juntar todas las copias del servicio</a><a href="#promql-4"><span class="numero">4</span>Cuántos en la última hora</a><a href="#promql-5"><span class="numero">5</span>Porcentaje de errores</a><a href="#promql-6"><span class="numero">6</span>Los más altos</a><a href="#promql-7"><span class="numero">7</span>Promedio y máximo de un gauge</a></nav></div><div class="rejilla"><article class="tarjeta" id="promql-1"><header class="tarjeta-cab"><a class="numero" href="#promql-1">1</a><h3>Elegir series con un filtro</h3><span class="fn-chip">=~</span></header><div class="archivo-k">errores.promql</div><pre class="codigo">gateway_requests_total{status<span class="fn">=~</span><span class="txt">&quot;5..&quot;</span>}</pre><pre class="orden">$ ./consulta errores.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">gateway_requests_total{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;, status=&quot;500&quot;} =&gt; 360
+gateway_requests_total{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;, status=&quot;500&quot;} =&gt; 61</pre></div><table class="params"><tr><td><span class="pz">{…}</span></td><td>filtros por label; sin llaves salen todas las series de la métrica</td></tr><tr><td><span class="pz">=~</span></td><td>cumple una regex (patrón de texto): aquí, un 5 y dos caracteres más</td></tr><tr><td><span class="pz">= y !=</span></td><td>igual y distinto, texto exacto</td></tr><tr><td><span class="pz">!~</span></td><td>no cumple la regex</td></tr></table><div class="ojo">La regex tiene que cubrir el valor completo: &quot;5&quot; solo no encuentra 500. Lo que sale es el conteo desde que arrancó cada proceso.</div></article><article class="tarjeta" id="promql-2"><header class="tarjeta-cab"><a class="numero" href="#promql-2">2</a><h3>Requests por segundo</h3><span class="fn-chip">rate</span></header><div class="archivo-k">velocidad.promql</div><pre class="codigo"><span class="fn">rate</span>(gateway_requests_total{status=<span class="txt">&quot;200&quot;</span>}[5m])</pre><pre class="orden">$ ./consulta velocidad.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;, status=&quot;200&quot;} =&gt; 6
+{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;, status=&quot;200&quot;} =&gt; 2</pre></div><table class="params"><tr><td><span class="pz">rate</span></td><td>cuánto subió el contador por segundo, en promedio, en la ventana</td></tr><tr><td><span class="pz">[5m]</span></td><td>la ventana: los últimos 5 minutos de lecturas</td></tr><tr><td><span class="pz">reinicios</span></td><td>si el contador vuelve a 0, rate lo nota y no lo cuenta como bajada</td></tr></table><div class="ojo">Solo para contadores. Y la ventana debe traer al menos 4 lecturas: con scrape de 15 s, [1m] o más.</div></article><article class="tarjeta" id="promql-3"><header class="tarjeta-cab"><a class="numero" href="#promql-3">3</a><h3>Juntar todas las copias del servicio</h3><span class="fn-chip">sum by</span></header><div class="archivo-k">por-status.promql</div><pre class="codigo"><span class="fn">sum by</span> (status) (
+  <span class="kw">rate</span>(gateway_requests_total[5m])
+)</pre><pre class="orden">$ ./consulta por-status.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{status=&quot;200&quot;} =&gt; 8
+{status=&quot;422&quot;} =&gt; 0.2667
+{status=&quot;500&quot;} =&gt; 0.2667</pre></div><table class="params"><tr><td><span class="pz">sum by (status)</span></td><td>suma y deja solo ese label: una línea por status</td></tr><tr><td><span class="pz">sum(…)</span></td><td>sin by, un solo número para todo</td></tr><tr><td><span class="pz">sum without (instance)</span></td><td>al revés: quita ese label y deja los demás</td></tr></table><div class="ojo">Siempre rate adentro y sum afuera. Al revés, el reinicio de una copia inventa un pico (Trampas, tarjeta 1).</div></article><article class="tarjeta" id="promql-4"><header class="tarjeta-cab"><a class="numero" href="#promql-4">4</a><h3>Cuántos en la última hora</h3><span class="fn-chip">increase</span></header><div class="archivo-k">ultima-hora.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (status) (
+  <span class="fn">increase</span>(gateway_requests_total[1h])
+)</pre><pre class="orden">$ ./consulta ultima-hora.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{status=&quot;200&quot;} =&gt; 28800
+{status=&quot;422&quot;} =&gt; 960
+{status=&quot;500&quot;} =&gt; 480</pre></div><table class="params"><tr><td><span class="pz">increase</span></td><td>cuánto subió el contador en toda la ventana: es rate por los segundos que dura</td></tr><tr><td><span class="pz">[1h]</span></td><td>la última hora</td></tr></table><div class="ojo">Es un estimado: completa los bordes de la ventana, y por eso puede dar decimales aunque cuentes cosas enteras. Para facturar, cuenta en la base de datos.</div></article><article class="tarjeta" id="promql-5"><header class="tarjeta-cab"><a class="numero" href="#promql-5">5</a><h3>Porcentaje de errores</h3><span class="fn-chip">/</span></header><div class="archivo-k">tasa-errores.promql</div><pre class="codigo"><span class="num">100</span> *
+  <span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total{status=~<span class="txt">&quot;5..&quot;</span>}[5m]))
+<span class="fn">/</span>
+  <span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total[5m]))</pre><pre class="orden">$ ./consulta tasa-errores.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 3.125</pre></div><table class="params"><tr><td><span class="pz">arriba</span></td><td>errores por segundo</td></tr><tr><td><span class="pz">abajo</span></td><td>todos los requests por segundo</td></tr><tr><td><span class="pz">/</span></td><td>divide las series que tienen los mismos labels; aquí ninguna trae, por el sum</td></tr></table><div class="ojo">Agrega igual de los dos lados: si un lado conserva un label y el otro no, no hay pareja y sale vacío (Trampas, tarjeta 8).</div></article><article class="tarjeta" id="promql-6"><header class="tarjeta-cab"><a class="numero" href="#promql-6">6</a><h3>Los más altos</h3><span class="fn-chip">topk</span></header><div class="archivo-k">mas-altos.promql</div><pre class="codigo"><span class="fn">topk</span>(<span class="num">2</span>,
+  <span class="kw">sum</span> <span class="kw">by</span> (categoria) (<span class="kw">rate</span>(modelo_predicciones_total[5m]))
+)</pre><pre class="orden">$ ./consulta mas-altos.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{categoria=&quot;Celulares&quot;} =&gt; 4
+{categoria=&quot;Bicicletas&quot;} =&gt; 1.6</pre></div><table class="params"><tr><td><span class="pz">topk(2, …)</span></td><td>las 2 series con el valor más alto, con sus labels</td></tr><tr><td><span class="pz">bottomk</span></td><td>las más bajas</td></tr><tr><td><span class="pz">… &gt; 1</span></td><td>otra forma de recortar: una comparación deja solo las series que la cumplen</td></tr></table><div class="ojo">En una gráfica, topk se calcula de nuevo en cada punto: pueden salir más de 2 líneas. Queda mejor en una tabla.</div></article><article class="tarjeta" id="promql-7"><header class="tarjeta-cab"><a class="numero" href="#promql-7">7</a><h3>Promedio y máximo de un gauge</h3><span class="fn-chip">max_over_time</span></header><div class="archivo-k">en-vuelo.promql</div><pre class="codigo"><span class="fn">max_over_time</span>(gateway_en_vuelo[1h])</pre><pre class="orden">$ ./consulta en-vuelo.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;} =&gt; 36
+{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;} =&gt; 34</pre></div><table class="params"><tr><td><span class="pz">max_over_time</span></td><td>el valor más alto que se leyó en la ventana</td></tr><tr><td><span class="pz">avg_over_time</span></td><td>el promedio</td></tr><tr><td><span class="pz">min_over_time</span></td><td>el más bajo</td></tr><tr><td><span class="pz">offset 1d</span></td><td>después de la ventana, la mueve un día atrás: [1h] offset 1d</td></tr></table><div class="ojo">sum y max juntan series distintas en un instante; las _over_time juntan las lecturas de una misma serie en el tiempo.</div></article></div></section><section class="panel" id="histogramas" role="tabpanel" style="--c:#0C7A5B"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">4</span><h2>Histogramas y percentiles</h2></div><p class="panel-que">El promedio esconde a quien espera mucho. Un percentil no: p99 = 0.68 s quiere decir que 99 de cada 100 requests tardaron 0.68 s o menos.</p><nav class="atajos"><a href="#histogramas-1"><span class="numero">1</span>Ver los cajones</a><a href="#histogramas-2"><span class="numero">2</span>El p99 de todo el servicio</a><a href="#histogramas-3"><span class="numero">3</span>El p99 de cada copia</a><a href="#histogramas-4"><span class="numero">4</span>El promedio</a><a href="#histogramas-5"><span class="numero">5</span>Qué parte tardó 300 ms o menos</a></nav></div><div class="rejilla"><article class="tarjeta" id="histogramas-1"><header class="tarjeta-cab"><a class="numero" href="#histogramas-1">1</a><h3>Ver los cajones</h3><span class="fn-chip">le</span></header><div class="archivo-k">cajones.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (<span class="fn">le</span>) (
+  <span class="kw">increase</span>(gateway_latencia_seconds_bucket[5m])
+)</pre><pre class="orden">$ ./consulta cajones.promql | sort -t &#x27;&quot;&#x27; -k 2 -g</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{le=&quot;0.05&quot;} =&gt; 880
+{le=&quot;0.1&quot;} =&gt; 1800
+{le=&quot;0.2&quot;} =&gt; 2320
+{le=&quot;0.3&quot;} =&gt; 2440
+{le=&quot;0.5&quot;} =&gt; 2520
+{le=&quot;1.0&quot;} =&gt; 2560
+{le=&quot;2.5&quot;} =&gt; 2560
+{le=&quot;+Inf&quot;} =&gt; 2560</pre></div><table class="params"><tr><td><span class="pz">_bucket</span></td><td>una serie por cajón</td></tr><tr><td><span class="pz">le</span></td><td>el borde: cuántos tardaron eso o menos, en segundos</td></tr><tr><td><span class="pz">+Inf</span></td><td>todos</td></tr><tr><td><span class="pz">| sort …</span></td><td>solo acomoda los renglones por borde</td></tr></table><div class="ojo">Son acumulados: entre 0.3 y 0.5 s cayó la resta de esos dos renglones, no el número de 0.5.</div></article><article class="tarjeta" id="histogramas-2"><header class="tarjeta-cab"><a class="numero" href="#histogramas-2">2</a><h3>El p99 de todo el servicio</h3><span class="fn-chip">histogram_quantile</span></header><div class="archivo-k">p99.promql</div><pre class="codigo"><span class="fn">histogram_quantile</span>(<span class="num">0.99</span>,
+  <span class="kw">sum</span> <span class="kw">by</span> (le) (<span class="kw">rate</span>(gateway_latencia_seconds_bucket[5m]))
+)</pre><pre class="orden">$ ./consulta p99.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.68</pre></div><table class="params"><tr><td><span class="pz">0.99</span></td><td>el percentil, de 0 a 1: 0.5 es la mediana</td></tr><tr><td><span class="pz">sum by (le)</span></td><td>junta las copias del servicio y conserva los cajones</td></tr><tr><td><span class="pz">rate</span></td><td>solo lo de los últimos 5 minutos, no desde que arrancó</td></tr></table><div class="ojo">Es un estimado: sabe que cayó en el cajón de 0.5 a 1 s, no en qué punto. Si cae en +Inf devuelve el último borde con número, aquí 2.5: aunque tarden 20 s, verás 2.5.</div></article><article class="tarjeta" id="histogramas-3"><header class="tarjeta-cab"><a class="numero" href="#histogramas-3">3</a><h3>El p99 de cada copia</h3><span class="fn-chip">instance</span></header><div class="archivo-k">p99-instancia.promql</div><pre class="codigo"><span class="kw">histogram_quantile</span>(<span class="num">0.99</span>,
+  <span class="kw">sum</span> <span class="kw">by</span> (le, <span class="fn">instance</span>) (
+    <span class="kw">rate</span>(gateway_latencia_seconds_bucket[5m])
+  )
+)</pre><pre class="orden">$ ./consulta p99-instancia.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{instance=&quot;gateway-1:8000&quot;} =&gt; 0.194
+{instance=&quot;gateway-2:8000&quot;} =&gt; 0.92</pre></div><table class="params"><tr><td><span class="pz">by (le, instance)</span></td><td>un percentil por cada valor de instance; le siempre se queda</td></tr><tr><td><span class="pz">otros cortes</span></td><td>modelo, ruta o región, si la métrica trae ese label</td></tr></table><div class="ojo">Aquí se ve quién es el lento: gateway-2. En el p99 de todo el servicio eso no se nota.</div></article><article class="tarjeta" id="histogramas-4"><header class="tarjeta-cab"><a class="numero" href="#histogramas-4">4</a><h3>El promedio</h3><span class="fn-chip">_sum</span></header><div class="archivo-k">promedio.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_latencia_seconds_sum[5m]))
+/
+<span class="kw">sum</span>(<span class="kw">rate</span>(gateway_latencia_seconds_count[5m]))</pre><pre class="orden">$ ./consulta promedio.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.1031</pre></div><table class="params"><tr><td><span class="pz">_sum</span></td><td>segundos acumulados</td></tr><tr><td><span class="pz">_count</span></td><td>requests observados</td></tr><tr><td><span class="pz">la división</span></td><td>segundos por request</td></tr></table><div class="ojo">El promedio sale de unos 100 ms mientras el p99 pasa de 600 ms: por eso una meta de latencia no se pone sobre el promedio.</div></article><article class="tarjeta" id="histogramas-5"><header class="tarjeta-cab"><a class="numero" href="#histogramas-5">5</a><h3>Qué parte tardó 300 ms o menos</h3><span class="fn-chip">le=&quot;0.3&quot;</span></header><div class="archivo-k">bajo-300ms.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_latencia_seconds_bucket{<span class="fn">le=&quot;0.3&quot;</span>}[5m]))
+/
+<span class="kw">sum</span>(<span class="kw">rate</span>(gateway_latencia_seconds_count[5m]))</pre><pre class="orden">$ ./consulta bajo-300ms.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.9531</pre></div><table class="params"><tr><td><span class="pz">le=&quot;0.3&quot;</span></td><td>el cajón de 300 ms o menos</td></tr><tr><td><span class="pz">_count</span></td><td>todos</td></tr><tr><td><span class="pz">resultado</span></td><td>de 0 a 1: la fracción que cumplió</td></tr><tr><td><span class="pz">un borde entero</span></td><td>lleva decimal: le=&quot;1.0&quot;. Desde Prometheus 3, le=&quot;1&quot; no encuentra nada</td></tr></table><div class="ojo">Es exacto, sin estimar, pero solo si 0.3 es uno de tus buckets. Pon tu meta como borde al crear el Histogram.</div></article></div></section><section class="panel" id="modelo" role="tabpanel" style="--c:#B4237A"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">5</span><h2>Vigilar un modelo</h2></div><p class="panel-que">Un modelo puede contestar rápido, sin errores, y equivocarse. Estas métricas avisan que algo cambió aunque todavía no tengas la respuesta correcta.</p><nav class="atajos"><a href="#modelo-1"><span class="numero">1</span>Registrar cada predicción</a><a href="#modelo-2"><span class="numero">2</span>Qué parte se lleva cada clase</a><a href="#modelo-3"><span class="numero">3</span>¿Cambió contra ayer?</a><a href="#modelo-4"><span class="numero">4</span>Comparar la confianza de v3 y v4</a><a href="#modelo-5"><span class="numero">5</span>Memoria de la GPU</a></nav></div><div class="rejilla"><article class="tarjeta" id="modelo-1"><header class="tarjeta-cab"><a class="numero" href="#modelo-1">1</a><h3>Registrar cada predicción</h3><span class="fn-chip">observe</span></header><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> CollectorRegistry, Counter, Histogram, generate_latest
+
+R = CollectorRegistry()
+predicciones = Counter(<span class="txt">&quot;modelo_predicciones&quot;</span>, <span class="txt">&quot;Clases&quot;</span>, [<span class="txt">&quot;modelo&quot;</span>, <span class="txt">&quot;categoria&quot;</span>], registry=R)
+confianza = Histogram(<span class="txt">&quot;modelo_confianza&quot;</span>, <span class="txt">&quot;De 0 a 1&quot;</span>, [<span class="txt">&quot;modelo&quot;</span>],
+                      buckets=(<span class="num">0.5</span>, <span class="num">0.7</span>, <span class="num">0.8</span>, <span class="num">0.9</span>, <span class="num">1.0</span>), registry=R)
+
+<span class="kw">for</span> categoria, p <span class="kw">in</span> ((<span class="txt">&quot;Bicicletas&quot;</span>, <span class="num">0.97</span>), (<span class="txt">&quot;Celulares&quot;</span>, <span class="num">0.45</span>), (<span class="txt">&quot;Celulares&quot;</span>, <span class="num">0.88</span>)):
+    predicciones.labels(<span class="txt">&quot;v4&quot;</span>, categoria).inc()
+    confianza.labels(<span class="txt">&quot;v4&quot;</span>).<span class="fn">observe</span>(p)
+lineas = generate_latest(R).decode().splitlines()
+print(*[l <span class="kw">for</span> l <span class="kw">in</span> lineas <span class="kw">if</span> <span class="txt">&quot;_total{&quot;</span> <span class="kw">in</span> l <span class="kw">or</span> <span class="txt">&#x27;le=&quot;0.5&quot;&#x27;</span> <span class="kw">in</span> l], sep=<span class="txt">&quot;\n&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">modelo_predicciones_total{categoria=&quot;Bicicletas&quot;,modelo=&quot;v4&quot;} 1.0
+modelo_predicciones_total{categoria=&quot;Celulares&quot;,modelo=&quot;v4&quot;} 2.0
+modelo_confianza_bucket{le=&quot;0.5&quot;,modelo=&quot;v4&quot;} 1.0</pre></div><table class="params"><tr><td><span class="pz">modelo</span></td><td>la versión que contestó: sin ella no puedes comparar v3 con v4</td></tr><tr><td><span class="pz">categoria</span></td><td>son 4 clases: 4 series por versión</td></tr><tr><td><span class="pz">buckets</span></td><td>de 0 a 1: los de fábrica son para segundos</td></tr><tr><td><span class="pz">lo impreso</span></td><td>solo tres líneas de todas: 1 Bicicletas, 2 Celulares y 1 predicción con confianza de 0.5 o menos</td></tr></table><div class="ojo">El id de la publicación no va como label: va en el log. En una métrica sería una serie nueva por cada foto.</div></article><article class="tarjeta" id="modelo-2"><header class="tarjeta-cab"><a class="numero" href="#modelo-2">2</a><h3>Qué parte se lleva cada clase</h3><span class="fn-chip">group_left</span></header><div class="archivo-k">por-clase.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (categoria) (<span class="kw">rate</span>(modelo_predicciones_total[1h]))
+/ <span class="kw">ignoring</span>(categoria) <span class="fn">group_left</span>
+<span class="kw">sum</span>(<span class="kw">rate</span>(modelo_predicciones_total[1h]))</pre><pre class="orden">$ ./consulta por-clase.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{categoria=&quot;Bicicletas&quot;} =&gt; 0.2
+{categoria=&quot;Celulares&quot;} =&gt; 0.5
+{categoria=&quot;Guitarras&quot;} =&gt; 0.1583
+{categoria=&quot;Joyería&quot;} =&gt; 0.1417</pre></div><table class="params"><tr><td><span class="pz">ignoring(categoria)</span></td><td>empareja sin fijarse en ese label, que solo existe de un lado</td></tr><tr><td><span class="pz">group_left</span></td><td>varias series de la izquierda usan la misma de la derecha: el total</td></tr></table><div class="ojo">Una clase que cae a casi 0 o que se come a las demás es la señal más barata de que algo se rompió: el modelo, las fotos o el código que las prepara.</div></article><article class="tarjeta" id="modelo-3"><header class="tarjeta-cab"><a class="numero" href="#modelo-3">3</a><h3>¿Cambió contra ayer?</h3><span class="fn-chip">offset</span></header><div class="archivo-k">cambio.promql</div><pre class="codigo">(
+  <span class="kw">sum</span> <span class="kw">by</span> (categoria) (<span class="kw">rate</span>(modelo_predicciones_total[1h]))
+  / <span class="kw">ignoring</span>(categoria) <span class="kw">group_left</span> <span class="kw">sum</span>(<span class="kw">rate</span>(modelo_predicciones_total[1h]))
+) - (
+  <span class="kw">sum</span> <span class="kw">by</span> (categoria) (<span class="kw">rate</span>(modelo_predicciones_total[1h] <span class="fn">offset</span> 1d))
+  / <span class="kw">ignoring</span>(categoria) <span class="kw">group_left</span> <span class="kw">sum</span>(<span class="kw">rate</span>(modelo_predicciones_total[1h] <span class="fn">offset</span> 1d))
+)</pre><pre class="orden">$ ./consulta cambio.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{categoria=&quot;Bicicletas&quot;} =&gt; -0.1
+{categoria=&quot;Celulares&quot;} =&gt; 0.2
+{categoria=&quot;Guitarras&quot;} =&gt; -0.0417
+{categoria=&quot;Joyería&quot;} =&gt; -0.0583</pre></div><table class="params"><tr><td><span class="pz">offset 1d</span></td><td>la misma cuenta, un día atrás; va pegado a la ventana</td></tr><tr><td><span class="pz">resultado</span></td><td>0.2 = esa clase subió 20 puntos</td></tr><tr><td><span class="pz">offset 1w</span></td><td>la semana pasada, si el tráfico cambia entre semana y fin de semana</td></tr></table><div class="ojo">Drift es que los datos se vayan pareciendo menos a los de antes. Esto dice que cambió, no que esté mal: puede ser una venta de celulares. Revisa fotos reales antes de reentrenar.</div></article><article class="tarjeta" id="modelo-4"><header class="tarjeta-cab"><a class="numero" href="#modelo-4">4</a><h3>Comparar la confianza de v3 y v4</h3><span class="fn-chip">modelo</span></header><div class="archivo-k">poca-confianza.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (<span class="fn">modelo</span>) (<span class="kw">rate</span>(modelo_confianza_bucket{le=<span class="txt">&quot;0.5&quot;</span>}[1h]))
+/
+<span class="kw">sum</span> <span class="kw">by</span> (<span class="fn">modelo</span>) (<span class="kw">rate</span>(modelo_confianza_count[1h]))</pre><pre class="orden">$ ./consulta poca-confianza.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{modelo=&quot;v3&quot;} =&gt; 0.0521
+{modelo=&quot;v4&quot;} =&gt; 0.2083</pre></div><table class="params"><tr><td><span class="pz">le=&quot;0.5&quot;</span></td><td>predicciones con confianza de 0.5 o menos</td></tr><tr><td><span class="pz">by (modelo)</span></td><td>igual arriba y abajo: cada versión contra su propio total</td></tr></table><div class="ojo">Compara tasas, no conteos: v4 recibe menos tráfico. Y la confianza no es acierto: un modelo puede estar muy seguro y equivocado.</div></article><article class="tarjeta" id="modelo-5"><header class="tarjeta-cab"><a class="numero" href="#modelo-5">5</a><h3>Memoria de la GPU</h3><span class="fn-chip">DCGM_FI_DEV_FB_USED</span></header><div class="archivo-k">gpu.promql</div><pre class="codigo"><span class="fn">DCGM_FI_DEV_FB_USED</span>
+/
+(<span class="fn">DCGM_FI_DEV_FB_USED</span> + DCGM_FI_DEV_FB_FREE)</pre><pre class="orden">$ ./consulta gpu.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{Hostname=&quot;nodo-gpu-1&quot;, gpu=&quot;0&quot;, instance=&quot;nodo-gpu-1:9400&quot;, job=&quot;dcgm&quot;} =&gt; 0.6125</pre></div><table class="params"><tr><td><span class="pz">DCGM_…</span></td><td>las publica dcgm-exporter, el programa de NVIDIA que expone sus GPU en el puerto 9400</td></tr><tr><td><span class="pz">FB_USED y FB_FREE</span></td><td>memoria usada y libre, en MiB</td></tr><tr><td><span class="pz">DCGM_FI_DEV_GPU_UTIL</span></td><td>% del tiempo con algo corriendo en la GPU</td></tr><tr><td><span class="pz">DCGM_FI_DEV_GPU_TEMP</span></td><td>temperatura, en °C</td></tr></table><div class="ojo">Falta nodo-gpu-2: su exporter no contesta desde las 11:45, y no sale en 0, sale ausente. GPU_UTIL en 100 tampoco quiere decir que la aproveches bien.</div></article></div></section><section class="panel" id="reglas" role="tabpanel" style="--c:#8F6210"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">6</span><h2>Reglas, alertas y Alertmanager</h2></div><p class="panel-que">Prometheus calcula las reglas y decide si una alerta dispara. Alertmanager recibe las que dispararon, las agrupa y avisa a quien toca.</p><nav class="atajos"><a href="#reglas-1"><span class="numero">1</span>Guardar una consulta cara como serie nueva</a><a href="#reglas-2"><span class="numero">2</span>Una alerta que espera antes de sonar</a><a href="#reglas-3"><span class="numero">3</span>Probar una alerta sin tirar nada</a><a href="#reglas-4"><span class="numero">4</span>A quién le llega cada alerta</a><a href="#reglas-5"><span class="numero">5</span>Preguntar la ruta sin mandar nada</a><a href="#reglas-6"><span class="numero">6</span>Callar una alerta durante un mantenimiento</a><a href="#reglas-7"><span class="numero">7</span>Si ya sonó lo grave, callar lo demás</a></nav></div><div class="rejilla"><article class="tarjeta" id="reglas-1"><header class="tarjeta-cab"><a class="numero" href="#reglas-1">1</a><h3>Guardar una consulta cara como serie nueva</h3><span class="fn-chip">record</span></header><div class="archivo-k">reglas.yml</div><pre class="codigo"><span class="flag">groups</span>:
+<span class="flag">  - name</span>: gateway
+<span class="flag">    interval</span>: 30s
+<span class="flag">    rules</span>:
+<span class="flag">      - </span><span class="fn">record</span>: job:gateway_requests:rate5m
+<span class="flag">        expr</span>: sum by (job) (rate(gateway_requests_total[5m]))</pre><pre class="orden">$ promtool check rules reglas.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Checking reglas.yml
+  SUCCESS: 1 rules found</pre></div><table class="params"><tr><td><span class="pz">record</span></td><td>recording rule: corre la consulta cada interval y guarda el resultado con ese nombre</td></tr><tr><td><span class="pz">job:…:rate5m</span></td><td>la costumbre para nombrarlas: labels que quedan, métrica y operación</td></tr><tr><td><span class="pz">interval</span></td><td>si falta, el evaluation_interval general</td></tr></table><div class="ojo">Empieza a guardar desde que la cargas: la gráfica de la semana pasada sale vacía. promtool tsdb create-blocks-from rules rellena la historia.</div></article><article class="tarjeta" id="reglas-2"><header class="tarjeta-cab"><a class="numero" href="#reglas-2">2</a><h3>Una alerta que espera antes de sonar</h3><span class="fn-chip">for</span></header><div class="archivo-k">alertas.yml</div><pre class="codigo"><span class="flag">groups</span>:
+<span class="flag">  - name</span>: disponibilidad
+<span class="flag">    rules</span>:
+<span class="flag">      - alert</span>: ServicioCaido
+<span class="flag">        expr</span>: up == <span class="num">0</span>
+<span class="flag">        </span><span class="fn">for</span>: 5m
+<span class="flag">        labels</span>:
+<span class="flag">          severity</span>: page
+<span class="flag">        annotations</span>:
+<span class="flag">          summary</span>: <span class="txt">&quot;{{ $labels.instance }} no contesta&quot;</span></pre><pre class="orden">$ promtool check rules alertas.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Checking alertas.yml
+  SUCCESS: 1 rules found</pre></div><table class="params"><tr><td><span class="pz">expr</span></td><td>cada serie que devuelve es una alerta</td></tr><tr><td><span class="pz">for</span></td><td>cuánto tiene que durar; mientras tanto está en pending y no avisa. Después pasa a firing</td></tr><tr><td><span class="pz">labels</span></td><td>deciden a quién le llega. En esta hoja, page es «despierta a alguien» y ticket, «míralo mañana»</td></tr><tr><td><span class="pz">annotations</span></td><td>el texto para la persona; acepta $labels y $value</td></tr></table><div class="ojo">Con for, una sola evaluación sin resultado regresa la cuenta a 0. keep_firing_for hace lo contrario: la mantiene sonando un rato después de que se arregla.</div></article><article class="tarjeta" id="reglas-3"><header class="tarjeta-cab"><a class="numero" href="#reglas-3">3</a><h3>Probar una alerta sin tirar nada</h3><span class="fn-chip">test rules</span></header><div class="archivo-k">prueba.yml</div><pre class="codigo"><span class="flag">rule_files</span>: [alertas.yml]
+<span class="flag">evaluation_interval</span>: 1m
+<span class="flag">tests</span>:
+<span class="flag">  - interval</span>: 1m
+<span class="flag">    input_series</span>:
+<span class="flag">      - series</span>: <span class="txt">&#x27;up{job=&quot;gateway&quot;, instance=&quot;gateway-2:8000&quot;}&#x27;</span>
+<span class="flag">        values</span>: <span class="txt">&#x27;1 1 0x10&#x27;</span>
+<span class="flag">    alert_rule_test</span>:
+<span class="flag">      - eval_time</span>: 4m
+<span class="flag">        alertname</span>: ServicioCaido
+<span class="flag">        exp_alerts</span>: []
+<span class="flag">      - eval_time</span>: 8m
+<span class="flag">        alertname</span>: ServicioCaido
+<span class="flag">        exp_alerts</span>:
+<span class="flag">          - exp_labels</span>: {severity: page, job: gateway, instance: <span class="txt">&quot;gateway-2:8000&quot;</span>}
+<span class="flag">            exp_annotations</span>: {summary: <span class="txt">&quot;gateway-2:8000 no contesta&quot;</span>}</pre><pre class="orden">$ promtool test rules prueba.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Processing test file: prueba.yml
+  SUCCESS</pre></div><table class="params"><tr><td><span class="pz">values</span></td><td>una lectura por interval: 1, 1 y luego 0 once veces (0x10 = el 0 y 10 repeticiones)</td></tr><tr><td><span class="pz">exp_alerts: []</span></td><td>a los 4 minutos no debe sonar: el for de 5m no se cumple</td></tr><tr><td><span class="pz">exp_labels</span></td><td>la alerta completa que esperas, sin alertname</td></tr><tr><td><span class="pz">exp_annotations</span></td><td>si la regla tiene annotations, van aquí o la prueba falla</td></tr></table><div class="ojo">Corre esto en CI junto con check rules: una alerta mal escrita no da error en producción, solo no suena.</div></article><article class="tarjeta" id="reglas-4"><header class="tarjeta-cab"><a class="numero" href="#reglas-4">4</a><h3>A quién le llega cada alerta</h3><span class="fn-chip">routes</span></header><div class="archivo-k">alertmanager.yml</div><pre class="codigo"><span class="flag">route</span>:
+<span class="flag">  receiver</span>: slack-ml
+<span class="flag">  group_by</span>: [alertname, job]
+<span class="flag">  group_wait</span>: 30s
+<span class="flag">  group_interval</span>: 5m
+<span class="flag">  repeat_interval</span>: 4h
+<span class="flag">  </span><span class="fn">routes</span>:
+<span class="flag">    - matchers</span>: [<span class="txt">&#x27;severity=&quot;page&quot;&#x27;</span>]
+<span class="flag">      receiver</span>: guardia
+<span class="flag">receivers</span>:
+<span class="flag">  - name</span>: guardia
+<span class="flag">    pagerduty_configs</span>:
+<span class="flag">      - routing_key_file</span>: /etc/alertmanager/pagerduty
+<span class="flag">  - name</span>: slack-ml
+<span class="flag">    slack_configs</span>:
+      - {api_url_file: /etc/alertmanager/slack, channel: <span class="txt">&#x27;#ml&#x27;</span>, send_resolved: <span class="kw">true</span>}</pre><pre class="orden">$ amtool check-config alertmanager.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Checking &#x27;alertmanager.yml&#x27;  SUCCESS
+Found:
+ - global config
+ - route
+ - 0 inhibit rules
+ - 2 receivers
+ - 0 templates</pre></div><table class="params"><tr><td><span class="pz">receiver</span></td><td>el destino si ninguna ruta de adentro acepta la alerta. guardia usa PagerDuty, un servicio que le llama por teléfono a alguien</td></tr><tr><td><span class="pz">group_by</span></td><td>las que comparten esos labels salen en un solo mensaje</td></tr><tr><td><span class="pz">group_wait</span></td><td>cuánto junta antes del primer aviso</td></tr><tr><td><span class="pz">group_interval</span></td><td>cada cuánto avisa si el grupo cambió</td></tr><tr><td><span class="pz">repeat_interval</span></td><td>cada cuánto insiste si todo sigue igual</td></tr></table><div class="ojo">En Slack y en email, send_resolved viene apagado: sin escribirlo, nadie se entera de que ya se arregló.</div></article><article class="tarjeta" id="reglas-5"><header class="tarjeta-cab"><a class="numero" href="#reglas-5">5</a><h3>Preguntar la ruta sin mandar nada</h3><span class="fn-chip">routes test</span></header><pre class="codigo"><span class="pr">$ </span>amtool config <span class="fn">routes test</span> <span class="flag">--config.file=alertmanager.yml</span> <span class="flag">--tree</span> \
+<span class="pr">  </span>  alertname=ServicioCaido severity=page</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Matching routes:
+.
+└── default-route
+    └── {severity=&quot;page&quot;}  receiver: guardia
+
+
+guardia</pre></div><table class="params"><tr><td><span class="pz">nombre=valor</span></td><td>los labels de la alerta que imaginas</td></tr><tr><td><span class="pz">--tree</span></td><td>dibuja el camino que tomó</td></tr><tr><td><span class="pz">--verify.receivers=guardia</span></td><td>falla si el destino no es ese: sirve para CI</td></tr><tr><td><span class="pz">amtool</span></td><td>la herramienta de Alertmanager; viene en su imagen: docker exec tu-contenedor amtool … El archivo es el de la tarjeta 4, resumido</td></tr></table><div class="ojo">Gana la primera ruta que cumple y ahí se detiene, salvo que tenga continue: true. El orden de routes importa.</div></article><article class="tarjeta" id="reglas-6"><header class="tarjeta-cab"><a class="numero" href="#reglas-6">6</a><h3>Callar una alerta durante un mantenimiento</h3><span class="fn-chip">silence add</span></header><pre class="codigo"><span class="pr">$ </span>amtool <span class="fn">silence add</span> job=clasificador <span class="flag">--duration=1h</span> <span class="flag">--author=guardia</span> \
+<span class="pr">  </span>  <span class="flag">--comment=</span><span class="txt">&#x27;cambio de disco&#x27;</span> <span class="flag">--alertmanager.url=$AM</span>
+<span class="pr">$ </span>amtool silence query <span class="flag">--alertmanager.url=$AM</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida tabla">e6ab157e-c7ec-448a-b715-42a0557a2c27
+ID                                    Matchers            Ends At                  Created By  Comment          
+e6ab157e-c7ec-448a-b715-42a0557a2c27  job=&quot;clasificador&quot;  2026-12-31 10:04:57 UTC  guardia     cambio de disco  </pre></div><table class="params"><tr><td><span class="pz">job=clasificador</span></td><td>qué callar: todas las alertas con ese label</td></tr><tr><td><span class="pz">--duration</span></td><td>cuánto; 1h si no lo dices</td></tr><tr><td><span class="pz">--comment</span></td><td>obligatorio: por qué</td></tr><tr><td><span class="pz">silence expire ID</span></td><td>lo quita antes de tiempo</td></tr><tr><td><span class="pz">$AM</span></td><td>la dirección de Alertmanager, casi siempre http://localhost:9093</td></tr></table><div class="ojo">La alerta sigue en firing en Prometheus: solo no avisa. Un silencio largo «por si acaso» tapa la siguiente falla de verdad.</div></article><article class="tarjeta" id="reglas-7"><header class="tarjeta-cab"><a class="numero" href="#reglas-7">7</a><h3>Si ya sonó lo grave, callar lo demás</h3><span class="fn-chip">inhibit_rules</span></header><div class="archivo-k">alertmanager.yml</div><pre class="codigo"><span class="flag">route</span>:
+<span class="flag">  receiver</span>: slack-ml
+<span class="flag">receivers</span>:
+<span class="flag">  - name</span>: slack-ml
+<span class="fn">inhibit_rules</span>:
+<span class="flag">  - source_matchers</span>: [<span class="txt">&#x27;alertname=&quot;ServicioCaido&quot;&#x27;</span>]
+<span class="flag">    target_matchers</span>: [<span class="txt">&#x27;severity=&quot;ticket&quot;&#x27;</span>]
+<span class="flag">    equal</span>: [job]</pre><pre class="orden">$ amtool alert query job=gateway -o simple --alertmanager.url=$AM
+$ echo &#x27;--- inhibidas&#x27;
+$ amtool alert query job=gateway -i -o simple --alertmanager.url=$AM</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Alertname      Starts At                Summary  State   
+ServicioCaido  2026-12-31 09:04:59 UTC           active  
+--- inhibidas
+Alertname     Starts At                Summary  State       
+GatewayLento  2026-12-31 09:05:00 UTC           suppressed  </pre></div><table class="params"><tr><td><span class="pz">source_matchers</span></td><td>la alerta que manda</td></tr><tr><td><span class="pz">target_matchers</span></td><td>las que se callan mientras tanto</td></tr><tr><td><span class="pz">equal</span></td><td>solo si comparten ese label: que se caiga un job no calla a otro</td></tr><tr><td><span class="pz">-i</span></td><td>enseña las inhibidas: las que calló esta regla. Antes se mandaron dos alertas de prueba, una page y una ticket</td></tr></table><div class="ojo">Si a las dos alertas les falta el label de equal, cuentan como iguales y se calla de más.</div></article></div></section><section class="panel" id="grafana" role="tabpanel" style="--c:#0E7490"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">7</span><h2>Grafana: verlo en una pantalla</h2></div><p class="panel-que">Grafana no guarda métricas: le manda PromQL a Prometheus y dibuja la respuesta. La conexión (datasource) y los tableros de gráficas (dashboards) van en archivos, para tenerlos en git.</p><nav class="atajos"><a href="#grafana-1"><span class="numero">1</span>Conectar Prometheus por archivo</a><a href="#grafana-2"><span class="numero">2</span>Un dashboard en git</a><a href="#grafana-3"><span class="numero">3</span>La ventana que se ajusta al zoom</a><a href="#grafana-4"><span class="numero">4</span>Un menú para elegir la versión</a></nav></div><div class="rejilla"><article class="tarjeta" id="grafana-1"><header class="tarjeta-cab"><a class="numero" href="#grafana-1">1</a><h3>Conectar Prometheus por archivo</h3><span class="fn-chip">datasources</span></header><div class="archivo-k">grafana/datasources/prometheus.yml</div><pre class="codigo"><span class="flag">apiVersion</span>: <span class="num">1</span>
+<span class="fn">datasources</span>:
+<span class="flag">  - name</span>: Prometheus
+<span class="flag">    type</span>: prometheus
+<span class="flag">    uid</span>: prom
+<span class="flag">    access</span>: proxy
+<span class="flag">    url</span>: http://host.docker.internal:<span class="num">18040</span>
+<span class="flag">    isDefault</span>: <span class="kw">true</span>
+<span class="flag">    jsonData</span>:
+<span class="flag">      timeInterval</span>: 15s</pre><pre class="orden">$ curl -s &quot;$GRAFANA/api/datasources&quot; | jq -c &#x27;.[] | {name, uid, url, jsonData}&#x27;
+$ curl -s &quot;$GRAFANA/api/datasources/uid/prom/health&quot; | jq -r .message</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;name&quot;:&quot;Prometheus&quot;,&quot;uid&quot;:&quot;prom&quot;,&quot;url&quot;:&quot;http://host.docker.internal:18040&quot;,&quot;jsonData&quot;:{&quot;timeInterval&quot;:&quot;15s&quot;}}
+Successfully queried the Prometheus API.</pre></div><table class="params"><tr><td><span class="pz">la carpeta</span></td><td>en el contenedor es /etc/grafana/provisioning/datasources; se lee al arrancar</td></tr><tr><td><span class="pz">url</span></td><td>Prometheus visto desde Grafana: en Docker Compose, http://prometheus:9090</td></tr><tr><td><span class="pz">uid</span></td><td>el nombre fijo con que lo usan los dashboards</td></tr><tr><td><span class="pz">timeInterval</span></td><td>el scrape_interval de tu Prometheus: de ahí sale $__rate_interval</td></tr><tr><td><span class="pz">curl</span></td><td>este Grafana no pide contraseña; al tuyo dale -u usuario:contraseña</td></tr></table><div class="ojo">url: http://localhost:9090 desde un contenedor apunta al propio Grafana: «connection refused».</div></article><article class="tarjeta" id="grafana-2"><header class="tarjeta-cab"><a class="numero" href="#grafana-2">2</a><h3>Un dashboard en git</h3><span class="fn-chip">providers</span></header><div class="archivo-k">grafana/dashboards/alba.yml</div><pre class="codigo"><span class="flag">apiVersion</span>: <span class="num">1</span>
+<span class="fn">providers</span>:
+<span class="flag">  - name</span>: alba
+<span class="flag">    type</span>: file
+<span class="flag">    folder</span>: Alba
+<span class="flag">    allowUiUpdates</span>: <span class="kw">false</span>
+<span class="flag">    options</span>:
+<span class="flag">      path</span>: /etc/grafana/provisioning/dashboards</pre><pre class="orden">$ jq -c &#x27;.panels[] | {title, expr: .targets[0].expr}&#x27; grafana/dashboards/gateway.json
+$ curl -s &quot;$GRAFANA/api/search?type=dash-db&quot; | jq -c &#x27;.[] | {title, folderTitle, url}&#x27;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{&quot;title&quot;:&quot;Requests por segundo&quot;,&quot;expr&quot;:&quot;sum by (status) (rate(gateway_requests_total[$__rate_interval]))&quot;}
+{&quot;title&quot;:&quot;Gateway&quot;,&quot;folderTitle&quot;:&quot;Alba&quot;,&quot;url&quot;:&quot;/d/gateway/gateway&quot;}</pre></div><table class="params"><tr><td><span class="pz">path</span></td><td>la carpeta con los JSON; aquí uno, gateway.json</td></tr><tr><td><span class="pz">el JSON</span></td><td>ármalo en la pantalla, bájalo con Export → Export as code (modelo Classic) y súbelo a git</td></tr><tr><td><span class="pz">allowUiUpdates: false</span></td><td>no deja guardar cambios desde la pantalla: entran por git</td></tr><tr><td><span class="pz">folder</span></td><td>la carpeta donde aparecen en Grafana</td></tr></table><div class="ojo">El JSON pide el datasource por su uid. Si en otro Grafana ese uid no existe, el dashboard abre con todas las gráficas en error.</div></article><article class="tarjeta" id="grafana-3"><header class="tarjeta-cab"><a class="numero" href="#grafana-3">3</a><h3>La ventana que se ajusta al zoom</h3><span class="fn-chip">$__rate_interval</span></header><div class="archivo-k">panel.promql</div><pre class="codigo"><span class="kw">rate</span>(gateway_requests_total[<span class="fn">$__rate_interval</span>])</pre><pre class="orden">$ ./panel panel.promql 1      # la última hora
+$ ./panel panel.promql 168    # los últimos 7 días</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Expr: rate(gateway_requests_total[1m0s])
+Step: 15s
+Expr: rate(gateway_requests_total[10m19.8s])
+Step: 10m0s</pre></div><table class="params"><tr><td><span class="pz">$__rate_interval</span></td><td>Grafana lo cambia por una ventana que nunca baja de 4 lecturas</td></tr><tr><td><span class="pz">Step</span></td><td>cada cuánto pide un punto: con más días, puntos más separados</td></tr><tr><td><span class="pz">./panel</span></td><td>un atajo de esta hoja: enseña lo que Grafana le mandó a Prometheus. En la pantalla: menú de la gráfica → Inspect → Query</td></tr></table><div class="ojo">Con [1m] fijo y 7 días en pantalla, cada punto mira solo su último minuto: lo de en medio no se ve. En las reglas de Prometheus esta variable no existe: ahí va fija, [5m].</div></article><article class="tarjeta" id="grafana-4"><header class="tarjeta-cab"><a class="numero" href="#grafana-4">4</a><h3>Un menú para elegir la versión</h3><span class="fn-chip">label_values</span></header><div class="archivo-k">variable.json</div><pre class="codigo">{
+  <span class="txt">&quot;name&quot;</span>: <span class="txt">&quot;modelo&quot;</span>,
+  <span class="txt">&quot;type&quot;</span>: <span class="txt">&quot;query&quot;</span>,
+  <span class="txt">&quot;query&quot;</span>: <span class="txt">&quot;</span><span class="fn">label_values</span><span class="txt">(modelo_confianza_count, modelo)&quot;</span>,
+  <span class="txt">&quot;multi&quot;</span>: <span class="kw">true</span>,
+  <span class="txt">&quot;includeAll&quot;</span>: <span class="kw">true</span>
+}</pre><pre class="orden">$ curl -sG &quot;$PROM/api/v1/label/modelo/values&quot; \
+    -d &#x27;match[]=modelo_confianza_count&#x27; | jq -c .data</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[&quot;v3&quot;,&quot;v4&quot;]</pre></div><table class="params"><tr><td><span class="pz">label_values(métrica, label)</span></td><td>los valores que existen: eso trae el menú. La salida es lo que Prometheus le contesta a Grafana</td></tr><tr><td><span class="pz">en el JSON</span></td><td>va en templating.list del dashboard</td></tr><tr><td><span class="pz">en la consulta</span></td><td>modelo_confianza_count{modelo=~&quot;$modelo&quot;}</td></tr><tr><td><span class="pz">multi</span></td><td>deja elegir varias</td></tr></table><div class="ojo">Con varias elegidas, Grafana las une así: (v3|v4). Con = en vez de =~ no encuentra nada, y la gráfica sale vacía sin error.</div></article></div></section><section class="panel" id="slos" role="tabpanel" style="--c:#6150D9"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">8</span><h2>SLOs: cuánto puedes fallar</h2></div><p class="panel-que">Un SLO es la meta que prometes: «99.9 % de los requests, sin error, en 30 días». Lo que sobra hasta 100 es tu presupuesto de errores.</p><nav class="atajos"><a href="#slos-1"><span class="numero">1</span>Cuánto es 99.9 % en minutos</a><a href="#slos-2"><span class="numero">2</span>Qué tan rápido gastas el presupuesto</a><a href="#slos-3"><span class="numero">3</span>La alerta por burn rate, con dos ventanas</a><a href="#slos-4"><span class="numero">4</span>Cuánto presupuesto te queda</a></nav></div><div class="rejilla"><article class="tarjeta" id="slos-1"><header class="tarjeta-cab"><a class="numero" href="#slos-1">1</a><h3>Cuánto es 99.9 % en minutos</h3><span class="fn-chip">slo</span></header><div class="archivo-k">Python</div><pre class="codigo">minutos = <span class="num">30</span> * <span class="num">24</span> * <span class="num">60</span>
+<span class="kw">for</span> <span class="fn">slo</span> <span class="kw">in</span> (<span class="num">99</span>, <span class="num">99.5</span>, <span class="num">99.9</span>, <span class="num">99.99</span>):
+    print(f<span class="txt">&quot;{</span><span class="fn">slo</span><span class="txt">:&gt;5} %  {minutos * (100 - </span><span class="fn">slo</span><span class="txt">) / 100:6.1f} min caído al mes&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">   99 %   432.0 min caído al mes
+ 99.5 %   216.0 min caído al mes
+ 99.9 %    43.2 min caído al mes
+99.99 %     4.3 min caído al mes</pre></div><table class="params"><tr><td><span class="pz">SLI</span></td><td>lo que mides: la fracción de requests buenos</td></tr><tr><td><span class="pz">SLO</span></td><td>la meta para ese número en un periodo</td></tr><tr><td><span class="pz">error budget</span></td><td>el presupuesto de errores: 100 − SLO</td></tr></table><div class="ojo">Cada nueve de más deja diez veces menos margen, y cuesta. Elige el que tus usuarios notan, no el más bonito.</div></article><article class="tarjeta" id="slos-2"><header class="tarjeta-cab"><a class="numero" href="#slos-2">2</a><h3>Qué tan rápido gastas el presupuesto</h3><span class="fn-chip">0.001</span></header><div class="archivo-k">burn.promql</div><pre class="codigo"><span class="com"># burn rate con un SLO de 99.9 %: el presupuesto es 0.001</span>
+<span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total{status=~<span class="txt">&quot;5..&quot;</span>}[1h]))
+/ <span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total{status!~<span class="txt">&quot;4..&quot;</span>}[1h]))
+/ <span class="fn">0.001</span></pre><pre class="orden">$ ./consulta burn.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 16.3934</pre></div><table class="params"><tr><td><span class="pz">burn rate</span></td><td>1 = lo gastas justo en los 30 días; 10 = en 3 días</td></tr><tr><td><span class="pz">0.001</span></td><td>1 − 0.999, el presupuesto</td></tr><tr><td><span class="pz">status!~&quot;4..&quot;</span></td><td>fuera los errores de quien llama, como una foto dañada: no son falla tuya</td></tr></table><div class="ojo">Un error que parece chico quema rápido: con 1.6 % de errores en una hora, el presupuesto del mes dura menos de 2 días.</div></article><article class="tarjeta" id="slos-3"><header class="tarjeta-cab"><a class="numero" href="#slos-3">3</a><h3>La alerta por burn rate, con dos ventanas</h3><span class="fn-chip">14.4</span></header><div class="archivo-k">slo.yml</div><pre class="codigo"><span class="flag">groups</span>:
+<span class="flag">  - name</span>: slo-gateway
+<span class="flag">    rules</span>:
+<span class="flag">      - record</span>: gateway:errores:ratio_rate5m
+<span class="flag">        expr</span>: sum(rate(gateway_requests_total{status=~<span class="txt">&quot;5..&quot;</span>}[5m])) / sum(rate(gateway_requests_total{status!~<span class="txt">&quot;4..&quot;</span>}[5m]))
+<span class="flag">      - record</span>: gateway:errores:ratio_rate1h
+<span class="flag">        expr</span>: sum(rate(gateway_requests_total{status=~<span class="txt">&quot;5..&quot;</span>}[1h])) / sum(rate(gateway_requests_total{status!~<span class="txt">&quot;4..&quot;</span>}[1h]))
+<span class="flag">      - alert</span>: GatewayQuemaPresupuesto
+<span class="flag">        expr</span>: |
+          gateway:errores:ratio_rate1h &gt; (<span class="fn">14.4</span> * <span class="num">0.001</span>)
+          and
+          gateway:errores:ratio_rate5m &gt; (<span class="fn">14.4</span> * <span class="num">0.001</span>)
+<span class="flag">        labels</span>: {severity: page}</pre><pre class="orden">$ promtool check rules slo.yml
+$ promtool test rules prueba-slo.yml</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Checking slo.yml
+  SUCCESS: 3 rules found
+
+Processing test file: prueba-slo.yml
+  SUCCESS</pre></div><table class="params"><tr><td><span class="pz">14.4</span></td><td>a ese ritmo, en una hora se va el 2 % del presupuesto de 30 días</td></tr><tr><td><span class="pz">ventana de 1h</span></td><td>que sea en serio, no un pico</td></tr><tr><td><span class="pz">ventana de 5m</span></td><td>que siga pasando ahora: al arreglarse, la alerta se quita pronto</td></tr><tr><td><span class="pz">prueba-slo.yml</span></td><td>2 % de errores por una hora: suena; 10 minutos después de arreglarse: ya no</td></tr></table><div class="ojo">No lleva for: las dos ventanas ya filtran los picos. Para un gasto más lento agrega otra alerta igual, con 6 en vez de 14.4 y ventanas de 6 h y 30 min.</div></article><article class="tarjeta" id="slos-4"><header class="tarjeta-cab"><a class="numero" href="#slos-4">4</a><h3>Cuánto presupuesto te queda</h3><span class="fn-chip">increase</span></header><div class="archivo-k">queda.promql</div><pre class="codigo"><span class="num">1</span> - (
+  <span class="kw">sum</span>(<span class="fn">increase</span>(gateway_requests_total{status=~<span class="txt">&quot;5..&quot;</span>}[1d]))
+  / <span class="kw">sum</span>(<span class="fn">increase</span>(gateway_requests_total{status!~<span class="txt">&quot;4..&quot;</span>}[1d]))
+) / <span class="num">0.001</span></pre><pre class="orden">$ ./consulta queda.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.306</pre></div><table class="params"><tr><td><span class="pz">1</span></td><td>intacto</td></tr><tr><td><span class="pz">0</span></td><td>ya se gastó</td></tr><tr><td><span class="pz">negativo</span></td><td>rompiste el SLO</td></tr><tr><td><span class="pz">[1d]</span></td><td>aquí un día, lo que hay guardado; en producción, [30d]</td></tr></table><div class="ojo">Prometheus guarda 15 días si no le dices otra cosa: con [30d] y esa retención, mide solo 15 y no avisa. Se cambia en prometheus.yml, en storage.tsdb.retention.time; la opción --storage.tsdb.retention.time quedó obsoleta (deprecated).</div></article></div></section><section class="panel" id="diagnostico" role="tabpanel" style="--c:#C9461C"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">9</span><h2>No hay datos, no contesta, no sonó</h2></div><p class="panel-que">Sigue el camino en orden: ¿el target contesta?, ¿la serie existe?, ¿la regla calcula?, ¿Alertmanager la recibió?</p><nav class="atajos"><a href="#diagnostico-1"><span class="numero">1</span>Target down: por qué no contesta</a><a href="#diagnostico-2"><span class="numero">2</span>No data: ¿la serie existe?</a><a href="#diagnostico-3"><span class="numero">3</span>Salió vacío: leer los avisos de Prometheus</a><a href="#diagnostico-4"><span class="numero">4</span>La alerta nunca sonó: ¿en qué estado está?</a><a href="#diagnostico-5"><span class="numero">5</span>Disparó, pero ¿Alertmanager la tiene?</a></nav></div><div class="rejilla"><article class="tarjeta" id="diagnostico-1"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-1">1</a><h3>Target down: por qué no contesta</h3><span class="fn-chip">lastError</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="txt">&quot;$PROM/api/v1/targets?state=active&quot;</span> <span class="op">|</span>
+<span class="pr">$ </span>  jq <span class="flag">-r</span> <span class="txt">&#x27;.data.activeTargets[] | [.labels.job, .health, .</span><span class="fn">lastError</span><span class="txt">] | join(&quot;  &quot;)&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">clasificador  down  Get &quot;http://localhost:18043/metrics&quot;: dial tcp [::1]:18043: connect: connection refused
+gateway  up  
+prometheus  up  </pre></div><table class="params"><tr><td><span class="pz">health</span></td><td>up, down o unknown (todavía no lo lee)</td></tr><tr><td><span class="pz">lastError</span></td><td>el error de la última lectura</td></tr><tr><td><span class="pz">en la pantalla</span></td><td>Status → Target health</td></tr></table><div class="ojo">«connection refused»: nadie escucha en ese puerto. Si Prometheus corre en Docker, localhost es su propio contenedor: usa el nombre del servicio, clasificador:8001.</div></article><article class="tarjeta" id="diagnostico-2"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-2">2</a><h3>No data: ¿la serie existe?</h3><span class="fn-chip">query series</span></header><pre class="codigo"><span class="pr">$ </span>promtool <span class="fn">query series</span> <span class="flag">--match=</span><span class="txt">&#x27;gateway_requests_total{status=~&quot;5..&quot;}&#x27;</span> \
+<span class="pr">  </span>  <span class="flag">--start=2026-11-03T11:00:00Z</span> <span class="flag">--end=2026-11-03T12:00:00Z</span> <span class="txt">&quot;$PROM&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{__name__=&quot;gateway_requests_total&quot;, instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;, status=&quot;500&quot;}
+{__name__=&quot;gateway_requests_total&quot;, instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;, status=&quot;500&quot;}</pre></div><table class="params"><tr><td><span class="pz">--match</span></td><td>un selector, como en PromQL</td></tr><tr><td><span class="pz">--start y --end</span></td><td>el rango donde buscar, aquí una hora de los datos de la hoja; sin ellos, casi todo lo guardado</td></tr><tr><td><span class="pz">query labels</span></td><td>los valores de un label: promtool query labels &quot;$PROM&quot; status</td></tr></table><div class="ojo">Vacío no es cero: es que no hay serie con ese nombre y esos labels. Busca primero sin filtros y agrega uno por uno hasta que desaparezca.</div></article><article class="tarjeta" id="diagnostico-3"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-3">3</a><h3>Salió vacío: leer los avisos de Prometheus</h3><span class="fn-chip">warnings</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-sG</span> <span class="txt">&quot;$PROM/api/v1/query&quot;</span> <span class="flag">-d</span> time=2026-11-03T12:00:00Z <span class="flag">--data-urlencode</span> \
+<span class="pr">  </span>  <span class="txt">&#x27;query=histogram_quantile(0.99, sum(rate(gateway_latencia_seconds_bucket[5m])))&#x27;</span> <span class="op">|</span>
+<span class="pr">$ </span>  jq <span class="txt">&#x27;{resultado: .data.result, </span><span class="fn">warnings</span><span class="txt">, infos}&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{
+  &quot;resultado&quot;: [],
+  &quot;warnings&quot;: [
+    &quot;PromQL warning: bucket label \&quot;le\&quot; is missing or has a malformed value of \&quot;\&quot; (1:26)&quot;
+  ],
+  &quot;infos&quot;: null
+}</pre></div><table class="params"><tr><td><span class="pz">resultado</span></td><td>vacío: el sum borró el label le</td></tr><tr><td><span class="pz">warnings</span></td><td>la consulta corrió, pero algo está mal</td></tr><tr><td><span class="pz">infos</span></td><td>algo sospechoso, como un rate sobre un gauge</td></tr><tr><td><span class="pz">time</span></td><td>la hora de la consulta, aquí la de los datos de la hoja; quítalo para preguntar por ahora</td></tr></table><div class="ojo">La pantalla de Prometheus también los enseña, pero una regla de alerta no: esa consulta en una alerta se queda callada para siempre.</div></article><article class="tarjeta" id="diagnostico-4"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-4">4</a><h3>La alerta nunca sonó: ¿en qué estado está?</h3><span class="fn-chip">state</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="txt">&quot;$PROM/api/v1/rules?type=alert&quot;</span> <span class="op">|</span>
+<span class="pr">$ </span>  jq <span class="flag">-r</span> <span class="txt">&#x27;.data.groups[].rules[] | [.name, .</span><span class="fn">state</span><span class="txt">, .health, .lastError[0:62]] | join(&quot;  &quot;)&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">ServicioCaido  firing  ok  
+GatewayConErrores  inactive  ok  
+ErroresPorStatus  inactive  err  found duplicate series for the match group {job=&quot;gateway&quot;} on </pre></div><table class="params"><tr><td><span class="pz">inactive</span></td><td>la expr no devuelve nada: todo bien, o está mal escrita</td></tr><tr><td><span class="pz">pending</span></td><td>se cumple, falta que pase el for</td></tr><tr><td><span class="pz">firing</span></td><td>ya disparó: si nadie recibió nada, busca en Alertmanager</td></tr><tr><td><span class="pz">health err</span></td><td>la consulta truena al calcularse; al final sale el motivo, recortado a 62 letras</td></tr></table><div class="ojo">GatewayConErrores está inactive y sana, con errores 500 de verdad: su expr filtra status=&quot;5..&quot; con = y nunca encuentra nada. Agrega .query a la lista para ver la expr de cada una.</div></article><article class="tarjeta" id="diagnostico-5"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-5">5</a><h3>Disparó, pero ¿Alertmanager la tiene?</h3><span class="fn-chip">alert query</span></header><pre class="codigo"><span class="pr">$ </span>curl <span class="flag">-s</span> <span class="txt">&quot;$PROM/api/v1/alertmanagers&quot;</span> <span class="op">|</span> jq <span class="flag">-c</span> <span class="txt">&#x27;.data.activeAlertmanagers&#x27;</span>
+<span class="pr">$ </span>amtool <span class="fn">alert query</span> alertname=ServicioCaido job=clasificador <span class="flag">--alertmanager.url=$AM</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[{&quot;url&quot;:&quot;http://localhost:18042/api/v2/alerts&quot;}]
+Alertname      Starts At                Summary  State   
+ServicioCaido  2026-12-31 09:16:13 UTC           active  </pre></div><table class="params"><tr><td><span class="pz">activeAlertmanagers</span></td><td>a cuáles les manda; una lista vacía es que falta alerting en prometheus.yml</td></tr><tr><td><span class="pz">alert query</span></td><td>las que tiene y sí avisa</td></tr><tr><td><span class="pz">-s y -i</span></td><td>las silenciadas y las inhibidas</td></tr><tr><td><span class="pz">si está aquí y no llegó</span></td><td>revisa la ruta (routes test) y el destino, en el log de Alertmanager</td></tr></table><div class="ojo">Para saber si toda la cadena vive, deja una alerta que siempre suene (expr: vector(1)) hacia un servicio de afuera que avise cuando deje de llegar.</div></article></div></section><section class="panel" id="trampas" role="tabpanel" style="--c:#C2441D"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">10</span><h2>Trampas que no truenan</h2></div><p class="panel-que">Consultas y métricas que corren sin error y dan una respuesta falsa. En cada una: ✖ así se ve el error, ✔ así sí se arregla.</p><nav class="atajos"><a href="#trampas-1"><span class="numero">1</span>Sumar antes del rate inventa un pico</a><a href="#trampas-2"><span class="numero">2</span>Promediar percentiles</a><a href="#trampas-3"><span class="numero">3</span>Un label con un valor por cada foto</a><a href="#trampas-4"><span class="numero">4</span>Una ventana más corta que dos lecturas</a><a href="#trampas-5"><span class="numero">5</span>La alerta que calla cuando se cae todo</a><a href="#trampas-6"><span class="numero">6</span>= con un patrón no encuentra nada</a><a href="#trampas-7"><span class="numero">7</span>rate sobre algo que sube y baja</a><a href="#trampas-8"><span class="numero">8</span>Dividir lados con labels distintos</a></nav></div><div class="rejilla"><article class="tarjeta" id="trampas-1"><header class="tarjeta-cab"><a class="numero" href="#trampas-1">1</a><h3>Sumar antes del rate inventa un pico</h3><span class="fn-chip">sum</span></header><div class="marca mal">✖ así</div><div class="archivo-k">total.promql</div><pre class="codigo"><span class="kw">rate</span>(<span class="fn">sum</span>(gateway_requests_total)[30m:15s])</pre><pre class="orden">$ ./consulta total.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 330.6157</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">total.promql</div><pre class="codigo"><span class="fn">sum</span>(<span class="kw">rate</span>(gateway_requests_total[30m]))</pre><pre class="orden">$ ./consulta total.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 8.5333</pre></div><div class="ojo">gateway-2 se reinició a las 11:45 y la suma bajó: rate creyó que todo volvió a 0 y contó el total otra vez. Pasa igual si grabas la suma con una regla y luego le sacas rate.</div></article><article class="tarjeta" id="trampas-2"><header class="tarjeta-cab"><a class="numero" href="#trampas-2">2</a><h3>Promediar percentiles</h3><span class="fn-chip">avg</span></header><div class="marca mal">✖ así</div><div class="archivo-k">p99.promql</div><pre class="codigo"><span class="fn">avg</span>(
+  <span class="kw">histogram_quantile</span>(<span class="num">0.99</span>,
+    <span class="kw">sum</span> <span class="kw">by</span> (le, instance) (<span class="kw">rate</span>(gateway_latencia_seconds_bucket[5m])))
+)</pre><pre class="orden">$ ./consulta p99.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.557</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">p99.promql</div><pre class="codigo"><span class="kw">histogram_quantile</span>(<span class="num">0.99</span>,
+  <span class="kw">sum</span> <span class="kw">by</span> (le) (<span class="kw">rate</span>(gateway_latencia_seconds_bucket[5m]))
+)</pre><pre class="orden">$ ./consulta p99.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.68</pre></div><div class="ojo">El promedio de dos p99 no es el p99 de nadie: con una meta de 600 ms, el primero dice que cumples. Junta los cajones y saca el percentil al final.</div></article><article class="tarjeta" id="trampas-3"><header class="tarjeta-cab"><a class="numero" href="#trampas-3">3</a><h3>Un label con un valor por cada foto</h3><span class="fn-chip">labelnames</span></header><div class="marca mal">✖ así</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> Counter
+
+c = Counter(<span class="txt">&quot;predicciones&quot;</span>, <span class="txt">&quot;Predicciones&quot;</span>, <span class="fn">labelnames</span>=[<span class="txt">&quot;publicacion&quot;</span>])
+<span class="kw">for</span> n <span class="kw">in</span> range(<span class="num">1001</span>, <span class="num">6001</span>):
+    c.labels(publicacion=f<span class="txt">&quot;P-{n}&quot;</span>).inc()
+print(sum(s.name.endswith(<span class="txt">&quot;_total&quot;</span>) <span class="kw">for</span> s <span class="kw">in</span> c.collect()[<span class="num">0</span>].samples), <span class="txt">&quot;series&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">5000 series</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">Python</div><pre class="codigo"><span class="kw">from</span> prometheus_client <span class="kw">import</span> Counter
+
+c = Counter(<span class="txt">&quot;predicciones&quot;</span>, <span class="txt">&quot;Predicciones&quot;</span>, <span class="fn">labelnames</span>=[<span class="txt">&quot;categoria&quot;</span>])
+<span class="kw">for</span> n <span class="kw">in</span> range(<span class="num">1001</span>, <span class="num">6001</span>):
+    c.labels(categoria=[<span class="txt">&quot;Bicicletas&quot;</span>, <span class="txt">&quot;Celulares&quot;</span>, <span class="txt">&quot;Guitarras&quot;</span>, <span class="txt">&quot;Joyería&quot;</span>][n % <span class="num">4</span>]).inc()
+print(sum(s.name.endswith(<span class="txt">&quot;_total&quot;</span>) <span class="kw">for</span> s <span class="kw">in</span> c.collect()[<span class="num">0</span>].samples), <span class="txt">&quot;series&quot;</span>)</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">4 series</pre></div><div class="ojo">Cada valor distinto es una serie que Prometheus guarda en memoria: con ids, usuarios o textos libres puede quedarse sin memoria semanas después. Eso va en el log.</div></article><article class="tarjeta" id="trampas-4"><header class="tarjeta-cab"><a class="numero" href="#trampas-4">4</a><h3>Una ventana más corta que dos lecturas</h3><span class="fn-chip">15s</span></header><div class="marca mal">✖ así</div><div class="archivo-k">corta.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total[<span class="fn">15s</span>]))</pre><pre class="orden">$ ./consulta corta.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">(vacío: ninguna serie)</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">corta.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total[1m]))</pre><pre class="orden">$ ./consulta corta.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 8.5333</pre></div><div class="ojo">Con scrape de 15 s, en 15 s cabe una lectura y rate necesita dos. Usa al menos 4 veces el scrape_interval: así aguanta una lectura perdida.</div></article><article class="tarjeta" id="trampas-5"><header class="tarjeta-cab"><a class="numero" href="#trampas-5">5</a><h3>La alerta que calla cuando se cae todo</h3><span class="fn-chip">up</span></header><div class="marca mal">✖ así</div><div class="archivo-k">gpu-caliente.promql</div><pre class="codigo">DCGM_FI_DEV_GPU_TEMP &gt; <span class="num">85</span></pre><pre class="orden">$ ./consulta gpu-caliente.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">(vacío: ninguna serie)</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">gpu-caliente.promql</div><pre class="codigo">DCGM_FI_DEV_GPU_TEMP &gt; <span class="num">85</span>
+<span class="kw">or</span>
+<span class="fn">up</span>{job=<span class="txt">&quot;dcgm&quot;</span>} == <span class="num">0</span></pre><pre class="orden">$ ./consulta gpu-caliente.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">up{instance=&quot;nodo-gpu-2:9400&quot;, job=&quot;dcgm&quot;} =&gt; 0</pre></div><div class="ojo">La GPU de nodo-gpu-2 llegó a 89 °C y a las 11:45 su exporter dejó de contestar: sin datos no hay alerta. Vigila también up, y con absent(up{job=&quot;dcgm&quot;}) que el target exista.</div></article><article class="tarjeta" id="trampas-6"><header class="tarjeta-cab"><a class="numero" href="#trampas-6">6</a><h3>= con un patrón no encuentra nada</h3><span class="fn-chip">status</span></header><div class="marca mal">✖ así</div><div class="archivo-k">errores.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total{<span class="fn">status</span>=<span class="txt">&quot;5..&quot;</span>}[5m]))</pre><pre class="orden">$ ./consulta errores.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">(vacío: ninguna serie)</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">errores.promql</div><pre class="codigo"><span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total{<span class="fn">status</span>=~<span class="txt">&quot;5..&quot;</span>}[5m]))</pre><pre class="orden">$ ./consulta errores.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{} =&gt; 0.2667</pre></div><div class="ojo">= busca el texto literal «5..». Vacío se lee como «cero errores», y una alerta escrita así nunca suena.</div></article><article class="tarjeta" id="trampas-7"><header class="tarjeta-cab"><a class="numero" href="#trampas-7">7</a><h3>rate sobre algo que sube y baja</h3><span class="fn-chip">gateway_en_vuelo</span></header><div class="marca mal">✖ así</div><div class="archivo-k">vuelo.promql</div><pre class="codigo"><span class="kw">rate</span>(<span class="fn">gateway_en_vuelo</span>[5m])</pre><pre class="orden">$ ./consulta vuelo.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;} =&gt; 0.1018
+{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;} =&gt; 0.0667</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">vuelo.promql</div><pre class="codigo"><span class="kw">avg_over_time</span>(<span class="fn">gateway_en_vuelo</span>[5m])</pre><pre class="orden">$ ./consulta vuelo.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{instance=&quot;gateway-1:8000&quot;, job=&quot;gateway&quot;} =&gt; 4.5
+{instance=&quot;gateway-2:8000&quot;, job=&quot;gateway&quot;} =&gt; 2.5</pre></div><div class="ojo">rate toma cada bajada por un reinicio y suma de más: el número no significa nada. Para un gauge, avg_over_time o max_over_time; para ver si crece, deriv.</div></article><article class="tarjeta" id="trampas-8"><header class="tarjeta-cab"><a class="numero" href="#trampas-8">8</a><h3>Dividir lados con labels distintos</h3><span class="fn-chip">status</span></header><div class="marca mal">✖ así</div><div class="archivo-k">reparto.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (<span class="fn">status</span>) (<span class="kw">rate</span>(gateway_requests_total[5m]))
+/
+<span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total[5m]))</pre><pre class="orden">$ ./consulta reparto.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">(vacío: ninguna serie)</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">reparto.promql</div><pre class="codigo"><span class="kw">sum</span> <span class="kw">by</span> (<span class="fn">status</span>) (<span class="kw">rate</span>(gateway_requests_total[5m]))
+/ <span class="kw">ignoring</span>(<span class="fn">status</span>) <span class="kw">group_left</span>
+<span class="kw">sum</span>(<span class="kw">rate</span>(gateway_requests_total[5m]))</pre><pre class="orden">$ ./consulta reparto.promql</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">{status=&quot;200&quot;} =&gt; 0.9375
+{status=&quot;422&quot;} =&gt; 0.0313
+{status=&quot;500&quot;} =&gt; 0.0313</pre></div><div class="ojo">A la izquierda hay un label status y a la derecha no: ninguna serie tiene pareja y todas desaparecen, sin error.</div></article></div></section></main>
+<p class="creditos">Salidas del 2026-12-31.<br>Prometheus y promtool 3.17.0 · Alertmanager 0.35.1 (con amtool) · Grafana 13.4.1 · prometheus-client 0.27.0 · FastAPI 0.170.8 · Python 3.14.3<br>Regenerar: <span class="pz">uv run sheets/prometheus/fuentes/generar.py</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "metricas";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# arranca Grafana con la carpeta grafana/ de la tarjeta como provisioning y espera a que conteste
+docker rm -f hoja-prom-grafana >/dev/null 2>&1
+docker run -d --rm --name hoja-prom-grafana -p 127.0.0.1:18044:3000 -v "$PWD/grafana":/etc/grafana/provisioning:ro \
+  -e GF_AUTH_ANONYMOUS_ENABLED=true -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin -e GF_ANALYTICS_REPORTING_ENABLED=false \
+  -e GF_ANALYTICS_CHECK_FOR_UPDATES=false -e GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false \
+  -e GF_PLUGINS_PREINSTALL_DISABLED=true grafana/grafana:13.4.1 >/dev/null
+i=0; until curl -sf http://127.0.0.1:18044/api/health >/dev/null; do i=$((i+1)); [ $i -gt 90 ] && exit 1; sleep 1; done
+sleep 2

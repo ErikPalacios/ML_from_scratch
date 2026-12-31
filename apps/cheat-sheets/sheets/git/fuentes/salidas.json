@@ -1,0 +1,315 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "git version 2.50.1 (Apple Git-155), sin configuración propia, en una Mac con Apple Silicon.",
+  "actionlint 1.7.12 (Docker).",
+  "Actions al 31 de diciembre de 2026: checkout v7, setup-python v7, cache v6, docker/login-action v4, docker/build-push-action v7, aws-actions/configure-aws-credentials v6."
+ ],
+ "salidas": {
+  "diario-1": {
+   "out": "## main...origin/main\nM  README.md\n M app/config.py\n?? pruebas.txt\n",
+   "code": 0,
+   "firma": "f29fa4379bd46058"
+  },
+  "diario-2": {
+   "out": "diff --git a/app/config.py b/app/config.py\nindex 858bfbd..497bdc1 100644\n--- a/app/config.py\n+++ b/app/config.py\n@@ -5,4 +5,4 @@ MODELO = \"v3\"\n UMBRAL = 0.06\n \n # segundos\n-TIMEOUT = 2.0\n+TIMEOUT = 3.0\n",
+   "code": 0,
+   "firma": "8bdb6b3c36c324a4"
+  },
+  "diario-3": {
+   "out": " app/config.py | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n M README.md\nM  app/config.py\n",
+   "code": 0,
+   "firma": "8da549612697e3c0"
+  },
+  "diario-4": {
+   "out": "diff --git a/app/main.py b/app/main.py\nindex e67af75..a0677eb 100644\n--- a/app/main.py\n+++ b/app/main.py\n@@ -1,4 +1,4 @@\n-# gateway: recibe la foto\n+# gateway: recibe una foto\n from fastapi import FastAPI\n \n app = FastAPI(title=\"gateway\")\n(1/2) Stage this hunk [y,n,q,a,d,j,J,g,/,e,p,?]? @@ -11,4 +11,4 @@ def inicio():\n \n @app.get(\"/health\")\n def health():\n-    return {\"ok\": True}\n+    return {\"ok\": 1}\n(2/2) Stage this hunk [y,n,q,a,d,K,g,/,e,p,?]? \n",
+   "code": 0,
+   "firma": "8d49d32faf0834ef"
+  },
+  "diario-5": {
+   "out": "[main 92143a9] config: timeout de 3 s\n 1 file changed, 1 insertion(+), 1 deletion(-)\n92143a9 config: timeout de 3 s\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "5c72a80e44ff6266"
+  },
+  "diario-6": {
+   "out": "* 4c488f2 (HEAD -> main, origin/main, origin/HEAD) requirements: sube fastapi\n* 746bb52 readme: cómo correrlo\n* d0dcb17 config: ajusta el umbral\n| * cc0fcda (origin/modelo-v4, modelo-v4) main: dice qué modelo usa\n| * ec62d03 config: usa el modelo v4\n|/  \n| * 915c912 (umbral-joyeria) config: umbral más alto para joyería\n|/  \n* dbe6d05 docker: imagen del gateway\n* b1dde45 (tag: v1.0.0) tests: la foto dudosa se revisa\n* f7fadfb config: timeout de 2 s\n* 163a0c3 gateway: primera versión\n",
+   "code": 0,
+   "firma": "17a343963d0b2516"
+  },
+  "ramas-1": {
+   "out": "Switched to a new branch 'timeout-3s'\n  main           4c488f2 [origin/main] requirements: sube fastapi\n  modelo-v4      cc0fcda [origin/modelo-v4] main: dice qué modelo usa\n* timeout-3s     4c488f2 requirements: sube fastapi\n  umbral-joyeria 915c912 config: umbral más alto para joyería\n",
+   "code": 0,
+   "firma": "c0e9da14ecae3007"
+  },
+  "ramas-2": {
+   "out": "Auto-merging app/config.py\nMerge made by the 'ort' strategy.\n app/config.py | 2 +-\n app/main.py   | 4 +++-\n 2 files changed, 4 insertions(+), 2 deletions(-)\n*   2267fba Merge branch 'modelo-v4'\n|\\  \n| * cc0fcda main: dice qué modelo usa\n| * ec62d03 config: usa el modelo v4\n* | 4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "8954756af8f9871c"
+  },
+  "ramas-3": {
+   "out": "Auto-merging app/config.py\nCONFLICT (content): Merge conflict in app/config.py\nAutomatic merge failed; fix conflicts and then commit the result.\n<<<<<<< HEAD\nUMBRAL = 0.06\n=======\nUMBRAL = 0.75\n>>>>>>> umbral-joyeria\n",
+   "code": 0,
+   "firma": "155c26a19c314ee1"
+  },
+  "ramas-4": {
+   "out": "UMBRAL = 0.75\n[main 395591d] Merge branch 'umbral-joyeria'\n",
+   "code": 0,
+   "firma": "f952848285aee5c1"
+  },
+  "ramas-5": {
+   "out": "cc0fcda main: dice qué modelo usa\nec62d03 config: usa el modelo v4\nSuccessfully rebased and updated refs/heads/modelo-v4.\n86a06a7 main: dice qué modelo usa\nef23a0b config: usa el modelo v4\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "0c85d66efc0da93f"
+  },
+  "ramas-6": {
+   "out": "Saved working directory and index state On main: timeout a medias\nstash@{0}: On main: timeout a medias\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n  (use \"git restore <file>...\" to discard changes in working directory)\n\tmodified:   app/config.py\n\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\nDropped refs/stash@{0} (0a25a4030e37427164101ddb748d3035771e3519)\n",
+   "code": 0,
+   "firma": "5cbea6e883356140"
+  },
+  "ramas-7": {
+   "out": "Preparing worktree (new branch 'urgente')\nHEAD is now at 4c488f2 requirements: sube fastapi\n/alba/gateway          4c488f2 [main]\n/alba/gateway-urgente  4c488f2 [urgente]\n",
+   "code": 0,
+   "firma": "1ca15e442e5310b4"
+  },
+  "remotos-1": {
+   "out": "## main...origin/main\nFrom ../origin\n   4c488f2..f0f8078  main       -> origin/main\n## main...origin/main [behind 1]\nf0f8078 docker: sin caché de pip\n",
+   "code": 0,
+   "firma": "6c4adab0af074e2b"
+  },
+  "remotos-2": {
+   "out": "From ../origin\n   4c488f2..f0f8078  main       -> origin/main\nSuccessfully rebased and updated refs/heads/main.\nac5f42d config: timeout de 3 s\nf0f8078 docker: sin caché de pip\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "c6da3beba6c96f18"
+  },
+  "remotos-3": {
+   "out": "To ../origin.git\n * [new branch]      timeout-3s -> timeout-3s\nbranch 'timeout-3s' set up to track 'origin/timeout-3s'.\n## timeout-3s...origin/timeout-3s\n",
+   "code": 0,
+   "firma": "610a385b31e97788"
+  },
+  "remotos-4": {
+   "out": "To ../origin.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to '../origin.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.\n",
+   "code": 1,
+   "firma": "396dbf6a80fc388c"
+  },
+  "remotos-5": {
+   "out": "To ../origin.git\n * [new tag]         v1.1.0 -> v1.1.0\nv1.0.0          primera versión en producción\nv1.1.0          modelo v3, fastapi nuevo\n",
+   "code": 0,
+   "firma": "a9074168fbd02cc4"
+  },
+  "remotos-6": {
+   "out": "## modelo-v4...origin/modelo-v4 [ahead 5, behind 2]\nTo ../origin.git\n + cc0fcda...86a06a7 modelo-v4 -> modelo-v4 (forced update)\n## modelo-v4...origin/modelo-v4\n",
+   "code": 0,
+   "firma": "52287fbfc399fd61"
+  },
+  "deshacer-1": {
+   "out": " M app/config.py\nTIMEOUT = 2.0\n",
+   "code": 0,
+   "firma": "809c52b9e339bd13"
+  },
+  "deshacer-2": {
+   "out": "M  app/config.py\nA  pruebas.txt\nM  app/config.py\n?? pruebas.txt\n",
+   "code": 0,
+   "firma": "85b57b342d494e19"
+  },
+  "deshacer-3": {
+   "out": "92143a9 config: timeout de 3 s\n[main 396e41f] config: timeout de 3 s\n Date: Fri Nov 20 10:00:00 2026 +0000\n 2 files changed, 2 insertions(+), 1 deletion(-)\n396e41f config: timeout de 3 s\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "2c6acac5d35232ff"
+  },
+  "deshacer-4": {
+   "out": "## main...origin/main\nM  app/config.py\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "b9a5fa8592c6b702"
+  },
+  "deshacer-5": {
+   "out": "[main 5977c08] Revert \"config: ajusta el umbral\"\n Date: Fri Nov 20 10:00:00 2026 +0000\n 1 file changed, 1 insertion(+), 1 deletion(-)\nUMBRAL = 0.60\n5977c08 Revert \"config: ajusta el umbral\"\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "edbe8b0d9b96759b"
+  },
+  "deshacer-6": {
+   "out": "4c488f2 requirements: sube fastapi\n4c488f2 HEAD@{0}: reset: moving to HEAD~2\n33e2e23 HEAD@{1}: commit: readme: explica el timeout\nHEAD is now at 33e2e23 readme: explica el timeout\n",
+   "code": 0,
+   "firma": "c0407e3302eec73c"
+  },
+  "buscar-1": {
+   "out": "d0dcb17 config: ajusta el umbral\n163a0c3 gateway: primera versión\nd0dcb17 config: ajusta el umbral\n915c912 config: umbral más alto para joyería\n163a0c3 gateway: primera versión\n",
+   "code": 0,
+   "firma": "7013515911a46842"
+  },
+  "buscar-2": {
+   "out": "^163a0c3 4) # abajo de esto, la foto la revisa una persona\nd0dcb171 5) UMBRAL = 0.06\n^163a0c3 6) \n^163a0c3 7) # segundos\nf7fadfb3 8) TIMEOUT = 2.0\nd0dcb17 Beto, 2026-11-13: config: ajusta el umbral\n",
+   "code": 0,
+   "firma": "9ac6cdee3938099b"
+  },
+  "buscar-3": {
+   "out": "commit d0dcb1719e32761c0ed267ff2edca27f7e1412a2\nAuthor: Beto <beto@alba.test>\nDate:   Fri Nov 13 10:00:00 2026 +0000\n\n    config: ajusta el umbral\n\n app/config.py | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\nUMBRAL = 0.60\n",
+   "code": 0,
+   "firma": "4711e1ee2a0b578c"
+  },
+  "buscar-4": {
+   "out": "Bisecting: 1 revision left to test after this (roughly 1 step)\n[d0dcb1719e32761c0ed267ff2edca27f7e1412a2] config: ajusta el umbral\nFALLA: la foto dudosa pasó sin revisión\nd0dcb1719e32761c0ed267ff2edca27f7e1412a2 is the first bad commit\nbisect found first bad commit\nPrevious HEAD position was dbe6d05 docker: imagen del gateway\nSwitched to branch 'main'\nYour branch is up to date with 'origin/main'.\n",
+   "code": 0,
+   "firma": "e55f48fa32c9d278"
+  },
+  "github-1": {
+   "out": "cc0fcda main: dice qué modelo usa\nec62d03 config: usa el modelo v4\n app/config.py | 2 +-\n app/main.py   | 4 +++-\n 2 files changed, 4 insertions(+), 2 deletions(-)\n",
+   "code": 0,
+   "firma": "7e269856b6cbbdd9"
+  },
+  "github-3": {
+   "out": "From ../origin\n * [new ref]         refs/pull/12/head -> pr-12\nSwitched to branch 'pr-12'\n8d1fe7a health: agrega la versión\n4c488f2 requirements: sube fastapi\n",
+   "code": 0,
+   "firma": "66085e50a4ef39e3"
+  },
+  "workflow-1": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "672fc7a68759e023"
+  },
+  "workflow-2": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "9fe3ca9f61c8b48c"
+  },
+  "workflow-3": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "c0951e7ee8db3b5d"
+  },
+  "workflow-4": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "e35eb90018c3c226"
+  },
+  "workflow-5": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "61d2632182b32608"
+  },
+  "workflow-6": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "a5afea8360c50735"
+  },
+  "secretos-1": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "94eba1b584020544"
+  },
+  "secretos-2": {
+   "out": "4c488f205819e73f86ffbf482d605bd9a303c4f5\ntag=4c488f2\n",
+   "code": 0,
+   "firma": "d20dfef24c1a9609"
+  },
+  "secretos-3": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "1bca7b0f8bf8fcba"
+  },
+  "secretos-4": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "72d211d66add8442"
+  },
+  "secretos-5": {
+   "out": "sts.amazonaws.com\nrepo:alba@1234567/gateway@7654321:ref:refs/heads/main\n",
+   "code": 0,
+   "firma": "cc6bc01c098d257b"
+  },
+  "diagnostico-2": {
+   "out": "aquí sí\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import app.decidir\n  File \"/alba/limpio/app/decidir.py\", line 2, in <module>\n    from app.precios import valida\nModuleNotFoundError: No module named 'app.precios'\n",
+   "code": 1,
+   "firma": "0f8c12834f37b305"
+  },
+  "diagnostico-3": {
+   "out": ".github/workflows/tests.yml:7:3: job \"imagen\" needs job \"test\" which does not exist in this workflow [job-needs]\n  |\n7 |   imagen:\n  |   ^~~~~~~\n",
+   "code": 1,
+   "firma": "c18d79a5382639fb"
+  },
+  "diagnostico-4": {
+   "out": "bash: pyest: command not found\ncódigo 127\n/bin/bash: line 1: 92330 Killed: 9               bash -c 'kill -9 $$'\ncódigo 137\nFALLA: la foto dudosa pasó sin revisión\ncódigo 1\n",
+   "code": 0,
+   "firma": "3abee74d3895b31b"
+  },
+  "trampas-1": {
+   "out": "To ../origin.git\n + 73bb67b...60b0159 modelo-v4 -> modelo-v4 (forced update)\n60b0159 main: dice el modelo\nec62d03 config: usa el modelo v4\ndbe6d05 docker: imagen del gateway\n",
+   "code": 0,
+   "firma": "4777c1b35402d155"
+  },
+  "trampas-1-bien": {
+   "out": "To ../origin.git\n ! [rejected]        modelo-v4 -> modelo-v4 (stale info)\nerror: failed to push some refs to '../origin.git'\n",
+   "code": 1,
+   "firma": "a7f343193ebc5e5d"
+  },
+  "trampas-2": {
+   "out": " M .env\n M .gitignore\n",
+   "code": 0,
+   "firma": "af80165862314cd1"
+  },
+  "trampas-2-bien": {
+   "out": "rm '.env'\nD  .env\n M .gitignore\n.env\n",
+   "code": 0,
+   "firma": "0bfb4e725956d790"
+  },
+  "trampas-3": {
+   "out": "en ramas:        0\n",
+   "code": 0,
+   "firma": "7da31ffc6c6aa3f0"
+  },
+  "trampas-3-bien": {
+   "out": "en ramas:        1\n",
+   "code": 0,
+   "firma": "9923002f87610741"
+  },
+  "trampas-4": {
+   "out": "[main f9c683b] decidir: valida el precio\n 1 file changed, 1 insertion(+)\n?? app/precios.py\n",
+   "code": 0,
+   "firma": "f292e9c8adb2bd67"
+  },
+  "trampas-4-bien": {
+   "out": "[main 4e738b1] decidir: valida el precio\n 2 files changed, 3 insertions(+)\n create mode 100644 app/precios.py\n## main...origin/main [ahead 1]\n",
+   "code": 0,
+   "firma": "27ac0d1570535508"
+  },
+  "trampas-5": {
+   "out": "1\n",
+   "code": 0,
+   "firma": "24b5eea9b3ca7ad0"
+  },
+  "trampas-5-bien": {
+   "out": "7\nv1.0.0\n",
+   "code": 0,
+   "firma": "d98c0fb295f2921a"
+  },
+  "trampas-6": {
+   "out": "FALLA: la foto dudosa pasó sin revisión\ncódigo 0\n",
+   "code": 0,
+   "firma": "d85b7737e88ff456"
+  },
+  "trampas-6-bien": {
+   "out": "FALLA: la foto dudosa pasó sin revisión\ncódigo 1\n",
+   "code": 0,
+   "firma": "cab67e6b500e07bd"
+  },
+  "trampas-7": {
+   "out": ".github/workflows/tests.yml:4:9: if: condition \"${{ github.ref }} == 'refs/heads/main'\" is always evaluated to true because extra characters are around ${{ }} [if-cond]\n  |\n4 |     if: ${{ github.ref }} == 'refs/heads/main'\n  |         ^~~\n",
+   "code": 1,
+   "firma": "c4670da09f75b098"
+  },
+  "trampas-7-bien": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "6bbd08cace09cb74"
+  },
+  "trampas-8": {
+   "out": ".github/workflows/tests.yml:6:24: \"github.event.pull_request.title\" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details [expression]\n  |\n6 |       - run: echo \"${{ github.event.pull_request.title }}\"\n  |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n",
+   "code": 1,
+   "firma": "f4df58339b9da88a"
+  },
+  "trampas-8-bien": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "bf3d8ee7414c2872"
+  }
+ }
+}

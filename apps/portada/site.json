@@ -80,9 +80,9 @@
     },
     {
       "id": "hojas",
-      "tag": "Hojas de estudio",
+      "tag": "Hojas rápidas",
       "title": "Cheat sheets ML",
-      "text": "Nueve hojas con PDF y versión web: estimaciones, Docker (con laboratorio completo), Kubernetes, Git y Actions, Triton, FastAPI, Prometheus, vLLM y el recorrido «Del dato a producción». Con diagnosticadores y revisores que corren en tu navegador.",
+      "text": "Diez hojas rápidas con PDF: terminal, Docker, Kubernetes, Git y Actions, Triton, FastAPI, Prometheus, vLLM, estimaciones y «Del dato a producción». Buscas la tarjeta, copias la línea y ves la salida real de cada comando.",
       "url": "https://hojas.trueml.app",
       "cta": "Ver las hojas",
       "etapas": [

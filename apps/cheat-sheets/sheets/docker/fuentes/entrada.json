@@ -1,0 +1,22 @@
+{
+  "id": "docker",
+  "title": "Docker: run, Dockerfile, Compose y diagnóstico",
+  "topic": "Contenedores",
+  "etapas": [
+    "contenedor"
+  ],
+  "tono": "contenedor",
+  "summary": "Hoja rápida de Docker, en el orden en que se usa: correr y mirar contenedores, escribir el Dockerfile, capas y caché, apagado ordenado, redes, volúmenes, Compose, registries, arquitecturas y GPU, y leer por qué se murió. Con la salida real de cada comando.",
+  "sample": "docker run -d --name <var>servicio</var> -p <var>puerto</var>:8000 <var>imagen</var>:<var>tag</var>",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales con Docker 29",
+    "7 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "docker.html",
+  "pdf": "docker.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de Docker para ML: Dockerfile, caché, redes, volúmenes, Compose y diagnóstico, con la salida real de cada comando."
+}

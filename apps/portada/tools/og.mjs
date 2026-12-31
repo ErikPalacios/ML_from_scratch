@@ -17,7 +17,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const IMAGES = [
   { out: 'portada/src/og.png', trueml: true, kicker: '6 etapas · del dato al monitoreo', title: 'TrueML', sub: 'Aprende y practica ML engineering: un curso de teoría desde cero, un dojo, un curso de entrevistas, hojas de estudio y laboratorios', foot: 'Gratis · sin cuenta · funciona sin conexión' },
   { out: 'ml-system-design/web/og.png', etapas: 'todas', kicker: 'Curso y simulador', title: 'Ronda de Diseño ML', sub: 'Todo lo que rodea al modelo en producción, como lo evalúa un entrevistador', foot: 'TrueML · ronda.trueml.app' },
-  { out: 'cheat-sheets/site/og.png', etapas: ['api', 'contenedor', 'orquestacion', 'monitoreo'], kicker: 'Hojas de estudio', title: 'Cheat sheets ML', sub: 'Docker, Kubernetes, Git, Triton, FastAPI, Prometheus y vLLM, con PDF y revisores', foot: 'TrueML · hojas.trueml.app' },
+  { out: 'cheat-sheets/site/og.png', etapas: ['api', 'contenedor', 'orquestacion', 'monitoreo'], kicker: 'Hojas rápidas', title: 'Cheat sheets ML', sub: 'Terminal, Docker, Kubernetes, Git, Triton, FastAPI, Prometheus y vLLM, con la salida real de cada comando', foot: 'TrueML · hojas.trueml.app' },
   { out: 'atlas-arquitecturas/web/og.png', etapas: ['modelo'], kicker: 'Arquitecturas a nivel 2', title: 'Atlas de Arquitecturas', sub: 'Diagramas, matemáticas y dimensiones de los modelos que preguntan en entrevistas', foot: 'TrueML · atlas.trueml.app' },
   { out: 'tablero-demo/web/og.png', etapas: 'todas', kicker: 'Demo en vivo', title: 'ML Board', sub: 'Cada proyecto como un mapa del dato al monitoreo, con cálculos de entrada que se verifican', foot: 'TrueML · tablero.trueml.app' },
   { out: 'taller-ai/site/og.png', etapas: 'todas', kicker: 'Entrenamiento práctico', title: 'Dojo de entrenamiento ML engineer\'s', sub: 'Mini-proyectos en tu Mac: los construyes, los rehaces y los arreglas cuando se rompen', foot: 'TrueML · dojo.trueml.app' },
@@ -65,7 +65,7 @@ for (const [n, img] of IMAGES.entries()) {
   if (solo && !img.out.includes(solo)) continue;
   const html = join(tmp, n + '.html'); writeFileSync(html, page(img));
   const out = join(APPS, img.out); mkdirSync(dirname(out), { recursive: true });
-  execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--window-size=1200,630', '--screenshot=' + out, 'file://' + html], { stdio: 'ignore' });
+  execFileSync(CHROME, ['--headless=new', `--user-data-dir=${join(tmpdir(), 'og-perfil-' + process.pid)}`, '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--window-size=1200,630', '--screenshot=' + out, 'file://' + html], { stdio: 'ignore' });
   console.log('[og]', img.out);
 }
 rmSync(tmp, { recursive: true, force: true });

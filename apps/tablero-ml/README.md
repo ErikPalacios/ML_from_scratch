@@ -245,7 +245,7 @@ Todo vive bajo `/api/`. La página usa la cookie de sesión y Claude Code usa `A
 ## Regenerar las plantillas
 
 `npm run templates` lee estas fuentes y escribe `web/js/shared/templates.mjs`, `legacy-es.mjs` y `tests/calc-expected.json`:
-- **de la hoja:** las 12 estaciones y los 4 patrones, en `../cheat-sheets/sheets/recorrido/fuentes/content-w*.json`;
+- **de la hoja:** las 12 estaciones y los 4 patrones, en `../cheat-sheets/archivo/recorrido/fuentes/content-w*.json`;
 - **del curso:** los títulos de las secciones, en `../ml-system-design/js/content`; también sirven para verificar cada enlace;
 - **de `fuentes/`:**
   - `patterns-done.json`, `patterns-extra.json`: los pasos y criterios;

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es" data-tema-clave="hojas-tema">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archivo de cheat sheets</title>
+<!--ESTILO-->
+<style>
+.arch { display: grid; gap: 28px; padding-top: 12px; }
+.arch .hero h1 { font-size: clamp(44px, 7vw, 84px); }
+.arch .vid { max-width: 620px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="arch">
+    <header class="hero">
+      <span class="kicker">TrueML · Archivo</span>
+      <h1>Archivo</h1>
+      <p class="lead">Las hojas largas de antes: con figuras, laboratorios, diagnosticadores, revisores y calculadoras. Ya no se actualizan; las de uso diario son <a href="/">las hojas rápidas</a>.</p>
+    </header>
+    <main class="sheets" aria-label="Hojas archivadas">
+<!--HOJAS-->
+    </main>
+    <section class="vid" id="video" aria-labelledby="vid-title">
+      <p class="vid__k">Una muestra · 30 s</p>
+      <h2 id="vid-title">Cómo se usan</h2>
+      <p class="vid__txt">Grabada con las hojas largas. Lleva subtítulos, así que no necesitas sonido.</p>
+      <div class="vid__frame">
+        <video controls preload="none" playsinline poster="/video/como-se-usa.jpg" width="1920" height="1080">
+          <source src="/video/como-se-usa.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "id": "triton",
+  "title": "De PyTorch a Triton",
+  "topic": "Serving de modelos",
+  "etapas": [
+    "modelo",
+    "api"
+  ],
+  "tono": "modelo",
+  "summary": "Del modelo entrenado al servidor, en orden: dejarlo listo en PyTorch, exportar a ONNX, comprobar la paridad, compilar con TensorRT, escribir config.pbtxt, juntar peticiones, llamarlo, medir y arreglar lo que falla. Al final, las trampas que no truenan.",
+  "sample": "torch.onnx.export(<var>modelo</var>, (<var>ejemplo</var>,), \"<var>archivo</var>.onnx\", dynamic_shapes=<var>ejes</var>)",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales en CPU; lo de GPU, marcado",
+    "8 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "triton.html",
+  "pdf": "triton.pdf",
+  "updated": "2026-12-31",
+  "seo": "De PyTorch a Triton: exportar a ONNX, paridad, TensorRT, config.pbtxt, dynamic batching y perf_analyzer, con salidas reales y trampas que no truenan."
+}

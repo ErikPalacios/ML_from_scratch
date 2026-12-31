@@ -1,0 +1,323 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Prometheus y promtool 3.17.0 · Alertmanager 0.35.1 (con amtool) · Grafana 13.4.1 · prometheus-client 0.27.0 · FastAPI 0.170.8 · Python 3.14.3"
+ ],
+ "salidas": {
+  "metricas-1": {
+   "out": "# HELP gateway_requests_total Requests atendidos\n# TYPE gateway_requests_total counter\ngateway_requests_total 5.0\n\n",
+   "code": 0,
+   "firma": "4b4983209fc84505"
+  },
+  "metricas-2": {
+   "out": "# HELP gateway_en_vuelo Requests en proceso\n# TYPE gateway_en_vuelo gauge\ngateway_en_vuelo 1.0\n\n",
+   "code": 0,
+   "firma": "fe794012906384ec"
+  },
+  "metricas-3": {
+   "out": "# HELP gateway_latencia_seconds Latencia por request\n# TYPE gateway_latencia_seconds histogram\ngateway_latencia_seconds_bucket{le=\"0.1\"} 1.0\ngateway_latencia_seconds_bucket{le=\"0.2\"} 3.0\ngateway_latencia_seconds_bucket{le=\"0.3\"} 3.0\ngateway_latencia_seconds_bucket{le=\"+Inf\"} 4.0\ngateway_latencia_seconds_count 4.0\ngateway_latencia_seconds_sum 1.31\n\n",
+   "code": 0,
+   "firma": "2fde26ad263b7c55"
+  },
+  "metricas-4": {
+   "out": "# HELP gateway_requests_total Requests atendidos\n# TYPE gateway_requests_total counter\ngateway_requests_total{status=\"200\"} 1.0\ngateway_requests_total{status=\"422\"} 0.0\ngateway_requests_total{status=\"500\"} 0.0\n\n",
+   "code": 0,
+   "firma": "77745b2305fe77a6"
+  },
+  "metricas-5": {
+   "out": "bici.jpg -> Bicicletas\nrota.jpg -> KeyError\ngateway_requests_total{status=\"200\"} 1.0\ngateway_requests_total{status=\"500\"} 1.0\ngateway_latencia_seconds_count 2.0\n",
+   "code": 0,
+   "firma": "1b3423d5edd80e82"
+  },
+  "metricas-6": {
+   "out": "content-type: text/plain; version=1.0.0; charset=utf-8\n# HELP gateway_requests_total Requests atendidos\n# TYPE gateway_requests_total counter\ngateway_requests_total 3.0\n",
+   "code": 0,
+   "firma": "66323ab3f22680ee"
+  },
+  "metricas-7": {
+   "out": "gateway_errores_total no help text\ngateway_errores_total non-counter metrics should not have \"_total\" suffix\ngateway_latencia_milliseconds use base unit \"seconds\" instead of \"milliseconds\"\n",
+   "code": 3,
+   "firma": "ac00884211c30e14"
+  },
+  "scrape-1": {
+   "out": "Checking prometheus.yml\n  SUCCESS: 1 rule files found\n SUCCESS: prometheus.yml is valid prometheus config file syntax\n\nChecking alertas.yml\n  SUCCESS: 1 rules found\n\n",
+   "code": 0,
+   "firma": "f2c9ecd2a3453fba"
+  },
+  "scrape-2": {
+   "out": "up{instance=\"clasificador-1:8001\", job=\"clasificador\"} => 1\nup{instance=\"clasificador-2:8001\", job=\"clasificador\"} => 1\nup{instance=\"gateway-1:8000\", job=\"gateway\"} => 1\nup{instance=\"gateway-2:8000\", job=\"gateway\"} => 1\nup{instance=\"nodo-gpu-1:9400\", job=\"dcgm\"} => 1\nup{instance=\"nodo-gpu-2:9400\", job=\"dcgm\"} => 0\n",
+   "code": 0,
+   "firma": "51a493a7356d41fb"
+  },
+  "scrape-3": {
+   "out": "200\nprometheus_config_last_reload_successful{instance=\"localhost:18040\", job=\"prometheus\"} => 1 @[1798708581.943]\n",
+   "code": 0,
+   "firma": "ef6eb9248f9808b6"
+  },
+  "promql-1": {
+   "out": "gateway_requests_total{instance=\"gateway-1:8000\", job=\"gateway\", status=\"500\"} => 360\ngateway_requests_total{instance=\"gateway-2:8000\", job=\"gateway\", status=\"500\"} => 61\n",
+   "code": 0,
+   "firma": "da13c2e2e7ce8082"
+  },
+  "promql-2": {
+   "out": "{instance=\"gateway-1:8000\", job=\"gateway\", status=\"200\"} => 6\n{instance=\"gateway-2:8000\", job=\"gateway\", status=\"200\"} => 2\n",
+   "code": 0,
+   "firma": "53da60d45cfd4568"
+  },
+  "promql-3": {
+   "out": "{status=\"200\"} => 8\n{status=\"422\"} => 0.2667\n{status=\"500\"} => 0.2667\n",
+   "code": 0,
+   "firma": "61f46041c4b1ca05"
+  },
+  "promql-4": {
+   "out": "{status=\"200\"} => 28800\n{status=\"422\"} => 960\n{status=\"500\"} => 480\n",
+   "code": 0,
+   "firma": "c2f16071978c443d"
+  },
+  "promql-5": {
+   "out": "{} => 3.125\n",
+   "code": 0,
+   "firma": "0868fdc703cf7e52"
+  },
+  "promql-6": {
+   "out": "{categoria=\"Celulares\"} => 4\n{categoria=\"Bicicletas\"} => 1.6\n",
+   "code": 0,
+   "firma": "9a71789678877f62"
+  },
+  "promql-7": {
+   "out": "{instance=\"gateway-1:8000\", job=\"gateway\"} => 36\n{instance=\"gateway-2:8000\", job=\"gateway\"} => 34\n",
+   "code": 0,
+   "firma": "c7165d71e95b2d46"
+  },
+  "histogramas-1": {
+   "out": "{le=\"0.05\"} => 880\n{le=\"0.1\"} => 1800\n{le=\"0.2\"} => 2320\n{le=\"0.3\"} => 2440\n{le=\"0.5\"} => 2520\n{le=\"1.0\"} => 2560\n{le=\"2.5\"} => 2560\n{le=\"+Inf\"} => 2560\n",
+   "code": 0,
+   "firma": "906706b8af6d4b0f"
+  },
+  "histogramas-2": {
+   "out": "{} => 0.68\n",
+   "code": 0,
+   "firma": "4748308c7da969b9"
+  },
+  "histogramas-3": {
+   "out": "{instance=\"gateway-1:8000\"} => 0.194\n{instance=\"gateway-2:8000\"} => 0.92\n",
+   "code": 0,
+   "firma": "7267b80556878005"
+  },
+  "histogramas-4": {
+   "out": "{} => 0.1031\n",
+   "code": 0,
+   "firma": "3531018073945726"
+  },
+  "histogramas-5": {
+   "out": "{} => 0.9531\n",
+   "code": 0,
+   "firma": "abde97e32e030b6a"
+  },
+  "modelo-1": {
+   "out": "modelo_predicciones_total{categoria=\"Bicicletas\",modelo=\"v4\"} 1.0\nmodelo_predicciones_total{categoria=\"Celulares\",modelo=\"v4\"} 2.0\nmodelo_confianza_bucket{le=\"0.5\",modelo=\"v4\"} 1.0\n",
+   "code": 0,
+   "firma": "f7024d564cffbad2"
+  },
+  "modelo-2": {
+   "out": "{categoria=\"Bicicletas\"} => 0.2\n{categoria=\"Celulares\"} => 0.5\n{categoria=\"Guitarras\"} => 0.1583\n{categoria=\"Joyería\"} => 0.1417\n",
+   "code": 0,
+   "firma": "8ef3fb3c9547d7f3"
+  },
+  "modelo-3": {
+   "out": "{categoria=\"Bicicletas\"} => -0.1\n{categoria=\"Celulares\"} => 0.2\n{categoria=\"Guitarras\"} => -0.0417\n{categoria=\"Joyería\"} => -0.0583\n",
+   "code": 0,
+   "firma": "c1a2496db7643a08"
+  },
+  "modelo-4": {
+   "out": "{modelo=\"v3\"} => 0.0521\n{modelo=\"v4\"} => 0.2083\n",
+   "code": 0,
+   "firma": "afc314116ae9b907"
+  },
+  "modelo-5": {
+   "out": "{Hostname=\"nodo-gpu-1\", gpu=\"0\", instance=\"nodo-gpu-1:9400\", job=\"dcgm\"} => 0.6125\n",
+   "code": 0,
+   "firma": "8f15c7aff63feb85"
+  },
+  "reglas-1": {
+   "out": "Checking reglas.yml\n  SUCCESS: 1 rules found\n\n",
+   "code": 0,
+   "firma": "22280bec2ba9bcc1"
+  },
+  "reglas-2": {
+   "out": "Checking alertas.yml\n  SUCCESS: 1 rules found\n\n",
+   "code": 0,
+   "firma": "b738f3996deb41f3"
+  },
+  "reglas-3": {
+   "out": "Processing test file: prueba.yml\n  SUCCESS\n\n",
+   "code": 0,
+   "firma": "d126862e732e46a8"
+  },
+  "reglas-4": {
+   "out": "Checking 'alertmanager.yml'  SUCCESS\nFound:\n - global config\n - route\n - 0 inhibit rules\n - 2 receivers\n - 0 templates\n\n",
+   "code": 0,
+   "firma": "87fcf9f36ee55bdd"
+  },
+  "reglas-5": {
+   "out": "Matching routes:\n.\n└── default-route\n    └── {severity=\"page\"}  receiver: guardia\n\n\nguardia\n",
+   "code": 0,
+   "firma": "377db2250e042947"
+  },
+  "reglas-6": {
+   "out": "e6ab157e-c7ec-448a-b715-42a0557a2c27\nID                                    Matchers            Ends At                  Created By  Comment          \ne6ab157e-c7ec-448a-b715-42a0557a2c27  job=\"clasificador\"  2026-12-31 10:04:57 UTC  guardia     cambio de disco  \n",
+   "code": 0,
+   "firma": "ae0e11900070117c"
+  },
+  "reglas-7": {
+   "out": "Alertname      Starts At                Summary  State   \nServicioCaido  2026-12-31 09:04:59 UTC           active  \n--- inhibidas\nAlertname     Starts At                Summary  State       \nGatewayLento  2026-12-31 09:05:00 UTC           suppressed  \n",
+   "code": 0,
+   "firma": "a6f663a2d6aa6295"
+  },
+  "grafana-1": {
+   "out": "{\"name\":\"Prometheus\",\"uid\":\"prom\",\"url\":\"http://host.docker.internal:18040\",\"jsonData\":{\"timeInterval\":\"15s\"}}\nSuccessfully queried the Prometheus API.\n",
+   "code": 0,
+   "firma": "d0eb6033ecb65cd2"
+  },
+  "grafana-2": {
+   "out": "{\"title\":\"Requests por segundo\",\"expr\":\"sum by (status) (rate(gateway_requests_total[$__rate_interval]))\"}\n{\"title\":\"Gateway\",\"folderTitle\":\"Alba\",\"url\":\"/d/gateway/gateway\"}\n",
+   "code": 0,
+   "firma": "85d771b0ef18cf38"
+  },
+  "grafana-3": {
+   "out": "Expr: rate(gateway_requests_total[1m0s])\nStep: 15s\nExpr: rate(gateway_requests_total[10m19.8s])\nStep: 10m0s\n",
+   "code": 0,
+   "firma": "ee4360709ac67934"
+  },
+  "grafana-4": {
+   "out": "[\"v3\",\"v4\"]\n",
+   "code": 0,
+   "firma": "3bcb0d642f847265"
+  },
+  "slos-1": {
+   "out": "   99 %   432.0 min caído al mes\n 99.5 %   216.0 min caído al mes\n 99.9 %    43.2 min caído al mes\n99.99 %     4.3 min caído al mes\n",
+   "code": 0,
+   "firma": "4a005ac00c0e51b2"
+  },
+  "slos-2": {
+   "out": "{} => 16.3934\n",
+   "code": 0,
+   "firma": "befe663f2325c02f"
+  },
+  "slos-3": {
+   "out": "Checking slo.yml\n  SUCCESS: 3 rules found\n\nProcessing test file: prueba-slo.yml\n  SUCCESS\n\n",
+   "code": 0,
+   "firma": "0fc132aefa4e2887"
+  },
+  "slos-4": {
+   "out": "{} => 0.306\n",
+   "code": 0,
+   "firma": "a2270bbddc60437f"
+  },
+  "diagnostico-1": {
+   "out": "clasificador  down  Get \"http://localhost:18043/metrics\": dial tcp [::1]:18043: connect: connection refused\ngateway  up  \nprometheus  up  \n",
+   "code": 0,
+   "firma": "385d757b07ec3553"
+  },
+  "diagnostico-2": {
+   "out": "{__name__=\"gateway_requests_total\", instance=\"gateway-1:8000\", job=\"gateway\", status=\"500\"}\n{__name__=\"gateway_requests_total\", instance=\"gateway-2:8000\", job=\"gateway\", status=\"500\"}\n",
+   "code": 0,
+   "firma": "bbd8b7937a409332"
+  },
+  "diagnostico-3": {
+   "out": "{\n  \"resultado\": [],\n  \"warnings\": [\n    \"PromQL warning: bucket label \\\"le\\\" is missing or has a malformed value of \\\"\\\" (1:26)\"\n  ],\n  \"infos\": null\n}\n",
+   "code": 0,
+   "firma": "18ff08e4655472d9"
+  },
+  "diagnostico-4": {
+   "out": "ServicioCaido  firing  ok  \nGatewayConErrores  inactive  ok  \nErroresPorStatus  inactive  err  found duplicate series for the match group {job=\"gateway\"} on \n",
+   "code": 0,
+   "firma": "2098a2aa4adf4201"
+  },
+  "diagnostico-5": {
+   "out": "[{\"url\":\"http://localhost:18042/api/v2/alerts\"}]\nAlertname      Starts At                Summary  State   \nServicioCaido  2026-12-31 09:16:13 UTC           active  \n",
+   "code": 0,
+   "firma": "79f1c9e0f18dcee3"
+  },
+  "trampas-1": {
+   "out": "{} => 330.6157\n",
+   "code": 0,
+   "firma": "2ea03e13b6e8463c"
+  },
+  "trampas-1-bien": {
+   "out": "{} => 8.5333\n",
+   "code": 0,
+   "firma": "666d647598663bd1"
+  },
+  "trampas-2": {
+   "out": "{} => 0.557\n",
+   "code": 0,
+   "firma": "dd51db58949c66b8"
+  },
+  "trampas-2-bien": {
+   "out": "{} => 0.68\n",
+   "code": 0,
+   "firma": "ca830cb325fdd55b"
+  },
+  "trampas-3": {
+   "out": "5000 series\n",
+   "code": 0,
+   "firma": "7efa6c5e3ddfac67"
+  },
+  "trampas-3-bien": {
+   "out": "4 series\n",
+   "code": 0,
+   "firma": "0f5ad46ab50ac2c7"
+  },
+  "trampas-4": {
+   "out": "(vacío: ninguna serie)\n",
+   "code": 0,
+   "firma": "e49207eb7f408738"
+  },
+  "trampas-4-bien": {
+   "out": "{} => 8.5333\n",
+   "code": 0,
+   "firma": "587c2ffa9933558b"
+  },
+  "trampas-5": {
+   "out": "(vacío: ninguna serie)\n",
+   "code": 0,
+   "firma": "169bf86b22321229"
+  },
+  "trampas-5-bien": {
+   "out": "up{instance=\"nodo-gpu-2:9400\", job=\"dcgm\"} => 0\n",
+   "code": 0,
+   "firma": "98d2ef54a2437806"
+  },
+  "trampas-6": {
+   "out": "(vacío: ninguna serie)\n",
+   "code": 0,
+   "firma": "43ecfb8896719b34"
+  },
+  "trampas-6-bien": {
+   "out": "{} => 0.2667\n",
+   "code": 0,
+   "firma": "c8ab63b41ad59ce3"
+  },
+  "trampas-7": {
+   "out": "{instance=\"gateway-1:8000\", job=\"gateway\"} => 0.1018\n{instance=\"gateway-2:8000\", job=\"gateway\"} => 0.0667\n",
+   "code": 0,
+   "firma": "cbc92ae9d5062db3"
+  },
+  "trampas-7-bien": {
+   "out": "{instance=\"gateway-1:8000\", job=\"gateway\"} => 4.5\n{instance=\"gateway-2:8000\", job=\"gateway\"} => 2.5\n",
+   "code": 0,
+   "firma": "3d963233f1fdecfa"
+  },
+  "trampas-8": {
+   "out": "(vacío: ninguna serie)\n",
+   "code": 0,
+   "firma": "90efba47b0423a6a"
+  },
+  "trampas-8-bien": {
+   "out": "{status=\"200\"} => 0.9375\n{status=\"422\"} => 0.0313\n{status=\"500\"} => 0.0313\n",
+   "code": 0,
+   "firma": "2a020903b56fccb4"
+  }
+ }
+}

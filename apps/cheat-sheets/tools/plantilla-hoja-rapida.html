@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%%TITULO%%</title>
+<meta name="description" content="%%DESCRIPCION%%">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(%%S%%, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">%%KICKER%%</p>
+  <h1>%%H1%%</h1>
+  <p class="lead">%%LEAD%%</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones">%%PESTANAS%%</nav></div>
+<details class="datos" open>
+  <summary>%%DATOS_TITULO%%</summary>
+  <div class="datos-cuerpo">%%DATOS%%</div>
+</details>
+<main>%%PANELES%%</main>
+<p class="creditos">Salidas del %%FECHA%%.<br>%%PIE%%<br>Regenerar: <span class="pz">%%REGENERAR%%</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "%%PRIMERA%%";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

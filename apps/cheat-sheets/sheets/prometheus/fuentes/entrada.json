@@ -1,0 +1,22 @@
+{
+  "id": "prometheus",
+  "title": "Prometheus y Grafana",
+  "topic": "Monitoreo",
+  "etapas": [
+    "monitoreo"
+  ],
+  "tono": "monitoreo",
+  "summary": "Medir un servicio y un modelo en producción: métricas en Python, scrape, PromQL, percentiles, drift, alertas que sí suenan, Alertmanager, Grafana, SLOs y qué revisar cuando no hay datos. Cada consulta trae su salida real.",
+  "sample": "histogram_quantile(0.99, sum by (le) (rate(<var>metrica</var>_bucket[5m])))",
+  "sample_kind": "code",
+  "facts": [
+    "10 pestañas, 55 tarjetas",
+    "Salidas reales sobre un día de métricas",
+    "8 trampas que no truenan",
+    "PDF A3 horizontal"
+  ],
+  "page": "prometheus.html",
+  "pdf": "prometheus.pdf",
+  "updated": "2026-12-31",
+  "seo": "Hoja rápida de Prometheus y Grafana: métricas en Python, PromQL, percentiles, alertas, SLOs y diagnóstico, con la salida real de cada consulta."
+}

@@ -1,0 +1,285 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Servidor: vLLM 0.36.0 para CPU en macOS (Apple M4, sin GPU), con Qwen/Qwen2.5-0.5B-Instruct en el puerto 18080",
+  "Cliente: Python 3.13.16, openai 3.77.0, transformers 5.27.1",
+  "Lo que pide GPU no se corrió: se revisó en la documentación y el código de vLLM v0.36.0 (25 de diciembre de 2026), docs.vllm.ai"
+ ],
+ "salidas": {
+  "tokens-1": {
+   "out": "[53, 8691, 59731, 292, 48151, 20589, 2584, 220, 17, 21]\n['V', 'endo', ' bic', 'ic', 'leta', ' rod', 'ada', ' ', '2', '6']\n",
+   "code": 0,
+   "firma": "49abc3edaa1ef6f6"
+  },
+  "tokens-2": {
+   "out": "10 palabras, 17 tokens\n12 palabras, 16 tokens\n",
+   "code": 0,
+   "firma": "a758bdb355c437aa"
+  },
+  "tokens-3": {
+   "out": "<|im_start|>system\nAyudas a vender en Alba.<|im_end|>\n<|im_start|>user\n¿Qué precio le pongo?<|im_end|>\n<|im_start|>assistant\n\n",
+   "code": 0,
+   "firma": "1b863464b2938bff"
+  },
+  "tokens-4": {
+   "out": "[1,2048]\n30\n",
+   "code": 0,
+   "firma": "984b461aa21abf08"
+  },
+  "tokens-5": {
+   "out": "1430 leídos: 10.7 ms cada uno\n200 escritos: 56.7 ms cada uno\n",
+   "code": 0,
+   "firma": "195c6ec0bc43fc9b"
+  },
+  "memoria-1": {
+   "out": "BF16    16 GB\nFP8      8 GB\nINT4     4 GB\n",
+   "code": 0,
+   "firma": "310ccd5b49db65a6"
+  },
+  "memoria-2": {
+   "out": "12288 bytes por token = 12.0 KiB\n",
+   "code": 0,
+   "firma": "3f888b5c21260028"
+  },
+  "memoria-3": {
+   "out": "KV cache size: 87,296 tokens, Maximum concurrency for 2,048 tokens per request: 42.62x\n87381\n",
+   "code": 0,
+   "firma": "e6b32575cb15d991"
+  },
+  "memoria-4": {
+   "out": "BF16   2,000 tokens cada una:  22 a la vez\nBF16   8,000 tokens cada una:   5 a la vez\nBF16  32,000 tokens cada una:   1 a la vez\nFP8    2,000 tokens cada una:  53 a la vez\nFP8    8,000 tokens cada una:  13 a la vez\nFP8   32,000 tokens cada una:   3 a la vez\n",
+   "code": 0,
+   "firma": "98179a2274626bef"
+  },
+  "arrancar-1": {
+   "out": "version 0.36.0\nLoading weights took 1.16 seconds\nKV cache size: 87,296 tokens\nApplication startup complete\n",
+   "code": 0,
+   "firma": "c4863127ab8d256f"
+  },
+  "arrancar-2": {
+   "out": "200\n{\"version\":\"0.36.0\"}",
+   "code": 0,
+   "firma": "8909ef10d1627095"
+  },
+  "arrancar-3": {
+   "out": "{\n  \"id\": \"alba-chat\",\n  \"root\": \"Qwen/Qwen2.5-0.5B-Instruct\",\n  \"max_model_len\": 2048\n}\n",
+   "code": 0,
+   "firma": "a668029370cb7971"
+  },
+  "arrancar-6": {
+   "out": "401\n200\n200\n",
+   "code": 0,
+   "firma": "4771e107dfa3be29"
+  },
+  "api-1": {
+   "out": "Sí, puede ser útil para mantener su estado limpio y funcionando bien durante el tiempo que se le reste.\nstop\n25\n",
+   "code": 0,
+   "firma": "881b3639b6ac28a3"
+  },
+  "api-2": {
+   "out": "¡Hola! Estoy muy feliz de poder ayudarte con tu pregunta sobre bicicletas. ¿En qué puedo ayudarte hoy?\n48 + 29 = 77\n",
+   "code": 0,
+   "firma": "cf4b466934d642dd"
+  },
+  "api-3": {
+   "out": "\"delta\":{\"role\":\"assistant\",\"content\":\"\"}\n\"delta\":{\"content\":\"Hola\"}\n\"delta\":{\"content\":\"!\"}\n\"delta\":{\"content\":\" ¿\"}\n\"delta\":{\"content\":\"Cómo\"}\n\"finish_reason\":\"length\"\n\"usage\":{\"prompt_tokens\":32\n[DONE]\n",
+   "code": 0,
+   "firma": "cd900f11ab760ef9"
+  },
+  "api-4": {
+   "out": "\"|La| Guitar|ra|:| Un| Instrument|o| de| Cult|ura| y| Arte| que| P|uede| Transform|ar| Tu| En|se|ñ|anza| o| Tu|",
+   "code": 0,
+   "firma": "720b354b8b1b7956"
+  },
+  "api-5": {
+   "out": "{\n  \"categoria\": \"Guitarras\",\n  \"precio_mxn\": 7999\n}\n",
+   "code": 0,
+   "firma": "346ef10414efa686"
+  },
+  "api-6": {
+   "out": "'Guitarras'\n",
+   "code": 0,
+   "firma": "4181484e1fd5aa8b"
+  },
+  "api-7": {
+   "out": "\"tool_calls\"\n{\n  \"name\": \"ver_publicacion\",\n  \"arguments\": \"{\\\"id\\\": \\\"P-1003\\\"}\"\n}\n",
+   "code": 0,
+   "firma": "0fd35473d496d6cf"
+  },
+  "batching-1": {
+   "out": "1 a la vez: 480 tokens, 12 por segundo\n8 a la vez: 480 tokens, 39 por segundo\n",
+   "code": 0,
+   "firma": "2ee82c671351afd4"
+  },
+  "batching-2": {
+   "out": "vllm:num_requests_running{engine=\"0\",model_name=\"alba-chat\"} 8.0\nvllm:num_requests_waiting{engine=\"0\",model_name=\"alba-chat\"} 4.0\nvllm:kv_cache_usage_perc{engine=\"0\",model_name=\"alba-chat\"} 0.011747430249632873\n",
+   "code": 0,
+   "firma": "6243d1fe703de950"
+  },
+  "batching-4": {
+   "out": "616 de entrada, 0 ya leídos\n615 de entrada, 512 ya leídos\n",
+   "code": 0,
+   "firma": "300a671cd2fa2f08"
+  },
+  "batching-5": {
+   "out": "V-201 0 ya leídos\nV-201 384 ya leídos\nV-202 0 ya leídos\n",
+   "code": 0,
+   "firma": "1f549e9c9939ff21"
+  },
+  "metricas-1": {
+   "out": "TTFT 1.32 s\nTPOT 109 ms\n",
+   "code": 0,
+   "firma": "ea41e635b8cb8ee8"
+  },
+  "metricas-2": {
+   "out": "p50 3.31 s   p95 5.07 s\n",
+   "code": 0,
+   "firma": "450c23439eb0e64d"
+  },
+  "metricas-3": {
+   "out": "vllm:num_preemptions_total{engine=\"0\",model_name=\"alba-chat\"} 0.0\nvllm:prompt_tokens_total{engine=\"0\",model_name=\"alba-chat\"} 7194.0\nvllm:generation_tokens_total{engine=\"0\",model_name=\"alba-chat\"} 3532.0\nvllm:request_success_total{engine=\"0\",finished_reason=\"stop\",model_name=\"alba-chat\"} 5.0\nvllm:request_success_total{engine=\"0\",finished_reason=\"length\",model_name=\"alba-chat\"} 62.0\nvllm:request_success_total{engine=\"0\",finished_reason=\"abort\",model_name=\"alba-chat\"} 0.0\n",
+   "code": 0,
+   "firma": "a289fdd0f945fc55"
+  },
+  "metricas-4": {
+   "out": "4.33 s en 87 peticiones\n",
+   "code": 0,
+   "firma": "6137519cd33ac5da"
+  },
+  "metricas-5": {
+   "out": "Successful requests:                     16        \nFailed requests:                         0         \nOutput token throughput (tok/s):         18.72     \nP95 TTFT (ms):                           7736.73   \nP95 TPOT (ms):                           387.49    \n",
+   "code": 0,
+   "firma": "1960694b418c8274"
+  },
+  "cuantizacion-1": {
+   "out": "BF16    141 GB de pesos → 4 GPU, 147 GB para KV\nFP8      71 GB de pesos → 2 GPU, 73 GB para KV\nINT4     35 GB de pesos → 1 GPU, 37 GB para KV\n",
+   "code": 0,
+   "firma": "7ebfaeafbec0da9b"
+  },
+  "cuantizacion-2": {
+   "out": "{\"quant_method\":\"awq\",\"bits\":4,\"group_size\":128}\n",
+   "code": 0,
+   "firma": "608f39aff2339ea0"
+  },
+  "cuantizacion-6": {
+   "out": "{\"id\":\"alba-chat\",\"parent\":null}\n{\"id\":\"titulos\",\"parent\":\"alba-chat\"}\n[\"titulos\",20]\n",
+   "code": 0,
+   "firma": "ee03c305d7c0a668"
+  },
+  "gateway-1": {
+   "out": "cobra 105: pasa; quedan 895\ncobra 1001: 429, sin cuota; quedan 895\ncobra 501: pasa; quedan 394\n",
+   "code": 0,
+   "firma": "07aff1083919feb9"
+  },
+  "gateway-2": {
+   "out": "APITimeoutError: Request timed out.\n",
+   "code": 1,
+   "firma": "12336816f3619ab0"
+  },
+  "gateway-3": {
+   "out": "tokens escritos: 5382.0\ntokens escritos: 5446.0\ntokens escritos: 5446.0\n",
+   "code": 0,
+   "firma": "af3ce99df61a3c73"
+  },
+  "gateway-4": {
+   "out": "503\n503\n200\n200\n",
+   "code": 0,
+   "firma": "7a3285d3e25e02ec"
+  },
+  "diagnostico-1": {
+   "out": "User-specified max_model_len (65536) is greater than the derived max_model_len (max_position_embeddings=32768.0 or model_max_length=None in model's config.json)\n",
+   "code": 0,
+   "firma": "a0525dd342d255be"
+  },
+  "diagnostico-2": {
+   "out": "To serve at least one request with the model's max seq len (32768), (0.38 GiB KV cache is needed\navailable KV cache memory (0.1 GiB)\nestimated maximum model length is 8320\n",
+   "code": 0,
+   "firma": "afcfc73e4360fbdc"
+  },
+  "diagnostico-4": {
+   "out": "400\nThis model's maximum context length is 2048 tokens\nHowever, your prompt contains at least 2049 input tokens, which exceeds this limit even without any output tokens\n",
+   "code": 0,
+   "firma": "ca4bdb39b3cd0ac8"
+  },
+  "diagnostico-5": {
+   "out": "[404,\"The model `gpt-4o` does not exist. Valid aliases: alba-chat.\"]\n",
+   "code": 0,
+   "firma": "7cf763f67c14dc5c"
+  },
+  "diagnostico-6": {
+   "out": "request_queue_time_seconds: 2.523 s en promedio\nrequest_prefill_time_seconds: 2.720 s en promedio\n",
+   "code": 0,
+   "firma": "fc705bf395e98318"
+  },
+  "trampas-1": {
+   "out": "¡Claro! Aquí tienes cinco consejos para vender una guitarra:\n\n1. **Identifica tu estilo personal\n",
+   "code": 0,
+   "firma": "cc6cb632787c90ce"
+  },
+  "trampas-1-bien": {
+   "out": "cortada: sube max_tokens o pide algo más corto\n",
+   "code": 0,
+   "firma": "ffa0ee87839e24ec"
+  },
+  "trampas-2": {
+   "out": "Output token throughput (tok/s):         16.79     \nMean TTFT (ms):                          604.86    \nMean TPOT (ms):                          35.84     \n",
+   "code": 0,
+   "firma": "12a23d9bb5ef6cce"
+  },
+  "trampas-2-bien": {
+   "out": "Output token throughput (tok/s):         22.06     \nMean TTFT (ms):                          4659.24   \nMean TPOT (ms):                          175.37    \n",
+   "code": 0,
+   "firma": "96911546e6b3f3af"
+  },
+  "trampas-3": {
+   "out": "9 ¿tokens?\n",
+   "code": 0,
+   "firma": "e5b89558e59e002e"
+  },
+  "trampas-3-bien": {
+   "out": "39 tokens\n",
+   "code": 0,
+   "firma": "506e4ef0ca33907d"
+  },
+  "trampas-4": {
+   "out": " - Guitarra\nInicio / Enlaces / How to Play Guitar: How to Play the Guitar in 10 Steps\nHow to Play Guitar: How to Play the Guitar in 10 Steps\n",
+   "code": 0,
+   "firma": "6eb4832a1c9612cd"
+  },
+  "trampas-4-bien": {
+   "out": "Para enviar una guitarra de manera segura y ética, aquí hay algunos pasos que puedes seguir:\n\n1. **Identifica la guitarra**: Antes de enviarla, asegúrate\n",
+   "code": 0,
+   "firma": "7405a1c08e4fafb8"
+  },
+  "trampas-5": {
+   "out": "El precio de la bicicleta rodada es $2100 pesos.\n",
+   "code": 0,
+   "firma": "3586dcd083d155d3"
+  },
+  "trampas-5-bien": {
+   "out": "{ \"precio\": 2100 }\n",
+   "code": 0,
+   "firma": "901178df101e879c"
+  },
+  "trampas-6": {
+   "out": "0 ya leídos\n0 ya leídos\n0 ya leídos\n",
+   "code": 0,
+   "firma": "6e77353afd80d0be"
+  },
+  "trampas-6-bien": {
+   "out": "0 ya leídos\n512 ya leídos\n512 ya leídos\n",
+   "code": 0,
+   "firma": "b287499d8ba0a68a"
+  },
+  "trampas-7": {
+   "out": "primer token a los 3.9 s, final a los 3.9 s\n",
+   "code": 0,
+   "firma": "25515fe71e3dda56"
+  },
+  "trampas-7-bien": {
+   "out": "primer token a los 0.7 s, final a los 3.9 s\n",
+   "code": 0,
+   "firma": "e7d6ebb44d09dcab"
+  }
+ }
+}

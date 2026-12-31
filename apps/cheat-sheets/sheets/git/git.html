@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git y GitHub Actions: del commit al CI en verde</title>
+<meta name="description" content="Hoja rápida de Git y GitHub Actions: ramas, remotos, deshacer, buscar en la historia, pull requests, workflows, OIDC y un CI en rojo, con salidas reales.">
+<style>
+:root { --tinta:#1c2233; --gris:#5f6780; --linea:#dde1ee; --fondo:#edeff7; --papel:#fff; --suave:#f4f6fc; --c:#3D5AFE;
+  --codigo:#0e1530; --codigo-tinta:#e6eafb; --codigo-gris:#8f9bc9; --sans:-apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; } }
+:root[data-theme="dark"] { --tinta:#e8ebf8; --gris:#a3add6; --linea:#2a3360; --fondo:#0a0f22; --papel:#121a38; --suave:#0e1530; }
+* { box-sizing:border-box; }
+/* --c es el color de la pestaña como relleno; --ct, el mismo para texto: más claro en el tema oscuro, para que se lea */
+.pestana, .panel { --ct:var(--c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); } }
+:root[data-theme="dark"] :is(.pestana, .panel) { --ct:color-mix(in srgb, var(--c) 52%, #fff); }
+html { scroll-padding-top:84px; }
+body { margin:0; font:13.5px/1.45 var(--sans); color:var(--tinta); background:var(--fondo); }
+.wrap { max-width:1600px; margin:0 auto; padding:0 20px 30px; }
+.hero { display:flex; flex-direction:column; gap:8px; }
+.hero h1 { margin:0; font-size:clamp(26px, 4vw, 38px); letter-spacing:-.02em; line-height:1.05; }
+.hero .lead { margin:0; max-width:900px; color:var(--gris); font-size:14px; }
+
+/* ---------- cabecera fija: pestañas ---------- */
+.arriba { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea); margin:12px -20px 0; padding:8px 20px 0; }
+.pestanas { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; }
+.pestana { display:flex; align-items:center; gap:7px; text-decoration:none; color:var(--gris); min-width:0;
+  border:1px solid transparent; border-bottom:none; border-radius:10px 10px 0 0; padding:7px 8px 8px; }
+.pestana:hover { background:var(--suave); }
+.pestana-num { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 11px/1 var(--sans);
+  background:var(--linea); color:var(--tinta); flex:none; }
+.pestana-texto { display:flex; flex-direction:column; min-width:0; }
+.pestana-texto b { font-size:13px; color:var(--tinta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana-texto small { font:10.5px var(--mono); color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pestana.activa { background:var(--papel); border-color:var(--linea); box-shadow:inset 0 3px 0 var(--c); margin-bottom:-1px; }
+.pestana.activa .pestana-num { background:var(--c); color:#fff; }
+.pestana.activa b { color:var(--ct); }
+@media (max-width: 1100px) {
+  .pestanas { display:flex; overflow-x:auto; scrollbar-width:none; }
+  .pestanas::-webkit-scrollbar { display:none; }
+  .pestana { flex:none; }
+  .pestana-texto small { display:none; }
+}
+
+/* ---------- datos de partida ---------- */
+.datos { margin:14px 0 0; background:var(--papel); border:1px solid var(--linea); border-radius:14px; }
+.datos summary { cursor:pointer; padding:10px 14px; font-size:13px; color:var(--gris); list-style:none; }
+.datos summary::-webkit-details-marker { display:none; }
+.datos summary::before { content:"▸"; font-size:11px; margin-right:8px; }
+.datos[open] summary::before { content:"▾"; }
+.datos summary b { color:var(--tinta); }
+.datos summary b:first-child { margin-right:4px; }
+.datos-cuerpo { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap:12px; padding:2px 14px 14px; }
+.dato { min-width:0; }
+.dato-arbol { grid-row:span 2; }
+.dato-nombre { font:600 12px var(--mono); margin-bottom:4px; }
+
+/* ---------- paneles ---------- */
+main { padding:14px 0 10px; }
+.panel { display:none; }
+.panel.activo { display:block; }
+.panel-cab { background:var(--papel); border:1px solid var(--linea); border-left:6px solid var(--c); border-radius:14px; padding:12px 16px 12px; margin-bottom:14px; }
+.panel-tit { display:flex; align-items:center; gap:10px; }
+.panel-num { width:28px; height:28px; border-radius:50%; background:var(--c); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+.panel-cab h2 { margin:0; font-size:20px; color:var(--ct); }
+.panel-que { margin:6px 0 8px 38px; color:var(--gris); max-width:950px; }
+.atajos { display:flex; flex-wrap:wrap; gap:5px; margin-left:38px; }
+.atajos a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; color:var(--tinta); font-size:12px;
+  background:var(--suave); border:1px solid var(--linea); border-radius:14px; padding:2px 9px 2px 3px; }
+.atajos a:hover { border-color:var(--c); }
+.numero { width:18px; height:18px; border-radius:50%; background:var(--c); color:#fff; display:inline-grid; place-items:center;
+  font-size:10.5px; font-weight:700; flex:none; text-decoration:none; }
+
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:12px; align-items:start; }
+.tarjeta { background:var(--papel); border:1px solid var(--linea); border-top:3px solid var(--c); border-radius:14px; padding:10px 12px 12px; min-width:0; }
+.tarjeta:target { box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.tarjeta-cab { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.tarjeta-cab h3 { margin:0; font-size:14px; flex:1; }
+.fn-chip { font:600 11.5px var(--mono); background:color-mix(in srgb, var(--c) 14%, transparent); color:var(--ct); border-radius:6px; padding:2px 7px; white-space:nowrap; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; font:12px/1.5 var(--mono); }
+.codigo { background:var(--codigo); color:var(--codigo-tinta); border-radius:9px; padding:8px 10px; }
+.codigo .pr { color:var(--codigo-gris); user-select:none; }
+.codigo .txt { color:#9be7cc; } .codigo .op { color:#ffc857; font-weight:700; } .codigo .flag { color:#a9b7ff; }
+.codigo .com { color:var(--codigo-gris); font-style:italic; } .codigo .kw { color:#ff9ec4; } .codigo .num { color:#ffc857; }
+.codigo .fn { color:#0e1530; background:#ffc857; border-radius:3px; padding:0 2px; font-weight:700; }
+.salida-caja { margin-top:6px; }
+.salida-k { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font:700 10px/1.3 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--gris); margin-bottom:2px; }
+.salida { background:var(--suave); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; overflow-x:auto; }
+.archivo-k { font:600 11px/1.3 var(--mono); color:var(--gris); margin:0 0 3px 2px; }
+.orden { margin:6px 0 0; padding:0 2px; font-size:11.5px; color:var(--gris); }
+.sin-correr { margin-top:6px; font-size:12px; color:var(--gris); border:1px dashed var(--linea); border-radius:8px; padding:5px 9px; }
+@media screen { .salida.tabla { white-space:pre; word-break:normal; } }
+.vacio { color:var(--gris); font-style:italic; }
+.cod { text-transform:none; letter-spacing:0; color:#c2441d; background:color-mix(in srgb, #c2441d 12%, transparent); border-radius:5px; padding:1px 6px; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.dos .salida-caja { min-width:0; }
+@media (max-width: 520px) { .dos { grid-template-columns:1fr; } }
+.params { width:100%; border-collapse:collapse; margin-top:9px; font-size:12.5px; }
+.params td { padding:4px 0; vertical-align:top; border-top:1px solid var(--linea); }
+.params td:first-child { padding-right:10px; width:40%; }
+.pz { font:600 11.5px var(--mono); color:var(--ct); word-break:break-word; }
+.ojo { margin-top:9px; font-size:12.5px; background:color-mix(in srgb, #e8ae36 16%, transparent); border-left:3px solid #e8ae36; padding:5px 9px; border-radius:6px; }
+.ojo::before { content:"Ojo: "; font-weight:800; }
+.marca { font-size:12px; font-weight:800; margin:2px 0 4px; }
+.marca.mal { color:#c2441d; } .marca.bien { color:#2c8a3e; margin-top:12px; }
+.creditos { color:var(--gris); font-size:11.5px; line-height:1.6; margin-top:6px; }
+
+/* sin JavaScript (o impreso): todo visible, una sección tras otra */
+.sin-js .panel, .imprimir .panel { display:block; margin-bottom:26px; }
+@page { size:A3 landscape; margin:8mm; }
+@media print {
+  body { font-size:10px; background:#fff !important; }
+  .wrap { max-width:none; padding:0; }
+  .arriba { display:none; }
+  .datos summary::before { content:""; }
+  .datos-cuerpo { grid-template-columns:repeat(4, 1fr); }
+  .panel { display:block !important; break-before:page; margin-bottom:10px; }
+  .rejilla { grid-template-columns:repeat(4, 1fr); gap:7px; }
+  .tarjeta { break-inside:avoid; }
+  .atajos { display:none; }
+  pre { font-size:9px; } .params, .ojo { font-size:9.5px; }
+  .codigo { background:#f1f3fa; color:#0e1530; }
+  .codigo .pr, .codigo .com { color:#5f6780; } .codigo .txt { color:#0c7a5b; } .codigo .op { color:#8f6210; } .codigo .flag { color:#3d5afe; } .codigo .kw { color:#a2307c; } .codigo .num { color:#8f6210; }
+}
+</style>
+</head>
+<body class="sin-js">
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Hoja rápida · CI/CD</p>
+  <h1>Git y GitHub Actions</h1>
+  <p class="lead">56 tarjetas en 10 pestañas, en el orden en que se usan: guardar un cambio, juntarlo con el del equipo, arreglar lo que salió mal y dejar que el CI (las pruebas automáticas de GitHub) lo revise y publique la imagen de Docker.</p>
+</header>
+<div id="antes-de-pestanas"></div><div class="arriba"><nav class="pestanas" role="tablist" aria-label="Secciones"><a class="pestana" role="tab" href="#diario" data-panel="diario" style="--c:#1F5FAE"><span class="pestana-num">1</span><span class="pestana-texto"><b>Diario</b><small>git status · git diff · git add · -p · git commit · git log</small></span></a><a class="pestana" role="tab" href="#ramas" data-panel="ramas" style="--c:#3D5AFE"><span class="pestana-num">2</span><span class="pestana-texto"><b>Ramas</b><small>git switch · git merge · --theirs · git rebase · git stash · git worktree</small></span></a><a class="pestana" role="tab" href="#remotos" data-panel="remotos" style="--c:#8E5BE6"><span class="pestana-num">3</span><span class="pestana-texto"><b>Remotos</b><small>git fetch · --rebase · -u · git push · git tag · --force-with-lease</small></span></a><a class="pestana" role="tab" href="#deshacer" data-panel="deshacer" style="--c:#0C7A5B"><span class="pestana-num">4</span><span class="pestana-texto"><b>Deshacer</b><small>git restore · --staged · --amend · --soft · git revert · git reflog</small></span></a><a class="pestana" role="tab" href="#buscar" data-panel="buscar" style="--c:#B4237A"><span class="pestana-num">5</span><span class="pestana-texto"><b>Buscar</b><small>-S · git blame · git show · git bisect</small></span></a><a class="pestana" role="tab" href="#github" data-panel="github" style="--c:#8F6210"><span class="pestana-num">6</span><span class="pestana-texto"><b>PR</b><small>origin/main...HEAD · gh pr create · pull/12/head · gh pr merge</small></span></a><a class="pestana" role="tab" href="#workflow" data-panel="workflow" style="--c:#0E7490"><span class="pestana-num">7</span><span class="pestana-texto"><b>Workflow</b><small>jobs · pull_request · needs · matrix · actions/cache · concurrency</small></span></a><a class="pestana" role="tab" href="#secretos" data-panel="secretos" style="--c:#6150D9"><span class="pestana-num">8</span><span class="pestana-texto"><b>Publicar</b><small>secrets.HF_TOKEN · ${GITHUB_SHA::7} · docker/build-push-action · id-token · sub</small></span></a><a class="pestana" role="tab" href="#diagnostico" data-panel="diagnostico" style="--c:#C9461C"><span class="pestana-num">9</span><span class="pestana-texto"><b>CI en rojo</b><small>gh run view · git clone · actionlint · $?</small></span></a><a class="pestana" role="tab" href="#trampas" data-panel="trampas" style="--c:#C2441D"><span class="pestana-num">10</span><span class="pestana-texto"><b>Trampas</b><small>--force · .gitignore · git switch · -am · --depth · pipefail · if · github.event.pull_request.title</small></span></a></nav></div>
+<details class="datos" open>
+  <summary><b>De partida:</b> todas las tarjetas corren en el repo <code>gateway</code> de Alba, recién clonado</summary>
+  <div class="datos-cuerpo"><div class="dato"><div class="dato-nombre">El repo, con sus ramas</div><pre class="salida">gateway/
+├── app/config.py   umbral y timeout
+├── app/decidir.py  ¿pasa o a revisión?
+├── app/main.py     FastAPI
+├── tests/test_umbral.py
+├── Dockerfile
+└── requirements.txt
+ramas: main · modelo-v4 · umbral-joyeria</pre></div><div class="dato"><div class="dato-nombre">Lo que hay que saber</div><pre class="salida">Ana eres tú; Beto también sube cambios.
+origin es ../origin.git: una carpeta que hace de GitHub.
+Cada tarjeta empieza de cero: lo que hizo otra no cuenta.
+Tus hashes van a ser otros.</pre></div></div>
+</details>
+<main><section class="panel" id="diario" role="tabpanel" style="--c:#1F5FAE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">1</span><h2>El día a día</h2></div><p class="panel-que">Un cambio pasa por tres lugares: tus archivos en disco, el staging (lo que entra al próximo commit) y el commit (la foto guardada).</p><nav class="atajos"><a href="#diario-1"><span class="numero">1</span>¿Qué cambié desde el último commit?</a><a href="#diario-2"><span class="numero">2</span>Ver las líneas que cambiaste</a><a href="#diario-3"><span class="numero">3</span>Escoger qué entra al commit y revisarlo</a><a href="#diario-4"><span class="numero">4</span>Meter solo un pedazo de un archivo</a><a href="#diario-5"><span class="numero">5</span>Guardar la foto: el commit</a><a href="#diario-6"><span class="numero">6</span>La historia y las ramas, dibujadas</a></nav></div><div class="rejilla"><article class="tarjeta" id="diario-1"><header class="tarjeta-cab"><a class="numero" href="#diario-1">1</a><h3>¿Qué cambié desde el último commit?</h3><span class="fn-chip">git status</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git status</span> <span class="flag">-sb</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">## main...origin/main
+M  README.md
+ M app/config.py
+?? pruebas.txt</pre></div><table class="params"><tr><td><span class="pz">-s</span></td><td>corto: una línea por archivo</td></tr><tr><td><span class="pz">-b</span></td><td>agrega tu rama y contra cuál se compara</td></tr><tr><td><span class="pz">M a la izquierda</span></td><td>ya está en staging: entra al próximo commit</td></tr><tr><td><span class="pz">M a la derecha</span></td><td>cambió en disco, pero el commit no lo lleva</td></tr><tr><td><span class="pz">??</span></td><td>archivo nuevo que git todavía no sigue</td></tr></table><div class="ojo">No le pregunta nada a GitHub: compara con lo que bajaste en tu último git fetch.</div></article><article class="tarjeta" id="diario-2"><header class="tarjeta-cab"><a class="numero" href="#diario-2">2</a><h3>Ver las líneas que cambiaste</h3><span class="fn-chip">git diff</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git diff</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">diff --git a/app/config.py b/app/config.py
+index 858bfbd..497bdc1 100644
+--- a/app/config.py
++++ b/app/config.py
+@@ -5,4 +5,4 @@ MODELO = &quot;v3&quot;
+ UMBRAL = 0.06
+ 
+ # segundos
+-TIMEOUT = 2.0
++TIMEOUT = 3.0</pre></div><table class="params"><tr><td><span class="pz">-</span></td><td>la línea como estaba</td></tr><tr><td><span class="pz">+</span></td><td>la línea como quedó</td></tr><tr><td><span class="pz">@@ -5,4 +5,4 @@</span></td><td>en qué parte del archivo: desde la línea 5, 4 líneas</td></tr><tr><td><span class="pz">git diff main modelo-v4</span></td><td>compara dos ramas</td></tr></table><div class="ojo">Solo enseña lo que NO está en staging, y nunca los archivos nuevos: después de un git add parece que no cambiaste nada.</div></article><article class="tarjeta" id="diario-3"><header class="tarjeta-cab"><a class="numero" href="#diario-3">3</a><h3>Escoger qué entra al commit y revisarlo</h3><span class="fn-chip">git add</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git add</span> app/config.py
+<span class="pr">$ </span>git diff <span class="flag">--staged</span> <span class="flag">--stat</span>
+<span class="pr">$ </span>git status <span class="flag">-s</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"> app/config.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+ M README.md
+M  app/config.py</pre></div><table class="params"><tr><td><span class="pz">git add archivo</span></td><td>copia al staging el archivo como está ahora</td></tr><tr><td><span class="pz">--staged</span></td><td>el staging contra el último commit: lo que vas a guardar</td></tr><tr><td><span class="pz">--stat</span></td><td>un renglón por archivo, no línea por línea</td></tr><tr><td><span class="pz">git add .</span></td><td>todo lo de esta carpeta, también lo nuevo</td></tr></table><div class="ojo">Si editas el archivo después del add, el commit lleva la versión vieja (sale MM en status).</div></article><article class="tarjeta" id="diario-4"><header class="tarjeta-cab"><a class="numero" href="#diario-4">4</a><h3>Meter solo un pedazo de un archivo</h3><span class="fn-chip">-p</span></header><pre class="codigo"><span class="pr">$ </span>printf <span class="txt">&#x27;y\nn\n&#x27;</span> <span class="op">|</span> git add <span class="fn">-p</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">diff --git a/app/main.py b/app/main.py
+index e67af75..a0677eb 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -1,4 +1,4 @@
+-# gateway: recibe la foto
++# gateway: recibe una foto
+ from fastapi import FastAPI
+ 
+ app = FastAPI(title=&quot;gateway&quot;)
+(1/2) Stage this hunk [y,n,q,a,d,j,J,g,/,e,p,?]? @@ -11,4 +11,4 @@ def inicio():
+… (6 líneas más)</pre></div><table class="params"><tr><td><span class="pz">-p</span></td><td>enseña cada pedazo (hunk) y pregunta si entra</td></tr><tr><td><span class="pz">y / n</span></td><td>sí / no</td></tr><tr><td><span class="pz">s</span></td><td>lo parte en pedazos más chicos (sale solo si se puede)</td></tr><tr><td><span class="pz">q</span></td><td>salir</td></tr><tr><td><span class="pz">printf &#x27;y\nn\n&#x27; |</span></td><td>contesta por ti para esta hoja: tú corre git add -p solo</td></tr></table><div class="ojo">Después, git status marca el archivo como MM: un pedazo en staging y el otro solo en disco. No pregunta por los archivos nuevos.</div></article><article class="tarjeta" id="diario-5"><header class="tarjeta-cab"><a class="numero" href="#diario-5">5</a><h3>Guardar la foto: el commit</h3><span class="fn-chip">git commit</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git commit</span> <span class="flag">-m</span> <span class="txt">&quot;config: timeout de 3 s&quot;</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-2</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[main 92143a9] config: timeout de 3 s
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+92143a9 config: timeout de 3 s
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">-m</span></td><td>el mensaje: qué cambia y dónde</td></tr><tr><td><span class="pz">-am</span></td><td>agrega antes lo que cambió, pero no los archivos nuevos</td></tr><tr><td><span class="pz">[main …]</span></td><td>la rama y el hash: el nombre único del commit, abreviado a 7 letras y números</td></tr></table><div class="ojo">Un commit solo existe en tu máquina hasta el git push.</div></article><article class="tarjeta" id="diario-6"><header class="tarjeta-cab"><a class="numero" href="#diario-6">6</a><h3>La historia y las ramas, dibujadas</h3><span class="fn-chip">git log</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git log</span> <span class="flag">--oneline</span> <span class="flag">--graph</span> <span class="flag">--all</span> <span class="flag">--decorate</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">* 4c488f2 (HEAD -&gt; main, origin/main, origin/HEAD) requirements: sube fastapi
+* 746bb52 readme: cómo correrlo
+* d0dcb17 config: ajusta el umbral
+| * cc0fcda (origin/modelo-v4, modelo-v4) main: dice qué modelo usa
+| * ec62d03 config: usa el modelo v4
+|/  
+| * 915c912 (umbral-joyeria) config: umbral más alto para joyería
+|/  
+* dbe6d05 docker: imagen del gateway
+* b1dde45 (tag: v1.0.0) tests: la foto dudosa se revisa
+* f7fadfb config: timeout de 2 s
+* 163a0c3 gateway: primera versión</pre></div><table class="params"><tr><td><span class="pz">--oneline</span></td><td>un renglón por commit</td></tr><tr><td><span class="pz">--graph</span></td><td>dibuja por dónde se separan las ramas</td></tr><tr><td><span class="pz">--all</span></td><td>todas las ramas, no solo la tuya</td></tr><tr><td><span class="pz">--decorate</span></td><td>nombres de ramas y tags (en la terminal ya sale solo)</td></tr><tr><td><span class="pz">HEAD</span></td><td>donde estás ahora</td></tr></table><div class="ojo">origin/main es tu última copia de la rama de GitHub, no la rama en vivo. Se sale de una lista larga con q.</div></article></div></section><section class="panel" id="ramas" role="tabpanel" style="--c:#3D5AFE"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">2</span><h2>Ramas: separar, juntar y resolver conflictos</h2></div><p class="panel-que">Una rama es una etiqueta que avanza con cada commit, no una copia del proyecto. Se trabaja en una rama y se junta con main.</p><nav class="atajos"><a href="#ramas-1"><span class="numero">1</span>Crear una rama y pasarte a ella</a><a href="#ramas-2"><span class="numero">2</span>Juntar una rama con main</a><a href="#ramas-3"><span class="numero">3</span>Un conflicto: las dos ramas cambiaron la misma línea</a><a href="#ramas-4"><span class="numero">4</span>Resolver el conflicto y terminar</a><a href="#ramas-5"><span class="numero">5</span>Poner tu rama encima de lo último de main</a><a href="#ramas-6"><span class="numero">6</span>Guardar a medias para atender otra cosa</a><a href="#ramas-7"><span class="numero">7</span>Dos ramas abiertas al mismo tiempo</a></nav></div><div class="rejilla"><article class="tarjeta" id="ramas-1"><header class="tarjeta-cab"><a class="numero" href="#ramas-1">1</a><h3>Crear una rama y pasarte a ella</h3><span class="fn-chip">git switch</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git switch</span> <span class="flag">-c</span> timeout-3s
+<span class="pr">$ </span>git branch <span class="flag">-vv</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Switched to a new branch &#x27;timeout-3s&#x27;
+  main           4c488f2 [origin/main] requirements: sube fastapi
+  modelo-v4      cc0fcda [origin/modelo-v4] main: dice qué modelo usa
+* timeout-3s     4c488f2 requirements: sube fastapi
+  umbral-joyeria 915c912 config: umbral más alto para joyería</pre></div><table class="params"><tr><td><span class="pz">-c</span></td><td>la crea desde donde estás y te pasa</td></tr><tr><td><span class="pz">git switch main</span></td><td>cambia a una que ya existe</td></tr><tr><td><span class="pz">git switch -</span></td><td>regresa a la anterior</td></tr><tr><td><span class="pz">branch -vv</span></td><td>todas, con su rama remota entre corchetes</td></tr><tr><td><span class="pz">*</span></td><td>en la que estás</td></tr></table><div class="ojo">Lo que no has guardado en un commit viaja contigo; si choca con la otra rama, git no te deja pasar. git checkout -b es la forma vieja.</div></article><article class="tarjeta" id="ramas-2"><header class="tarjeta-cab"><a class="numero" href="#ramas-2">2</a><h3>Juntar una rama con main</h3><span class="fn-chip">git merge</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git merge</span> modelo-v4
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">--graph</span> <span class="flag">-4</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Auto-merging app/config.py
+Merge made by the &#x27;ort&#x27; strategy.
+ app/config.py | 2 +-
+ app/main.py   | 4 +++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+*   2267fba Merge branch &#x27;modelo-v4&#x27;
+|\  
+| * cc0fcda main: dice qué modelo usa
+| * ec62d03 config: usa el modelo v4
+* | 4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">git merge rama</span></td><td>trae esa rama a la rama donde estás</td></tr><tr><td><span class="pz">ort</span></td><td>el método que usa git; no hay que escogerlo</td></tr><tr><td><span class="pz">--no-ff</span></td><td>crea el commit de merge aunque no haga falta</td></tr><tr><td><span class="pz">git branch -d modelo-v4</span></td><td>borra la rama ya juntada</td></tr></table><div class="ojo">Primero ponte en la rama que recibe (git switch main). Al revés, main no se entera.</div></article><article class="tarjeta" id="ramas-3"><header class="tarjeta-cab"><a class="numero" href="#ramas-3">3</a><h3>Un conflicto: las dos ramas cambiaron la misma línea</h3><span class="fn-chip">git merge</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git merge</span> umbral-joyeria
+<span class="pr">$ </span>sed <span class="flag">-n</span> <span class="txt">&#x27;5,9p&#x27;</span> app/config.py</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Auto-merging app/config.py
+CONFLICT (content): Merge conflict in app/config.py
+Automatic merge failed; fix conflicts and then commit the result.
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+UMBRAL = 0.06
+=======
+UMBRAL = 0.75
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; umbral-joyeria</pre></div><table class="params"><tr><td><span class="pz">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span></td><td>desde aquí, lo que dice tu rama</td></tr><tr><td><span class="pz">=======</span></td><td>la división</td></tr><tr><td><span class="pz">&gt;&gt;&gt;&gt;&gt;&gt;&gt; umbral-joyeria</span></td><td>hasta aquí, lo que dice la que entra</td></tr><tr><td><span class="pz">git status</span></td><td>qué archivos faltan de resolver (both modified)</td></tr><tr><td><span class="pz">git merge --abort</span></td><td>cancela y deja todo como antes</td></tr></table><div class="ojo">No es una falla: git no adivina cuál va. Pregúntale a quien escribió la otra línea.</div></article><article class="tarjeta" id="ramas-4"><header class="tarjeta-cab"><a class="numero" href="#ramas-4">4</a><h3>Resolver el conflicto y terminar</h3><span class="fn-chip">--theirs</span></header><pre class="codigo"><span class="pr">$ </span>git restore <span class="fn">--theirs</span> app/config.py
+<span class="pr">$ </span>grep UMBRAL app/config.py
+<span class="pr">$ </span>git add app/config.py
+<span class="pr">$ </span>git commit <span class="flag">--no-edit</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">UMBRAL = 0.75
+[main 395591d] Merge branch &#x27;umbral-joyeria&#x27;</pre></div><table class="params"><tr><td><span class="pz">--theirs</span></td><td>el archivo como viene en la rama que entra</td></tr><tr><td><span class="pz">--ours</span></td><td>como está en la tuya</td></tr><tr><td><span class="pz">a mano</span></td><td>lo normal: editas el archivo y borras las tres marcas</td></tr><tr><td><span class="pz">git add</span></td><td>le dice a git que ya quedó</td></tr><tr><td><span class="pz">--no-edit</span></td><td>acepta el mensaje que propone git</td></tr></table><div class="ojo">--theirs toma el archivo completo, no solo la línea en conflicto. En un rebase se voltean: theirs es lo tuyo.</div></article><article class="tarjeta" id="ramas-5"><header class="tarjeta-cab"><a class="numero" href="#ramas-5">5</a><h3>Poner tu rama encima de lo último de main</h3><span class="fn-chip">git rebase</span></header><pre class="codigo"><span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-2</span>
+<span class="pr">$ </span><span class="fn">git rebase</span> main
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-3</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">cc0fcda main: dice qué modelo usa
+ec62d03 config: usa el modelo v4
+Successfully rebased and updated refs/heads/modelo-v4.
+86a06a7 main: dice qué modelo usa
+ef23a0b config: usa el modelo v4
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">git rebase main</span></td><td>rehace tus commits, uno por uno, después del último de main</td></tr><tr><td><span class="pz">--continue</span></td><td>sigue después de resolver un conflicto</td></tr><tr><td><span class="pz">--abort</span></td><td>cancela y te deja como estabas</td></tr><tr><td><span class="pz">git fetch y git rebase origin/main</span></td><td>si tu main está atrasado: contra lo último de GitHub</td></tr></table><div class="ojo">Son commits nuevos: fíjate que el hash cambió. Solo en una rama tuya; si ya la habías subido, súbela como en Remotos 6.</div></article><article class="tarjeta" id="ramas-6"><header class="tarjeta-cab"><a class="numero" href="#ramas-6">6</a><h3>Guardar a medias para atender otra cosa</h3><span class="fn-chip">git stash</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git stash</span> push <span class="flag">-m</span> <span class="txt">&quot;timeout a medias&quot;</span>
+<span class="pr">$ </span><span class="fn">git stash</span> list
+<span class="pr">$ </span><span class="fn">git stash</span> pop</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Saved working directory and index state On main: timeout a medias
+stash@{0}: On main: timeout a medias
+On branch main
+Your branch is up to date with &#x27;origin/main&#x27;.
+
+Changes not staged for commit:
+  (use &quot;git add &lt;file&gt;...&quot; to update what will be committed)
+  (use &quot;git restore &lt;file&gt;...&quot; to discard changes in working directory)
+	modified:   app/config.py
+
+no changes added to commit (use &quot;git add&quot; and/or &quot;git commit -a&quot;)
+Dropped refs/stash@{0} (0a25a4030e37427164101ddb748d3035771e3519)</pre></div><table class="params"><tr><td><span class="pz">push -m</span></td><td>guarda tus cambios aparte, con un nombre, y limpia la carpeta</td></tr><tr><td><span class="pz">list</span></td><td>lo que tienes guardado</td></tr><tr><td><span class="pz">pop</span></td><td>lo regresa y lo quita de la lista</td></tr><tr><td><span class="pz">-u</span></td><td>incluye los archivos nuevos</td></tr></table><div class="ojo">Sin -u, los archivos nuevos se quedan en la carpeta. El stash vive solo en tu máquina: push no lo sube.</div></article><article class="tarjeta" id="ramas-7"><header class="tarjeta-cab"><a class="numero" href="#ramas-7">7</a><h3>Dos ramas abiertas al mismo tiempo</h3><span class="fn-chip">git worktree</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git worktree</span> add ../gateway-urgente <span class="flag">-b</span> urgente
+<span class="pr">$ </span><span class="fn">git worktree</span> list</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Preparing worktree (new branch &#x27;urgente&#x27;)
+HEAD is now at 4c488f2 requirements: sube fastapi
+/alba/gateway          4c488f2 [main]
+/alba/gateway-urgente  4c488f2 [urgente]</pre></div><table class="params"><tr><td><span class="pz">add carpeta</span></td><td>otra carpeta de trabajo del mismo repo</td></tr><tr><td><span class="pz">-b urgente</span></td><td>con una rama nueva</td></tr><tr><td><span class="pz">remove carpeta</span></td><td>la quita; los commits se quedan</td></tr></table><div class="ojo">Una rama no puede estar abierta en dos carpetas. Lo que está en .gitignore (.venv, .env, pesos) no aparece en la nueva.</div></article></div></section><section class="panel" id="remotos" role="tabpanel" style="--c:#8E5BE6"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">3</span><h2>Remotos: bajar y subir</h2></div><p class="panel-que">origin es la copia del equipo en GitHub (aquí, una carpeta ../origin.git). Nada llega ni se va hasta que lo pides.</p><nav class="atajos"><a href="#remotos-1"><span class="numero">1</span>¿Qué hay de nuevo en el remoto?</a><a href="#remotos-2"><span class="numero">2</span>Traer lo nuevo y dejar tu commit encima</a><a href="#remotos-3"><span class="numero">3</span>Subir una rama por primera vez</a><a href="#remotos-4"><span class="numero">4</span>El push rechazado</a><a href="#remotos-5"><span class="numero">5</span>Marcar una versión y subirla</a><a href="#remotos-6"><span class="numero">6</span>Subir tu rama después de un rebase o un amend</a></nav></div><div class="rejilla"><article class="tarjeta" id="remotos-1"><header class="tarjeta-cab"><a class="numero" href="#remotos-1">1</a><h3>¿Qué hay de nuevo en el remoto?</h3><span class="fn-chip">git fetch</span></header><pre class="codigo"><span class="pr">$ </span>git status <span class="flag">-sb</span>
+<span class="pr">$ </span><span class="fn">git fetch</span>
+<span class="pr">$ </span>git status <span class="flag">-sb</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> main..origin/main</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">## main...origin/main
+From ../origin
+   4c488f2..f0f8078  main       -&gt; origin/main
+## main...origin/main [behind 1]
+f0f8078 docker: sin caché de pip</pre></div><table class="params"><tr><td><span class="pz">git fetch</span></td><td>baja los commits y mueve origin/main; no toca tus archivos</td></tr><tr><td><span class="pz">behind 1</span></td><td>te falta un commit</td></tr><tr><td><span class="pz">main..origin/main</span></td><td>lo que tiene origin/main y main no</td></tr><tr><td><span class="pz">--prune</span></td><td>olvida las ramas que ya borraron allá</td></tr></table><div class="ojo">Antes del fetch, status no decía nada del commit nuevo: compara con la última copia.</div></article><article class="tarjeta" id="remotos-2"><header class="tarjeta-cab"><a class="numero" href="#remotos-2">2</a><h3>Traer lo nuevo y dejar tu commit encima</h3><span class="fn-chip">--rebase</span></header><pre class="codigo"><span class="pr">$ </span>git pull <span class="fn">--rebase</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-3</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">From ../origin
+   4c488f2..f0f8078  main       -&gt; origin/main
+Successfully rebased and updated refs/heads/main.
+ac5f42d config: timeout de 3 s
+f0f8078 docker: sin caché de pip
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">git pull</span></td><td>fetch y luego juntar, en un paso</td></tr><tr><td><span class="pz">--rebase</span></td><td>pone tus commits después de los que llegaron</td></tr><tr><td><span class="pz">--ff-only</span></td><td>solo avanza; si hay que mezclar, se detiene</td></tr><tr><td><span class="pz">git config pull.rebase true</span></td><td>para no escribir --rebase cada vez en este repo</td></tr></table><div class="ojo">Con commits de los dos lados, git pull sin nada se detiene: «Need to specify how to reconcile divergent branches».</div></article><article class="tarjeta" id="remotos-3"><header class="tarjeta-cab"><a class="numero" href="#remotos-3">3</a><h3>Subir una rama por primera vez</h3><span class="fn-chip">-u</span></header><pre class="codigo"><span class="pr">$ </span>git push <span class="fn">-u</span> origin timeout-3s
+<span class="pr">$ </span>git status <span class="flag">-sb</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">To ../origin.git
+ * [new branch]      timeout-3s -&gt; timeout-3s
+branch &#x27;timeout-3s&#x27; set up to track &#x27;origin/timeout-3s&#x27;.
+## timeout-3s...origin/timeout-3s</pre></div><table class="params"><tr><td><span class="pz">origin</span></td><td>a qué remoto</td></tr><tr><td><span class="pz">timeout-3s</span></td><td>qué rama</td></tr><tr><td><span class="pz">-u</span></td><td>la conecta (su upstream): después basta git push y git pull</td></tr></table><div class="ojo">Sin -u la primera vez: «The current branch timeout-3s has no upstream branch».</div></article><article class="tarjeta" id="remotos-4"><header class="tarjeta-cab"><a class="numero" href="#remotos-4">4</a><h3>El push rechazado</h3><span class="fn-chip">git push</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git push</span></pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">To ../origin.git
+ ! [rejected]        main -&gt; main (fetch first)
+error: failed to push some refs to &#x27;../origin.git&#x27;
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: &#x27;git pull&#x27; before pushing again.
+hint: See the &#x27;Note about fast-forwards&#x27; in &#x27;git push --help&#x27; for details.</pre></div><table class="params"><tr><td><span class="pz">fetch first</span></td><td>alguien subió antes que tú y todavía no lo bajas</td></tr><tr><td><span class="pz">non-fast-forward</span></td><td>ya lo bajaste, pero tu rama no lo incluye</td></tr><tr><td><span class="pz">git pull --rebase</span></td><td>la salida normal; corre los tests y otra vez push</td></tr></table><div class="ojo">No lo arregles con --force: borrarías el commit de la otra persona. Si lo que pasó es que reescribiste tu rama, ve la tarjeta 6.</div></article><article class="tarjeta" id="remotos-5"><header class="tarjeta-cab"><a class="numero" href="#remotos-5">5</a><h3>Marcar una versión y subirla</h3><span class="fn-chip">git tag</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git tag</span> <span class="flag">-a</span> v1.1.0 <span class="flag">-m</span> <span class="txt">&quot;modelo v3, fastapi nuevo&quot;</span>
+<span class="pr">$ </span>git push origin v1.1.0
+<span class="pr">$ </span><span class="fn">git tag</span> <span class="flag">-n</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">To ../origin.git
+ * [new tag]         v1.1.0 -&gt; v1.1.0
+v1.0.0          primera versión en producción
+v1.1.0          modelo v3, fastapi nuevo</pre></div><table class="params"><tr><td><span class="pz">tag</span></td><td>una etiqueta fija sobre un commit: no avanza como la rama</td></tr><tr><td><span class="pz">-a -m</span></td><td>anotado: guarda autor, fecha y mensaje</td></tr><tr><td><span class="pz">-n</span></td><td>la lista, con su mensaje</td></tr><tr><td><span class="pz">git describe --tags</span></td><td>qué tan lejos estás del último tag</td></tr></table><div class="ojo">git push solo no sube los tags: hay que nombrarlos. No muevas uno que ya subiste.</div></article><article class="tarjeta" id="remotos-6"><header class="tarjeta-cab"><a class="numero" href="#remotos-6">6</a><h3>Subir tu rama después de un rebase o un amend</h3><span class="fn-chip">--force-with-lease</span></header><pre class="codigo"><span class="pr">$ </span>git status <span class="flag">-sb</span>
+<span class="pr">$ </span>git push <span class="fn">--force-with-lease</span>
+<span class="pr">$ </span>git status <span class="flag">-sb</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">## modelo-v4...origin/modelo-v4 [ahead 5, behind 2]
+To ../origin.git
+ + cc0fcda...86a06a7 modelo-v4 -&gt; modelo-v4 (forced update)
+## modelo-v4...origin/modelo-v4</pre></div><table class="params"><tr><td><span class="pz">ahead 5, behind 2</span></td><td>tus commits rehechos y los de main; los 2 que «faltan» son los tuyos de antes</td></tr><tr><td><span class="pz">--force-with-lease</span></td><td>reemplaza la rama en GitHub, solo si sigue como en tu último fetch</td></tr><tr><td><span class="pz">(forced update)</span></td><td>la rama vieja se reemplazó</td></tr></table><div class="ojo">Aquí no hagas git pull: trae de regreso los commits viejos. Solo en una rama tuya, nunca en main. Si acabas de hacer fetch, mira antes qué llegó: ya no te protege.</div></article></div></section><section class="panel" id="deshacer" role="tabpanel" style="--c:#0C7A5B"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">4</span><h2>Deshacer sin perder trabajo</h2></div><p class="panel-que">La pregunta que decide todo: ¿ya lo subiste? Si no, puedes reescribir. Si ya, se corrige con un commit nuevo.</p><nav class="atajos"><a href="#deshacer-1"><span class="numero">1</span>Tirar los cambios de un archivo</a><a href="#deshacer-2"><span class="numero">2</span>Sacar un archivo del staging</a><a href="#deshacer-3"><span class="numero">3</span>Agregar algo que faltó en el último commit</a><a href="#deshacer-4"><span class="numero">4</span>Volver al commit anterior sin perder cambios</a><a href="#deshacer-5"><span class="numero">5</span>Deshacer un commit que ya subiste</a><a href="#deshacer-6"><span class="numero">6</span>Rescatar commits que «desaparecieron»</a></nav></div><div class="rejilla"><article class="tarjeta" id="deshacer-1"><header class="tarjeta-cab"><a class="numero" href="#deshacer-1">1</a><h3>Tirar los cambios de un archivo</h3><span class="fn-chip">git restore</span></header><pre class="codigo"><span class="pr">$ </span>git status <span class="flag">-s</span>
+<span class="pr">$ </span><span class="fn">git restore</span> app/config.py
+<span class="pr">$ </span>grep TIMEOUT app/config.py</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"> M app/config.py
+TIMEOUT = 2.0</pre></div><table class="params"><tr><td><span class="pz">git restore archivo</span></td><td>lo deja como está en staging o en el último commit</td></tr><tr><td><span class="pz">--source=v1.0.0</span></td><td>como estaba en otro commit o tag</td></tr><tr><td><span class="pz">.</span></td><td>todo lo de esta carpeta</td></tr></table><div class="ojo">No hay vuelta: lo que nunca estuvo en un commit ni en el stash no se recupera.</div></article><article class="tarjeta" id="deshacer-2"><header class="tarjeta-cab"><a class="numero" href="#deshacer-2">2</a><h3>Sacar un archivo del staging</h3><span class="fn-chip">--staged</span></header><pre class="codigo"><span class="pr">$ </span>git status <span class="flag">-s</span>
+<span class="pr">$ </span>git restore <span class="fn">--staged</span> pruebas.txt
+<span class="pr">$ </span>git status <span class="flag">-s</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">M  app/config.py
+A  pruebas.txt
+M  app/config.py
+?? pruebas.txt</pre></div><table class="params"><tr><td><span class="pz">--staged</span></td><td>solo toca el staging; el archivo en disco queda igual</td></tr><tr><td><span class="pz">A</span></td><td>archivo nuevo, ya en staging</td></tr></table><div class="ojo">Sin --staged hace otra cosa: borra tus cambios en disco.</div></article><article class="tarjeta" id="deshacer-3"><header class="tarjeta-cab"><a class="numero" href="#deshacer-3">3</a><h3>Agregar algo que faltó en el último commit</h3><span class="fn-chip">--amend</span></header><pre class="codigo"><span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-1</span>
+<span class="pr">$ </span>git add README.md
+<span class="pr">$ </span>git commit <span class="fn">--amend</span> <span class="flag">--no-edit</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-2</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">92143a9 config: timeout de 3 s
+[main 396e41f] config: timeout de 3 s
+ Date: Fri Nov 20 10:00:00 2026 +0000
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+396e41f config: timeout de 3 s
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">--amend</span></td><td>reemplaza el último commit por uno nuevo</td></tr><tr><td><span class="pz">--no-edit</span></td><td>con el mismo mensaje</td></tr><tr><td><span class="pz">-m &quot;…&quot;</span></td><td>para cambiar solo el mensaje</td></tr></table><div class="ojo">Cambia el hash. Si ya lo habías subido, el push normal se rechaza: ve Remotos 6.</div></article><article class="tarjeta" id="deshacer-4"><header class="tarjeta-cab"><a class="numero" href="#deshacer-4">4</a><h3>Volver al commit anterior sin perder cambios</h3><span class="fn-chip">--soft</span></header><pre class="codigo"><span class="pr">$ </span>git reset <span class="fn">--soft</span> HEAD~1
+<span class="pr">$ </span>git status <span class="flag">-sb</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-1</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">## main...origin/main
+M  app/config.py
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">HEAD~1</span></td><td>el commit de antes; HEAD~2, dos atrás</td></tr><tr><td><span class="pz">--soft</span></td><td>quita el commit; el cambio queda en staging</td></tr><tr><td><span class="pz">(sin nada)</span></td><td>quita el commit y el staging; el cambio queda en disco</td></tr><tr><td><span class="pz">--hard</span></td><td>quita el commit y borra también el cambio</td></tr></table><div class="ojo">Solo con commits que no has subido. Con --hard, lo que no estaba en un commit se pierde.</div></article><article class="tarjeta" id="deshacer-5"><header class="tarjeta-cab"><a class="numero" href="#deshacer-5">5</a><h3>Deshacer un commit que ya subiste</h3><span class="fn-chip">git revert</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git revert</span> <span class="flag">--no-edit</span> d0dcb17
+<span class="pr">$ </span>grep UMBRAL app/config.py
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-2</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[main 5977c08] Revert &quot;config: ajusta el umbral&quot;
+ Date: Fri Nov 20 10:00:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+UMBRAL = 0.60
+5977c08 Revert &quot;config: ajusta el umbral&quot;
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">git revert hash</span></td><td>un commit nuevo con el cambio al revés; el original sigue en la historia</td></tr><tr><td><span class="pz">--no-edit</span></td><td>acepta el mensaje «Revert …»</td></tr><tr><td><span class="pz">-m 1 hash</span></td><td>si es un commit de merge: conserva el lado de main</td></tr></table><div class="ojo">Es la forma segura en main, porque nadie pierde historia. Si el CI publica al llegar a main, el revert también regresa producción a como estaba (rollback).</div></article><article class="tarjeta" id="deshacer-6"><header class="tarjeta-cab"><a class="numero" href="#deshacer-6">6</a><h3>Rescatar commits que «desaparecieron»</h3><span class="fn-chip">git reflog</span></header><pre class="codigo"><span class="pr">$ </span>git reset <span class="flag">-q</span> <span class="flag">--hard</span> HEAD~2
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-1</span>
+<span class="pr">$ </span><span class="fn">git reflog</span> <span class="flag">-2</span>
+<span class="pr">$ </span>git reset <span class="flag">--hard</span> HEAD@{1}</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">4c488f2 requirements: sube fastapi
+4c488f2 HEAD@{0}: reset: moving to HEAD~2
+33e2e23 HEAD@{1}: commit: readme: explica el timeout
+HEAD is now at 33e2e23 readme: explica el timeout</pre></div><table class="params"><tr><td><span class="pz">git reflog</span></td><td>cada lugar donde estuvo HEAD en tu máquina</td></tr><tr><td><span class="pz">HEAD@{1}</span></td><td>donde estabas un movimiento antes</td></tr><tr><td><span class="pz">reset --hard</span></td><td>te lleva a ese commit y borra lo que no esté en uno</td></tr><tr><td><span class="pz">git branch rescate hash</span></td><td>le pone una rama a un commit suelto</td></tr></table><div class="ojo">Solo rescata commits, y solo en la máquina donde se hicieron. Los que ninguna rama alcanza duran unos 30 días.</div></article></div></section><section class="panel" id="buscar" role="tabpanel" style="--c:#B4237A"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">5</span><h2>Buscar en la historia</h2></div><p class="panel-que">Un test falla y nadie sabe desde cuándo: quién cambió esa línea, en qué commit y cómo estaba antes.</p><nav class="atajos"><a href="#buscar-1"><span class="numero">1</span>¿En qué commit entró (o salió) este texto?</a><a href="#buscar-2"><span class="numero">2</span>¿Quién cambió esta línea y cuándo?</a><a href="#buscar-3"><span class="numero">3</span>Un commit por dentro, o un archivo como estaba</a><a href="#buscar-4"><span class="numero">4</span>Encontrar el commit que rompió el test</a></nav></div><div class="rejilla"><article class="tarjeta" id="buscar-1"><header class="tarjeta-cab"><a class="numero" href="#buscar-1">1</a><h3>¿En qué commit entró (o salió) este texto?</h3><span class="fn-chip">-S</span></header><pre class="codigo"><span class="pr">$ </span>git log <span class="fn">-S</span> <span class="txt">&#x27;UMBRAL = 0.60&#x27;</span> <span class="flag">--oneline</span>
+<span class="pr">$ </span>git log <span class="fn">-S</span> <span class="txt">&#x27;UMBRAL = 0.60&#x27;</span> <span class="flag">--oneline</span> <span class="flag">--all</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">d0dcb17 config: ajusta el umbral
+163a0c3 gateway: primera versión
+d0dcb17 config: ajusta el umbral
+915c912 config: umbral más alto para joyería
+163a0c3 gateway: primera versión</pre></div><table class="params"><tr><td><span class="pz">-S &#x27;texto&#x27;</span></td><td>commits donde cambió cuántas veces aparece ese texto</td></tr><tr><td><span class="pz">--all</span></td><td>en todas las ramas</td></tr><tr><td><span class="pz">-p</span></td><td>con las líneas que cambiaron</td></tr><tr><td><span class="pz">-- app/config.py</span></td><td>solo en ese archivo</td></tr></table><div class="ojo">También encuentra un secreto que ya «borraste»: sigue en la historia. Primero cancela esa llave, después limpia.</div></article><article class="tarjeta" id="buscar-2"><header class="tarjeta-cab"><a class="numero" href="#buscar-2">2</a><h3>¿Quién cambió esta línea y cuándo?</h3><span class="fn-chip">git blame</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git blame</span> <span class="flag">-s</span> <span class="flag">-L</span> 4,8 app/config.py
+<span class="pr">$ </span>git log <span class="flag">-1</span> <span class="flag">--format=</span><span class="txt">&#x27;%h %an, %as: %s&#x27;</span> d0dcb17</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">^163a0c3 4) # abajo de esto, la foto la revisa una persona
+d0dcb171 5) UMBRAL = 0.06
+^163a0c3 6) 
+^163a0c3 7) # segundos
+f7fadfb3 8) TIMEOUT = 2.0
+d0dcb17 Beto, 2026-11-13: config: ajusta el umbral</pre></div><table class="params"><tr><td><span class="pz">-L 4,8</span></td><td>solo de la línea 4 a la 8</td></tr><tr><td><span class="pz">-s</span></td><td>sin autor ni fecha (sin -s salen en cada línea)</td></tr><tr><td><span class="pz">^</span></td><td>la línea viene desde el primer commit</td></tr><tr><td><span class="pz">-w</span></td><td>no cuenta los cambios de puros espacios</td></tr><tr><td><span class="pz">git log -1 hash</span></td><td>el commit de esa línea: hash, autor, fecha y mensaje</td></tr></table><div class="ojo">Dice quién la tocó al último, que pudo solo darle formato: abre el commit antes de preguntar.</div></article><article class="tarjeta" id="buscar-3"><header class="tarjeta-cab"><a class="numero" href="#buscar-3">3</a><h3>Un commit por dentro, o un archivo como estaba</h3><span class="fn-chip">git show</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git show</span> <span class="flag">--stat</span> d0dcb17
+<span class="pr">$ </span><span class="fn">git show</span> v1.0.0:app/config.py <span class="op">|</span> grep UMBRAL</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">commit d0dcb1719e32761c0ed267ff2edca27f7e1412a2
+Author: Beto &lt;beto@alba.test&gt;
+Date:   Fri Nov 13 10:00:00 2026 +0000
+
+    config: ajusta el umbral
+
+ app/config.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+UMBRAL = 0.60</pre></div><table class="params"><tr><td><span class="pz">git show hash</span></td><td>autor, fecha, mensaje y líneas que cambiaron</td></tr><tr><td><span class="pz">--stat</span></td><td>solo los archivos</td></tr><tr><td><span class="pz">v1.0.0:ruta</span></td><td>ese archivo en ese commit, rama o tag</td></tr></table><div class="ojo">La ruta después de los dos puntos se cuenta desde la raíz del repo, no desde tu carpeta.</div></article><article class="tarjeta" id="buscar-4"><header class="tarjeta-cab"><a class="numero" href="#buscar-4">4</a><h3>Encontrar el commit que rompió el test</h3><span class="fn-chip">git bisect</span></header><pre class="codigo"><span class="pr">$ </span><span class="fn">git bisect</span> start HEAD v1.0.0
+<span class="pr">$ </span><span class="fn">git bisect</span> run python3 tests/test_umbral.py <span class="op">&gt;</span> pasos.txt
+<span class="pr">$ </span>grep <span class="txt">&#x27;first bad&#x27;</span> pasos.txt
+<span class="pr">$ </span><span class="fn">git bisect</span> reset</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">Bisecting: 1 revision left to test after this (roughly 1 step)
+[d0dcb1719e32761c0ed267ff2edca27f7e1412a2] config: ajusta el umbral
+FALLA: la foto dudosa pasó sin revisión
+d0dcb1719e32761c0ed267ff2edca27f7e1412a2 is the first bad commit
+bisect found first bad commit
+Previous HEAD position was dbe6d05 docker: imagen del gateway
+Switched to branch &#x27;main&#x27;
+Your branch is up to date with &#x27;origin/main&#x27;.</pre></div><table class="params"><tr><td><span class="pz">start HEAD v1.0.0</span></td><td>primero uno malo, luego uno bueno</td></tr><tr><td><span class="pz">run comando</span></td><td>prueba solo los de en medio: si sale con 0 es bueno; con 1, malo</td></tr><tr><td><span class="pz">reset</span></td><td>te regresa a donde estabas; sin él te quedas en un commit viejo</td></tr><tr><td><span class="pz">125</span></td><td>el código para decir «este no se puede probar»</td></tr></table><div class="ojo">El test debe existir en todos esos commits: donde falte, git lo cuenta como malo y señala a otro. Con 1,000 commits son unos 10 intentos.</div></article></div></section><section class="panel" id="github" role="tabpanel" style="--c:#8F6210"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">6</span><h2>GitHub: el pull request</h2></div><p class="panel-que">Un pull request (PR) propone juntar tu rama con main: ahí viven el cambio, la revisión y los checks, las pruebas que el CI corre solo en cada subida. gh es el programa de GitHub para la terminal.</p><nav class="atajos"><a href="#github-1"><span class="numero">1</span>¿Qué va a llevar mi PR?</a><a href="#github-2"><span class="numero">2</span>Abrir el PR desde la terminal</a><a href="#github-3"><span class="numero">3</span>Probar el PR de otra persona en tu máquina</a><a href="#github-4"><span class="numero">4</span>Esperar los checks e integrar</a></nav></div><div class="rejilla"><article class="tarjeta" id="github-1"><header class="tarjeta-cab"><a class="numero" href="#github-1">1</a><h3>¿Qué va a llevar mi PR?</h3><span class="fn-chip">origin/main...HEAD</span></header><pre class="codigo"><span class="pr">$ </span>git log <span class="flag">--oneline</span> origin/main..HEAD
+<span class="pr">$ </span>git diff <span class="flag">--stat</span> <span class="fn">origin/main...HEAD</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">cc0fcda main: dice qué modelo usa
+ec62d03 config: usa el modelo v4
+ app/config.py | 2 +-
+ app/main.py   | 4 +++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)</pre></div><table class="params"><tr><td><span class="pz">origin/main..HEAD</span></td><td>dos puntos en log: los commits que tienes tú y main no</td></tr><tr><td><span class="pz">origin/main...HEAD</span></td><td>tres puntos en diff: tus cambios desde que te separaste; así lo enseña el PR</td></tr></table><div class="ojo">Con dos puntos, diff compara las dos puntas: lo nuevo de main sale como si tú lo hubieras borrado.</div></article><article class="tarjeta" id="github-2"><header class="tarjeta-cab"><a class="numero" href="#github-2">2</a><h3>Abrir el PR desde la terminal</h3><span class="fn-chip">gh pr create</span></header><pre class="codigo"><span class="pr">$ </span>git push <span class="flag">-u</span> origin timeout-3s
+<span class="pr">$ </span><span class="fn">gh pr create</span> <span class="flag">--base</span> main <span class="flag">--fill</span> <span class="flag">--draft</span>
+<span class="pr">$ </span>gh pr view <span class="flag">--web</span></pre><div class="sin-correr">Sin correr aquí: crea un PR de verdad en GitHub.</div><table class="params"><tr><td><span class="pz">--fill</span></td><td>título y descripción, de tus commits</td></tr><tr><td><span class="pz">--base main</span></td><td>contra qué rama</td></tr><tr><td><span class="pz">--draft</span></td><td>borrador: se ve y corre el CI, pero no se puede integrar</td></tr><tr><td><span class="pz">--reviewer beto</span></td><td>pide la revisión</td></tr><tr><td><span class="pz">gh pr ready</span></td><td>le quita lo de borrador</td></tr></table><div class="ojo">Con conflictos contra main, el CI del PR no corre: resuélvelos primero.</div></article><article class="tarjeta" id="github-3"><header class="tarjeta-cab"><a class="numero" href="#github-3">3</a><h3>Probar el PR de otra persona en tu máquina</h3><span class="fn-chip">pull/12/head</span></header><pre class="codigo"><span class="pr">$ </span>git fetch origin <span class="fn">pull/12/head</span>:pr-12
+<span class="pr">$ </span>git switch pr-12
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-2</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">From ../origin
+ * [new ref]         refs/pull/12/head -&gt; pr-12
+Switched to branch &#x27;pr-12&#x27;
+8d1fe7a health: agrega la versión
+4c488f2 requirements: sube fastapi</pre></div><table class="params"><tr><td><span class="pz">pull/12/head</span></td><td>donde GitHub guarda la rama del PR número 12, aunque venga de un fork (una copia del repo)</td></tr><tr><td><span class="pz">:pr-12</span></td><td>el nombre de tu rama local</td></tr><tr><td><span class="pz">gh pr checkout 12</span></td><td>lo mismo con gh, y deja la rama conectada</td></tr></table><div class="ojo">Correrlo es ejecutar código ajeno en tu máquina: léelo antes si no conoces a quien lo mandó.</div></article><article class="tarjeta" id="github-4"><header class="tarjeta-cab"><a class="numero" href="#github-4">4</a><h3>Esperar los checks e integrar</h3><span class="fn-chip">gh pr merge</span></header><pre class="codigo"><span class="pr">$ </span>gh pr checks 12 <span class="flag">--watch</span> <span class="op">&amp;&amp;</span> <span class="fn">gh pr merge</span> 12 <span class="flag">--squash</span> <span class="flag">--delete-branch</span></pre><div class="sin-correr">Sin correr aquí: pide un PR abierto en GitHub.</div><table class="params"><tr><td><span class="pz">checks --watch</span></td><td>espera a que terminen; si uno falla, sale con error y no integra</td></tr><tr><td><span class="pz">--squash</span></td><td>junta todo el PR en un solo commit de main</td></tr><tr><td><span class="pz">--merge / --rebase</span></td><td>las otras dos formas</td></tr><tr><td><span class="pz">--auto</span></td><td>lo integra solo cuando se cumplan las reglas de main</td></tr><tr><td><span class="pz">--delete-branch</span></td><td>borra la rama, allá y aquí</td></tr></table><div class="ojo">Si borras la rama a mano después de un squash, git branch -d puede decir «not fully merged»: main tiene un commit nuevo, no los tuyos. Ya integrado, usa -D.</div></article></div></section><section class="panel" id="workflow" role="tabpanel" style="--c:#0E7490"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">7</span><h2>Un workflow de GitHub Actions</h2></div><p class="panel-que">Un YAML en .github/workflows/ dice qué correr y cuándo. Cada job usa una máquina limpia (runner); adentro, los pasos van en orden.</p><nav class="atajos"><a href="#workflow-1"><span class="numero">1</span>Correr los tests en cada PR</a><a href="#workflow-2"><span class="numero">2</span>Decidir cuándo corre</a><a href="#workflow-3"><span class="numero">3</span>Un job que espera a otro</a><a href="#workflow-4"><span class="numero">4</span>Probar varias versiones a la vez</a><a href="#workflow-5"><span class="numero">5</span>No bajar el modelo en cada corrida</a><a href="#workflow-6"><span class="numero">6</span>Cancelar la corrida vieja cuando subes otro commit</a></nav></div><div class="rejilla"><article class="tarjeta" id="workflow-1"><header class="tarjeta-cab"><a class="numero" href="#workflow-1">1</a><h3>Correr los tests en cada PR</h3><span class="fn-chip">jobs</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>:
+<span class="flag">  pull_request</span>:
+<span class="flag">  push</span>: { branches: [main] }
+<span class="flag">permissions</span>: { contents: read }
+<span class="fn">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    timeout-minutes</span>: <span class="num">10</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - uses</span>: actions/setup-python@v7
+<span class="flag">        with</span>: { python-version: <span class="txt">&quot;3.13&quot;</span>, cache: pip }
+<span class="flag">      - run</span>: pip install -r requirements.txt
+<span class="flag">      - run</span>: python -m pytest -q</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">uses</span></td><td>una action: un paso ya hecho por alguien más</td></tr><tr><td><span class="pz">run</span></td><td>un comando de terminal</td></tr><tr><td><span class="pz">permissions</span></td><td>lo que puede hacer la llave temporal que GitHub le da al job (GITHUB_TOKEN): aquí, solo leer</td></tr><tr><td><span class="pz">cache: pip</span></td><td>guarda lo que baja pip; la llave sale de requirements.txt</td></tr><tr><td><span class="pz">timeout-minutes</span></td><td>sin esto, un job colgado corre hasta 6 horas</td></tr></table><div class="ojo">Sin el checkout, la máquina está vacía: tu código no aparece solo. actionlint revisa el YAML en tu máquina; no lo corre.</div></article><article class="tarjeta" id="workflow-2"><header class="tarjeta-cab"><a class="numero" href="#workflow-2">2</a><h3>Decidir cuándo corre</h3><span class="fn-chip">pull_request</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>:
+<span class="flag">  </span><span class="fn">pull_request</span>:
+<span class="flag">    paths</span>: [<span class="txt">&quot;app/**&quot;</span>, <span class="txt">&quot;tests/**&quot;</span>]
+<span class="flag">  push</span>:
+<span class="flag">    branches</span>: [main]
+<span class="flag">    tags</span>: [<span class="txt">&quot;v*&quot;</span>]
+<span class="flag">  schedule</span>:
+<span class="flag">    - cron</span>: <span class="txt">&quot;0 9 * * 1&quot;</span>
+<span class="flag">      timezone</span>: <span class="txt">&quot;America/Mexico_City&quot;</span>
+<span class="flag">  workflow_dispatch</span>:
+<span class="flag">jobs</span>:
+<span class="flag">  quien</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - run</span>: echo <span class="txt">&quot;me disparó ${{ github.event_name }}&quot;</span></pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">paths</span></td><td>solo si el PR toca esos archivos</td></tr><tr><td><span class="pz">tags: [&quot;v*&quot;]</span></td><td>también al subir un tag como v1.1.0</td></tr><tr><td><span class="pz">cron</span></td><td>minuto, hora, día, mes y día de la semana: lunes a las 9:00</td></tr><tr><td><span class="pz">timezone</span></td><td>sin esto, la hora es UTC</td></tr><tr><td><span class="pz">workflow_dispatch</span></td><td>un botón para correrlo a mano</td></tr></table><div class="ojo">schedule solo corre desde la rama principal y puede salir tarde. Un check obligatorio con paths deja el PR esperando si no toca esos archivos.</div></article><article class="tarjeta" id="workflow-3"><header class="tarjeta-cab"><a class="numero" href="#workflow-3">3</a><h3>Un job que espera a otro</h3><span class="fn-chip">needs</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - run</span>: python3 tests/test_umbral.py
+<span class="flag">  imagen</span>:
+<span class="flag">    </span><span class="fn">needs</span>: tests
+<span class="flag">    if</span>: github.ref == <span class="txt">&#x27;refs/heads/main&#x27;</span>
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - run</span>: docker build -t gateway .</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">needs: tests</span></td><td>empieza cuando tests termina bien</td></tr><tr><td><span class="pz">if</span></td><td>la condición; aquí, solo en main</td></tr><tr><td><span class="pz">needs: [a, b]</span></td><td>espera a varios</td></tr></table><div class="ojo">Sin needs, los jobs corren a la vez. Cada uno es otra máquina: los archivos no pasan de uno a otro (para eso, upload-artifact).</div></article><article class="tarjeta" id="workflow-4"><header class="tarjeta-cab"><a class="numero" href="#workflow-4">4</a><h3>Probar varias versiones a la vez</h3><span class="fn-chip">matrix</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: pull_request
+<span class="flag">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    strategy</span>:
+<span class="flag">      fail-fast</span>: <span class="kw">false</span>
+<span class="flag">      </span><span class="fn">matrix</span>:
+<span class="flag">        python</span>: [<span class="txt">&quot;3.12&quot;</span>, <span class="txt">&quot;3.13&quot;</span>]
+<span class="flag">        modelo</span>: [v3, v4]
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    env</span>: { MODELO: <span class="txt">&quot;${{ </span><span class="fn">matrix</span><span class="txt">.modelo }}&quot;</span> }
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - uses</span>: actions/setup-python@v7
+<span class="flag">        with</span>: { python-version: <span class="txt">&quot;${{ </span><span class="fn">matrix</span><span class="txt">.python }}&quot;</span> }
+<span class="flag">      - run</span>: python tests/test_umbral.py</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">matrix</span></td><td>un job por combinación: 2 × 2 = 4</td></tr><tr><td><span class="pz">${{ matrix.python }}</span></td><td>el valor que le tocó a este job</td></tr><tr><td><span class="pz">&quot;3.12&quot;</span></td><td>la versión va entre comillas: 3.10 sin ellas es el número 3.1</td></tr><tr><td><span class="pz">fail-fast: false</span></td><td>si uno falla, los demás terminan</td></tr></table><div class="ojo">Con fail-fast (así viene), el primer rojo cancela a los demás y no sabes si fallaban todos.</div></article><article class="tarjeta" id="workflow-5"><header class="tarjeta-cab"><a class="numero" href="#workflow-5">5</a><h3>No bajar el modelo en cada corrida</h3><span class="fn-chip">actions/cache</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - uses</span>: <span class="fn">actions/cache</span>@v6
+<span class="flag">        with</span>:
+<span class="flag">          path</span>: ~/.cache/huggingface
+<span class="flag">          key</span>: modelo-${{ hashFiles(<span class="txt">&#x27;app/config.py&#x27;</span>) }}
+<span class="flag">          restore-keys</span>: modelo-
+<span class="flag">      - run</span>: python3 tests/test_umbral.py</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">path</span></td><td>la carpeta que guarda y regresa</td></tr><tr><td><span class="pz">key</span></td><td>si es igual, la usa; si cambia, guarda una nueva al terminar bien</td></tr><tr><td><span class="pz">hashFiles(…)</span></td><td>una huella del archivo: cambia el archivo, cambia la llave</td></tr><tr><td><span class="pz">restore-keys</span></td><td>si no hay una igual, la más nueva que empiece así</td></tr></table><div class="ojo">Se borra a los 7 días sin uso, y el límite normal es 10 GB por repo. Un PR ve la caché de main; main no ve la de un PR.</div></article><article class="tarjeta" id="workflow-6"><header class="tarjeta-cab"><a class="numero" href="#workflow-6">6</a><h3>Cancelar la corrida vieja cuando subes otro commit</h3><span class="fn-chip">concurrency</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: pull_request
+<span class="fn">concurrency</span>:
+<span class="flag">  group</span>: tests-${{ github.ref }}
+<span class="flag">  cancel-in-progress</span>: <span class="kw">true</span>
+<span class="flag">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - run</span>: python3 tests/test_umbral.py</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">group</span></td><td>solo corre uno por grupo; aquí, uno por PR</td></tr><tr><td><span class="pz">cancel-in-progress: true</span></td><td>el nuevo cancela al que va corriendo</td></tr><tr><td><span class="pz">github.ref</span></td><td>la rama o el PR que lo disparó</td></tr></table><div class="ojo">En un job que despliega va en false: cancelarlo a la mitad deja producción sin confirmar.</div></article></div></section><section class="panel" id="secretos" role="tabpanel" style="--c:#6150D9"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">8</span><h2>Secretos, OIDC y publicar la imagen</h2></div><p class="panel-que">Al llegar a main se construye la imagen del gateway y se sube con el hash del commit. Las llaves nunca van en el YAML.</p><nav class="atajos"><a href="#secretos-1"><span class="numero">1</span>Usar un secreto en un paso</a><a href="#secretos-2"><span class="numero">2</span>Un tag corto con el hash del commit</a><a href="#secretos-3"><span class="numero">3</span>Construir la imagen y subirla a GitHub</a><a href="#secretos-4"><span class="numero">4</span>Entrar a AWS sin guardar llaves (OIDC)</a><a href="#secretos-5"><span class="numero">5</span>Quién puede tomar ese rol en AWS</a></nav></div><div class="rejilla"><article class="tarjeta" id="secretos-1"><header class="tarjeta-cab"><a class="numero" href="#secretos-1">1</a><h3>Usar un secreto en un paso</h3><span class="fn-chip">secrets.HF_TOKEN</span></header><div class="archivo-k">.github/workflows/imagen.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  modelo</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - name</span>: Bajar el modelo
+<span class="flag">        env</span>:
+<span class="flag">          HF_TOKEN</span>: ${{ <span class="fn">secrets.HF_TOKEN</span> }}
+<span class="flag">        run</span>: ./bajar-modelo.sh</pre><pre class="orden">$ actionlint .github/workflows/imagen.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">gh secret set HF_TOKEN</span></td><td>lo guarda en el repo; te pide el valor sin enseñarlo</td></tr><tr><td><span class="pz">env</span></td><td>solo este paso lo recibe</td></tr><tr><td><span class="pz">vars.NOMBRE</span></td><td>para lo que no es secreto: región, URL</td></tr><tr><td><span class="pz">***</span></td><td>así sale en el log si algo lo imprime tal cual</td></tr></table><div class="ojo">Si el nombre está mal o el PR viene de un fork, llega vacío y sin aviso: el error sale después, como un 401.</div></article><article class="tarjeta" id="secretos-2"><header class="tarjeta-cab"><a class="numero" href="#secretos-2">2</a><h3>Un tag corto con el hash del commit</h3><span class="fn-chip">${GITHUB_SHA::7}</span></header><pre class="codigo"><span class="pr">$ </span>GITHUB_SHA=$(git rev-parse HEAD)
+<span class="pr">$ </span>GITHUB_OUTPUT=salidas.txt  <span class="com"># en Actions ya vienen los dos</span>
+<span class="pr">$ </span>echo $GITHUB_SHA
+<span class="pr">$ </span>echo <span class="txt">&quot;tag=</span><span class="fn">${GITHUB_SHA::7}</span><span class="txt">&quot;</span> <span class="op">&gt;&gt;</span> <span class="txt">&quot;$GITHUB_OUTPUT&quot;</span>
+<span class="pr">$ </span>cat <span class="txt">&quot;$GITHUB_OUTPUT&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">4c488f205819e73f86ffbf482d605bd9a303c4f5
+tag=4c488f2</pre></div><table class="params"><tr><td><span class="pz">GITHUB_SHA</span></td><td>el hash completo del commit que disparó la corrida</td></tr><tr><td><span class="pz">::7</span></td><td>los primeros 7 caracteres (bash)</td></tr><tr><td><span class="pz">$GITHUB_OUTPUT</span></td><td>archivo donde un paso deja valores para los siguientes</td></tr><tr><td><span class="pz">steps.ID.outputs.tag</span></td><td>así lo lee otro paso; ID es el id: que le pusiste al primero</td></tr></table><div class="ojo">En un pull_request, GITHUB_SHA es un merge de prueba que no está en tu rama: publica la imagen solo desde main.</div></article><article class="tarjeta" id="secretos-3"><header class="tarjeta-cab"><a class="numero" href="#secretos-3">3</a><h3>Construir la imagen y subirla a GitHub</h3><span class="fn-chip">docker/build-push-action</span></header><div class="archivo-k">.github/workflows/imagen.yml</div><pre class="codigo"><span class="flag">on</span>: { push: { branches: [main] } }
+<span class="flag">permissions</span>: { contents: read, packages: write }
+<span class="flag">jobs</span>:
+<span class="flag">  imagen</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - id</span>: corto
+<span class="flag">        run</span>: echo <span class="txt">&quot;tag=${GITHUB_SHA::7}&quot;</span> &gt;&gt; <span class="txt">&quot;$GITHUB_OUTPUT&quot;</span>
+<span class="flag">      - uses</span>: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 <span class="com"># v4.8.0</span>
+<span class="flag">        with</span>: { registry: ghcr.io, username: <span class="txt">&quot;${{ github.actor }}&quot;</span>, password: <span class="txt">&quot;${{ secrets.GITHUB_TOKEN }}&quot;</span> }
+<span class="flag">      - uses</span>: <span class="fn">docker/build-push-action</span>@c3c9e263c25d99ce0380d002d59b67737d91b0dc <span class="com"># v7.4.0</span>
+<span class="flag">        with</span>:
+<span class="flag">          context</span>: .
+<span class="flag">          push</span>: <span class="kw">true</span>
+<span class="flag">          tags</span>: <span class="txt">&quot;ghcr.io/alba/gateway:${{ steps.corto.outputs.tag }}&quot;</span></pre><pre class="orden">$ actionlint .github/workflows/imagen.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">ghcr.io</span></td><td>el registro de imágenes de GitHub</td></tr><tr><td><span class="pz">packages: write</span></td><td>sin este permiso, el push se rechaza</td></tr><tr><td><span class="pz">secrets.GITHUB_TOKEN</span></td><td>lo crea GitHub en cada job; no lo guardas tú</td></tr><tr><td><span class="pz">@8aa5831…</span></td><td>una action de terceros va con el hash completo: un tag se puede mover</td></tr></table><div class="ojo">No publiques solo latest: con el hash sabes qué código corre y a cuál regresar.</div></article><article class="tarjeta" id="secretos-4"><header class="tarjeta-cab"><a class="numero" href="#secretos-4">4</a><h3>Entrar a AWS sin guardar llaves (OIDC)</h3><span class="fn-chip">id-token</span></header><div class="archivo-k">.github/workflows/imagen.yml</div><pre class="codigo"><span class="flag">on</span>: { push: { branches: [main] } }
+<span class="flag">permissions</span>:
+<span class="flag">  contents</span>: read
+<span class="flag">  </span><span class="fn">id-token</span>: write
+<span class="flag">jobs</span>:
+<span class="flag">  aws</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 <span class="com"># v6.3.3</span>
+<span class="flag">        with</span>:
+<span class="flag">          role-to-assume</span>: arn:aws:iam::<span class="num">123456789012</span>:role/gateway-ci
+<span class="flag">          aws-region</span>: us-east-<span class="num">1</span>
+<span class="flag">      - run</span>: aws sts get-caller-identity</pre><pre class="orden">$ actionlint .github/workflows/imagen.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><table class="params"><tr><td><span class="pz">OIDC</span></td><td>GitHub firma un texto que dice qué repo y rama es; AWS lo cambia por credenciales</td></tr><tr><td><span class="pz">id-token: write</span></td><td>permiso para pedir ese texto firmado; no da acceso a nada más</td></tr><tr><td><span class="pz">role-to-assume</span></td><td>el rol de AWS que toma prestado el job</td></tr><tr><td><span class="pz">1 hora</span></td><td>lo que duran esas credenciales si no pides otra cosa</td></tr></table><div class="ojo">Al escribir permissions, lo que no nombras queda en nada: sin contents: read, el checkout de un repo privado falla.</div></article><article class="tarjeta" id="secretos-5"><header class="tarjeta-cab"><a class="numero" href="#secretos-5">5</a><h3>Quién puede tomar ese rol en AWS</h3><span class="fn-chip">sub</span></header><div class="archivo-k">confianza.json</div><pre class="codigo">{
+  <span class="txt">&quot;Effect&quot;</span>: <span class="txt">&quot;Allow&quot;</span>,
+  <span class="txt">&quot;Principal&quot;</span>: { <span class="txt">&quot;Federated&quot;</span>: <span class="txt">&quot;arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com&quot;</span> },
+  <span class="txt">&quot;Action&quot;</span>: <span class="txt">&quot;sts:AssumeRoleWithWebIdentity&quot;</span>,
+  <span class="txt">&quot;Condition&quot;</span>: { <span class="txt">&quot;StringEquals&quot;</span>: {
+    <span class="txt">&quot;token.actions.githubusercontent.com:aud&quot;</span>: <span class="txt">&quot;sts.amazonaws.com&quot;</span>,
+    <span class="txt">&quot;token.actions.githubusercontent.com:</span><span class="fn">sub</span><span class="txt">&quot;</span>: <span class="txt">&quot;repo:alba@1234567/gateway@7654321:ref:refs/heads/main&quot;</span>
+  } }
+}</pre><pre class="orden">$ jq -r &#x27;.Condition.StringEquals[]&#x27; confianza.json</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sts.amazonaws.com
+repo:alba@1234567/gateway@7654321:ref:refs/heads/main</pre></div><table class="params"><tr><td><span class="pz">aud</span></td><td>para quién es el texto firmado: AWS</td></tr><tr><td><span class="pz">sub</span></td><td>quién lo pide: repo y rama</td></tr><tr><td><span class="pz">@1234567</span></td><td>los números del dueño y del repo: los llevan los repos creados, renombrados o transferidos después del 15 de julio de 2026</td></tr><tr><td><span class="pz">gh api repos/alba/gateway --jq &#x27;.owner.id, .id&#x27;</span></td><td>te da esos dos números</td></tr><tr><td><span class="pz">repo:alba/gateway:ref:…</span></td><td>el formato de los repos de antes</td></tr></table><div class="ojo">Si el job usa environment: produccion, el sub termina en :environment:produccion y no en la rama. Si no coincide: «Not authorized to perform sts:AssumeRoleWithWebIdentity».</div></article></div></section><section class="panel" id="diagnostico" role="tabpanel" style="--c:#C9461C"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">9</span><h2>El CI está en rojo</h2></div><p class="panel-que">Primero el log del paso que falló, luego repetirlo en tu máquina. «Process completed with exit code 1» es la consecuencia: la causa está arriba.</p><nav class="atajos"><a href="#diagnostico-1"><span class="numero">1</span>Ver solo el log de lo que falló</a><a href="#diagnostico-2"><span class="numero">2</span>«En mi máquina sí corre»: prueba en un clon limpio</a><a href="#diagnostico-3"><span class="numero">3</span>Revisar el YAML antes de subirlo</a><a href="#diagnostico-4"><span class="numero">4</span>¿Qué dice el código de salida?</a></nav></div><div class="rejilla"><article class="tarjeta" id="diagnostico-1"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-1">1</a><h3>Ver solo el log de lo que falló</h3><span class="fn-chip">gh run view</span></header><pre class="codigo"><span class="pr">$ </span>gh run list <span class="flag">--branch</span> modelo-v4 <span class="flag">--limit</span> 3
+<span class="pr">$ </span><span class="fn">gh run view</span> 16012345678 <span class="flag">--log-failed</span>
+<span class="pr">$ </span>gh run rerun 16012345678 <span class="flag">--failed</span> <span class="flag">--debug</span></pre><div class="sin-correr">Sin correr aquí: pide un repo con corridas en GitHub.</div><table class="params"><tr><td><span class="pz">run list</span></td><td>las últimas corridas, con su número</td></tr><tr><td><span class="pz">--log-failed</span></td><td>solo los pasos que fallaron</td></tr><tr><td><span class="pz">rerun --failed</span></td><td>repite los jobs que fallaron, con el mismo commit</td></tr><tr><td><span class="pz">--debug</span></td><td>con más detalle en el log</td></tr></table><div class="ojo">Si al repetirlo pasa sin cambiar nada, el test es inestable (flaky): repetir lo tapa, no lo arregla.</div></article><article class="tarjeta" id="diagnostico-2"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-2">2</a><h3>«En mi máquina sí corre»: prueba en un clon limpio</h3><span class="fn-chip">git clone</span></header><pre class="codigo"><span class="pr">$ </span>python3 <span class="flag">-c</span> <span class="txt">&#x27;import app.decidir&#x27;</span> <span class="op">&amp;&amp;</span> echo <span class="txt">&quot;aquí sí&quot;</span>
+<span class="pr">$ </span><span class="fn">git clone</span> <span class="flag">-q</span> . ../limpio <span class="op">&amp;&amp;</span> cd ../limpio
+<span class="pr">$ </span>python3 <span class="flag">-c</span> <span class="txt">&#x27;import app.decidir&#x27;</span></pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">aquí sí
+Traceback (most recent call last):
+  File &quot;&lt;string&gt;&quot;, line 1, in &lt;module&gt;
+    import app.decidir
+  File &quot;/alba/limpio/app/decidir.py&quot;, line 2, in &lt;module&gt;
+    from app.precios import valida
+ModuleNotFoundError: No module named &#x27;app.precios&#x27;</pre></div><table class="params"><tr><td><span class="pz">git clone . ../limpio</span></td><td>copia solo lo que está en commits, igual que el checkout del CI</td></tr><tr><td><span class="pz">git status -s</span></td><td>en tu carpeta: el archivo que falta sale con ??</td></tr></table><div class="ojo">Casi siempre es un archivo sin git add, o uno que está en .gitignore.</div></article><article class="tarjeta" id="diagnostico-3"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-3">3</a><h3>Revisar el YAML antes de subirlo</h3><span class="fn-chip">actionlint</span></header><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  tests</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - run</span>: python3 tests/test_umbral.py
+<span class="flag">  imagen</span>:
+<span class="flag">    needs</span>: test
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - run</span>: docker build -t gateway .</pre><pre class="orden">$ actionlint .github/workflows/tests.yml</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">.github/workflows/tests.yml:7:3: job &quot;imagen&quot; needs job &quot;test&quot; which does not exist in this workflow [job-needs]
+  |
+7 |   imagen:
+  |   ^~~~~~~</pre></div><table class="params"><tr><td><span class="pz">7:3</span></td><td>línea y columna del error</td></tr><tr><td><span class="pz">needs: test</span></td><td>el job se llama tests</td></tr><tr><td><span class="pz">brew install actionlint</span></td><td>para tenerlo en la Mac</td></tr></table><div class="ojo">Con un error así, GitHub no corre ningún job: el PR se queda sin checks o con un fallo sin log.</div></article><article class="tarjeta" id="diagnostico-4"><header class="tarjeta-cab"><a class="numero" href="#diagnostico-4">4</a><h3>¿Qué dice el código de salida?</h3><span class="fn-chip">$?</span></header><pre class="codigo"><span class="pr">$ </span>bash <span class="flag">-c</span> <span class="txt">&#x27;pyest -q&#x27;</span><span class="op">;</span> echo <span class="txt">&quot;código </span><span class="fn">$?</span><span class="txt">&quot;</span>
+<span class="pr">$ </span>bash <span class="flag">-c</span> <span class="txt">&#x27;kill -9 $$&#x27;</span><span class="op">;</span> echo <span class="txt">&quot;código </span><span class="fn">$?</span><span class="txt">&quot;</span>
+<span class="pr">$ </span>python3 tests/test_umbral.py<span class="op">;</span> echo <span class="txt">&quot;código </span><span class="fn">$?</span><span class="txt">&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">bash: pyest: command not found
+código 127
+/bin/bash: line 1: 92330 Killed: 9               bash -c &#x27;kill -9 $$&#x27;
+código 137
+FALLA: la foto dudosa pasó sin revisión
+código 1</pre></div><table class="params"><tr><td><span class="pz">1</span></td><td>el programa corrió y falló: un test, un error de Python</td></tr><tr><td><span class="pz">127</span></td><td>no existe ese comando: mal escrito o sin instalar</td></tr><tr><td><span class="pz">137</span></td><td>lo mataron (128 + 9): casi siempre, falta de memoria</td></tr><tr><td><span class="pz">5</span></td><td>en pytest: no encontró ningún test</td></tr></table><div class="ojo">0 es que salió bien; cualquier otro número pone el paso en rojo.</div></article></div></section><section class="panel" id="trampas" role="tabpanel" style="--c:#C2441D"><div class="panel-cab"><div class="panel-tit"><span class="panel-num">10</span><h2>Trampas que no truenan</h2></div><p class="panel-que">Comandos y workflows que corren sin error y dejan algo mal. En cada una: ✖ así se ve el problema, ✔ así sí.</p><nav class="atajos"><a href="#trampas-1"><span class="numero">1</span>push --force borra el commit de otra persona</a><a href="#trampas-2"><span class="numero">2</span>.gitignore no saca lo que ya está en el repo</a><a href="#trampas-3"><span class="numero">3</span>Un commit sin rama se queda suelto</a><a href="#trampas-4"><span class="numero">4</span>commit -am deja fuera los archivos nuevos</a><a href="#trampas-5"><span class="numero">5</span>El checkout del CI trae un solo commit</a><a href="#trampas-6"><span class="numero">6</span>Una tubería esconde el test que falló</a><a href="#trampas-7"><span class="numero">7</span>Un if que siempre se cumple</a><a href="#trampas-8"><span class="numero">8</span>El título de un PR puede traer comandos</a></nav></div><div class="rejilla"><article class="tarjeta" id="trampas-1"><header class="tarjeta-cab"><a class="numero" href="#trampas-1">1</a><h3>push --force borra el commit de otra persona</h3><span class="fn-chip">--force</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>git push <span class="fn">--force</span>
+<span class="pr">$ </span>git log <span class="flag">--oneline</span> <span class="flag">-3</span> origin/modelo-v4</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">To ../origin.git
+ + 73bb67b...60b0159 modelo-v4 -&gt; modelo-v4 (forced update)
+60b0159 main: dice el modelo
+ec62d03 config: usa el modelo v4
+dbe6d05 docker: imagen del gateway</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>git push <span class="flag">--force-with-lease</span></pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">To ../origin.git
+ ! [rejected]        modelo-v4 -&gt; modelo-v4 (stale info)
+error: failed to push some refs to &#x27;../origin.git&#x27;</pre></div><div class="ojo">Beto acababa de subir un commit a esa rama: con --force desapareció. --force-with-lease se niega si la rama cambió desde tu último fetch. Haz fetch, mira qué llegó y decide.</div></article><article class="tarjeta" id="trampas-2"><header class="tarjeta-cab"><a class="numero" href="#trampas-2">2</a><h3>.gitignore no saca lo que ya está en el repo</h3><span class="fn-chip">.gitignore</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>echo <span class="txt">&#x27;.env&#x27;</span> <span class="op">&gt;&gt;</span> <span class="fn">.gitignore</span>
+<span class="pr">$ </span>git status <span class="flag">-s</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida"> M .env
+ M .gitignore</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>echo <span class="txt">&#x27;.env&#x27;</span> <span class="op">&gt;&gt;</span> <span class="fn">.gitignore</span>
+<span class="pr">$ </span>git rm <span class="flag">--cached</span> .env
+<span class="pr">$ </span>git status <span class="flag">-s</span>
+<span class="pr">$ </span>ls .env</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">rm &#x27;.env&#x27;
+D  .env
+ M .gitignore
+.env</pre></div><div class="ojo">Git sigue los archivos que ya conocía. rm --cached lo saca del repo y lo deja en tu disco. En la historia sigue: si traía una llave, cámbiala.</div></article><article class="tarjeta" id="trampas-3"><header class="tarjeta-cab"><a class="numero" href="#trampas-3">3</a><h3>Un commit sin rama se queda suelto</h3><span class="fn-chip">git switch</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span><span class="fn">git switch</span> <span class="flag">-q</span> <span class="flag">--detach</span> v1.0.0
+<span class="pr">$ </span>echo <span class="txt">&#x27;Parche.&#x27;</span> <span class="op">&gt;&gt;</span> README.md
+<span class="pr">$ </span>git commit <span class="flag">-qam</span> <span class="txt">&quot;readme: parche&quot;</span>
+<span class="pr">$ </span><span class="fn">git switch</span> <span class="flag">-q</span> main
+<span class="pr">$ </span>echo <span class="txt">&quot;en ramas: $(git log --all --oneline --grep &#x27;parche&#x27; | wc -l)&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">en ramas:        0</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span><span class="fn">git switch</span> <span class="flag">-q</span> <span class="flag">-c</span> parche v1.0.0
+<span class="pr">$ </span>echo <span class="txt">&#x27;Parche.&#x27;</span> <span class="op">&gt;&gt;</span> README.md
+<span class="pr">$ </span>git commit <span class="flag">-qam</span> <span class="txt">&quot;readme: parche&quot;</span>
+<span class="pr">$ </span><span class="fn">git switch</span> <span class="flag">-q</span> main
+<span class="pr">$ </span>echo <span class="txt">&quot;en ramas: $(git log --all --oneline --grep &#x27;parche&#x27; | wc -l)&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">en ramas:        1</pre></div><div class="ojo">Pararte en un tag o en un hash es «detached HEAD»: ninguna rama guarda lo que hagas ahí. Git avisa al salir (aquí -q lo calla). Si ya pasó, búscalo con git reflog y ponle una rama.</div></article><article class="tarjeta" id="trampas-4"><header class="tarjeta-cab"><a class="numero" href="#trampas-4">4</a><h3>commit -am deja fuera los archivos nuevos</h3><span class="fn-chip">-am</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>git commit <span class="fn">-am</span> <span class="txt">&quot;decidir: valida el precio&quot;</span>
+<span class="pr">$ </span>git status <span class="flag">-s</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[main f9c683b] decidir: valida el precio
+ 1 file changed, 1 insertion(+)
+?? app/precios.py</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>git add app
+<span class="pr">$ </span>git commit <span class="flag">-m</span> <span class="txt">&quot;decidir: valida el precio&quot;</span>
+<span class="pr">$ </span>git status <span class="flag">-sb</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">[main 4e738b1] decidir: valida el precio
+ 2 files changed, 3 insertions(+)
+ create mode 100644 app/precios.py
+## main...origin/main [ahead 1]</pre></div><div class="ojo">El commit usa app/precios.py, pero no lo trae: en tu máquina corre y en el CI truena con ModuleNotFoundError.</div></article><article class="tarjeta" id="trampas-5"><header class="tarjeta-cab"><a class="numero" href="#trampas-5">5</a><h3>El checkout del CI trae un solo commit</h3><span class="fn-chip">--depth</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>git clone <span class="flag">-q</span> <span class="fn">--depth</span> 1 <span class="txt">&quot;file://$PWD/../origin.git&quot;</span> ci
+<span class="pr">$ </span>git <span class="flag">-C</span> ci rev-list <span class="flag">--count</span> HEAD
+<span class="pr">$ </span>git <span class="flag">-C</span> ci tag</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">1</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>git clone <span class="flag">-q</span> <span class="txt">&quot;file://$PWD/../origin.git&quot;</span> ci
+<span class="pr">$ </span>git <span class="flag">-C</span> ci rev-list <span class="flag">--count</span> HEAD
+<span class="pr">$ </span>git <span class="flag">-C</span> ci tag</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">7
+v1.0.0</pre></div><table class="params"><tr><td><span class="pz">rev-list --count HEAD</span></td><td>cuántos commits hay</td></tr><tr><td><span class="pz">file://</span></td><td>sin esto, git ignora --depth cuando clonas una carpeta de tu disco</td></tr></table><div class="ojo">actions/checkout hace lo primero: contar commits, leer tags o comparar con main da un resultado falso. Se arregla con fetch-depth: 0 en su with.</div></article><article class="tarjeta" id="trampas-6"><header class="tarjeta-cab"><a class="numero" href="#trampas-6">6</a><h3>Una tubería esconde el test que falló</h3><span class="fn-chip">pipefail</span></header><div class="marca mal">✖ así</div><pre class="codigo"><span class="pr">$ </span>bash <span class="flag">-e</span> <span class="flag">-c</span> <span class="txt">&#x27;python3 tests/test_umbral.py | tee reporte.txt&#x27;</span>
+<span class="pr">$ </span>echo <span class="txt">&quot;código $?&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">FALLA: la foto dudosa pasó sin revisión
+código 0</pre></div><div class="marca bien">✔ así sí</div><pre class="codigo"><span class="pr">$ </span>bash <span class="flag">-eo</span> <span class="fn">pipefail</span> <span class="flag">-c</span> <span class="txt">&#x27;python3 tests/test_umbral.py | tee reporte.txt&#x27;</span>
+<span class="pr">$ </span>echo <span class="txt">&quot;código $?&quot;</span></pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">FALLA: la foto dudosa pasó sin revisión
+código 1</pre></div><div class="ojo">Si el paso no dice shell, Actions usa bash -e: solo cuenta el código de tee, que salió bien, y queda en verde. Con shell: bash en el paso, agrega pipefail.</div></article><article class="tarjeta" id="trampas-7"><header class="tarjeta-cab"><a class="numero" href="#trampas-7">7</a><h3>Un if que siempre se cumple</h3><span class="fn-chip">if</span></header><div class="marca mal">✖ así</div><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  deploy</span>:
+<span class="flag">    </span><span class="fn">if</span>: ${{ github.ref }} == <span class="txt">&#x27;refs/heads/main&#x27;</span>
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - run</span>: ./desplegar.sh</pre><pre class="orden">$ actionlint .github/workflows/tests.yml</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">.github/workflows/tests.yml:4:9: if: condition &quot;${{ github.ref }} == &#x27;refs/heads/main&#x27;&quot; is always evaluated to true because extra characters are around ${{ }} [if-cond]
+  |
+4 |     if: ${{ github.ref }} == &#x27;refs/heads/main&#x27;
+  |         ^~~</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: push
+<span class="flag">jobs</span>:
+<span class="flag">  deploy</span>:
+<span class="flag">    </span><span class="fn">if</span>: github.ref == <span class="txt">&#x27;refs/heads/main&#x27;</span>
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - uses</span>: actions/checkout@v7
+<span class="flag">      - run</span>: ./desplegar.sh</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><div class="ojo">Con ${{ }} en solo una parte, Actions ve un texto que no está vacío, y eso cuenta como verdadero: despliega desde cualquier rama. Escribe la condición sin ${{ }}.</div></article><article class="tarjeta" id="trampas-8"><header class="tarjeta-cab"><a class="numero" href="#trampas-8">8</a><h3>El título de un PR puede traer comandos</h3><span class="fn-chip">github.event.pull_request.title</span></header><div class="marca mal">✖ así</div><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: pull_request
+<span class="flag">jobs</span>:
+<span class="flag">  titulo</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - run</span>: echo <span class="txt">&quot;${{ </span><span class="fn">github.event.pull_request.title</span><span class="txt"> }}&quot;</span></pre><pre class="orden">$ actionlint .github/workflows/tests.yml</pre><div class="salida-caja"><div class="salida-k">salida<span class="cod">código de salida 1</span></div><pre class="salida">.github/workflows/tests.yml:6:24: &quot;github.event.pull_request.title&quot; is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details [expression]
+  |
+6 |       - run: echo &quot;${{ github.event.pull_request.title }}&quot;
+  |                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~</pre></div><div class="marca bien">✔ así sí</div><div class="archivo-k">.github/workflows/tests.yml</div><pre class="codigo"><span class="flag">on</span>: pull_request
+<span class="flag">jobs</span>:
+<span class="flag">  titulo</span>:
+<span class="flag">    runs-on</span>: ubuntu-<span class="num">24.04</span>
+<span class="flag">    steps</span>:
+<span class="flag">      - run</span>: echo <span class="txt">&quot;$TITULO&quot;</span>
+<span class="flag">        env</span>:
+<span class="flag">          TITULO</span>: ${{ <span class="fn">github.event.pull_request.title</span> }}</pre><pre class="orden">$ actionlint .github/workflows/tests.yml &amp;&amp; echo &quot;sin errores&quot;</pre><div class="salida-caja"><div class="salida-k">salida</div><pre class="salida">sin errores</pre></div><div class="ojo">Actions pega el texto dentro del comando antes de correrlo: un título como «$(curl …)» se ejecuta. En una variable de entorno es solo texto.</div></article></div></section></main>
+<p class="creditos">Salidas del 2026-12-31.<br>git version 2.50.1 (Apple Git-155), sin configuración propia, en una Mac con Apple Silicon.<br>actionlint 1.7.12 (Docker).<br>Actions al 31 de diciembre de 2026: checkout v7, setup-python v7, cache v6, docker/login-action v4, docker/build-push-action v7, aws-actions/configure-aws-credentials v6.<br>Regenerar: <span class="pz">uv run sheets/git/fuentes/generar.py</span></p>
+</div>
+<script>
+(() => {
+  document.body.classList.remove("sin-js");
+  const pestanas = [...document.querySelectorAll(".pestana")];
+  const paneles = [...document.querySelectorAll(".panel")];
+  const ids = paneles.map(p => p.id);
+  const datos = document.querySelector(".datos");
+  let primeraVez = true;
+  // si «de partida» se come la pantalla (celular, o archivos largos), empieza cerrado: primero las tarjetas
+  if (datos.offsetHeight > window.innerHeight * 0.55) datos.open = false;
+
+  function mostrar(id, arriba) {
+    if (!ids.includes(id)) id = "diario";
+    pestanas.forEach(p => {
+      const activa = p.dataset.panel === id;
+      p.classList.toggle("activa", activa);
+      p.setAttribute("aria-selected", activa);
+      if (activa) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    paneles.forEach(p => p.classList.toggle("activo", p.id === id));
+    if (!primeraVez) datos.open = false;   // ya lo vio: que no estorbe
+    primeraVez = false;
+    if (arriba) window.scrollTo({ top: document.getElementById("antes-de-pestanas").getBoundingClientRect().top + window.scrollY });
+  }
+  const idDelHash = () => location.hash.slice(1).split("-")[0];
+  function irATarjeta() {
+    const tarjeta = document.getElementById(location.hash.slice(1));
+    if (tarjeta && tarjeta.classList.contains("tarjeta")) tarjeta.scrollIntoView({ block: "start" });
+  }
+  pestanas.forEach(p => p.addEventListener("click", e => {
+    e.preventDefault();
+    history.replaceState(null, "", "#" + p.dataset.panel);
+    mostrar(p.dataset.panel, true);
+  }));
+  window.addEventListener("hashchange", () => { mostrar(idDelHash(), false); irATarjeta(); });
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+    const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!paso) return;
+    const actual = ids.indexOf(document.querySelector(".panel.activo")?.id);
+    const siguiente = ids[(actual + paso + ids.length) % ids.length];
+    history.replaceState(null, "", "#" + siguiente);
+    mostrar(siguiente, true);
+  });
+  window.addEventListener("beforeprint", () => { document.body.classList.add("imprimir"); datos.open = true; });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir"));
+  mostrar(idDelHash(), false);
+  irATarjeta();
+})();
+</script>
+</body>
+</html>

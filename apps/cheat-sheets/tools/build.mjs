@@ -3,6 +3,8 @@
 //   index.html          = site/hub.html con una tarjeta por hoja de sheets.json
 //   <id>/index.html     = la página de la hoja (sheets/<id>/<page>) + barra para volver a la portada
 //   <id>/<pdf>          = el PDF de la hoja
+//   archivo/            = las hojas largas de antes (archivo/sheets.json): su índice, cada página y su PDF. No se guardan
+//                         solas para abrir sin conexión ni salen en el sitemap; un ancla vieja (/docker/#compose) llega ahí
 //   sw.js               = site/sw.js con el hash del build y la lista de páginas (abre sin conexión)
 //   manifest e íconos   = copiados de site/
 //   video/              = la muestra de 30 s de la portada (site/video/como-se-usa.mp4 y su póster); el service worker no la guarda
@@ -19,6 +21,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const OUT = join(ROOT, 'dist');
 const SHEETS = JSON.parse(readFileSync(join(ROOT, 'sheets.json'), 'utf8'));
+const ARCHIVO = JSON.parse(readFileSync(join(ROOT, 'archivo', 'sheets.json'), 'utf8'));
 const ASSETS = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'og.png'];
 
 const fail = (msg) => { console.error('[build] ERROR: ' + msg); process.exit(1); };
@@ -175,11 +178,13 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area
   .tema button { padding: 0 10px; }
   .tema button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.hub-aviso { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--tm-chip); color: var(--tm-ink2); font: 600 14px/1.45 var(--sans); }
+.hub-aviso a { color: var(--tm-acc); }
 .hub-credit { max-width: 1120px; margin: 48px auto 0; padding: 22px 16px 40px; border-top: 1px solid var(--tm-line); text-align: center; font: 13.5px/1.55 var(--sans); color: var(--tm-ink3); }
 .hub-credit p { margin: 0; }
 .hub-credit .hub-donar { margin-top: 12px; }
 .hub-credit a { color: var(--tm-acc); }
-@media print { .hub-bar { display: none !important; } }
+@media print { .hub-bar, .hub-aviso { display: none !important; } }
 `;
 
 // Los bloques `@media print { … }` de una hoja de estilos, completos (con sus llaves anidadas).
@@ -210,19 +215,28 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const pages = {};
 
-// 1 · una carpeta por hoja
-const ids = new Set();
-for (const s of SHEETS) {
+// 1 · una carpeta por hoja: las rápidas en /<id>/ y las archivadas en /archivo/<id>/
+const idsArchivo = new Set(ARCHIVO.map((s) => s.id));
+// Un ancla que la hoja rápida no tiene (#compose, #est-datos) era de la larga: se abre en el archivo, en esa sección.
+const anclaVieja = (id) => `<script>
+(function () {
+  var h = decodeURIComponent(location.hash.slice(1));
+  if (h && !document.getElementById(h) && !document.getElementById(h.replace(/-\\d+$/, ''))) location.replace('/archivo/${id}/#' + encodeURIComponent(h));
+})();
+</script>`;
+function armar(s, archivada, ids) {
+  const ruta = archivada ? `/archivo/${s.id}/` : `/${s.id}/`;
   for (const k of ['id', 'title', 'topic', 'etapas', 'tono', 'summary', 'sample', 'sample_kind', 'facts', 'page', 'pdf', 'updated']) if (!(k in s)) fail(`la hoja ${s.id || '?'} no tiene "${k}" en sheets.json`);
   if (!/^[a-z0-9-]+$/.test(s.id) || ids.has(s.id)) fail(`id inválido o repetido: ${s.id}`);
   try { etapas(s.etapas); } catch (e) { fail(`${s.id}: ${e.message}`); }
   if (!(s.tono in TONOS)) fail(`${s.id}: tono "${s.tono}" no existe (${Object.keys(TONOS).join(', ')})`);
   ids.add(s.id);
-  const dir = join(ROOT, 'sheets', s.id);
-  for (const f of [s.page, s.pdf]) if (!existsSync(join(dir, f))) fail(`falta sheets/${s.id}/${f}`);
+  const dir = join(ROOT, archivada ? 'archivo' : 'sheets', s.id);
+  for (const f of [s.page, s.pdf]) if (!existsSync(join(dir, f))) fail(`falta ${archivada ? 'archivo' : 'sheets'}/${s.id}/${f}`);
   s.pdfSize = statSync(join(dir, s.pdf)).size;
-  const bar = `<nav class="hub-bar" aria-label="Cheat sheets"><div class="hub-brand"><a class="hub-logo" href="/" aria-label="Portada de las cheat sheets"><span class="hub-mark" aria-hidden="true">${marcaBarra('barra')}</span><span class="hub-word">True<span>ML</span></span></a><span class="hub-sep" aria-hidden="true"></span><a class="hub-home" href="/">← Todas las cheat sheets</a></div><div class="hub-acc">${THEME_UI}<a class="hub-pdf" href="${esc(s.pdf)}">PDF <small>${mb(s.pdfSize)}</small></a></div></nav>`;
+  const bar = `<nav class="hub-bar" aria-label="Cheat sheets"><div class="hub-brand"><a class="hub-logo" href="/" aria-label="Portada de las cheat sheets"><span class="hub-mark" aria-hidden="true">${marcaBarra('barra')}</span><span class="hub-word">True<span>ML</span></span></a><span class="hub-sep" aria-hidden="true"></span>${archivada ? '<a class="hub-home" href="/archivo/">← Archivo</a>' : '<a class="hub-home" href="/">← Todas las cheat sheets</a>'}</div><div class="hub-acc">${THEME_UI}<a class="hub-pdf" href="${esc(s.pdf)}">PDF <small>${mb(s.pdfSize)}</small></a></div></nav>${archivada ? `<p class="hub-aviso">Esta es la hoja larga, archivada. La de uso diario es <a href="/${esc(s.id)}/">la hoja rápida</a>.</p>` : ''}`;
   let src = sinFuentes(readFileSync(join(dir, s.page), 'utf8'));
+  if (archivada) src = src.replace(/https:\/\/hojas\.trueml\.app\/([a-z]+)\//g, (m, id) => (idsArchivo.has(id) ? `/archivo/${id}/` : m)); // entre archivadas, los enlaces van a la archivada
   if (s.seo) src = src.replace(/<meta name="description"[^>]*>\s*/i, ''); // la descripción corta de sheets.json manda sobre la de la página
   // la T chica con las etapas de la hoja, junto al kicker del hero: el marcador de etapa
   if (!/<p class="kicker">[\s\S]*?<\/p>/.test(src)) fail(`${s.id}: el hero no tiene <p class="kicker">`);
@@ -234,12 +248,15 @@ for (const s of SHEETS) {
   const estilos = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
   const css = '\n' + TOKENS + '\n' + PIEZAS_CSS + '\n' + HOJAS_CSS + tonoCss(s.tono) + BAR_CSS
     + '\n/* imprimir: las medidas de la hoja y después los colores de TrueML */\n' + bloquesPrint(estilos) + '\n' + bloquesPrint(HOJAS_CSS) + '\n';
-  const html = inject(src, s.id, { head: seo(`/${s.id}/`, `${s.title} — ${SITE_NAME}`, s.seo || s.summary, src), css, afterWrap: bar, beforeBody: FOOT + REGISTER + THEME_JS + SCRIPTS_TM });
-  mkdirSync(join(OUT, s.id), { recursive: true });
-  writeFileSync(join(OUT, s.id, 'index.html'), html);
-  copyFileSync(join(dir, s.pdf), join(OUT, s.id, s.pdf));
-  pages[`/${s.id}/`] = html;
+  const html = inject(src, s.id, { head: seo(ruta, `${s.title}${archivada ? ' (archivada)' : ''} — ${SITE_NAME}`, s.seo || s.summary, src) + (archivada ? '\n<meta name="robots" content="noindex">' : ''), css, afterWrap: bar, beforeBody: (!archivada && idsArchivo.has(s.id) ? anclaVieja(s.id) : '') + FOOT + REGISTER + THEME_JS + SCRIPTS_TM });
+  mkdirSync(join(OUT, ruta), { recursive: true });
+  writeFileSync(join(OUT, ruta, 'index.html'), html);
+  copyFileSync(join(dir, s.pdf), join(OUT, ruta, s.pdf));
+  pages[ruta] = html;
 }
+const idsRapidas = new Set(), idsLargas = new Set();
+for (const s of SHEETS) armar(s, false, idsRapidas);
+for (const s of ARCHIVO) armar(s, true, idsLargas);
 
 // 2 · portada: la T de vidrio con sus etapas (las enciende vendor/trueml/cliente.js al pasar por una hoja) y una tarjeta por hoja
 const card = (s) => `      <article class="sheet t-${esc(s.tono)}" id="${esc(s.id)}" data-etapas="${etapas(s.etapas).join(' ')}" data-nombre="${esc(s.title)}" data-resumen="${esc(resumen(s.etapas))}">
@@ -257,6 +274,7 @@ const card = (s) => `      <article class="sheet t-${esc(s.tono)}" id="${esc(s.i
         </div>
       </article>`;
 let hub = readFileSync(join(SITE, 'hub.html'), 'utf8');
+const HUB_STYLE = hub.match(/<style>[\s\S]*?<\/style>/)[0];
 for (const m of ['<!--HOJAS-->', '<!--MARCA-->']) if (!hub.includes(m)) fail(`site/hub.html no tiene el marcador ${m}`);
 // Las hojas del Entreno (campo "entreno": su número en el orden en que se aprenden) van en su propia sección, en ese orden.
 const ENTRENO = SHEETS.filter((s) => s.entreno).sort((a, b) => a.entreno - b.entreno);
@@ -271,22 +289,46 @@ const CLIENTE = readFileSync(join(ROOT, 'vendor', 'trueml', 'cliente.js'), 'utf8
 const homeBar = `<nav class="hub-bar" aria-label="Cheat sheets"><div class="hub-brand"><a class="hub-logo" href="/" aria-label="Portada de las cheat sheets"><span class="hub-mark" aria-hidden="true">${marcaBarra('barra')}</span><span class="hub-word">True<span>ML</span></span></a><span class="hub-sep" aria-hidden="true"></span><span class="hub-home">Cheat sheets</span></div><div class="hub-acc">${THEME_UI}</div></nav>`;
 hub = hub.replace(/<html([^>]*)>/i, (m, a) => `<html${a}${ATTR_TM}>`).replace(/<body[^>]*>/i, (m) => m + STRIPE);
 hub = inject(hub, 'portada', {
-  head: seo('/', SITE_NAME + ' — hojas de estudio para ML engineering', 'Hojas de estudio con PDF: estimaciones, Docker, Kubernetes, Git, Triton, FastAPI, Prometheus y vLLM, con diagnosticadores y revisores en tu navegador.', hub),
+  head: seo('/', SITE_NAME + ' — hojas rápidas para ML engineering', 'Hojas rápidas con PDF: terminal, Docker, Kubernetes, Git, Triton, FastAPI, Prometheus, vLLM y estimaciones, con la salida real de cada comando.', hub),
   css: '\n' + TOKENS + '\n' + PIEZAS_CSS + BAR_CSS + '\n.hub-stripe { position: absolute; top: 0; left: 0; right: 0; height: 4px; z-index: 30; }\n', afterWrap: homeBar, beforeBody: FOOT + REGISTER + THEME_JS + SCRIPTS_TM + `<script>\n${CLIENTE}</script>`,
 });
 writeFileSync(join(OUT, 'index.html'), hub);
 pages['/'] = hub;
 
+// 2b · /archivo/: el índice de las hojas largas, con el estilo de la portada
+let arch = readFileSync(join(SITE, 'archivo.html'), 'utf8');
+for (const m of ['<!--ESTILO-->', '<!--HOJAS-->']) if (!arch.includes(m)) fail(`site/archivo.html no tiene el marcador ${m}`);
+const fila = (s) => `      <article class="sheet t-${esc(s.tono)}">
+        <div class="sheet__body">
+          <div class="sheet__h"><p class="topic">${esc(s.topic)}</p>${miniT(s.etapas)}</div>
+          <h2><a href="/archivo/${esc(s.id)}/">${esc(s.title)}</a></h2>
+          <ul class="facts">${s.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+          <div class="actions"><a class="btn" href="/archivo/${esc(s.id)}/">Abrir</a><a class="btn" href="/archivo/${esc(s.id)}/${esc(s.pdf)}">PDF <small>${mb(s.pdfSize)}</small></a></div>
+          <p class="updated">Última versión: ${fecha(s.updated)}</p>
+        </div>
+      </article>`;
+arch = arch.replace('<!--ESTILO-->', HUB_STYLE).replace('<!--HOJAS-->', ARCHIVO.map(fila).join('\n'));
+arch = arch.replace(/<html([^>]*)>/i, (m, a) => `<html${a}${ATTR_TM}>`).replace(/<body[^>]*>/i, (m) => m + STRIPE);
+arch = inject(arch, 'archivo', {
+  head: seo('/archivo/', 'Archivo — ' + SITE_NAME, 'Las hojas de estudio largas de antes, con sus diagnosticadores, revisores y calculadoras.', arch) + '\n<meta name="robots" content="noindex">',
+  css: '\n' + TOKENS + '\n' + PIEZAS_CSS + BAR_CSS + '\n.hub-stripe { position: absolute; top: 0; left: 0; right: 0; height: 4px; z-index: 30; }\n',
+  afterWrap: homeBar.replace('<span class="hub-home">Cheat sheets</span>', '<a class="hub-home" href="/">← Todas las cheat sheets</a>'), beforeBody: FOOT + REGISTER + THEME_JS + SCRIPTS_TM,
+});
+mkdirSync(join(OUT, 'archivo'), { recursive: true });
+writeFileSync(join(OUT, 'archivo', 'index.html'), arch);
+pages['/archivo/'] = arch;
+
 // 3 · service worker, manifest e íconos
 const order = ['/', ...SHEETS.map((s) => `/${s.id}/`)];
 const hash = createHash('sha256');
 for (const f of ['piezas.js', 'codigo.js']) hash.update(readFileSync(join(ROOT, 'vendor', 'trueml', f)));
-for (const p of order) hash.update(p).update(pages[p]);
+for (const p of [...order, '/archivo/', ...ARCHIVO.map((s) => `/archivo/${s.id}/`)]) hash.update(p).update(pages[p]);
 for (const s of SHEETS) hash.update(readFileSync(join(ROOT, 'sheets', s.id, s.pdf)));
+for (const s of ARCHIVO) hash.update(readFileSync(join(ROOT, 'archivo', s.id, s.pdf)));
 const build = hash.digest('hex').slice(0, 12);
 const sw = readFileSync(join(SITE, 'sw.js'), 'utf8');
 if ((sw.match(/__BUILD__/g) || []).length !== 1 || (sw.match(/__PAGES__/g) || []).length !== 1) fail('site/sw.js debe tener un __BUILD__ y un __PAGES__');
-writeFileSync(join(OUT, 'sw.js'), sw.replace('__BUILD__', build).replace('__PAGES__', JSON.stringify(order)));
+writeFileSync(join(OUT, 'sw.js'), sw.replace('__BUILD__', build).replace('__PAGES__', JSON.stringify([...order, '/archivo/'])));
 for (const f of ASSETS) {
   if (!existsSync(join(SITE, f))) fail('falta site/' + f);
   copyFileSync(join(SITE, f), join(OUT, f));
@@ -297,7 +339,7 @@ for (const f of ['como-se-usa.mp4', 'como-se-usa.jpg']) {
   if (!existsSync(join(SITE, 'video', f))) fail('falta site/video/' + f);
   copyFileSync(join(SITE, 'video', f), join(OUT, 'video', f));
 }
-console.log(`[build] dist/ listo · build ${build} · ${SHEETS.length} hojas: ${SHEETS.map((s) => s.id).join(', ')}`);
+console.log(`[build] dist/ listo · build ${build} · ${SHEETS.length} hojas: ${SHEETS.map((s) => s.id).join(', ')} · ${ARCHIVO.length} archivadas`);
 
 // 4 · robots.txt y sitemap.xml
 const hoy = new Date().toISOString().slice(0, 10);

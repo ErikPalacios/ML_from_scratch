@@ -1,0 +1,324 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Corrido con Python 3.13.16 en una Mac con Apple Silicon",
+  "fastapi 0.170.8 · starlette 1.11.2 · pydantic 2.14.4 · uvicorn 0.58.0 · httpx2 2.18.4 · prometheus-client 0.27.0 · pytest 9.2.0 · requests 2.34.2"
+ ],
+ "salidas": {
+  "fastapi-1": {
+   "out": "{\"servicio\":\"gateway\"}",
+   "code": 0,
+   "firma": "82f2cdd339425132"
+  },
+  "fastapi-2": {
+   "out": "{\"servicio\":\"gateway\"}\nINFO:     Started server process [13724]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:18000 (Press CTRL+C to quit)\nINFO:     127.0.0.1:58046 - \"GET / HTTP/1.1\" 200 OK\nINFO:     Shutting down\nINFO:     Waiting for application shutdown.\nINFO:     Application shutdown complete.\nINFO:     Finished server process [13724]\n",
+   "code": 0,
+   "firma": "53135d0eeaedda23"
+  },
+  "fastapi-3": {
+   "out": "{\"titulo\":\"Bicicleta de montaña R29\",\"precio_mxn\":5400}  → 200\n{\"detail\":\"no existe P-9999\"}  → 404\n",
+   "code": 0,
+   "firma": "2342696f1e7fe20b"
+  },
+  "fastapi-4": {
+   "out": "[\"Bicicletas\",\"Celulares\"]\n[\"Bicicletas\",\"Celulares\",\"Guitarras\"]\n{\"loc\":[\"query\",\"k\"],\"msg\":\"Input should be less than or equal to 4\"}\n",
+   "code": 0,
+   "firma": "169ed599a9d7dde6"
+  },
+  "fastapi-5": {
+   "out": "{\"nombre\":\"bici.png\",\"tipo\":\"image/png\",\"bytes\":7858}",
+   "code": 0,
+   "firma": "0fbd1fdd90c7cb31"
+  },
+  "fastapi-6": {
+   "out": "{\"detail\":\"llave inválida\"}\n[\"Bicicletas\",\"Celulares\",\"Guitarras\",\"Joyería\"]",
+   "code": 0,
+   "firma": "8ebf32c1570d2eb5"
+  },
+  "contrato-1": {
+   "out": "{\"id\":\"P-1007\",\"titulo\":\"Guitarra acústica\"}  → 201\n",
+   "code": 0,
+   "firma": "64875806f0f0ab00"
+  },
+  "contrato-2": {
+   "out": "{\"type\":\"greater_than\",\"loc\":[\"body\",\"precio_mxn\"],\"msg\":\"Input should be greater than 0\"}\n{\"type\":\"missing\",\"loc\":[\"body\",\"categoria\"],\"msg\":\"Field required\"}\n",
+   "code": 0,
+   "firma": "5e2825bad95be433"
+  },
+  "contrato-3": {
+   "out": "{\"top1\":\"Bicicletas\",\"prob\":0.94}",
+   "code": 0,
+   "firma": "c48e61e55edcc1c7"
+  },
+  "contrato-4": {
+   "out": "    7858 bici.png\n   20000 pesada.png\n   27858 total\n{\"bytes\":7858}  → 200\nContent Too Large  → 413\n",
+   "code": 0,
+   "firma": "a2afb91dee142a16"
+  },
+  "contrato-5": {
+   "out": "{\"detail\":\"solo JPEG o PNG\"}  → 415\n{\"bytes\":7858}  → 200\n",
+   "code": 0,
+   "firma": "6d6d4771b8242192"
+  },
+  "contrato-6": {
+   "out": "[\"Bicicletas\",\"Celulares\",\"Guitarras\",\"Joyería\"]  → 200\n{\"detail\":\"Not Found\"}  → 404\n",
+   "code": 0,
+   "firma": "0f51c57f21370256"
+  },
+  "async-1": {
+   "out": "bloquea 0.6 s\ncede 0.2 s\n",
+   "code": 0,
+   "firma": "12137c145334c995"
+  },
+  "async-2": {
+   "out": "{\"ok\":true}  0.533820 s\n{\"ok\":true}  0.534038 s\n{\"ok\":true}  0.534268 s\n",
+   "code": 0,
+   "firma": "8c1f64d77e9278bd"
+  },
+  "async-3": {
+   "out": "\"vivo\"  0.000852 s\n{\"huella\":\"ee57e9e9\"}  0.512141 s\n",
+   "code": 0,
+   "firma": "ff1f1331ee0388aa"
+  },
+  "async-4": {
+   "out": "{\"codigos\":[200,200],\"segundos\":0.4}",
+   "code": 0,
+   "firma": "45182fb2c35f3031"
+  },
+  "async-5": {
+   "out": "{\"ok\":true}\n\"GET /lenta HTTP/1.1\" 200 OK\ntook 0.311 seconds\n",
+   "code": 0,
+   "firma": "8edfde914f3507b7"
+  },
+  "upstream-1": {
+   "out": "{\"top1\":\"Bicicletas\",\"prob\":0.94,\"modelo\":\"v3\"}",
+   "code": 0,
+   "firma": "cac12c7330c368c7"
+  },
+  "upstream-2": {
+   "out": "{\"top1\":\"Bicicletas\",\"prob\":0.94,\"modelo\":\"v3\"}",
+   "code": 0,
+   "firma": "c41993c85b804152"
+  },
+  "upstream-3": {
+   "out": "{\"detail\":\"el modelo no contestó a tiempo\"}  → 504 en 0.504561 s\n",
+   "code": 0,
+   "firma": "65f1fba856d2bcda"
+  },
+  "upstream-4": {
+   "out": "{\"detail\":\"modelo no disponible\"}  → 503\n",
+   "code": 0,
+   "firma": "25509a227ad7521e"
+  },
+  "upstream-5": {
+   "out": "{\"top1\":\"Bicicletas\",\"prob\":0.94,\"modelo\":\"v3\",\"intentos\":3}",
+   "code": 0,
+   "firma": "6c17f579aaa2cfec"
+  },
+  "backpressure-1": {
+   "out": "{\"top1\":\"Bicicletas\"}  0.504062 s\n{\"top1\":\"Bicicletas\"}  0.503492 s\n{\"top1\":\"Bicicletas\"}  1.005753 s\n{\"top1\":\"Bicicletas\"}  1.004618 s\n",
+   "code": 0,
+   "firma": "e876ada20cde1a37"
+  },
+  "backpressure-2": {
+   "out": "   2 200\n   3 503\n",
+   "code": 0,
+   "firma": "fcf71e89c5be713b"
+  },
+  "backpressure-3": {
+   "out": "200 200 200 429 | otro cliente: 200\n",
+   "code": 0,
+   "firma": "c9921bfbb4256046"
+  },
+  "backpressure-4": {
+   "out": "{\"top1\":null,\"opciones\":[\"Bicicletas\",\"Celulares\",\"Guitarras\",\"Joyería\"],\"origen\":\"respaldo\"}  → 200\n",
+   "code": 0,
+   "firma": "80b476835421f00a"
+  },
+  "backpressure-5": {
+   "out": "{\"top1\":\"Bicicletas\",\"prob\":0.94,\"modelo\":\"v3\"}  0.505400 s\n{\"top1\":\"Bicicletas\",\"prob\":0.94,\"modelo\":\"v3\"}  0.001014 s\n",
+   "code": 0,
+   "firma": "60c4f8266c084f71"
+  },
+  "backpressure-6": {
+   "out": "{\"detail\":\"el modelo falló\"}  → 503 en 0.502201 s\n{\"detail\":\"el modelo falló\"}  → 503 en 0.503458 s\n{\"detail\":\"abierto: ni lo intento\"}  → 503 en 0.000755 s\n{\"detail\":\"abierto: ni lo intento\"}  → 503 en 0.000677 s\n",
+   "code": 0,
+   "firma": "8a627ce0ff959a59"
+  },
+  "salud-1": {
+   "out": "{\"vivo\":true}  → 200\n{\"detail\":\"el modelo no está listo\"}  → 503\n",
+   "code": 0,
+   "firma": "f92e8f6a46ae6947"
+  },
+  "salud-3": {
+   "out": "curl: (7) Failed to connect to localhost port 18000 after 0 ms: Couldn't connect to server\n{\"top1\":\"Bicicletas\"}  → 200\nINFO:     Shutting down\nINFO:     Waiting for connections to close. (CTRL+C to force quit)\nINFO:     127.0.0.1:58426 - \"POST /clasificar HTTP/1.1\" 200 OK\nINFO:     Waiting for application shutdown.\nINFO:     Application shutdown complete.\nINFO:     Finished server process [15356]\n",
+   "code": 0,
+   "firma": "f32aaaaefac50665"
+  },
+  "salud-4": {
+   "out": "Internal Server Error  → 500\nINFO:     Shutting down\nERROR:    Cancel 1 running task(s), timeout graceful shutdown exceeded\nINFO:     Finished server process [15393]\n",
+   "code": 0,
+   "firma": "df9ab0c7637c3a0d"
+  },
+  "salud-5": {
+   "out": "HTTP/1.1 200 OK\nconnection: close\n{\"servicio\":\"gateway\"}\ncurl: (7) Failed to connect to localhost port 18000 after 0 ms: Couldn't connect to server\n",
+   "code": 7,
+   "firma": "0f107e2abaf77694"
+  },
+  "observabilidad-1": {
+   "out": "# HELP clasificaciones_total Fotos\n# TYPE clasificaciones_total counter\nclasificaciones_total{categoria=\"Bicicletas\"} 3.0\n",
+   "code": 0,
+   "firma": "f95f34c223f9f531"
+  },
+  "observabilidad-2": {
+   "out": "clasificar_segundos_bucket{le=\"0.05\"} 2.0\nclasificar_segundos_bucket{le=\"0.1\"} 2.0\nclasificar_segundos_bucket{le=\"0.2\"} 10.0\nclasificar_segundos_bucket{le=\"+Inf\"} 10.0\nclasificar_segundos_count 10.0\nclasificar_segundos_sum 1.2773226659046486\n",
+   "code": 0,
+   "firma": "e1c63e3d7929fee1"
+  },
+  "observabilidad-3": {
+   "out": "{\n  \"ruta\": \"/categorias\",\n  \"status\": 404,\n  \"ms\": 0.3\n}\n",
+   "code": 0,
+   "firma": "096e3ef0be65b334"
+  },
+  "observabilidad-4": {
+   "out": "x-request-id: pedido-42\nx-request-id: d2c56b5b869d4753b6f503445b57c4ee\n",
+   "code": 0,
+   "firma": "d6a79268130f69bd"
+  },
+  "tests-1": {
+   "out": ".                                                [100%]\n1 passed in 0.37s\n",
+   "code": 0,
+   "firma": "7244fb7dbf2c101a"
+  },
+  "tests-2": {
+   "out": "....                                             [100%]\n4 passed in 0.44s\n",
+   "code": 0,
+   "firma": "643bb462ed2c1dab"
+  },
+  "tests-3": {
+   "out": ".                                                [100%]\n1 passed in 0.44s\n",
+   "code": 0,
+   "firma": "7578d6aa85447ce2"
+  },
+  "tests-4": {
+   "out": ".                                                [100%]\n1 passed in 0.44s\n",
+   "code": 0,
+   "firma": "1009d812db1dd16d"
+  },
+  "tests-5": {
+   "out": "..                                               [100%]\n2 passed in 0.48s\n",
+   "code": 0,
+   "firma": "c35c3e0e784cac0a"
+  },
+  "rendimiento-1": {
+   "out": "0.053934\n0.056980\n",
+   "code": 0,
+   "firma": "7dd8df426d167ea0"
+  },
+  "rendimiento-2": {
+   "out": "normal:       5.0\nmodelo lento: 40.0\n",
+   "code": 0,
+   "firma": "7c30cdb361be5e9a"
+  },
+  "rendimiento-3": {
+   "out": "  15 22179\n  25 22180\n",
+   "code": 0,
+   "firma": "3243f9e77e6aa650"
+  },
+  "rendimiento-4": {
+   "out": "{\"servicio\":\"gateway\"}  → 200\nINFO:     Uvicorn running on http://0.0.0.0:18000 (Press CTRL+C to quit)\n",
+   "code": 0,
+   "firma": "135ef9543917ade0"
+  },
+  "trampas-1": {
+   "out": "\"Bicicletas\"  0.410087 s\n\"Bicicletas\"  0.814495 s\n\"Bicicletas\"  1.217361 s\n",
+   "code": 0,
+   "firma": "8d44526f28eda922"
+  },
+  "trampas-1-bien": {
+   "out": "\"Bicicletas\"  0.404792 s\n\"Bicicletas\"  0.405446 s\n\"Bicicletas\"  0.405730 s\n",
+   "code": 0,
+   "firma": "e917707a9b4410aa"
+  },
+  "trampas-2": {
+   "out": "conexiones: 50\n",
+   "code": 0,
+   "firma": "efd863bef8c66507"
+  },
+  "trampas-2-bien": {
+   "out": "conexiones: 1\n",
+   "code": 0,
+   "firma": "17c26b83e4fc4f4c"
+  },
+  "trampas-3": {
+   "out": "200 en 1.6 s\n",
+   "code": 0,
+   "firma": "8893a01d9735a1eb"
+  },
+  "trampas-3-bien": {
+   "out": "cortada a los 0.5 s\n",
+   "code": 0,
+   "firma": "d500d0793900f5ad"
+  },
+  "trampas-4": {
+   "out": "no contestó, repito\ncobros: ['P-1001', 'P-1001']\n",
+   "code": 0,
+   "firma": "065c19fae45a8c88"
+  },
+  "trampas-4-bien": {
+   "out": "no contestó, repito\ncobros: ['P-1001']\n",
+   "code": 0,
+   "firma": "bb93c217262fbafa"
+  },
+  "trampas-5": {
+   "out": "[{\"error\":\"no existe\"},404]  → 200\n",
+   "code": 0,
+   "firma": "afa2b04251651c24"
+  },
+  "trampas-5-bien": {
+   "out": "{\"detail\":\"no existe\"}  → 404\n",
+   "code": 0,
+   "firma": "3ca416f6dcad5b78"
+  },
+  "trampas-6": {
+   "out": "[\"Bicicletas\"]",
+   "code": 0,
+   "firma": "c4d5bac5a69330d9"
+  },
+  "trampas-6-bien": {
+   "out": "{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"topk\"]}\n",
+   "code": 0,
+   "firma": "e007dc89eea6b4b2"
+  },
+  "trampas-7": {
+   "out": "{\"buscando\":\"recientes\"}",
+   "code": 0,
+   "firma": "c5858614d1db1a00"
+  },
+  "trampas-7-bien": {
+   "out": "[\"P-1001\",\"P-1002\"]",
+   "code": 0,
+   "firma": "5dfcc19136254c86"
+  },
+  "trampas-8": {
+   "out": "vistas_total{ruta=\"/publicaciones/P-1001\"} 1.0\nvistas_total{ruta=\"/publicaciones/P-1002\"} 1.0\nvistas_total{ruta=\"/publicaciones/P-1003\"} 1.0\n",
+   "code": 0,
+   "firma": "689342b6fa5c5b57"
+  },
+  "trampas-8-bien": {
+   "out": "vistas_total{ruta=\"/publicaciones/{pid}\"} 3.0\n",
+   "code": 0,
+   "firma": "089a2974c9bad08e"
+  },
+  "trampas-9": {
+   "out": "18\n",
+   "code": 0,
+   "firma": "0fd08bf219a91467"
+  },
+  "trampas-9-bien": {
+   "out": "40\n",
+   "code": 0,
+   "firma": "ae4e54819bcbefba"
+  }
+ }
+}

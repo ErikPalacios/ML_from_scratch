@@ -32,6 +32,46 @@
       ],
       "destination": "/mudanza.html?a=/$1",
       "permanent": false
+    },
+    {
+      "source": "/estimaciones/formulario-estimaciones.pdf",
+      "destination": "/archivo/estimaciones/formulario-estimaciones.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/docker/cheatsheet-docker.pdf",
+      "destination": "/archivo/docker/cheatsheet-docker.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/kubernetes/cheatsheet-kubernetes.pdf",
+      "destination": "/archivo/kubernetes/cheatsheet-kubernetes.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/git/cheatsheet-git.pdf",
+      "destination": "/archivo/git/cheatsheet-git.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/triton/cheatsheet-triton.pdf",
+      "destination": "/archivo/triton/cheatsheet-triton.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/gateway/cheatsheet-gateway.pdf",
+      "destination": "/archivo/gateway/cheatsheet-gateway.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/prometheus/cheatsheet-prometheus.pdf",
+      "destination": "/archivo/prometheus/cheatsheet-prometheus.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/vllm/cheatsheet-vllm.pdf",
+      "destination": "/archivo/vllm/cheatsheet-vllm.pdf",
+      "permanent": false
     }
   ],
   "headers": [

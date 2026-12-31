@@ -1,0 +1,320 @@
+{
+ "corrida": "2026-12-31",
+ "versiones": [
+  "Con Python 3.12.15, scikit-learn 1.10.0, pandas 3.1.2, skl2onnx 1.21.0, ONNX Runtime 1.32.0, FastAPI 0.170.8 y Docker 29.2.0, en una Mac con Apple Silicon y solo CPU.",
+  "Los YAML se revisaron con kubeconform 0.8.0 (esquemas de Kubernetes 1.37 y Gateway API v1) y actionlint 1.7.12, sin clúster.",
+  "Las fotos, los vendedores y los logs son sintéticos. La semilla y la dificultad se escogieron para que la historia se viera clara; las métricas son las que dieron los modelos con esos datos, no un resultado general."
+ ],
+ "salidas": {
+  "datos-1": {
+   "out": "categoria\nBicicletas    509\nCelulares     494\nJoyería       204\nGuitarras     169\njoyeria         9\nCelular         5\nOtros           2\nName: count, dtype: int64\n",
+   "code": 0,
+   "firma": "5af6cfb764064f58"
+  },
+  "datos-2": {
+   "out": "1392 publicaciones → 1384 limpias\n",
+   "code": 0,
+   "firma": "b439ae80946c9f2b"
+  },
+  "datos-3": {
+   "out": "acuerdo: 0.93\nBicicletas 0.99\nCelulares 0.86\nGuitarras 0.97\nJoyería 0.58\n",
+   "code": 0,
+   "firma": "25af2ef4a5b6b708"
+  },
+  "datos-4": {
+   "out": "parte       test  train\ncategoria              \nBicicletas   155    353\nCelulares    148    348\nGuitarras     71     96\nJoyería       72    141\n",
+   "code": 0,
+   "firma": "a2c7808399e498c9"
+  },
+  "datos-5": {
+   "out": "vendedor_id en los dos lados: 0\nsha256 en los dos lados: 0\n",
+   "code": 0,
+   "firma": "3a53952664348e65"
+  },
+  "congelar-1": {
+   "out": "{\n \"id\": \"ds-2026-11-01\",\n \"filas\": {\n  \"train\": 938,\n  \"test\": 446\n },\n \"manifest_sha256\": \"80b4c92d85c7f404bfd4d3921ef9fd354506ab2a3f227f00147c2a114d738639\"\n}",
+   "code": 0,
+   "firma": "7e43f3810c3378cf"
+  },
+  "congelar-2": {
+   "out": "80b4c92d85c7f404bfd4d3921ef9fd354506ab2a3f227f00147c2a114d738639  manifest.csv\nba74deb8984d998f45652f0076e3d06566db816e3c5b7f84a525b1dcf41fa47e  tarjeta.json\nmanifest.csv: OK\ntarjeta.json: OK\n",
+   "code": 0,
+   "firma": "494e39f40813abef"
+  },
+  "congelar-3": {
+   "out": "manifest.csv: FAILED\ntarjeta.json: OK\nshasum: WARNING: 1 computed checksum did NOT match\n",
+   "code": 1,
+   "firma": "0292aa5d612740f9"
+  },
+  "congelar-4": {
+   "out": "snapshot    2026-10-01  2026-11-01\ncategoria                         \nBicicletas          83         353\nCelulares           82         348\nGuitarras           85          96\nJoyería            112         141\n",
+   "code": 0,
+   "firma": "c9d24dab731dcd16"
+  },
+  "congelar-5": {
+   "out": "(938, 192) [1 1 1 1 1]\n",
+   "code": 0,
+   "firma": "4cdfc33f87697e89"
+  },
+  "entrenar-1": {
+   "out": "(192,) float32 0.27058825 0.5372549\n",
+   "code": 0,
+   "firma": "88391c65d0c10a04"
+  },
+  "entrenar-2": {
+   "out": "v4-rc1: 938 fotos, accuracy en test 0.857\nv4: 938 fotos, accuracy en test 0.935\n",
+   "code": 0,
+   "firma": "c33436a52f80a891"
+  },
+  "entrenar-3": {
+   "out": "0.348\n",
+   "code": 0,
+   "firma": "3eb71b8ac1007d0d"
+  },
+  "entrenar-4": {
+   "out": "7 0.935\n8 0.908\n9 0.922\n10 0.922\n",
+   "code": 0,
+   "firma": "a6a951faa96a56f0"
+  },
+  "entrenar-5": {
+   "out": "{\n \"modelo\": \"v4\",\n \"snapshot\": \"ds-2026-11-01\",\n \"commit\": \"2c78bb0\",\n \"semilla\": 7,\n \"class_weight\": \"balanced\",\n \"sklearn\": \"1.10.0\",\n \"pesos_sha256\": \"c1abedea1b1db6a03039fad97f8951aa0a88d87a37ff56e28cd673aa19ef12ad\"\n}",
+   "code": 0,
+   "firma": "3a09bd8e723b9a6f"
+  },
+  "gate-1": {
+   "out": "              v3  v4-rc1    v4\nBicicletas  0.66    0.94  0.89\nCelulares   0.89    0.95  0.97\nGuitarras   0.86    0.44  0.90\nJoyería     0.97    0.89  0.99\ntotal       0.82    0.86  0.93\n",
+   "code": 0,
+   "firma": "f5a9a4a50751f202"
+  },
+  "gate-2": {
+   "out": "            Bicicletas  Celulares  Guitarras  Joyería\nBicicletas         146          1          0        8\nCelulares            7        141          0        0\nGuitarras           30          9         31        1\nJoyería              8          0          0       64\n",
+   "code": 0,
+   "firma": "ef1285b20819a26c"
+  },
+  "gate-3": {
+   "out": "v4-rc1 0.04 [-0.004  0.085]\nv4 0.119 [0.083 0.155]\n",
+   "code": 0,
+   "firma": "9e1f90c461fc48c3"
+  },
+  "gate-4": {
+   "out": "NO PASA: Guitarras baja de 0.86 a 0.44; Joyería baja de 0.97 a 0.89\n",
+   "code": 1,
+   "firma": "5ef45e54ef8bef74"
+  },
+  "gate-5": {
+   "out": "PASA\nsigue: exportar el v4\n",
+   "code": 0,
+   "firma": "65b7788ba9723a38"
+  },
+  "exportar-1": {
+   "out": " 2790281 modelos/v4.joblib\n 1105039 modelos/v4.onnx\n 3895320 total\n",
+   "code": 0,
+   "firma": "2c6746a514784a9e"
+  },
+  "exportar-2": {
+   "out": "X tensor(float) [None, 192]\nlabel tensor(int64) [None]\nprobabilities tensor(float) [None, 4]\n",
+   "code": 0,
+   "firma": "ea3e550ee62604bf"
+  },
+  "exportar-3": {
+   "out": "misma clase: 1.0\ntodas a menos de 1e-5: True\n",
+   "code": 0,
+   "firma": "508553b9002dd535"
+  },
+  "exportar-4": {
+   "out": "(32, 4) True\n",
+   "code": 0,
+   "firma": "7c5915a08c453007"
+  },
+  "exportar-5": {
+   "out": "clases = [\"Bicicletas\", \"Celulares\", \"Guitarras\", \"Joyería\"]\nsnapshot = ds-2026-11-01\nversion = v4\n",
+   "code": 0,
+   "firma": "914fe71712e89079"
+  },
+  "servir-1": {
+   "out": "{'categoria': 'Bicicletas', 'prob': 0.83, 'modelo': 'v4'}\n",
+   "code": 0,
+   "firma": "bbf198888f947bbf"
+  },
+  "servir-2": {
+   "out": "{\"modelo\":\"v4\"}\n{\"categoria\":\"Bicicletas\",\"prob\":0.83,\"modelo\":\"v4\"}",
+   "code": 0,
+   "firma": "496925b0126eae04"
+  },
+  "servir-3": {
+   "out": "HTTP/1.1 200 OK\ndate: Thu, 31 Dec 2026 09:38:04 GMT\nserver: uvicorn\ncontent-length: 52\ncontent-type: application/json\nx-request-id: alba-77\n\n{\"categoria\":\"Bicicletas\",\"prob\":0.83,\"modelo\":\"v4\"}",
+   "code": 0,
+   "firma": "2f1d59d2c1cbb990"
+  },
+  "servir-4": {
+   "out": "{\"detail\":\"manda una foto JPEG o PNG\"} → 415\n",
+   "code": 0,
+   "firma": "837577b66b5587bb"
+  },
+  "servir-5": {
+   "out": "{\n  \"request_id\": \"alba-77\",\n  \"status\": 200,\n  \"categoria\": \"Bicicletas\",\n  \"prob\": 0.83,\n  \"modelo\": \"v4\",\n  \"ms\": 38\n}\n",
+   "code": 0,
+   "firma": "1b3c42c13afd1b1b"
+  },
+  "empacar-1": {
+   "out": "sha256:4c6df1922c16afebe615ae722d021c6d4a21797d88daf8880bfc74abefdf0023\ned4f073 465MB\n",
+   "code": 0,
+   "firma": "88963e7b153185d3"
+  },
+  "empacar-2": {
+   "out": "{\"modelo\":\"v4\"}\n{\"categoria\":\"Bicicletas\",\"prob\":0.83,\"modelo\":\"v4\"}",
+   "code": 0,
+   "firma": "6d9827904491832d"
+  },
+  "empacar-3": {
+   "out": "10001\n.:\napp.py\nclasificador.py\nmodelo.sha256\nmodelos\npreproceso.py\nregistro.py\nrequirements.txt\n\nmodelos:\nv4.onnx\nlinux/arm64\n",
+   "code": 0,
+   "firma": "faa443ec87500bae"
+  },
+  "empacar-4": {
+   "out": "localhost:18125/hoja-ruta-clasificador:ed4f073\n\"sha256:fcf97ed107b941566639033e304d36147f75b63d7a053c45fa15e6bf20245672\"",
+   "code": 0,
+   "firma": "40608fa094a9c7c4"
+  },
+  "empacar-5": {
+   "out": "sin errores\n",
+   "code": 0,
+   "firma": "987e33b1981c0446"
+  },
+  "desplegar-1": {
+   "out": "stdin - Deployment clasificador-v4 is valid\n",
+   "code": 0,
+   "firma": "093c20d1e0cc8b02"
+  },
+  "desplegar-3": {
+   "out": "stdin - HTTPRoute clasificador is valid\n",
+   "code": 0,
+   "firma": "4c9ca38709c25aec"
+  },
+  "desplegar-4": {
+   "out": "7180 v3\n 820 v4\n",
+   "code": 0,
+   "firma": "ec331022f97fbb61"
+  },
+  "desplegar-5": {
+   "out": "           n  errores     p99\nmodelo                       \nv3      7180    0.001  100.00\nv4       820    0.001  100.81\nPROMOVER v4\n           n  errores    p99\nmodelo                      \nv3      7170    0.003  100.0\nv4       830    0.031  102.0\nREGRESAR a v3\n",
+   "code": 0,
+   "firma": "b2215d80d1c50e2e"
+  },
+  "desplegar-6": {
+   "out": "        - {name: clasificador-v3, port: 8000, weight: 100}\n        - {name: clasificador-v4, port: 8000, weight: 0}\n88f0ff7 Revert \"canary: v4 al 10 %\"\ndf16b73 canary: v4 al 10 %\n0ea6c7b v4 listo, sin tráfico\n",
+   "code": 0,
+   "firma": "a7c8e5326b2a4ab0"
+  },
+  "vigilar-1": {
+   "out": "categoria  Bicicletas  Celulares  Guitarras  Joyería   psi\nts                                                        \n11-07            0.31       0.30       0.19     0.20  0.01\n11-08            0.34       0.28       0.18     0.20  0.00\n11-09            0.34       0.30       0.19     0.17  0.00\n11-10            0.55       0.34       0.08     0.04  0.39\n11-11            0.58       0.33       0.06     0.03  0.52\n11-12            0.64       0.26       0.06     0.04  0.52\n",
+   "code": 0,
+   "firma": "ed2f082865d77c5e"
+  },
+  "vigilar-2": {
+   "out": "11-08 0.01\n11-09 0.0\n11-10 2.27\n11-11 2.28\n",
+   "code": 0,
+   "firma": "eac752320b1e9f01"
+  },
+  "vigilar-3": {
+   "out": "       count  mean\nts                \n11-03     81  0.86\n11-04     95  0.82\n11-05     76  0.87\n11-06     65  0.85\n11-07     61  0.85\n11-08     57  0.79\n11-09     47  0.94\n11-10     30  0.60\n11-11     18  0.61\n11-12     13  0.54\n",
+   "code": 0,
+   "firma": "3bd055e96bdd4014"
+  },
+  "vigilar-4": {
+   "out": "              psi  aciertos  psi_alto  bajan  aviso\ndia                                                \n2026-11-08  0.003     0.789     False   True  False\n2026-11-09  0.004     0.936     False  False  False\n2026-11-10  0.395     0.600      True   True  False\n2026-11-11  0.519     0.611      True   True  False\n2026-11-12  0.525     0.538      True   True   True\n",
+   "code": 0,
+   "firma": "b19755fab6d9a37f"
+  },
+  "vigilar-5": {
+   "out": "        count  mean\nmotivo             \nazar       25  0.67\nduda       75  0.38\n",
+   "code": 0,
+   "firma": "b184bf6200de40cf"
+  },
+  "vigilar-6": {
+   "out": "{\"request_id\":\"r-01234\",\"categoria\":\"Guitarras\",\"prob\":0.41,\"modelo\":\"v4\"}\n{\"snapshot\":\"ds-2026-11-01\",\"commit\":\"2c78bb0\",\"semilla\":7,\"class_weight\":\"balanced\"}\n{\"train\":938,\"test\":446}\n",
+   "code": 0,
+   "firma": "03aca897339e6781"
+  },
+  "trampas-1": {
+   "out": "0.988\n",
+   "code": 0,
+   "firma": "4edf21328815c7fb"
+  },
+  "trampas-1-bien": {
+   "out": "0.91\n",
+   "code": 0,
+   "firma": "522ed72afce6503d"
+  },
+  "trampas-2": {
+   "out": "v3 0.82\nv4-rc1 0.86\n",
+   "code": 0,
+   "firma": "b8c34a9afffc9183"
+  },
+  "trampas-2-bien": {
+   "out": "v3 la peor clase: 0.66\nv4-rc1 la peor clase: 0.44\n",
+   "code": 0,
+   "firma": "531dfe791cbab85d"
+  },
+  "trampas-3": {
+   "out": "Celulares 0.83\n",
+   "code": 0,
+   "firma": "90fc80f553f9160e"
+  },
+  "trampas-3-bien": {
+   "out": "Bicicletas 0.83\n",
+   "code": 0,
+   "firma": "82b46d540c06b564"
+  },
+  "trampas-4": {
+   "out": "0.729\n",
+   "code": 0,
+   "firma": "ccfcc03b6953ae5c"
+  },
+  "trampas-4-bien": {
+   "out": "0.935\n",
+   "code": 0,
+   "firma": "3de2134fa881449a"
+  },
+  "trampas-5": {
+   "out": "v3\nv4\n",
+   "code": 0,
+   "firma": "926b96e554641be3"
+  },
+  "trampas-5-bien": {
+   "out": "v3\nv3\n",
+   "code": 0,
+   "firma": "3ef8e3ab3420cf2d"
+  },
+  "trampas-6": {
+   "out": "       errores     p99  prob\nts                          \n11-08      0.0   99.00  0.64\n11-09      0.0   96.51  0.63\n11-10      0.0  104.02  0.61\n11-11      0.0  102.02  0.63\n11-12      0.0  102.53  0.61\n",
+   "code": 0,
+   "firma": "8b381320d27596b7"
+  },
+  "trampas-6-bien": {
+   "out": "       brillo  guitarras_y_joyería\nts                                \n11-08    0.49                 0.38\n11-09    0.49                 0.36\n11-10    0.37                 0.12\n11-11    0.37                 0.09\n11-12    0.37                 0.10\n",
+   "code": 0,
+   "firma": "94bea609756e184d"
+  },
+  "trampas-7": {
+   "out": "NO PASA: Guitarras baja de 0.86 a 0.44; Joyería baja de 0.97 a 0.89\nsigue: publicar\n",
+   "code": 0,
+   "firma": "810926bd977e0944"
+  },
+  "trampas-7-bien": {
+   "out": "NO PASA: Guitarras baja de 0.86 a 0.44; Joyería baja de 0.97 a 0.89\n",
+   "code": 1,
+   "firma": "5170f47daab4e1e9"
+  },
+  "trampas-8": {
+   "out": "40 peticiones, 0 errores: promover\n",
+   "code": 0,
+   "firma": "e4f7c209198ea3c9"
+  },
+  "trampas-8-bien": {
+   "out": "0 errores en 40: puede fallar hasta 7.5%\n830 peticiones: falla 3.1%, regresar\n",
+   "code": 0,
+   "firma": "be0e955de2f775a8"
+  }
+ }
+}
